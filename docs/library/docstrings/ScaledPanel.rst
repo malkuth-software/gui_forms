@@ -34,6 +34,9 @@ set_design_bounds
 design_bounds
     The design rectangle of `child`, or no value if it has none. The
     rectangles of removed children are discarded at the next layout.
+scaled_panel_property_entries
+    The property table of `ScaledPanel`: `Panel`'s entries, then its own
+    one, `aspect`. A derived type joins its table after it.
 
 See Also
 --------

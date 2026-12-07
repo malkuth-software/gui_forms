@@ -57,6 +57,10 @@ gui_forms::ExpandableSections
          the replacement.
 
       **revealing** : ``bool``, read-only
+         Whether any section's open or close animation is running: true from a
+         toggle until every section reaches its target, and false once the
+         control leaves its window, which ends every reveal at its target.
+         :cpp:func:`section_reveal <gui_forms::ExpandableSections::section_reveal>` gives each section's progress.
 
    :Events:
 
@@ -207,6 +211,11 @@ gui_forms::ExpandableSections
 
    .. cpp:function:: bool revealing() const noexcept
 
+      Whether any section's open or close animation is running: true from a
+      toggle until every section reaches its target, and false once the
+      control leaves its window, which ends every reveal at its target.
+      :cpp:func:`section_reveal <gui_forms::ExpandableSections::section_reveal>` gives each section's progress.
+
 
    .. rubric:: Events
 
@@ -254,17 +263,28 @@ gui_forms::ExpandableSections
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       The panel's paint; the reveal timer waits for it after each tick.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
 .. rubric:: Windows Forms correspondence
 

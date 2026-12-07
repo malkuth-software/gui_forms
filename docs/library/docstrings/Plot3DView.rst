@@ -4,7 +4,7 @@ ticks, turned, zoomed and panned by the user.
 The plot shows a `plots::Plot3DScene`, drawn on the CPU into one picture,
 with its tick labels, axis titles and the hovered point's readout drawn as
 themed text over it. The picture is kept: it is rendered again only when the
-view, the size, the scale, the items or the theme's colours change, once at
+view, the size, the scale, the items or the theme's colors change, once at
 one sample per pixel while a gesture moves it and again at 2 by 2 samples
 when the gesture ends. Use a `PlotView` for two-dimensional data.
 
@@ -43,6 +43,17 @@ plot_bounds
 picture_renders
     How many pictures have been rendered; a repaint that changes nothing
     renders none.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole control; `plot`, the plot rectangle;
+    `picture`, the plot while a rendered picture exists; `x_axis`, `y_axis`
+    and `z_axis`, each the union of its tick labels' boxes (empty while the
+    axis shows no labels); `readout`, the band at the plot's lower left,
+    while `readout` has text; and `focus`, the plot grown by 2 units on each
+    side.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`.
 
 Events
 ------
@@ -60,7 +71,7 @@ Methods
 add_surface
     Copies a surface (`plots::Plot3DSurfaceSpec`) into the scene and returns
     its item ID, under `plots::Plot3DScene`'s rules and failures.
-    `add_line` and `add_scatter` add a line and a scatter the same way.
+    `add_line` and `add_scatter` add a line and a scatter.
 remove_item
     Removes an item by its ID; false for an unknown one.
 clear_items
@@ -78,6 +89,23 @@ set_box_aspect
 hit_at
     What lies under a local point (from the control's top left) in the kept
     picture.
+add_line
+    Copies a polyline (`plots::Plot3DLineSpec`, matplotlib's `plot`) into
+    the scene and returns its item ID. The x, y and z spans must have one
+    equal length from 1 to 16,777,216 points, with coordinates finite or
+    NaN, and the width must be above 0 and at most 32 units; otherwise it
+    throws `std::invalid_argument` and the scene is unchanged. NaN in a
+    coordinate breaks the line.
+add_scatter
+    Copies markers (`plots::Plot3DScatterSpec`, matplotlib's `scatter`) into
+    the scene and returns their item ID. The spans follow `add_line`'s
+    rules, and the marker size must be above 0 and at most 64 units;
+    otherwise it throws `std::invalid_argument` and the scene is unchanged.
+    A point with NaN is left out.
+plot3d_view_property_entries
+    The property table of `Plot3DView`: `Control`'s entries, then its own
+    five, `show_panes`, `show_grid`, `show_axes`, `wheel_zoom` and
+    `labels_along_axis`.
 
 See Also
 --------

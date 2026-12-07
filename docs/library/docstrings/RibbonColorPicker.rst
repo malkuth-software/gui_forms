@@ -1,11 +1,13 @@
-A ribbon drop-down colour picker: a split button over a palette overlay.
+A ribbon drop-down color picker: a split button over a palette overlay.
 
-A colour picker (stage RB, phase 6) is a small split button. Its face shows
-an icon over a bar of the current colour and applies that colour again; its
+A color picker is a small split button. Its face shows
+an icon over a bar of the current color and applies that color again; its
 arrow opens a palette overlay below it holding Automatic, a grid of palette
-colours ten to a row, and the recent colours. Bound to a `ColorCommand` the
+colors ten to a row, and the recent colors. Bound to a `ColorCommand` the
 picker shows and commits the command's value; without one it keeps its own.
 A `Ribbon` hosts it as `RibbonCommandKind::color_picker` on one row.
+Windows Forms has no counterpart; the control follows the font and
+highlight color buttons of the Microsoft Office ribbon.
 
 Parameters
 ----------
@@ -18,14 +20,14 @@ Properties
 command
     The `ColorCommand` it shows and commits to, or null.
 value
-    The colour shown, or none for Automatic: the command's, or the picker's
+    The color shown, or none for Automatic: the command's, or the picker's
     own. `set_value` sets it as the program does.
-palette : default the ten standard colours
-    The palette colours. `set_palette` throws `std::invalid_argument` for an
-    empty palette, a repeated colour, or more than
+palette : default the ten standard colors
+    The palette colors. `set_palette` throws `std::invalid_argument` for an
+    empty palette, a repeated color, or more than
     `RibbonColorPicker::maximum_palette` (60).
 image
-    The face's icon, over the colour bar.
+    The face's icon, over the color bar.
 text : default ``"Colour"``
     The picker's accessible name, with an optional mnemonic.
 natural_size
@@ -38,6 +40,14 @@ palette_overlay
 realized_entries
     The open palette's entries, their parts and states, in the palette's
     local coordinates.
+parts
+    The picker's own parts, in local coordinates after layout: ``region``;
+    ``face``, the left part that applies the color again, and ``arrow``,
+    the rest, with ``arrow_glyph`` centered in it (each with hot, pressed or
+    disabled, and ``arrow`` open while the palette shows); ``icon``, the
+    `image` over the bar, absent without one; ``color_bar``, the well under
+    the icon; ``color_sample``, the fill inside the well carrying the value
+    as its content color, absent for Automatic; and ``focus``.
 
 Events
 ------
@@ -51,7 +61,7 @@ Methods
 open_palette
     Opens the palette below the picker; false while disabled, already open or
     not attached to a window. Opened by keyboard, the keyboard starts on the
-    current colour.
+    current color.
 close_palette
     Closes the palette.
 
@@ -63,39 +73,39 @@ Ribbon : The ribbon that hosts it.
 Notes
 -----
 A click on the face (or Enter, Space or the press action) applies the
-current colour again. The arrow, Down, F4 or the show-menu action opens the
+current color again. The arrow, Down, F4 or the show-menu action opens the
 palette. In the palette the arrows move through the entries (Up and Down to
 the nearest entry of the row above or below), Home and End go to the ends,
 Enter, Space or a click commits and closes, and Escape or a click away
 closes without a choice; focus returns to the picker.
 
 The picker publishes ``region``, ``face``, ``icon``, ``color_bar`` (a well),
-``color_sample`` (a fill inside it carrying the value as its content colour,
+``color_sample`` (a fill inside it carrying the value as its content color,
 absent for Automatic), ``arrow``, ``arrow_glyph`` and ``focus``, and declares
 the ``palette_entry`` item system (``entry_face``, ``entry_well``,
-``entry_sample`` (a fill carrying the entry's colour; none for Automatic),
+``entry_sample`` (a fill carrying the entry's color; none for Automatic),
 ``entry_label``, ``entry_focus``; hot, selected, focus_visible) whose
 entries the open palette shows. To accessibility it is a `split_button` whose value
-is the colour (``"#C00000"``, or ``"Automatic"``); the palette's entries are
+is the color (``"#C00000"``, or ``"Automatic"``); the palette's entries are
 positioned buttons, the current one selected.
 
-Every part paints by role. The colour samples are fills with a content
-colour (owner decision W-7; design language §8.5): drawn exactly as given,
-also in high contrast, where their wells keep them outlined, and while the
-picker is disabled, when the wells, edges and labels show the state (T2
-decision E2-1).
+Every part paints by role. The color samples are fills with a content
+color: drawn exactly as given, also in high contrast, where their wells keep
+them outlined, and while the picker is disabled, when the wells, edges and
+labels show the state.
 
-Not yet: theme colour shades, a "More colours" dialog and live preview.
+The palette has no theme color shades and no "More colors" entry, and an
+entry under the pointer is not previewed in the document.
 
 Examples
 --------
-A text colour picker:
+A text color picker:
 
 .. code-block:: cpp
 
    std::shared_ptr<gf::ColorCommand> command =
-       std::make_shared<gf::ColorCommand>(std::make_shared<gf::Command>("doc.colour", "Font colour"));
+       std::make_shared<gf::ColorCommand>(std::make_shared<gf::Command>("doc.color", "Font color"));
    std::shared_ptr<gf::RibbonColorPicker> picker =
-       gf::make_control<gf::RibbonColorPicker>(gf::StableId("doc.colour-picker"));
-   (*picker).text = "Font &colour";
+       gf::make_control<gf::RibbonColorPicker>(gf::StableId("doc.color-picker"));
+   (*picker).text = "Font &color";
    (*picker).command = command;

@@ -22,7 +22,9 @@ Buttons, links and command rows.
    * - :cpp:class:`CommandBar <gui_forms::CommandBar>`
      - A toolbar row of command buttons built from a list of items.
    * - :cpp:class:`WindowCapsule <gui_forms::WindowCapsule>`
-     - A window's controls as one capsule in three sections, worked by gestures: maximise and minimise on the left, help in the middle, move on the right, and a close that takes three clicks.
+     - A window's controls as one capsule in three sections, worked by gestures: maximize and minimize on the left, help in the middle, move on the right, and a close that takes three clicks.
+   * - :cpp:class:`WindowCapsuleGesture <gui_forms::WindowCapsuleGesture>`
+     - The window capsule's gesture model: pointer and key input in, one command and the capsule's look out.
 
 .. toctree::
    :hidden:
@@ -33,6 +35,7 @@ Buttons, links and command rows.
    generated/gui_forms.LinkLabel
    generated/gui_forms.CommandBar
    generated/gui_forms.WindowCapsule
+   generated/gui_forms.WindowCapsuleGesture
 
 Related types
 -------------
@@ -109,8 +112,6 @@ Related types
      - The anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`WindowCapsuleColors <gui_forms::WindowCapsuleColors>`
      - The colours the capsule's fills and glyphs are drawn in, as authored colours over its theme parts.
-   * - :cpp:class:`WindowCapsuleGesture <gui_forms::WindowCapsuleGesture>`
-     -  
    * - :cpp:class:`WindowCapsuleLook <gui_forms::WindowCapsuleLook>`
      - What a capsule shows: the gesture's state for its window (window_capsule_look), or the resting look.
    * - :cpp:class:`WindowCapsuleMeasures <gui_forms::WindowCapsuleMeasures>`
@@ -821,86 +822,6 @@ Related types
    .. cpp:member:: Color close
 
       Default: ``{0xD1, 0x24, 0x2F, 0xFF}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: WindowCapsuleGesture final
-
-   ``#include <gui_forms/controls/window_capsule.hpp>`` (:src:`source <include/gui_forms/controls/window_capsule.hpp>`)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const WindowCapsuleMeasures& measures() const noexcept
-
-   .. cpp:function:: void set_measures(const WindowCapsuleMeasures& measures) noexcept
-
-      Non-finite or negative measures fall back to the defaults.
-
-   .. cpp:function:: bool keyboard() const noexcept
-
-   .. cpp:function:: bool animating() const noexcept
-
-   .. cpp:function:: HostWindowId window() const noexcept
-
-      The look. :cpp:func:`window <gui_forms::WindowCapsuleGesture::window>` is the capsule's window while any gesture, hover, focus or animation concerns it.
-
-   .. cpp:function:: WindowCapsuleArm arm() const noexcept
-
-   .. cpp:function:: double intent() const noexcept
-
-      The close intention as shown: 0 idle, 0.5 one half armed (the other half green), 1 the X (red).
-
-   .. cpp:function:: double minimize_offset() const noexcept
-
-      The left half's downward drag as shown, 0 to minimize_distance.
-
-   .. cpp:function:: WindowCapsuleSnap snap() const noexcept
-
-   .. cpp:function:: bool moving() const noexcept
-
-   .. cpp:function:: bool pressing() const noexcept
-
-   .. cpp:function:: WindowCapsuleSection hovered() const noexcept
-
-   .. cpp:function:: WindowCapsuleSection pressed() const noexcept
-
-   .. cpp:function:: WindowCapsuleSection focused_section() const noexcept
-
-   .. cpp:function:: bool title_shown() const noexcept
-
-      Hovering the help section shows the window's title.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: WindowCapsuleOutcome press(HostWindowId window, WindowCapsuleSection section, Point point, std::uint32_t clicks) noexcept
-
-      Pointer input, in one coordinate space for a whole press (the surface's logical units in the window manager). press is called for a primary press on ``section`` of :cpp:func:`window <gui_forms::WindowCapsuleGesture::window>`'s capsule with the press's click count; drag for every move while that press lasts, ``extent`` the surface's size, or an empty size where there are no snap targets (a capsule in a program's content: the program decides where its window goes); release with the section under the pointer (none off the capsule); cancel when the pointer is lost.
-
-   .. cpp:function:: WindowCapsuleOutcome drag(Point point, Size extent) noexcept
-
-   .. cpp:function:: WindowCapsuleOutcome release(WindowCapsuleSection section) noexcept
-
-   .. cpp:function:: WindowCapsuleOutcome cancel() noexcept
-
-   .. cpp:function:: WindowCapsuleOutcome hover(HostWindowId window, WindowCapsuleSection section) noexcept
-
-      The pointer is over ``section`` of :cpp:func:`window <gui_forms::WindowCapsuleGesture::window>`'s capsule, or off every capsule (none). Leaving the capsule without a press disarms it.
-
-   .. cpp:function:: WindowCapsuleOutcome focus(HostWindowId window) noexcept
-
-      Keyboard: focus gives :cpp:func:`window <gui_forms::WindowCapsuleGesture::window>`'s capsule the keyboard at its left half; key is called for each key press while it has it.
-
-   .. cpp:function:: WindowCapsuleOutcome key(std::uint32_t physical_key, Modifier modifiers) noexcept
-
-   .. cpp:function:: bool forget(HostWindowId window) noexcept
-
-      :cpp:func:`window <gui_forms::WindowCapsuleGesture::window>` closed, was minimised or lost the keyboard to another window: a capsule of it forgets every gesture. Returns whether the look changed.
-
-   .. cpp:function:: bool advance(double milliseconds, bool reduced_motion) noexcept
-
-      Moves the animated values toward their targets by ``milliseconds``; with reduced motion they take them at once. Returns whether the look changed.
 
 .. cpp:namespace:: gui_forms
 

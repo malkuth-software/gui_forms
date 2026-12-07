@@ -59,7 +59,7 @@ gui_forms::Control
          Short help text about the control, shown by its window's one tooltip
          presenter when the pointer rests on the control, or below the control
          when keyboard focus reaches it with the focus cue showing. Controls you
-         type into show it as grey hint text in their empty field while they
+         type into show it as gray hint text in their empty field while they
          have focus instead, unless a placeholder is set. Empty by default, and
          empty text never shows. It must be valid UTF-8, or
          ``std::invalid_argument`` is thrown. It is bindable and published as the
@@ -109,15 +109,15 @@ gui_forms::Control
       **anchor** : ``AnchorStyles``, default ``AnchorStyles::top | AnchorStyles::left``
          For an undocked control, the parent edges whose distance stays fixed
          when the parent resizes. Anchored to both left and right, the control
-         stretches; anchored to neither, it keeps its centre offset.
+         stretches; anchored to neither, it keeps its center offset.
 
       **justify_self** : ``SelfAlignment``, default ``SelfAlignment::automatic``
          Where the control sits along the inline axis of the region a layout
          owner gives it: ``start``, ``center``, ``end`` or ``stretch``, as CSS
          ``justify-self``; ``automatic`` takes the owner's default for its items.
-         The base dock and anchor layout ignores it, and so, for now, does every
-         stock panel: :cpp:class:`GridPanel <gui_forms::GridPanel>` still takes each child's alignment from its
-         own :cpp:class:`GridItemLayout <gui_forms::GridItemLayout>`.
+         The base dock and anchor layout ignores it, and so does every stock
+         panel: :cpp:class:`GridPanel <gui_forms::GridPanel>` takes each child's alignment from its own
+         :cpp:class:`GridItemLayout <gui_forms::GridItemLayout>`.
 
       **align_self** : ``SelfAlignment``, default ``SelfAlignment::automatic``
          The same along the block axis, as CSS ``align-self``.
@@ -171,7 +171,7 @@ gui_forms::Control
 
       **ceremonial** : ``bool``, default ``false``
          Whether the application marks the control's surface ceremonial, as an
-         installer's or a first run's world (T2, decision B3-1). On it and its
+         installer's or a first run's world. On it and its
          descendants the theme engine's ambient effects may cover more than the
          everyday 10 % of the window; nothing else changes. A theme never sets
          it. A change repaints the control and its descendants.
@@ -190,7 +190,7 @@ gui_forms::Control
          composited frames, so the flag changes nothing visible.
 
       **classes** : ``std::vector<std::string>``, default empty
-         The style classes a theme's class rules select (T2 cascade), in the order
+         The style classes a theme's class rules select, in the order
          they were added, each once. A name is 1 to 64 lowercase ASCII letters,
          digits, '-' and '_', starting with a letter. Assigning a list replaces
          them, drops repeated names and throws ``std::invalid_argument``, changing
@@ -234,14 +234,21 @@ gui_forms::Control
          :cpp:func:`requested_bounds <gui_forms::Control::requested_bounds>` x. The other edge properties read the other fields.
 
       **top** : ``double``, read-only
+         :cpp:func:`requested_bounds <gui_forms::Control::requested_bounds>` y, in logical units from the parent's top edge.
 
       **width** : ``double``, read-only
+         :cpp:func:`requested_bounds <gui_forms::Control::requested_bounds>` width, in logical units.
 
       **height** : ``double``, read-only
+         :cpp:func:`requested_bounds <gui_forms::Control::requested_bounds>` height, in logical units.
 
       **right** : ``double``, read-only
+         :cpp:func:`left <gui_forms::Control::left>` plus :cpp:func:`width <gui_forms::Control::width>`: the requested right edge in the parent's
+         coordinates. Windows Forms' ``Right``.
 
       **bottom** : ``double``, read-only
+         :cpp:func:`top <gui_forms::Control::top>` plus :cpp:func:`height <gui_forms::Control::height>`: the requested bottom edge in the parent's
+         coordinates. Windows Forms' ``Bottom``.
 
       **arranged_bounds** : ``Rect``, read-only
          Where layout actually put the control, relative to its parent. Reading it
@@ -273,6 +280,9 @@ gui_forms::Control
          The same maps for a hit test or a placement read on a path that must not throw: none when this control is disposed (nothing hits a disposed control). A call from a thread other than the window's is a defect and fails fast at its check, as does a layout flush that throws.
 
       **hit_absolute_bounds** : ``stxlib::Optional<Rect>``, read-only
+         :cpp:func:`absolute_bounds <gui_forms::Control::absolute_bounds>` for a hit test or placement read that must not throw:
+         none when the control is disposed. It reads committed geometry and never
+         runs pending layout.
 
       **attached_window** : ``BorrowedPointer<Window>``, read-only
          The window whose tree contains this control, or null.
@@ -299,6 +309,9 @@ gui_forms::Control
          Whether back_color or fore_color has been set on this control, which writes the warning W404 ``inline_colour`` once for each (T4 theme variants, stage A: colour belongs in the theme).
 
       **fore_color_warned** : ``bool``, read-only
+         Whether :cpp:member:`fore_color <gui_forms::Control::fore_color>` has been set on this control. The first write logs
+         the warning W404 ``inline_colour`` once, because color belongs in the
+         theme; :cpp:func:`back_color_warned <gui_forms::Control::back_color_warned>` reports the same for :cpp:member:`back_color <gui_forms::Control::back_color>`.
 
       **effective_key_map** : ``KeyMap``, read-only
          The attached window's key map (Window::key_map), or the PC convention's while detached. A control asks it whether a key event is a named keyboard command instead of naming the keys itself.
@@ -307,6 +320,9 @@ gui_forms::Control
          The locale the control formats dates and numbers with (exhibit gap E11): its window's application locale (ApplicationResources::locale), or the portable default while detached. The reference stays valid while the control is attached and the locale unchanged; a control keeping something derived from it keys it by effective_locale_generation() (0 while detached).
 
       **effective_locale_generation** : ``std::uint64_t``, read-only
+         A counter that advances whenever the attached window's application
+         locale changes, 0 while detached. A control that caches text formatted
+         with :cpp:func:`effective_locale <gui_forms::Control::effective_locale>` keys the cache by it.
 
       **theme_override** : ``std::shared_ptr<const Theme>``
          A theme for this control and its subtree instead of the inherited one,
@@ -314,20 +330,44 @@ gui_forms::Control
          :cpp:func:`clear_theme_override <gui_forms::Control::clear_theme_override>`. :cpp:func:`effective_theme <gui_forms::Control::effective_theme>` resolves the theme in use.
 
       **authored_surface_material** : ``std::optional<SurfaceMaterial>``
+         The :cpp:class:`SurfaceMaterial <gui_forms::SurfaceMaterial>` the application set for the control's background,
+         or none, so the theme's surface stands. ``on_paint_background`` paints
+         it. :cpp:func:`set_authored_surface_material <gui_forms::Control::set_authored_surface_material>` validates it and throws
+         ``std::invalid_argument`` for an invalid material;
+         :cpp:func:`clear_authored_surface_material <gui_forms::Control::clear_authored_surface_material>` removes it. Either change repaints
+         the control.
 
       **ambient_back_color** : ``stxlib::Optional<Color>``, read-only
          The background and foreground colours the application authored for this control (WinForms' BackColor and ForeColor), or none: the theme's colours stand. They are the T4-1 authored colours of the control's parts (PartPaint::authored_background and authored_foreground), with the same rules: a part's own authored colour, the most specific, stands over them; the theme's important declarations stand over them; forced high contrast drops them; and a disabled part keeps the theme's disabled colours, so disabled text stays greyed. - The background paints the control's bounds before its content, as WinForms' OnPaintBackground does, and fills the control's grounds (faces, wells, plates) flat, keeping their borders. - The foreground draws the control's text, marks and rules. They reach what a control paints through paint_part; a control that draws its own text or surfaces directly reads ambient_back_color and ambient_fore_color. Ambient inheritance, as WinForms: a control without its own colour takes its nearest ancestor's (ambient_back_color, ambient_fore_color), so a colour set on a container flows to every descendant that sets none. An inherited background is not painted again over the bounds (the ancestor already painted it) and does not fill a well: an editor's or a list's well keeps the theme's window colour, as WinForms' text and list boxes keep SystemColors.Window under a coloured form. A check box's box is a well too: it keeps the theme's colour under an inherited background, but the check box's own background fills it, where WinForms' box stays white. Writing one (std::nullopt clears it) repaints the control and its descendants. This control's own colour, else its nearest ancestor's, else none.
 
       **ambient_fore_color** : ``stxlib::Optional<Color>``, read-only
+         The foreground color in effect for the control: its own :cpp:member:`fore_color <gui_forms::Control::fore_color>`,
+         else its nearest ancestor's, else none (the theme's colors stand), as
+         Windows Forms' ambient ``ForeColor``. :cpp:func:`ambient_back_color <gui_forms::Control::ambient_back_color>` is the
+         background's counterpart.
 
       **owned_decorations** : ``std::span<const OwnerDecorationRecipe>``
+         Up to eight decorations the control paints with its own content: each a
+         sized, optionally rotated set of :cpp:class:`MaterialBorder <gui_forms::MaterialBorder>` edges, offset from one
+         horizontal and one vertical edge of the control, before or after the
+         content (:cpp:enum:`OwnerDecorationLayer <gui_forms::OwnerDecorationLayer>`). :cpp:func:`set_owned_decorations <gui_forms::Control::set_owned_decorations>` takes a
+         pointer and a count and throws ``std::invalid_argument`` for more than
+         eight, an offset beyond 4096 units, a non-finite value or an empty
+         border; :cpp:func:`clear_owned_decorations <gui_forms::Control::clear_owned_decorations>` removes them all.
 
       **active_border** : ``stxlib::Optional<ActiveBorder>``
+         The animated border the control paints after its content and its owned
+         decorations, or none. :cpp:func:`set_active_border <gui_forms::Control::set_active_border>` validates it first and throws
+         ``std::invalid_argument`` for an invalid border, changing nothing. Its
+         reach widens ``visual_outsets``. A change repaints the control.
 
       **active_border_pose** : ``stxlib::Optional<ActiveBorderPose>``, read-only
          The pose the border last painted with (resolve_active_border), empty before its first paint or with no border; and whether its timer runs.
 
       **active_border_animating** : ``bool``, read-only
+         Whether the active border's timer runs. The timer runs only while the
+         border's pose moves and repaints the control on a
+         timer gated by the window's painting.
 
       **visual_status** : ``ControlVisualStatus``, default ``ControlVisualStatus::normal``
          :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>` or :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` change
@@ -335,6 +375,12 @@ gui_forms::Control
          technology.
 
       **specimen_states** : ``AnatomyStateSet``
+         The anatomy states shown on top of the control's real ones, for theme
+         palettes and tests, which draw a control hot, pressed or focused without
+         sending input. :cpp:func:`set_specimen_states <gui_forms::Control::set_specimen_states>` throws ``std::invalid_argument`` for
+         a state the control's anatomy does not declare; an empty set ends the
+         presentation. No event is raised, and focus, capture, values and
+         semantics stay as they are.
 
       **invoke_required** : ``bool``, read-only
          Whether the calling thread must go through :cpp:func:`begin_invoke <gui_forms::Control::begin_invoke>` or :cpp:func:`invoke <gui_forms::Control::invoke>`
@@ -375,13 +421,24 @@ gui_forms::Control
          The rules of the composite look this control is styled by, for the theme in effect (CompiledThemeRules::compile_look), or null: a composite control sets its definition's look on itself and on each control its definition made (CompositeControl), not on slot content or controls added later. The cascade consults it beside the theme in effect, so the theme, a theme switch, a user theme and forced high contrast reach the control as they reach any other, and the look's rules stand over the theme's sheet rules only where they say something. A look reading the theme's roles or custom properties is compiled for each theme before resolution, at attachment and when a theme is applied, once for all the controls it styles (detail::CompositeLook); this reads that compilation and compiles nothing. The rules are borrowed until a theme is applied.
 
       **has_composite_look** : ``bool``, read-only
+         Whether a :cpp:class:`CompositeControl <gui_forms::CompositeControl>` definition's look styles this control. The
+         look's rules apply beside the theme in effect.
 
       **on_ceremonial_surface** : ``bool``, read-only
          Whether this control or one of its ancestors is marked :cpp:member:`ceremonial <gui_forms::Control::ceremonial>`.
 
       **effective_cursor_images** : ``CursorImagesPtr``, read-only
+         The custom cursor images in effect: those set with :cpp:func:`set_custom_cursor <gui_forms::Control::set_custom_cursor>`
+         on this control or on the nearest ancestor that sets a :cpp:member:`cursor <gui_forms::Control::cursor>`, or
+         null, in which case the stock :cpp:func:`effective_cursor <gui_forms::Control::effective_cursor>` shape shows.
 
-      **tool_tip_presentation** : ``ToolTipPresentation``, read-only
+      **tool_tip_presentation** : ``ToolTipPresentation``, default ``ToolTipPresentation::bubble``, read-only
+         Where :cpp:member:`tool_tip_text <gui_forms::Control::tool_tip_text>` shows. ``bubble`` shows a bubble near the resting
+         pointer, or below the control when keyboard focus reaches it;
+         ``field_hint`` (text fields) shows the text as gray hint text inside the
+         empty field on keyboard focus; ``owner_item`` shows it only over the
+         owning control's item that stands for this one, such as a :cpp:class:`TabPage <gui_forms::TabPage>`'s
+         tab header. A control type chooses it in its constructor.
 
       **publishes_item_tool_tips** : ``bool``, read-only
          Whether this control's semantic virtual children may carry tooltips of authored parts (SemanticNode::tool_tip), as a strip's items and a tab control's headers do. The tooltip presenter looks for a part's tooltip only in such a control; a list of data items never sets it, with one exception (owner decision, 2026-11-02): DataGridView sets it for its error glyphs, which are the grid's interface, not data, and tooltip their error text. Its cells' contents still carry none.
@@ -410,6 +467,8 @@ gui_forms::Control
          regardless of position. :cpp:func:`set_pointer_capture <gui_forms::Control::set_pointer_capture>` changes it.
 
       **has_relative_pointer** : ``bool``, read-only
+         Whether this control holds its window's relative pointer mode, started
+         with :cpp:func:`request_relative_pointer <gui_forms::Control::request_relative_pointer>`.
 
       **dirty** : ``Dirty``, read-only
          The invalidation flags pending on this control itself.
@@ -425,8 +484,18 @@ gui_forms::Control
          :cpp:enumerator:`PaintPlane::backplane <gui_forms::PaintPlane::backplane>`.
 
       **display_chunk_info** : ``stxlib::Optional<DisplayChunkInfo>``, read-only
+         The generation, paint plane, logical bounds and command count of the
+         display chunk the window last recorded for the control, or none before
+         its first recording. For inspection and tests.
 
       **content_effect** : ``std::shared_ptr<const PaintGroupEffect>``
+         A :cpp:class:`PaintGroupEffect <gui_forms::PaintGroupEffect>` (color stages, blur, masks) applied to what the
+         control and its descendants paint, as one image, or null. An effect set
+         here wins over the theme's ``filter`` and ``mask-*``; the damage of the
+         control and its descendants grows by the effect's reach.
+         :cpp:func:`set_content_effect <gui_forms::Control::set_content_effect>` throws ``std::invalid_argument`` for an effect
+         ``valid_paint_group_effect`` refuses. Under forced high contrast the
+         window drops the color stages.
 
       **shown_content_effect** : ``std::shared_ptr<const PaintGroupEffect>``, read-only
          The effect the window draws: the one set, else the theme's.
@@ -437,13 +506,24 @@ gui_forms::Control
       **initialization_depth** : ``std::uint64_t``, read-only
          How many :cpp:func:`begin_init <gui_forms::Control::begin_init>` calls are still unmatched.
 
-      **gesture_input** : ``bool``
+      **gesture_input** : ``bool``, default ``false``
+         Whether the control handles touchpad gestures (pinch, rotate, smart
+         magnify, swipe). A control that overrides ``on_gesture`` or subscribes to
+         :cpp:func:`gesture <gui_forms::Control::gesture>` sets it with ``set_gesture_input(true)``, so that its window
+         asks the host for gestures; on Windows that engages DirectManipulation.
 
       **data_bindings** : ``ControlBindingsCollection``, read-only
 
       **bindable_property_names** : ``std::vector<std::string>``, read-only
+         The names of the properties :cpp:func:`property_descriptors <gui_forms::Control::property_descriptors>` marks bindable, in
+         the same order.
 
       **property_descriptors** : ``std::vector<PropertyDescriptor>``, read-only
+         A descriptor for every property the control exposes by name: the
+         instance registry's (``define_bindable_property``) first, then the type's
+         property table's entries that no registration replaces. The property
+         grid, form documents and bindings read it, as Windows Forms reads a
+         ``PropertyDescriptorCollection``.
 
       **child_property_descriptors** : ``std::vector<PropertyDescriptor>``, read-only
          The table's descriptors, in table order.
@@ -461,8 +541,14 @@ gui_forms::Control
          Where the pointer is, as this control's window last saw it, in this control's coordinates and the window's (PointerLocation): the position on_mouse_enter and on_mouse_leave, which carry no arguments, read for the crossing. All zero while detached.
 
       **parts** : ``Parts``, read-only
+         The geometry of the parts every control publishes, as fields: ``region``
+         and ``focus``, in local coordinates after layout. A type with its own
+         anatomy hides it with its own record.
 
       **states** : ``States``, read-only
+         The anatomy states every control publishes, as fields: ``normal``,
+         :cpp:member:`enabled <gui_forms::Control::enabled>`, ``disabled``, ``focused`` and ``focus_visible``. A type with its own
+         anatomy hides it with its own record.
 
    :Events:
 
@@ -492,7 +578,7 @@ gui_forms::Control
          false.
 
       **validated** : ``Event<>``
-         Raised after :cpp:func:`validating <gui_forms::Control::validating>` when no handler cancelled.
+         Raised after :cpp:func:`validating <gui_forms::Control::validating>` when no handler canceled.
 
       **theme_sheet_compiled** : ``Event<const ThemeCompileResult&>``
          Raised after each compilation of the sheet, on the control's thread.
@@ -518,28 +604,67 @@ gui_forms::Control
          The WinForms mouse events (owner's mouse-event rule, 2026-11-08). The window raises them on the UI thread in WinForms' order: MouseDown, then on the release over the control the same button pressed Click and MouseClick (or, for a press the host counted as the second of a double-click on a control with ControlStyles::standard_double_click, DoubleClick and MouseDoubleClick), then MouseUp. Both need ControlStyles::standard_click, as in WinForms; a primary Click is followed by on_activate. MouseEnter, MouseHover (once per entry, after the pointer rests within the hover rectangle for the hover time) and MouseLeave follow the pointer; MouseCaptureChanged is raised on the control losing the capture. The events are kept in a record made by the first accessor called, so a control nobody listens to stores none.
 
       **mouse_up** : ``Event<const MouseEventArgs&>``
+         Windows Forms' ``MouseUp``: raised when a pointer button is released over
+         the control or while the control holds the capture. It comes before
+         :cpp:func:`click <gui_forms::Control::click>` and :cpp:func:`mouse_click <gui_forms::Control::mouse_click>`, where Windows Forms raises it after them; at
+         this point the button is up and the capture released. A handler that
+         sets ``suppress_click`` cancels the release's clicks and the activation.
 
       **mouse_move** : ``Event<const MouseEventArgs&>``
+         Windows Forms' ``MouseMove``: raised for each pointer move over the control,
+         or anywhere while it holds the capture, with the position in local and
+         window coordinates.
 
       **mouse_wheel** : ``Event<const MouseEventArgs&>``
+         Windows Forms' ``MouseWheel``: raised for a wheel turn or a precise scroll
+         over the control. ``wheel_delta`` is positive away from the user and to the
+         right, in the unit ``wheel_unit`` names (lines or logical pixels).
 
       **mouse_enter** : ``Event<>``
+         Windows Forms' ``MouseEnter``: raised when the pointer moves onto the
+         control, before the first :cpp:func:`mouse_move <gui_forms::Control::mouse_move>` over it. It carries no
+         arguments; :cpp:func:`pointer_location <gui_forms::Control::pointer_location>` reads where the crossing happened.
 
       **mouse_hover** : ``Event<>``
+         Windows Forms' ``MouseHover``: raised once per entry, after the pointer
+         rests within the hover rectangle for the hover time. The window arms the
+         hover timer only for a control with a subscriber or a rule on this event.
 
       **mouse_leave** : ``Event<>``
+         Windows Forms' ``MouseLeave``: raised when the pointer moves to another
+         control or out of the window, before the move's own route.
 
       **mouse_capture_changed** : ``Event<>``
+         Windows Forms' ``MouseCaptureChanged``: raised on the control that loses
+         the pointer capture, after its :cpp:func:`mouse_up <gui_forms::Control::mouse_up>` and its clicks.
 
       **click** : ``Event<>``
+         Windows Forms' ``Click``: raised on a release over the control the same
+         button pressed, after :cpp:func:`mouse_up <gui_forms::Control::mouse_up>` and before :cpp:func:`mouse_click <gui_forms::Control::mouse_click>`. Needs
+         :cpp:enumerator:`ControlStyles::standard_click <gui_forms::ControlStyles::standard_click>`. A primary click is followed by
+         ``on_activate``; :cpp:class:`ButtonBase <gui_forms::ButtonBase>` raises it for the primary button only.
 
       **mouse_click** : ``Event<const MouseEventArgs&>``
+         Windows Forms' ``MouseClick``: raised right after :cpp:func:`click <gui_forms::Control::click>`, with the button,
+         click count and position.
 
       **double_click** : ``Event<>``
+         Windows Forms' ``DoubleClick``: raised on the second release of a
+         double-click, after :cpp:func:`mouse_up <gui_forms::Control::mouse_up>`, on a control with
+         :cpp:enumerator:`ControlStyles::standard_double_click <gui_forms::ControlStyles::standard_double_click>`. A double-click is not an
+         activation. Without that style the second release raises :cpp:func:`click <gui_forms::Control::click>` again.
 
       **mouse_double_click** : ``Event<const MouseEventArgs&>``
+         Windows Forms' ``MouseDoubleClick``: raised right after :cpp:func:`double_click <gui_forms::Control::double_click>`, with
+         the button, click count and position.
 
       **context_menu_requested** : ``Event<ContextMenuRequest&>``
+         Raised when the host asks for the control's context menu, by the
+         secondary button, the menu key or a touch hold, after
+         ``on_context_menu_requested``. Setting ``handled`` stops the request; an
+         unhandled request goes on to the parent. ``origin`` tells a pointer
+         request from a keyboard request, which carries the control's own origin
+         as its location.
 
       **focus_observed** : ``Event<bool>``
          Raised with ``true`` when the control gains focus and ``false`` when it loses
@@ -558,15 +683,31 @@ gui_forms::Control
          The Windows Forms key events (key_events.hpp gives their order): PreviewKeyDown and KeyDown/KeyUp on the focused control for each key, KeyPress for the committed text a key produces. A handler that sets handled ends the key's route; is_input_key keeps a key from dialog processing; suppress_key_press drops the key's text. Kept, like the mouse events, in a record made by the first accessor called.
 
       **key_down** : ``Event<KeyEventArgs&>``
+         Windows Forms' ``KeyDown``: raised on the focused control for a key press,
+         after the window's own :cpp:func:`key_down <gui_forms::Control::key_down>` and the preview route. Setting
+         ``handled`` ends the key's route and keeps it from the control's own
+         handling, accelerators and dialog keys; ``suppress_key_press`` also drops
+         the key's text.
 
       **key_press** : ``Event<KeyPressEventArgs&>``
+         Windows Forms' ``KeyPress``: raised on the focused control with the text a
+         key produced, after the window's :cpp:func:`key_press <gui_forms::Control::key_press>`. A :cpp:func:`key_down <gui_forms::Control::key_down>` that set
+         ``suppress_key_press`` cancels it. Text an input method is still
+         composing raises none.
 
       **key_up** : ``Event<KeyEventArgs&>``
+         Windows Forms' ``KeyUp``: raised on the focused control when a key is
+         released. When the window loses activation it raises :cpp:func:`key_up <gui_forms::Control::key_up>` for every
+         held key with ``released_by_deactivation`` set.
 
       **relative_pointer** : ``Event<RelativePointerEventArgs&>``
          The relative pointer events (request_relative_pointer): one relative_pointer per host sample while this control holds the mode, then relative_pointer_ended once. Kept in a record made by the first accessor called.
 
       **relative_pointer_ended** : ``Event<const RelativePointerEnded&>``
+         Raised once when the control's relative pointer mode ends, after the last
+         :cpp:func:`relative_pointer <gui_forms::Control::relative_pointer>` sample. ``reason`` gives the first trigger: released,
+         Escape, focus lost, deactivated, a modal, detached, the press released or
+         superseded by another control.
 
       **gesture** : ``Event<const GestureEventArgs&>``
          The touchpad gestures (gesture_events.hpp: pinch to magnify, rotate, smart magnify, swipe), raised by on_gesture's base. Kept with the mouse events, in their record.
@@ -582,7 +723,7 @@ gui_forms::Control
       :widths: 35 65
 
       * - :cpp:func:`child_at <gui_forms::Control::child_at>`
-        -  
+        - The child at an index in :cpp:func:`children <gui_forms::Control::children>` order (back to front) as a shared copy, or null past the end.
       * - :cpp:func:`add_child <gui_forms::Control::add_child>`
         - Makes a control the frontmost child of this one, detaching it from its previous parent first.
       * - :cpp:func:`insert_child <gui_forms::Control::insert_child>`
@@ -602,9 +743,9 @@ gui_forms::Control
       * - :cpp:func:`rectangle_from_window <gui_forms::Control::rectangle_from_window>`
         - Converts a rectangle in window coordinates to local coordinates.
       * - :cpp:func:`hit_point_from_window <gui_forms::Control::hit_point_from_window>`
-        -  
+        - :cpp:func:`point_from_window <gui_forms::Control::point_from_window>` for a path that must not throw: none when the control is disposed.
       * - :cpp:func:`hit_rectangle_from_window <gui_forms::Control::hit_rectangle_from_window>`
-        -  
+        - :cpp:func:`rectangle_from_window <gui_forms::Control::rectangle_from_window>` for a path that must not throw: none when the control is disposed.
       * - :cpp:func:`contains <gui_forms::Control::contains>`
         - Whether the given control is a descendant of this one.
       * - :cpp:func:`get_child_at_point <gui_forms::Control::get_child_at_point>`
@@ -628,17 +769,17 @@ gui_forms::Control
       * - :cpp:func:`fill_line_break_opportunities_utf8 <gui_forms::Control::fill_line_break_opportunities_utf8>`
         - The attached window's line-break opportunities (Window::fill_line_break_opportunities_utf8), or the estimate while detached.
       * - :cpp:func:`snap_text_baseline <gui_forms::Control::snap_text_baseline>`
-        -  
+        - Rounds a baseline position, in logical units, to a whole device pixel at the control's surface scale.
       * - :cpp:func:`theme_role_colours <gui_forms::Control::theme_role_colours>`
         - The colours of the application colour role :cpp:member:`name <gui_forms::Control::name>` (a role the theme package declares with ``color-roles``, such as ``syntax-keyword``) for this control's window (window_media_facts; light, unforced while detached): from effective_theme, else, where that is GUI.Forms' own in place of the chosen theme, from the chosen theme.
       * - :cpp:func:`clear_theme_override <gui_forms::Control::clear_theme_override>`
         - Removes :cpp:func:`theme_override <gui_forms::Control::theme_override>`, so the subtree inherits its theme again.
       * - :cpp:func:`clear_authored_surface_material <gui_forms::Control::clear_authored_surface_material>`
-        -  
+        - Removes :cpp:func:`authored_surface_material <gui_forms::Control::authored_surface_material>`, so the theme's surface shows again, and repaints the control.
       * - :cpp:func:`clear_owned_decorations <gui_forms::Control::clear_owned_decorations>`
-        -  
+        - Removes every owned decoration; the same as ``set_owned_decorations(nullptr, 0)``.
       * - :cpp:func:`visual_context <gui_forms::Control::visual_context>`
-        -  
+        - The state a stock paint routine draws in, as a :cpp:class:`ControlVisualContext <gui_forms::ControlVisualContext>`: disabled, invalid, pending, pressed, hot or deactivated (in that precedence), selected, focused and defaulted, with the window's high contrast and dark scheme.
       * - :cpp:func:`begin_invoke <gui_forms::Control::begin_invoke>`
         - Queues a callback to run on the window's UI thread in a later dispatch turn, from any thread, and returns a :cpp:class:`DispatchOperation <gui_forms::DispatchOperation>`.
       * - :cpp:func:`invoke <gui_forms::Control::invoke>`
@@ -654,15 +795,15 @@ gui_forms::Control
       * - :cpp:func:`add_class <gui_forms::Control::add_class>`
         - tag, focusable, double_buffered (a view over the two buffering style bits) and classes (style classes, T2 plan E4; valid_style_class_name) are capabilities (control_capabilities.hpp).
       * - :cpp:func:`remove_class <gui_forms::Control::remove_class>`
-        -  
+        - Removes one style class and returns true, or returns false when the control does not have it.
       * - :cpp:func:`has_class <gui_forms::Control::has_class>`
         - Whether the control has the style class.
       * - :cpp:func:`request_relative_pointer <gui_forms::Control::request_relative_pointer>`
         - Relative pointer mode (gui_forms/events/relative_pointer): asks this control's window for the pointer's motion as deltas, every sample (relative_pointer), until the mode ends (relative_pointer_ended).
       * - :cpp:func:`release_relative_pointer <gui_forms::Control::release_relative_pointer>`
-        -  
+        - Ends this control's relative pointer mode and returns true, or returns false when the control holds none.
       * - :cpp:func:`warp_pointer <gui_forms::Control::warp_pointer>`
-        -  
+        - Moves the pointer to a position in local coordinates while the control holds the relative pointer mode.
       * - :cpp:func:`invalidate <gui_forms::Control::invalidate>`
         - ``invalidate(Dirty)`` records what a change invalidated, for this control and the path to the root; the window acts on it at its next flush or paint.
       * - :cpp:func:`invalidate_if_alive <gui_forms::Control::invalidate_if_alive>`
@@ -684,29 +825,29 @@ gui_forms::Control
       * - :cpp:func:`adopt_property_link <gui_forms::Control::adopt_property_link>`
         - Keeps ``link``, a form binding's link of one of this control's properties to its source (form_binding.hpp), for the control's life: destroying the control ends it (owner ruling FD-6 R4).
       * - :cpp:func:`control_property_entries <gui_forms::Control::control_property_entries>`
-        -  
+        - The property table of :cpp:class:`Control <gui_forms::Control>` itself: the 42 entries of its property capabilities.
       * - :cpp:func:`has_bindable_property <gui_forms::Control::has_bindable_property>`
         - The properties below are the instance registry's (define_bindable_property) and the type's table's (Component:: property_table) together; a registration replaces a table entry of the same name.
       * - :cpp:func:`registry_holds_property <gui_forms::Control::registry_holds_property>`
         - Whether the instance registry holds ``canonical_name`` (a registered, snake_case name), which then replaces the table entry of that name.
       * - :cpp:func:`property_descriptor <gui_forms::Control::property_descriptor>`
-        -  
+        - The descriptor of one property by name (registered snake_case or kebab-case spelling), or none when the control has no such property.
       * - :cpp:func:`property_value <gui_forms::Control::property_value>`
-        -  
+        - The current value of a named property as a ``BindingValue``, or none when the property does not exist or is not readable.
       * - :cpp:func:`subscribe_property_changed <gui_forms::Control::subscribe_property_changed>`
-        -  
+        - Calls ``changed`` whenever the named property changes, for as long as ``owner`` lives, and returns the subscription's token.
       * - :cpp:func:`reset_property <gui_forms::Control::reset_property>`
         - Returns false only when the named property does not exist or has no declared reset path.
       * - :cpp:func:`should_serialize_property <gui_forms::Control::should_serialize_property>`
-        -  
+        - Whether a designer or form writer should save the named property: false for a hidden property, else the property's own decision, else whether its value differs from its default.
       * - :cpp:func:`property_value_origin <gui_forms::Control::property_value_origin>`
-        -  
+        - Where the named property's value comes from (:cpp:enum:`PropertyValueOrigin <gui_forms::PropertyValueOrigin>`): ``defaulted``, ``local`` (written on this control), ``inherited``, ``ambient`` or ``computed``.
       * - :cpp:func:`child_property_value <gui_forms::Control::child_property_value>`
         - ``child``'s value of the child property :cpp:member:`name <gui_forms::Control::name>` (registered or kebab-case spelling); nullopt when this type provides no such property.
       * - :cpp:func:`reset_child_property <gui_forms::Control::reset_child_property>`
         - Restores ``child``'s default; false when this type provides no such property or it has no default.
       * - :cpp:func:`should_serialize_child_property <gui_forms::Control::should_serialize_child_property>`
-        -  
+        - Whether a form writer should save ``child``'s value of a child property this container provides: false for an unknown property, else whether it differs from its default.
       * - :cpp:func:`measure_for_layout <gui_forms::Control::measure_for_layout>`
         - The measure entry layout solvers call (stage L).
       * - :cpp:func:`mouse_event_arguments <gui_forms::Control::mouse_event_arguments>`
@@ -734,7 +875,7 @@ gui_forms::Control
       * - :cpp:func:`set_pointer_capture <gui_forms::Control::set_pointer_capture>`
         - ``true`` captures the pointer to this control; ``false`` releases it if this control holds it.
       * - :cpp:func:`set_property_value <gui_forms::Control::set_property_value>`
-        -  
+        - Writes a named property from a ``BindingValue``, converted to the property's kind.
       * - :cpp:func:`set_child_property_value <gui_forms::Control::set_child_property_value>`
         - Writes ``child``'s value, converted to the property's kind.
 
@@ -885,7 +1026,7 @@ gui_forms::Control
       Short help text about the control, shown by its window's one tooltip
       presenter when the pointer rests on the control, or below the control
       when keyboard focus reaches it with the focus cue showing. Controls you
-      type into show it as grey hint text in their empty field while they
+      type into show it as gray hint text in their empty field while they
       have focus instead, unless a placeholder is set. Empty by default, and
       empty text never shows. It must be valid UTF-8, or
       ``std::invalid_argument`` is thrown. It is bindable and published as the
@@ -946,16 +1087,16 @@ gui_forms::Control
 
       For an undocked control, the parent edges whose distance stays fixed
       when the parent resizes. Anchored to both left and right, the control
-      stretches; anchored to neither, it keeps its centre offset.
+      stretches; anchored to neither, it keeps its center offset.
 
    .. cpp:member:: SelfAlignment justify_self
 
       Where the control sits along the inline axis of the region a layout
       owner gives it: ``start``, ``center``, ``end`` or ``stretch``, as CSS
       ``justify-self``; ``automatic`` takes the owner's default for its items.
-      The base dock and anchor layout ignores it, and so, for now, does every
-      stock panel: :cpp:class:`GridPanel <gui_forms::GridPanel>` still takes each child's alignment from its
-      own :cpp:class:`GridItemLayout <gui_forms::GridItemLayout>`.
+      The base dock and anchor layout ignores it, and so does every stock
+      panel: :cpp:class:`GridPanel <gui_forms::GridPanel>` takes each child's alignment from its own
+      :cpp:class:`GridItemLayout <gui_forms::GridItemLayout>`.
 
    .. cpp:member:: SelfAlignment align_self
 
@@ -1022,7 +1163,7 @@ gui_forms::Control
    .. cpp:member:: bool ceremonial
 
       Whether the application marks the control's surface ceremonial, as an
-      installer's or a first run's world (T2, decision B3-1). On it and its
+      installer's or a first run's world. On it and its
       descendants the theme engine's ambient effects may cover more than the
       everyday 10 % of the window; nothing else changes. A theme never sets
       it. A change repaints the control and its descendants.
@@ -1045,7 +1186,7 @@ gui_forms::Control
 
    .. cpp:member:: std::vector<std::string> classes
 
-      The style classes a theme's class rules select (T2 cascade), in the order
+      The style classes a theme's class rules select, in the order
       they were added, each once. A name is 1 to 64 lowercase ASCII letters,
       digits, '-' and '_', starting with a letter. Assigning a list replaces
       them, drops repeated names and throws ``std::invalid_argument``, changing
@@ -1103,13 +1244,25 @@ gui_forms::Control
 
    .. cpp:function:: double top() const noexcept
 
+      :cpp:func:`requested_bounds <gui_forms::Control::requested_bounds>` y, in logical units from the parent's top edge.
+
    .. cpp:function:: double width() const noexcept
+
+      :cpp:func:`requested_bounds <gui_forms::Control::requested_bounds>` width, in logical units.
 
    .. cpp:function:: double height() const noexcept
 
+      :cpp:func:`requested_bounds <gui_forms::Control::requested_bounds>` height, in logical units.
+
    .. cpp:function:: double right() const noexcept
 
+      :cpp:func:`left <gui_forms::Control::left>` plus :cpp:func:`width <gui_forms::Control::width>`: the requested right edge in the parent's
+      coordinates. Windows Forms' ``Right``.
+
    .. cpp:function:: double bottom() const noexcept
+
+      :cpp:func:`top <gui_forms::Control::top>` plus :cpp:func:`height <gui_forms::Control::height>`: the requested bottom edge in the parent's
+      coordinates. Windows Forms' ``Bottom``.
 
    .. cpp:function:: Rect arranged_bounds() const
 
@@ -1150,6 +1303,10 @@ gui_forms::Control
 
    .. cpp:function:: stxlib::Optional<Rect> hit_absolute_bounds() const noexcept
 
+      :cpp:func:`absolute_bounds <gui_forms::Control::absolute_bounds>` for a hit test or placement read that must not throw:
+      none when the control is disposed. It reads committed geometry and never
+      runs pending layout.
+
    .. cpp:function:: BorrowedPointer<Window> attached_window() const noexcept
 
       The window whose tree contains this control, or null.
@@ -1183,6 +1340,10 @@ gui_forms::Control
 
    .. cpp:function:: bool fore_color_warned() const noexcept
 
+      Whether :cpp:member:`fore_color <gui_forms::Control::fore_color>` has been set on this control. The first write logs
+      the warning W404 ``inline_colour`` once, because color belongs in the
+      theme; :cpp:func:`back_color_warned <gui_forms::Control::back_color_warned>` reports the same for :cpp:member:`back_color <gui_forms::Control::back_color>`.
+
    .. cpp:function:: const KeyMap& effective_key_map() const noexcept
 
       The attached window's key map (Window::key_map), or the PC convention's while detached. A control asks it whether a key event is a named keyboard command instead of naming the keys itself.
@@ -1192,6 +1353,10 @@ gui_forms::Control
       The locale the control formats dates and numbers with (exhibit gap E11): its window's application locale (ApplicationResources::locale), or the portable default while detached. The reference stays valid while the control is attached and the locale unchanged; a control keeping something derived from it keys it by effective_locale_generation() (0 while detached).
 
    .. cpp:function:: std::uint64_t effective_locale_generation() const noexcept
+
+      A counter that advances whenever the attached window's application
+      locale changes, 0 while detached. A control that caches text formatted
+      with :cpp:func:`effective_locale <gui_forms::Control::effective_locale>` keys the cache by it.
 
    .. cpp:function:: std::shared_ptr<const Theme> theme_override() const noexcept
 
@@ -1205,7 +1370,16 @@ gui_forms::Control
 
    .. cpp:function:: const std::optional<SurfaceMaterial>& authored_surface_material() const noexcept
 
+      The :cpp:class:`SurfaceMaterial <gui_forms::SurfaceMaterial>` the application set for the control's background,
+      or none, so the theme's surface stands. ``on_paint_background`` paints
+      it. :cpp:func:`set_authored_surface_material <gui_forms::Control::set_authored_surface_material>` validates it and throws
+      ``std::invalid_argument`` for an invalid material;
+      :cpp:func:`clear_authored_surface_material <gui_forms::Control::clear_authored_surface_material>` removes it. Either change repaints
+      the control.
+
    .. cpp:function:: void set_authored_surface_material(SurfaceMaterial material)
+
+      Sets :cpp:func:`authored_surface_material <gui_forms::Control::authored_surface_material>`; see the property's description above.
 
    .. cpp:function:: stxlib::Optional<Color> ambient_back_color() const noexcept
 
@@ -1213,21 +1387,45 @@ gui_forms::Control
 
    .. cpp:function:: stxlib::Optional<Color> ambient_fore_color() const noexcept
 
+      The foreground color in effect for the control: its own :cpp:member:`fore_color <gui_forms::Control::fore_color>`,
+      else its nearest ancestor's, else none (the theme's colors stand), as
+      Windows Forms' ambient ``ForeColor``. :cpp:func:`ambient_back_color <gui_forms::Control::ambient_back_color>` is the
+      background's counterpart.
+
    .. cpp:function:: std::span<const OwnerDecorationRecipe> owned_decorations() const& noexcept
+
+      Up to eight decorations the control paints with its own content: each a
+      sized, optionally rotated set of :cpp:class:`MaterialBorder <gui_forms::MaterialBorder>` edges, offset from one
+      horizontal and one vertical edge of the control, before or after the
+      content (:cpp:enum:`OwnerDecorationLayer <gui_forms::OwnerDecorationLayer>`). :cpp:func:`set_owned_decorations <gui_forms::Control::set_owned_decorations>` takes a
+      pointer and a count and throws ``std::invalid_argument`` for more than
+      eight, an offset beyond 4096 units, a non-finite value or an empty
+      border; :cpp:func:`clear_owned_decorations <gui_forms::Control::clear_owned_decorations>` removes them all.
 
    .. cpp:function:: void set_owned_decorations(const OwnerDecorationRecipe* decorations, std::size_t decoration_count)
 
+      Sets :cpp:func:`owned_decorations <gui_forms::Control::owned_decorations>`; see the property's description above.
+
    .. cpp:function:: stxlib::Optional<ActiveBorder> active_border() const
+
+      The animated border the control paints after its content and its owned
+      decorations, or none. :cpp:func:`set_active_border <gui_forms::Control::set_active_border>` validates it first and throws
+      ``std::invalid_argument`` for an invalid border, changing nothing. Its
+      reach widens ``visual_outsets``. A change repaints the control.
 
    .. cpp:function:: void set_active_border(stxlib::Optional<ActiveBorder> border)
 
-      The control border (active_border.hpp; the active border study's phase 2): set, validated first (an invalid border throws std::invalid_argument and changes nothing), or cleared with none. It paints after the control's content and its owned decorations, and its reach (active_border_reach) widens the visual outsets. A change repaints the control; a moving border repaints on a paint-gated timer (ADR-016) only while its pose moves, and its motion restarts lit whenever the timer starts. UI thread.
+      Sets :cpp:func:`active_border <gui_forms::Control::active_border>`; see the property's description above.
 
    .. cpp:function:: stxlib::Optional<ActiveBorderPose> active_border_pose() const noexcept
 
       The pose the border last painted with (resolve_active_border), empty before its first paint or with no border; and whether its timer runs.
 
    .. cpp:function:: bool active_border_animating() const noexcept
+
+      Whether the active border's timer runs. The timer runs only while the
+      border's pose moves and repaints the control on a
+      timer gated by the window's painting.
 
    .. cpp:function:: ControlVisualStatus visual_status() const noexcept
 
@@ -1241,9 +1439,16 @@ gui_forms::Control
 
    .. cpp:function:: AnatomyStateSet specimen_states() const noexcept
 
+      The anatomy states shown on top of the control's real ones, for theme
+      palettes and tests, which draw a control hot, pressed or focused without
+      sending input. :cpp:func:`set_specimen_states <gui_forms::Control::set_specimen_states>` throws ``std::invalid_argument`` for
+      a state the control's anatomy does not declare; an empty set ends the
+      presentation. No event is raised, and focus, capture, values and
+      semantics stay as they are.
+
    .. cpp:function:: void set_specimen_states(AnatomyStateSet shown)
 
-      Specimen states (theme palettes and tests only; owner request 2026-11-11): shows ``shown`` among the control's published states (base_anatomy_states, so anatomy_states and the parts' states, and visual_context) on top of what its input, focus and values give it, so that a palette can draw a control hot, pressed or focused without sending input. Nothing else changes: no event is raised; focus, pointer capture, values and semantics stay as they are; and real input still adds its own states. A shown disabled replaces enabled, and a shown focus_visible adds focused. Every standard state in ``shown`` must be one anatomy().states declares and every custom index one anatomy().custom_states declares; otherwise std::invalid_argument naming the first other, changing nothing. An empty set ends the presentation. Repaints the control. UI thread. A palette reaches value states (checked, selected, read_only, invalid, disabled) through the control's real values instead: show_specimen_state (gui_forms/capture/specimen_states) chooses the route per state. A control whose paint reads its own flags rather than its published states draws a shown state as its rest state.
+      Sets :cpp:func:`specimen_states <gui_forms::Control::specimen_states>`; see the property's description above.
 
    .. cpp:function:: bool invoke_required() const noexcept
 
@@ -1307,13 +1512,27 @@ gui_forms::Control
 
    .. cpp:function:: bool has_composite_look() const noexcept
 
+      Whether a :cpp:class:`CompositeControl <gui_forms::CompositeControl>` definition's look styles this control. The
+      look's rules apply beside the theme in effect.
+
    .. cpp:function:: bool on_ceremonial_surface() const noexcept
 
       Whether this control or one of its ancestors is marked :cpp:member:`ceremonial <gui_forms::Control::ceremonial>`.
 
    .. cpp:function:: CursorImagesPtr effective_cursor_images() const noexcept
 
+      The custom cursor images in effect: those set with :cpp:func:`set_custom_cursor <gui_forms::Control::set_custom_cursor>`
+      on this control or on the nearest ancestor that sets a :cpp:member:`cursor <gui_forms::Control::cursor>`, or
+      null, in which case the stock :cpp:func:`effective_cursor <gui_forms::Control::effective_cursor>` shape shows.
+
    .. cpp:function:: ToolTipPresentation tool_tip_presentation() const noexcept
+
+      Where :cpp:member:`tool_tip_text <gui_forms::Control::tool_tip_text>` shows. ``bubble`` shows a bubble near the resting
+      pointer, or below the control when keyboard focus reaches it;
+      ``field_hint`` (text fields) shows the text as gray hint text inside the
+      empty field on keyboard focus; ``owner_item`` shows it only over the
+      owning control's item that stands for this one, such as a :cpp:class:`TabPage <gui_forms::TabPage>`'s
+      tab header. A control type chooses it in its constructor.
 
    .. cpp:function:: bool publishes_item_tool_tips() const noexcept
 
@@ -1352,6 +1571,9 @@ gui_forms::Control
 
    .. cpp:function:: bool has_relative_pointer() const noexcept
 
+      Whether this control holds its window's relative pointer mode, started
+      with :cpp:func:`request_relative_pointer <gui_forms::Control::request_relative_pointer>`.
+
    .. cpp:function:: Dirty dirty() const
 
       The invalidation flags pending on this control itself.
@@ -1375,11 +1597,23 @@ gui_forms::Control
 
    .. cpp:function:: stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept
 
+      The generation, paint plane, logical bounds and command count of the
+      display chunk the window last recorded for the control, or none before
+      its first recording. For inspection and tests.
+
    .. cpp:function:: const std::shared_ptr<const PaintGroupEffect>& content_effect() const& noexcept
+
+      A :cpp:class:`PaintGroupEffect <gui_forms::PaintGroupEffect>` (color stages, blur, masks) applied to what the
+      control and its descendants paint, as one image, or null. An effect set
+      here wins over the theme's ``filter`` and ``mask-*``; the damage of the
+      control and its descendants grows by the effect's reach.
+      :cpp:func:`set_content_effect <gui_forms::Control::set_content_effect>` throws ``std::invalid_argument`` for an effect
+      ``valid_paint_group_effect`` refuses. Under forced high contrast the
+      window drops the color stages.
 
    .. cpp:function:: void set_content_effect(std::shared_ptr<const PaintGroupEffect> effect)
 
-      The control's content effect (capability review decision 1, owner 2026-11-16): PaintGroupEffect's colour stages, blur and masks applied to what this control and its descendants paint, as one image. The window draws the control's display chunk and its descendants' chunks in its paint plane inside one paint group carrying the effect, over the control's visual bounds and child viewport, and grows every damage of the control and its descendants by the effect's reach (paint_group_effect_reach), so that the blur's spread repaints. An effect set here wins over the theme's (``filter`` and ``mask-*`` on a control rule). Null for none. Throws std::invalid_argument, changing nothing, for an effect valid_paint_group_effect refuses. Shared read-only: the window's recordings keep it alive. Under forced high contrast the window paints it without its colour stages (SurfaceRoot::painted_content_effect).
+      Sets :cpp:func:`content_effect <gui_forms::Control::content_effect>`; see the property's description above.
 
    .. cpp:function:: const std::shared_ptr<const PaintGroupEffect>& shown_content_effect() const& noexcept
 
@@ -1395,9 +1629,14 @@ gui_forms::Control
 
    .. cpp:function:: bool gesture_input() const noexcept
 
+      Whether the control handles touchpad gestures (pinch, rotate, smart
+      magnify, swipe). A control that overrides ``on_gesture`` or subscribes to
+      :cpp:func:`gesture <gui_forms::Control::gesture>` sets it with ``set_gesture_input(true)``, so that its window
+      asks the host for gestures; on Windows that engages DirectManipulation.
+
    .. cpp:function:: void set_gesture_input(bool requested) noexcept
 
-      Whether this control handles touchpad gestures: a control that overrides on_gesture or subscribes to gesture() sets it, so that its window asks its host for them (SurfaceRoot::gesture_input_requested; on Windows that engages DirectManipulation, which a window without a gesture handler never does).
+      Sets :cpp:func:`gesture_input <gui_forms::Control::gesture_input>`; see the property's description above.
 
    .. cpp:function:: const ControlBindingsCollection& data_bindings() const
 
@@ -1405,7 +1644,16 @@ gui_forms::Control
 
    .. cpp:function:: std::vector<std::string> bindable_property_names() const
 
+      The names of the properties :cpp:func:`property_descriptors <gui_forms::Control::property_descriptors>` marks bindable, in
+      the same order.
+
    .. cpp:function:: std::vector<PropertyDescriptor> property_descriptors() const
+
+      A descriptor for every property the control exposes by name: the
+      instance registry's (``define_bindable_property``) first, then the type's
+      property table's entries that no registration replaces. The property
+      grid, form documents and bindings read it, as Windows Forms reads a
+      ``PropertyDescriptorCollection``.
 
    .. cpp:function:: std::vector<PropertyDescriptor> child_property_descriptors() const
 
@@ -1429,7 +1677,15 @@ gui_forms::Control
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the parts every control publishes, as fields: ``region``
+      and ``focus``, in local coordinates after layout. A type with its own
+      anatomy hides it with its own record.
+
    .. cpp:function:: States states() const
+
+      The anatomy states every control publishes, as fields: ``normal``,
+      :cpp:member:`enabled <gui_forms::Control::enabled>`, ``disabled``, ``focused`` and ``focus_visible``. A type with its own
+      anatomy hides it with its own record.
 
 
    .. rubric:: Events
@@ -1468,7 +1724,7 @@ gui_forms::Control
 
    .. cpp:function:: Event<>& validated() noexcept
 
-      Raised after :cpp:func:`validating <gui_forms::Control::validating>` when no handler cancelled.
+      Raised after :cpp:func:`validating <gui_forms::Control::validating>` when no handler canceled.
 
    .. cpp:function:: Event<const ThemeCompileResult&>& theme_sheet_compiled()
 
@@ -1501,27 +1757,78 @@ gui_forms::Control
 
    .. cpp:function:: Event<const MouseEventArgs&>& mouse_up()
 
+      Windows Forms' ``MouseUp``: raised when a pointer button is released over
+      the control or while the control holds the capture. It comes before
+      :cpp:func:`click <gui_forms::Control::click>` and :cpp:func:`mouse_click <gui_forms::Control::mouse_click>`, where Windows Forms raises it after them; at
+      this point the button is up and the capture released. A handler that
+      sets ``suppress_click`` cancels the release's clicks and the activation.
+
    .. cpp:function:: Event<const MouseEventArgs&>& mouse_move()
+
+      Windows Forms' ``MouseMove``: raised for each pointer move over the control,
+      or anywhere while it holds the capture, with the position in local and
+      window coordinates.
 
    .. cpp:function:: Event<const MouseEventArgs&>& mouse_wheel()
 
+      Windows Forms' ``MouseWheel``: raised for a wheel turn or a precise scroll
+      over the control. ``wheel_delta`` is positive away from the user and to the
+      right, in the unit ``wheel_unit`` names (lines or logical pixels).
+
    .. cpp:function:: Event<>& mouse_enter()
+
+      Windows Forms' ``MouseEnter``: raised when the pointer moves onto the
+      control, before the first :cpp:func:`mouse_move <gui_forms::Control::mouse_move>` over it. It carries no
+      arguments; :cpp:func:`pointer_location <gui_forms::Control::pointer_location>` reads where the crossing happened.
 
    .. cpp:function:: Event<>& mouse_hover()
 
+      Windows Forms' ``MouseHover``: raised once per entry, after the pointer
+      rests within the hover rectangle for the hover time. The window arms the
+      hover timer only for a control with a subscriber or a rule on this event.
+
    .. cpp:function:: Event<>& mouse_leave()
+
+      Windows Forms' ``MouseLeave``: raised when the pointer moves to another
+      control or out of the window, before the move's own route.
 
    .. cpp:function:: Event<>& mouse_capture_changed()
 
+      Windows Forms' ``MouseCaptureChanged``: raised on the control that loses
+      the pointer capture, after its :cpp:func:`mouse_up <gui_forms::Control::mouse_up>` and its clicks.
+
    .. cpp:function:: Event<>& click()
+
+      Windows Forms' ``Click``: raised on a release over the control the same
+      button pressed, after :cpp:func:`mouse_up <gui_forms::Control::mouse_up>` and before :cpp:func:`mouse_click <gui_forms::Control::mouse_click>`. Needs
+      :cpp:enumerator:`ControlStyles::standard_click <gui_forms::ControlStyles::standard_click>`. A primary click is followed by
+      ``on_activate``; :cpp:class:`ButtonBase <gui_forms::ButtonBase>` raises it for the primary button only.
 
    .. cpp:function:: Event<const MouseEventArgs&>& mouse_click()
 
+      Windows Forms' ``MouseClick``: raised right after :cpp:func:`click <gui_forms::Control::click>`, with the button,
+      click count and position.
+
    .. cpp:function:: Event<>& double_click()
+
+      Windows Forms' ``DoubleClick``: raised on the second release of a
+      double-click, after :cpp:func:`mouse_up <gui_forms::Control::mouse_up>`, on a control with
+      :cpp:enumerator:`ControlStyles::standard_double_click <gui_forms::ControlStyles::standard_double_click>`. A double-click is not an
+      activation. Without that style the second release raises :cpp:func:`click <gui_forms::Control::click>` again.
 
    .. cpp:function:: Event<const MouseEventArgs&>& mouse_double_click()
 
+      Windows Forms' ``MouseDoubleClick``: raised right after :cpp:func:`double_click <gui_forms::Control::double_click>`, with
+      the button, click count and position.
+
    .. cpp:function:: Event<ContextMenuRequest&>& context_menu_requested()
+
+      Raised when the host asks for the control's context menu, by the
+      secondary button, the menu key or a touch hold, after
+      ``on_context_menu_requested``. Setting ``handled`` stops the request; an
+      unhandled request goes on to the parent. ``origin`` tells a pointer
+      request from a keyboard request, which carries the control's own origin
+      as its location.
 
    .. cpp:function:: Event<bool>& focus_observed() noexcept
 
@@ -1545,15 +1852,35 @@ gui_forms::Control
 
    .. cpp:function:: Event<KeyEventArgs&>& key_down()
 
+      Windows Forms' ``KeyDown``: raised on the focused control for a key press,
+      after the window's own :cpp:func:`key_down <gui_forms::Control::key_down>` and the preview route. Setting
+      ``handled`` ends the key's route and keeps it from the control's own
+      handling, accelerators and dialog keys; ``suppress_key_press`` also drops
+      the key's text.
+
    .. cpp:function:: Event<KeyPressEventArgs&>& key_press()
 
+      Windows Forms' ``KeyPress``: raised on the focused control with the text a
+      key produced, after the window's :cpp:func:`key_press <gui_forms::Control::key_press>`. A :cpp:func:`key_down <gui_forms::Control::key_down>` that set
+      ``suppress_key_press`` cancels it. Text an input method is still
+      composing raises none.
+
    .. cpp:function:: Event<KeyEventArgs&>& key_up()
+
+      Windows Forms' ``KeyUp``: raised on the focused control when a key is
+      released. When the window loses activation it raises :cpp:func:`key_up <gui_forms::Control::key_up>` for every
+      held key with ``released_by_deactivation`` set.
 
    .. cpp:function:: Event<RelativePointerEventArgs&>& relative_pointer()
 
       The relative pointer events (request_relative_pointer): one relative_pointer per host sample while this control holds the mode, then relative_pointer_ended once. Kept in a record made by the first accessor called.
 
    .. cpp:function:: Event<const RelativePointerEnded&>& relative_pointer_ended()
+
+      Raised once when the control's relative pointer mode ends, after the last
+      :cpp:func:`relative_pointer <gui_forms::Control::relative_pointer>` sample. ``reason`` gives the first trigger: released,
+      Escape, focus lost, deactivated, a modal, detached, the press released or
+      superseded by another control.
 
    .. cpp:function:: Event<const GestureEventArgs&>& gesture()
 
@@ -1563,6 +1890,11 @@ gui_forms::Control
    .. rubric:: Methods
 
    .. cpp:function:: Ptr child_at(std::size_t index) const
+
+      The child at an index in :cpp:func:`children <gui_forms::Control::children>` order (back to front) as a shared
+      copy, or null past the end. A walk that calls code which may edit the
+      tree indexes with :cpp:func:`child_count <gui_forms::Control::child_count>` and :cpp:func:`child_at <gui_forms::Control::child_at>`, and re-reads
+      :cpp:func:`child_count <gui_forms::Control::child_count>` after each call.
 
    .. cpp:function:: void add_child(Ptr child)
 
@@ -1612,7 +1944,13 @@ gui_forms::Control
 
    .. cpp:function:: stxlib::Optional<Point> hit_point_from_window(Point window_point) const noexcept
 
+      :cpp:func:`point_from_window <gui_forms::Control::point_from_window>` for a path that must not throw: none when the
+      control is disposed.
+
    .. cpp:function:: stxlib::Optional<Rect> hit_rectangle_from_window(Rect window_rectangle) const noexcept
+
+      :cpp:func:`rectangle_from_window <gui_forms::Control::rectangle_from_window>` for a path that must not throw: none when the
+      control is disposed.
 
    .. cpp:function:: bool contains(const Control& candidate) const noexcept
 
@@ -1664,6 +2002,10 @@ gui_forms::Control
 
    .. cpp:function:: double snap_text_baseline(double logical_baseline) const noexcept
 
+      Rounds a baseline position, in logical units, to a whole device pixel at
+      the control's surface scale. Only the final placement moves; line
+      measurement and the font stay as they are.
+
    .. cpp:function:: stxlib::Optional<ThemeRoleColours> theme_role_colours(std::string_view name) const noexcept
 
       The colours of the application colour role :cpp:member:`name <gui_forms::Control::name>` (a role the theme package declares with ``color-roles``, such as ``syntax-keyword``) for this control's window (window_media_facts; light, unforced while detached): from effective_theme, else, where that is GUI.Forms' own in place of the chosen theme, from the chosen theme. None where neither declares the role. Code draws program-meant colours through this rather than hard-coding them (T4 theme variants).
@@ -1674,15 +2016,28 @@ gui_forms::Control
 
    .. cpp:function:: void clear_authored_surface_material()
 
+      Removes :cpp:func:`authored_surface_material <gui_forms::Control::authored_surface_material>`, so the theme's surface shows again,
+      and repaints the control.
+
    .. cpp:function:: void clear_owned_decorations()
 
+      Removes every owned decoration; the same as
+      ``set_owned_decorations(nullptr, 0)``.
+
    .. cpp:function:: ControlVisualContext visual_context(VisualInteraction interaction = {}) const noexcept
+
+      The state a stock paint routine draws in, as a :cpp:class:`ControlVisualContext <gui_forms::ControlVisualContext>`:
+      disabled, invalid, pending, pressed, hot or deactivated (in that
+      precedence), selected, focused and defaulted, with the window's high
+      contrast and dark scheme. The :cpp:class:`VisualInteraction <gui_forms::VisualInteraction>` argument adds the
+      pointer and selection facts the caller tracks; :cpp:func:`specimen_states <gui_forms::Control::specimen_states>` join
+      them.
 
    .. cpp:function:: DispatchOperation begin_invoke(std::function<void()> callback)
 
       Queues a callback to run on the window's UI thread in a later dispatch
       turn, from any thread, and returns a :cpp:class:`DispatchOperation <gui_forms::DispatchOperation>`. The callback is
-      cancelled if the control is detached or disposed before its turn. Throws
+      canceled if the control is detached or disposed before its turn. Throws
       ``std::logic_error`` if the control is not attached.
 
    .. cpp:function:: void invoke(std::function<void()> callback)
@@ -1718,6 +2073,9 @@ gui_forms::Control
 
    .. cpp:function:: bool remove_class(std::string_view name)
 
+      Removes one style class and returns true, or returns false when the
+      control does not have it. A change repaints the control.
+
    .. cpp:function:: bool has_class(std::string_view name) const noexcept
 
       Whether the control has the style class.
@@ -1728,7 +2086,15 @@ gui_forms::Control
 
    .. cpp:function:: bool release_relative_pointer()
 
+      Ends this control's relative pointer mode and returns true, or returns
+      false when the control holds none. :cpp:func:`relative_pointer_ended <gui_forms::Control::relative_pointer_ended>` is raised
+      with the reason ``released``.
+
    .. cpp:function:: bool warp_pointer(Point position)
+
+      Moves the pointer to a position in local coordinates while the control
+      holds the relative pointer mode. Returns false when the control holds no
+      mode or the host cannot move the pointer.
 
    .. cpp:function:: void invalidate(Dirty dirty)
 
@@ -1791,6 +2157,11 @@ gui_forms::Control
 
    .. cpp:function:: static const std::array<PropertyEntry, control_property_count>& control_property_entries() noexcept
 
+      The property table of :cpp:class:`Control <gui_forms::Control>` itself: the 42 entries of its property
+      capabilities. A derived type joins its own table after it
+      (``join_property_tables``) and returns the joined table from
+      ``property_table``.
+
    .. cpp:function:: bool has_bindable_property(std::string_view name) const
 
       The properties below are the instance registry's (define_bindable_property) and the type's table's (Component:: property_table) together; a registration replaces a table entry of the same name.
@@ -1801,9 +2172,23 @@ gui_forms::Control
 
    .. cpp:function:: std::optional<PropertyDescriptor> property_descriptor(std::string_view name) const
 
+      The descriptor of one property by name (registered snake_case or
+      kebab-case spelling), or none when the control has no such property. An
+      instance registration replaces a table entry of the same name.
+
    .. cpp:function:: std::optional<BindingValue> property_value(std::string_view name) const
 
+      The current value of a named property as a ``BindingValue``, or none when
+      the property does not exist or is not readable. Throws
+      ``std::logic_error`` on a disposed control or off the UI thread; an
+      exception from a registered getter reaches the caller.
+
    .. cpp:function:: SubscriptionToken subscribe_property_changed(std::string_view name, Component& owner, std::function<void()> changed)
+
+      Calls ``changed`` whenever the named property changes, for as long as
+      ``owner`` lives, and returns the subscription's token. Throws
+      ``std::invalid_argument`` for an unknown name. An empty token comes back
+      for a registered property with no change notification.
 
    .. cpp:function:: bool reset_property(std::string_view name)
 
@@ -1811,7 +2196,19 @@ gui_forms::Control
 
    .. cpp:function:: bool should_serialize_property(std::string_view name) const
 
+      Whether a designer or form writer should save the named property:
+      false for a hidden property, else the property's own decision, else
+      whether its value differs from its default. Windows Forms'
+      ``ShouldSerialize<Name>``. Throws ``std::invalid_argument`` for an unknown
+      name.
+
    .. cpp:function:: PropertyValueOrigin property_value_origin(std::string_view name) const
+
+      Where the named property's value comes from (:cpp:enum:`PropertyValueOrigin <gui_forms::PropertyValueOrigin>`):
+      ``defaulted``, ``local`` (written on this control), ``inherited``, ``ambient``
+      or ``computed``. Distinct from :cpp:func:`should_serialize_property <gui_forms::Control::should_serialize_property>`: an inherited
+      value can differ from the default without being a local write.
+      Throws ``std::invalid_argument`` for an unknown name.
 
    .. cpp:function:: std::optional<BindingValue> child_property_value(const Control& child, std::string_view name) const
 
@@ -1822,6 +2219,11 @@ gui_forms::Control
       Restores ``child``'s default; false when this type provides no such property or it has no default.
 
    .. cpp:function:: bool should_serialize_child_property(const Control& child, std::string_view name) const
+
+      Whether a form writer should save ``child``'s value of a child property
+      this container provides: false for an unknown property, else whether it
+      differs from its default. Throws ``std::invalid_argument`` when ``child`` is
+      not a live direct child.
 
    .. cpp:function:: Size measure_for_layout(const LayoutConstraint& constraint)
 
@@ -1884,6 +2286,11 @@ gui_forms::Control
 
    .. cpp:function:: void set_property_value(std::string_view name, BindingValue value)
 
+      Writes a named property from a ``BindingValue``, converted to the
+      property's kind. Throws ``std::invalid_argument`` for an unknown name or a
+      value that does not convert, and ``std::logic_error`` for a read-only
+      property; an exception from a registered setter reaches the caller.
+
    .. cpp:function:: void set_child_property_value(const Control& child, std::string_view name, const BindingValue& value)
 
       Writes ``child``'s value, converted to the property's kind. Throws std::invalid_argument for an unknown name, a value that does not convert or that the property refuses, or a ``child`` that is not a live direct child; nothing changes then.
@@ -1893,12 +2300,18 @@ gui_forms::Control
 
    .. cpp:function:: virtual Rect display_rectangle() const noexcept
 
+      The area children are laid out in, in local coordinates. The base
+      returns :cpp:func:`client_rectangle <gui_forms::Control::client_rectangle>`; :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` returns the scrolled
+      display area, as Windows Forms' ``DisplayRectangle``.
+
    .. cpp:function:: virtual Size get_preferred_size(Size proposed)
 
       Measures the control with a proposed size, where a zero dimension means
       unconstrained.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual std::span<const ChildPropertyEntry> child_property_table() const noexcept
 
@@ -1924,11 +2337,22 @@ gui_forms::Control
 
    .. cpp:function:: virtual stxlib::Optional<double> last_baseline(double width)
 
+      The baseline of the control's last line box at a width, as an offset
+      from its top edge, or none. An inline item in :cpp:class:`BlockPanel <gui_forms::BlockPanel>` aligns by it,
+      as an inline-block does; ``first_baseline`` is the first line's. The base
+      answers none, and the container synthesizes a baseline from the border
+      box.
+
    .. cpp:function:: virtual bool size_depends_on_content() const noexcept
 
       Layout boundaries (stage L, PLAN section 3.3). A descendant's measure dirtiness marks an ancestor for measure only while the ancestor's size can depend on it: while the ancestor's own measure reads its children (size_depends_on_content) or its parent sizes it from its measure (sizes_children_from_content). The first ancestor for which neither holds is a layout boundary: it is marked for arrange only, and nothing above it is marked. Both default to true, which keeps every existing control's measure propagation unchanged; a container overrides them only when it can state the answer for every configuration.
 
    .. cpp:function:: virtual bool sizes_children_from_content() const noexcept
+
+      Whether this control sizes its children from their measured size. With
+      ``size_depends_on_content``, it decides whether a descendant's measure
+      change marks this control for measure; when both are false the control
+      is a layout boundary and only arranges again. The base answers true.
 
    .. cpp:function:: virtual Dirty child_touch_escalation() const noexcept
 
@@ -1939,6 +2363,10 @@ gui_forms::Control
       Content regions (property-capabilities study, decision 10). A control owning ContentRegion members overrides both. gather_content_regions runs after the window's layout when one of its regions asked for it: it turns each region's pending items into damage at their final geometry (invalidate with a rectangle) and clears them. fold_content_regions returns the union of every region's folded kinds (ContentRegion::fold_pending), drawing nothing; redraw_all and the control's detach call it. The defaults do nothing.
 
    .. cpp:function:: virtual Dirty fold_content_regions() noexcept
+
+      For a control that owns :cpp:class:`ContentRegion <gui_forms::ContentRegion>` members: returns the union of
+      every region's pending invalidation kinds, drawing nothing. The window
+      calls it on a full redraw and on detach. The base returns no flags.
 
    .. cpp:function:: virtual bool measures_children_in_arrange() const noexcept
 
@@ -1998,9 +2426,21 @@ gui_forms::Control
 
    .. cpp:function:: virtual void on_pointer_bubble(PointerEvent& event)
 
+      The bubble phase of the pointer route: called on each ancestor of the
+      target, parent first, after the target's raiser, until a handler sets
+      ``handled``. The base does nothing.
+
    .. cpp:function:: virtual void on_key_preview(KeyEvent& event)
 
+      The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: virtual void on_key_bubble(KeyEvent& event)
+
+      The bubble phase of the key route: called on each ancestor of the focused
+      control, parent first, after its raiser, while the key is unhandled. The
+      base does nothing.
 
    .. cpp:function:: virtual void on_text_input(TextInputEvent& event)
 
@@ -2019,6 +2459,10 @@ gui_forms::Control
 
    .. cpp:function:: virtual std::vector<SemanticNode> semantic_virtual_children() const
 
+      Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: virtual bool begin_keyboard_drag()
 
       Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
@@ -2029,7 +2473,16 @@ gui_forms::Control
 
    .. cpp:function:: virtual bool on_semantic_action(SemanticAction action, std::string_view value)
 
+      Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
+
    .. cpp:function:: virtual bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value)
+
+      The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: virtual SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout)
 
@@ -2041,9 +2494,18 @@ gui_forms::Control
 
    .. cpp:function:: virtual void on_drag_preview(DragEvent& event)
 
+      The preview phase of a drag over the window: called on each control from
+      the root down to the target. The base does nothing.
+
    .. cpp:function:: virtual void on_drag(DragEvent& event)
 
+      The target phase of a drag: called on the control under the drag. An
+      override sets the accepted effect and ``handled``. The base does nothing.
+
    .. cpp:function:: virtual void on_drag_bubble(DragEvent& event)
+
+      The bubble phase of a drag: called on each ancestor of the target,
+      parent first. The base does nothing.
 
    .. cpp:function:: virtual void on_focus_changed(bool focused)
 
@@ -2105,6 +2567,11 @@ gui_forms::Control
 
    .. cpp:function:: virtual AnatomyStateSet realized_item_anatomy_states(std::size_t item) const
 
+      Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
+
    .. cpp:function:: double surface_scale() const noexcept
 
       *Protected.*
@@ -2115,9 +2582,15 @@ gui_forms::Control
 
       *Protected.*
 
+      Whether the control's surface (its window, or a sub-surface) is active.
+      False while no surface holds the control.
+
    .. cpp:function:: bool surface_focus_cue_visible() const noexcept
 
       *Protected.*
+
+      Whether the control's surface shows the keyboard focus cue. False while
+      no surface holds the control.
 
    .. cpp:function:: bool focused_in_surface() const noexcept
 
@@ -2129,6 +2602,9 @@ gui_forms::Control
 
       *Protected.*
 
+      The :cpp:class:`PresentationSettings <gui_forms::PresentationSettings>` of the control's surface (scale, color scheme,
+      high contrast and the rest); the defaults while no surface holds it.
+
    .. cpp:function:: virtual void on_visible_changed()
 
       *Protected.*
@@ -2139,41 +2615,70 @@ gui_forms::Control
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`enabled <gui_forms::Control::enabled>`, once its invalidation and side
+      effects are done, as Windows Forms' ``OnEnabledChanged``. The base raises
+      :cpp:func:`enabled_changed <gui_forms::Control::enabled_changed>`; an override calls the base.
+
    .. cpp:function:: virtual void on_auto_size_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`auto_size <gui_forms::Control::auto_size>`. The base raises
+      :cpp:func:`auto_size_changed <gui_forms::Control::auto_size_changed>`; an override calls the base.
 
    .. cpp:function:: virtual void on_causes_validation_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`causes_validation <gui_forms::Control::causes_validation>`. The base raises
+      :cpp:func:`causes_validation_changed <gui_forms::Control::causes_validation_changed>`; an override calls the base.
+
    .. cpp:function:: virtual void on_cursor_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`cursor <gui_forms::Control::cursor>`, as Windows Forms'
+      ``OnCursorChanged``. The base does nothing.
 
    .. cpp:function:: virtual void on_back_color_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`back_color <gui_forms::Control::back_color>`, as Windows Forms'
+      ``OnBackColorChanged``. The base does nothing.
+
    .. cpp:function:: virtual void on_fore_color_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`fore_color <gui_forms::Control::fore_color>`, as Windows Forms'
+      ``OnForeColorChanged``. The base does nothing.
 
    .. cpp:function:: virtual void on_margin_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`margin <gui_forms::Control::margin>`. The base does nothing.
+
    .. cpp:function:: virtual void on_padding_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`padding <gui_forms::Control::padding>`. The base does nothing.
 
    .. cpp:function:: virtual void on_dock_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`dock <gui_forms::Control::dock>`. The base does nothing.
+
    .. cpp:function:: virtual void on_layout_direction_changed()
 
       *Protected.*
+
+      Called after a changed write of the control's own :cpp:member:`layout_direction <gui_forms::Control::layout_direction>`.
+      The base does nothing; ``on_right_to_left_changed`` runs on every control
+      whose resolved direction changed.
 
    .. cpp:function:: virtual void on_right_to_left_changed()
 
@@ -2185,9 +2690,13 @@ gui_forms::Control
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`tab_index <gui_forms::Control::tab_index>`. The base does nothing.
+
    .. cpp:function:: virtual void on_tab_stop_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`tab_stop <gui_forms::Control::tab_stop>`. The base does nothing.
 
    .. cpp:function:: virtual void on_mouse_down(MouseEventArgs& arguments)
 
@@ -2205,13 +2714,24 @@ gui_forms::Control
 
       *Protected.*
 
+      Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises :cpp:func:`mouse_up <gui_forms::Control::mouse_up>`. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: virtual void on_mouse_move(MouseEventArgs& arguments)
 
       *Protected.*
 
+      Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      :cpp:func:`mouse_move <gui_forms::Control::mouse_move>`.
+
    .. cpp:function:: virtual void on_mouse_wheel(MouseEventArgs& arguments)
 
       *Protected.*
+
+      Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises :cpp:func:`mouse_wheel <gui_forms::Control::mouse_wheel>`; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: virtual void on_gesture(GestureEventArgs& arguments)
 
@@ -2223,33 +2743,52 @@ gui_forms::Control
 
       *Protected.*
 
+      Windows Forms' ``OnMouseEnter``. The base raises :cpp:func:`mouse_enter <gui_forms::Control::mouse_enter>`.
+
    .. cpp:function:: virtual void on_mouse_hover()
 
       *Protected.*
+
+      Windows Forms' ``OnMouseHover``, called only when :cpp:func:`mouse_hover <gui_forms::Control::mouse_hover>` has a
+      subscriber or a rule. The base raises :cpp:func:`mouse_hover <gui_forms::Control::mouse_hover>`.
 
    .. cpp:function:: virtual void on_mouse_leave()
 
       *Protected.*
 
+      Windows Forms' ``OnMouseLeave``. The base raises :cpp:func:`mouse_leave <gui_forms::Control::mouse_leave>`.
+
    .. cpp:function:: virtual void on_mouse_capture_changed()
 
       *Protected.*
+
+      Windows Forms' ``OnMouseCaptureChanged``, on the control losing the
+      capture. The base raises :cpp:func:`mouse_capture_changed <gui_forms::Control::mouse_capture_changed>`.
 
    .. cpp:function:: virtual void on_click()
 
       *Protected.*
 
+      Windows Forms' ``OnClick``. The window offers its ``Click`` rules first.
+      The base raises :cpp:func:`click <gui_forms::Control::click>`.
+
    .. cpp:function:: virtual void on_double_click()
 
       *Protected.*
+
+      Windows Forms' ``OnDoubleClick``. The base raises :cpp:func:`double_click <gui_forms::Control::double_click>`.
 
    .. cpp:function:: virtual void on_mouse_click(MouseEventArgs& arguments)
 
       *Protected.*
 
+      Windows Forms' ``OnMouseClick``. The base raises :cpp:func:`mouse_click <gui_forms::Control::mouse_click>`.
+
    .. cpp:function:: virtual void on_mouse_double_click(MouseEventArgs& arguments)
 
       *Protected.*
+
+      Windows Forms' ``OnMouseDoubleClick``. The base raises :cpp:func:`mouse_double_click <gui_forms::Control::mouse_double_click>`.
 
    .. cpp:function:: virtual void on_preview_key_down(PreviewKeyDownEventArgs& arguments)
 
@@ -2271,9 +2810,17 @@ gui_forms::Control
 
       *Protected.*
 
+      Windows Forms' ``OnKeyPress``, for the committed text a key produced. The
+      base raises :cpp:func:`key_press <gui_forms::Control::key_press>`.
+
    .. cpp:function:: virtual void on_key_up(KeyEventArgs& arguments)
 
       *Protected.*
+
+      Windows Forms' ``OnKeyUp``. The base raises :cpp:func:`key_up <gui_forms::Control::key_up>` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
 
    .. cpp:function:: virtual void on_enter()
 
@@ -2285,9 +2832,15 @@ gui_forms::Control
 
       *Protected.*
 
+      Windows Forms' ``OnGotFocus``, after ``on_enter`` and ``on_focus_changed(true)``.
+      The base raises ``focus_observed(true)``.
+
    .. cpp:function:: virtual void on_lost_focus()
 
       *Protected.*
+
+      Windows Forms' ``OnLostFocus``, after ``on_focus_changed(false)`` and before
+      ``on_leave``. The base raises ``focus_observed(false)``.
 
    .. cpp:function:: virtual void on_scale_settled(double scale)
 
@@ -2299,13 +2852,24 @@ gui_forms::Control
 
       *Protected.*
 
+      Windows Forms' ``OnLeave``, the last call when the control loses focus. It
+      runs on the focused control only, not on containers whose subtree loses
+      focus. The base does nothing.
+
    .. cpp:function:: virtual void on_validating(ControlValidationEvent& event)
 
       *Protected.*
 
+      Windows Forms' ``OnValidating``, run from the window's validation before
+      focus moves. The base raises :cpp:func:`validating <gui_forms::Control::validating>`; a handler that sets ``cancel``
+      keeps focus where it was.
+
    .. cpp:function:: virtual void on_validated()
 
       *Protected.*
+
+      Windows Forms' ``OnValidated``, after ``on_validating`` when nothing canceled.
+      The base raises :cpp:func:`validated <gui_forms::Control::validated>`.
 
    .. cpp:function:: virtual void on_help_requested(HelpRequestEvent& request)
 
@@ -2323,13 +2887,23 @@ gui_forms::Control
 
       *Protected.*
 
+      Windows Forms' ``OnDragOver``: a drag moving over a control that allows
+      drops, after ``on_drag`` at the target phase. An override may set the
+      accepted effect and ``handled``. The base does nothing and raises no event.
+
    .. cpp:function:: virtual void on_drag_drop(DragEvent& event)
 
       *Protected.*
 
+      Windows Forms' ``OnDragDrop``: data dropped on a control that allows drops.
+      The base does nothing and raises no event.
+
    .. cpp:function:: virtual void on_drag_leave(DragEvent& event)
 
       *Protected.*
+
+      Windows Forms' ``OnDragLeave``: a drag left the control. The base does
+      nothing and raises no event.
 
    .. cpp:function:: virtual void on_layout()
 
@@ -2352,6 +2926,8 @@ gui_forms::Control
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void stop_inherited_colours()
 
@@ -2405,6 +2981,9 @@ gui_forms::Control
 
       *Protected.*
 
+      The part geometry ``publish_realized_item_geometry`` produces for one
+      realized item of the dynamic type, as a buffer.
+
    .. cpp:function:: AnatomyStateSet base_anatomy_states() const
 
       *Protected.*
@@ -2414,6 +2993,10 @@ gui_forms::Control
    .. cpp:function:: BorrowedPointer<Window> window() const noexcept
 
       *Protected.*
+
+      The :cpp:class:`Window <gui_forms::Window>` that presents the control's surface root, or null while the
+      control is detached or inside a sub-surface. ``surface_root`` is non-null
+      in both of the latter cases once attached.
 
    .. cpp:function:: BorrowedPointer<SurfaceRoot> surface_root() const noexcept
 
@@ -2460,6 +3043,12 @@ gui_forms::Control
    .. cpp:function:: void outsets_follow_window(const std::type_info& declaring_type) noexcept
 
       *Protected.*
+
+      Declares, from the constructor with the declaring class's own type, that
+      the type's ``visual_outsets`` depend on the window's client size and the
+      control's place in it. The window then repaints the control when the
+      client size changes and samples its outsets after each layout. Off by
+      default.
 
    .. cpp:function:: ScaleFrame committed_window_frame() const noexcept
 
@@ -2514,6 +3103,11 @@ gui_forms::Control
 
       *Protected.*
 
+      Whether a control is still a live direct child of this one in the same
+      window. A layout container calls it for each entry of
+      ``snapshot_layout_children`` after a callback that may have changed the
+      tree.
+
    .. cpp:function:: void set_child_layout(const Ptr& child, Rect bounds)
 
       *Protected.*
@@ -2523,6 +3117,11 @@ gui_forms::Control
    .. cpp:function:: void set_child_layout_collapsed(const Ptr& child, bool collapsed)
 
       *Protected.*
+
+      For a layout container: collapses or reveals a direct child, as a closed
+      section of an expandable list. A collapsed child is hidden from layout,
+      paint, input and semantics without changing its :cpp:member:`visible <gui_forms::Control::visible>`. Throws
+      ``std::invalid_argument`` for a control that is not a live direct child.
 
    .. cpp:function:: void note_containing_block(const Control& child, const Control& ancestor)
 
@@ -2534,9 +3133,18 @@ gui_forms::Control
 
       *Protected.*
 
+      For a container of absolutely positioned children: registers the
+      controls whose arrangement moves its children's containing block, so
+      that their arrangement arranges this container again. An empty list
+      withdraws the registration. Does nothing while detached.
+
    .. cpp:function:: void notify_positioning_changed(const Control& child)
 
       *Protected.*
+
+      For a container: reports that a direct child's positioning changed, so
+      that the containers that resolved a containing block through it arrange
+      again. Does nothing while detached.
 
    .. cpp:function:: void arrange_self(Rect final_bounds) noexcept
 
@@ -2560,41 +3168,82 @@ gui_forms::Control
 
       *Protected.*
 
+      For a control activated as a command (a button's ``perform_click``): true
+      when the control is alive, initialized, effectively visible and enabled,
+      and its window's validation allows the activation.
+
    .. cpp:function:: bool focus_next_after_self()
 
       *Protected.*
+
+      Moves focus to the next control in Tab order after this one and returns
+      true, or false while detached. A :cpp:class:`Label <gui_forms::Label>` or :cpp:class:`GroupBox <gui_forms::GroupBox>` mnemonic uses it
+      to focus the control that follows, as in Windows Forms.
 
    .. cpp:function:: virtual bool perform_dialog_command()
 
       *Protected.*
 
+      Override to perform the control's command when the window's accept or
+      cancel key (Enter, Escape) targets it. Returns whether it was performed.
+      :cpp:class:`ButtonBase <gui_forms::ButtonBase>` performs a click. The base returns false.
+
    .. cpp:function:: virtual bool supports_dialog_command() const noexcept
 
       *Protected.*
+
+      Whether the control can serve as the window's accept or cancel button.
+      ``SurfaceRoot::set_accept_button`` and ``set_cancel_button`` refuse a
+      control that answers false. The base answers false; :cpp:class:`ButtonBase <gui_forms::ButtonBase>` true.
 
    .. cpp:function:: virtual DialogResult command_dialog_result() const noexcept
 
       *Protected.*
 
+      The :cpp:enum:`DialogResult <gui_forms::DialogResult>` the control gives its window when activated as a
+      dialog command. The base returns :cpp:enumerator:`DialogResult::none <gui_forms::DialogResult::none>`; :cpp:class:`Button <gui_forms::Button>` returns
+      its ``dialog_result``.
+
    .. cpp:function:: virtual void assign_cancel_dialog_result()
 
       *Protected.*
+
+      Called when the control becomes the window's cancel button. :cpp:class:`Button <gui_forms::Button>`
+      sets its ``dialog_result`` to :cpp:enumerator:`DialogResult::cancel <gui_forms::DialogResult::cancel>` when it is ``none``, as
+      Windows Forms' ``CancelButton`` does. The base does nothing.
 
    .. cpp:function:: virtual bool mnemonic_matches(char32_t character) const noexcept
 
       *Protected.*
 
+      Override to report whether a mnemonic character is the control's
+      access key, the character after ``&`` in its text. The window
+      collects the matching controls in Tab order and offers each the
+      character through ``process_mnemonic_self``. The base answers false.
+
    .. cpp:function:: virtual bool process_mnemonic_self(char32_t character)
 
       *Protected.*
+
+      Override to act on a matching mnemonic: a button clicks, a label focuses
+      the next control. Return true when handled. The base returns false.
 
    .. cpp:function:: virtual void notify_default(bool value)
 
       *Protected.*
 
+      Called when the control becomes or stops being the window's accept
+      button. :cpp:class:`Button <gui_forms::Button>` sets ``default_button``, so it draws and announces itself
+      as the default. The base does nothing.
+
    .. cpp:function:: void define_bindable_property(BindableProperty property)
 
       *Protected.*
+
+      Registers a property of this instance by name, with its descriptor and
+      getter, setter, reset and change connector, so that bindings, the
+      property grid and form documents reach it. A registration replaces an
+      earlier one, or a table entry, of the same name.
 
    .. cpp:function:: template <typename... EventArguments, typename... Values> void publish_change(Event<EventArguments...>& event, Values&&... values)
 
@@ -2620,6 +3269,10 @@ gui_forms::Control
 
       *Protected.*
 
+      Called after the whole attachment of the control to a window has been
+      committed, when nothing can undo it any more. It must not throw. The
+      base does nothing.
+
    .. cpp:function:: virtual void on_detaching_from_window(SurfaceRoot& former_window) noexcept
 
       *Protected.*
@@ -2642,6 +3295,12 @@ gui_forms::Control
    .. cpp:function:: LayoutKey layout_key() const
 
       *Protected.*
+
+      The key a kept layout (wrapped text, measured rows) was made under: the
+      process's property-write epoch, the control's layout revision, its client
+      rectangle and its text scale. A kept layout whose key differs from the
+      current one is made again; ``advance_layout_revision`` changes the key
+      after a write to a field the layout reads.
 
    .. cpp:function:: void advance_layout_revision() noexcept
 
@@ -2667,7 +3326,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 268 supported, 0 deferred, 12 excluded, 322 unclassified; 245 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 296 supported, 52 deferred, 115 excluded, 114 unclassified; 220 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -2684,12 +3343,12 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - ``AccessibilityObject``
-     - none
-     - unclassified (unmatched)
+     - ``semantic_descriptor``
+     - supported
    * - property
      - ``AccessibleDefaultActionDescription``
      - none
-     - unclassified (unmatched)
+     - deferred: The semantic tree publishes a control's actions without a description string.
    * - property
      - ``AccessibleDescription``
      - ``accessible_description``
@@ -2700,8 +3359,8 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - unclassified (untested)
    * - property
      - ``AccessibleRole``
-     - none
-     - unclassified (unmatched)
+     - ``semantic_descriptor``
+     - supported
    * - property
      - ``AllowDrop``
      - ``allow_drop``
@@ -2724,16 +3383,16 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - unclassified (untested)
    * - property
      - ``BackgroundImage``
-     - none
-     - unclassified (unmatched)
+     - ``authored_surface_material``
+     - supported
    * - property
      - ``BackgroundImageLayout``
-     - none
-     - unclassified (unmatched)
+     - ``authored_surface_material``
+     - supported
    * - property
      - ``BindingContext``
      - none
-     - unclassified (unmatched)
+     - excluded: A BindingContext is made for a Window (\`BindingContext(Window&)\`); controls carry none.
    * - property
      - ``Bottom``
      - ``bottom``
@@ -2745,19 +3404,19 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``CanEnableIme``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion control; the host owns the input method.
    * - property
      - ``CanFocus``
-     - none
-     - unclassified (unmatched)
+     - ``eligible_for_input``
+     - supported
    * - property
      - ``CanSelect``
-     - none
-     - unclassified (unmatched)
+     - ``focusable``
+     - unclassified (untested)
    * - property
      - ``Capture``
-     - none
-     - unclassified (unmatched)
+     - ``has_pointer_capture``
+     - supported
    * - property
      - ``CausesValidation``
      - ``causes_validation``
@@ -2765,7 +3424,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``CheckForIllegalCrossThreadCalls``
      - none
-     - unclassified (unmatched)
+     - excluded: A mutation of an attached control from another thread always throws; there is no switch.
    * - property
      - ``ClientRectangle``
      - ``client_rectangle``
@@ -2777,31 +3436,31 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``CompanyName``
      - none
-     - unclassified (unmatched)
+     - excluded: .NET assembly metadata, which a C++ program does not carry.
    * - property
      - ``ContainsFocus``
      - none
-     - unclassified (unmatched)
+     - deferred: No single query; test \`Control::contains\` against \`SurfaceRoot::focused_control\`.
    * - property
      - ``ContextMenu``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 10.0:WFDEV006.
+     - excluded: Obsolete in Windows Forms (WFDEV006).
    * - property
      - ``ContextMenuStrip``
-     - none
-     - unclassified (unmatched)
+     - ``context_menu_requested``
+     - supported
    * - property
      - ``Controls``
-     - none
-     - unclassified (unmatched)
+     - ``children``
+     - supported
    * - property
      - ``Created``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls own no native handle; \`Control::attached\` tells whether a control is in a window.
    * - property
      - ``CreateParams``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 window-creation parameters; controls are not native windows.
    * - property
      - ``Cursor``
      - ``cursor``
@@ -2813,51 +3472,51 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``DataContext``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no ambient data context; each binding names its source.
    * - property
      - ``DefaultBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Default colors come from the GUI.Forms theme.
    * - property
      - ``DefaultCursor``
      - none
-     - unclassified (unmatched)
+     - excluded: A control type writes its default \`cursor\` in its constructor; there is no default-value property.
    * - property
      - ``DefaultFont``
      - none
-     - unclassified (unmatched)
+     - excluded: Default fonts come from the GUI.Forms theme.
    * - property
      - ``DefaultForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Default colors come from the GUI.Forms theme.
    * - property
      - ``DefaultImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - property
      - ``DefaultMargin``
      - none
-     - unclassified (unmatched)
+     - excluded: A control type sets its defaults in its constructor; \`Control::property_descriptor\` reports each default.
    * - property
      - ``DefaultMaximumSize``
      - none
-     - unclassified (unmatched)
+     - excluded: A control type sets its defaults in its constructor; \`Control::property_descriptor\` reports each default.
    * - property
      - ``DefaultMinimumSize``
      - none
-     - unclassified (unmatched)
+     - excluded: A control type sets its defaults in its constructor; \`Control::property_descriptor\` reports each default.
    * - property
      - ``DefaultPadding``
      - none
-     - unclassified (unmatched)
+     - excluded: A control type sets its defaults in its constructor; \`Control::property_descriptor\` reports each default.
    * - property
      - ``DefaultSize``
      - none
-     - unclassified (unmatched)
+     - excluded: A control type sets its defaults in its constructor; \`Control::property_descriptor\` reports each default.
    * - property
      - ``DeviceDpi``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``DisplayRectangle``
      - ``display_rectangle``
@@ -2865,7 +3524,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``Disposing``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Dock``
      - ``dock``
@@ -2873,7 +3532,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``DoubleBuffered``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Enabled``
      - ``enabled``
@@ -2881,7 +3540,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``Focused``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Font``
      - on ``ButtonBase``, ``Button``, ``LinkLabel``, ``Label``, ``ListView``, ``CheckBox``, ``RadioButton``, ``GroupBox``
@@ -2889,7 +3548,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``FontHeight``
      - none
-     - unclassified (unmatched)
+     - excluded: Fonts come from the GUI.Forms theme and each text control's \`font\`; Control has no font.
    * - property
      - ``ForeColor``
      - ``fore_color``
@@ -2897,11 +3556,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``Handle``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - property
      - ``HasChildren``
-     - none
-     - unclassified (unmatched)
+     - ``child_count``
+     - supported
    * - property
      - ``Height``
      - ``height``
@@ -2909,11 +3568,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - property
      - ``ImeModeBase``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - property
      - ``InvokeRequired``
      - ``invoke_required``
@@ -2921,11 +3580,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``IsAccessible``
      - none
-     - unclassified (unmatched)
+     - deferred: Control has no property that removes it from the semantic tree.
    * - property
      - ``IsAncestorSiteInDesignMode``
      - none
-     - unclassified (unmatched)
+     - excluded: Design-time state; GUI.Forms has no designer host.
    * - property
      - ``IsDisposed``
      - on ``ContextMenu``, ``ThreadExceptionDialog``
@@ -2933,23 +3592,23 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``IsHandleCreated``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - property
      - ``IsMirrored``
-     - none
-     - unclassified (unmatched)
+     - ``effective_layout_direction``
+     - supported
    * - property
      - ``LayoutEngine``
-     - none
-     - unclassified (unmatched)
+     - ``arrange``
+     - supported
    * - property
      - ``Left``
      - ``left``
      - supported
    * - property
      - ``Location``
-     - none
-     - unclassified (unmatched)
+     - ``requested_bounds``
+     - supported
    * - property
      - ``Margin``
      - ``margin``
@@ -2965,15 +3624,15 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``ModifierKeys``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MouseButtons``
      - none
-     - unclassified (unmatched)
+     - deferred: No query reports which mouse buttons are down; mouse event arguments carry \`button\`.
    * - property
      - ``MousePosition``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Name``
      - ``name``
@@ -2988,36 +3647,36 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - ``PreferredSize``
-     - none
-     - unclassified (unmatched)
+     - ``get_preferred_size``
+     - supported
    * - property
      - ``ProductName``
      - none
-     - unclassified (unmatched)
+     - excluded: .NET assembly metadata, which a C++ program does not carry.
    * - property
      - ``ProductVersion``
      - none
-     - unclassified (unmatched)
+     - excluded: .NET assembly metadata, which a C++ program does not carry.
    * - property
      - ``PropagatingImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - property
      - ``RecreatingHandle``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - property
      - ``Region``
      - none
-     - unclassified (unmatched)
+     - excluded: A Win32 window shape (HRGN); controls are not native windows.
    * - property
      - ``RenderRightToLeft``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - property
      - ``ResizeRedraw``
-     - none
-     - unclassified (unmatched)
+     - ``has_style``
+     - supported
    * - property
      - ``Right``
      - ``right``
@@ -3029,19 +3688,19 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``ScaleChildren``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); nothing is rescaled.
    * - property
      - ``ShowFocusCues``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``ShowKeyboardCues``
      - none
-     - unclassified (unmatched)
+     - deferred: Control has no query of whether mnemonic underlines show.
    * - property
      - ``Size``
-     - none
-     - unclassified (unmatched)
+     - ``requested_bounds``
+     - supported
    * - property
      - ``TabIndex``
      - ``tab_index``
@@ -3053,7 +3712,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``Tag``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Text``
      - on ``ButtonBase``, ``Button``, ``LinkLabel``, ``TextBox``, ``MaskedTextBox``, ``RichTextBox``, ``Label``, ``ComboBox``, ``CheckBox``, ``RadioButton``, ``GroupBox``, ``TabPage``
@@ -3064,12 +3723,12 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - ``TopLevelControl``
-     - none
-     - unclassified (unmatched)
+     - ``attached_window``
+     - supported
    * - property
      - ``UseWaitCursor``
-     - none
-     - unclassified (unmatched)
+     - ``cursor``
+     - supported
    * - property
      - ``Visible``
      - ``visible``
@@ -3081,7 +3740,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - ``WindowTarget``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message targets; controls receive no window messages.
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -3089,19 +3748,19 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``BackColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no back color change event; a control type overrides \`Control::on_back_color_changed\`.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``BindingContextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls carry no BindingContext; one is made for a Window.
    * - event
      - ``CausesValidationChanged``
      - ``causes_validation_changed``
@@ -3109,43 +3768,43 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``ChangeUICues``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no ChangeUICues event; a control type overrides \`Control::on_change_ui_cues\`.
    * - event
      - ``Click``
      - ``click``
      - supported
    * - event
      - ``ClientSizeChanged``
-     - none
-     - unclassified (unmatched)
+     - ``arranged_bounds_changed``
+     - unclassified (untested)
    * - event
      - ``ContextMenuChanged``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 10.0:WFDEV006.
+     - excluded: Obsolete in Windows Forms (WFDEV006).
    * - event
      - ``ContextMenuStripChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: No menu is assigned to a control; \`context_menu_requested\` asks for one each time.
    * - event
      - ``ControlAdded``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when a child is added; \`children_revision\` advances instead.
    * - event
      - ``ControlRemoved``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when a child is removed; \`children_revision\` advances instead.
    * - event
      - ``CursorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no cursor change event; a control type overrides \`Control::on_cursor_changed\`.
    * - event
      - ``DataContextChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no ambient data context; each binding names its source.
    * - event
      - ``DockChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no dock change event; a control type overrides \`Control::on_dock_changed\`.
    * - event
      - ``DoubleClick``
      - ``double_click``
@@ -3153,27 +3812,27 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``DpiChangedAfterParent``
      - none
-     - unclassified (unmatched)
+     - excluded: The window applies a scale change itself; \`Control::on_scale_settled\` lets a control rebake what it drew.
    * - event
      - ``DpiChangedBeforeParent``
      - none
-     - unclassified (unmatched)
+     - excluded: The window applies a scale change itself; \`Control::on_scale_settled\` lets a control rebake what it drew.
    * - event
      - ``DragDrop``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no drag events; a control type overrides \`Control::on_drag_drop\`.
    * - event
      - ``DragEnter``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no drag events; a control type overrides \`Control::on_drag_enter\`.
    * - event
      - ``DragLeave``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no drag events; a control type overrides \`Control::on_drag_leave\`.
    * - event
      - ``DragOver``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no drag events; a control type overrides \`Control::on_drag_over\`.
    * - event
      - ``EnabledChanged``
      - ``enabled_changed``
@@ -3181,31 +3840,31 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``Enter``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no Enter event; a control type overrides \`Control::on_enter\`.
    * - event
      - ``FontChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Fonts belong to the text controls, which raise no font change event; a control type overrides its \`on_font_changed\`.
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no fore color change event; a control type overrides \`Control::on_fore_color_changed\`.
    * - event
      - ``GiveFeedback``
      - none
-     - unclassified (unmatched)
+     - deferred: No host starts an outbound drag; in-window drags run on \`DragTracker\`.
    * - event
      - ``GotFocus``
-     - none
-     - unclassified (unmatched)
+     - ``focus_observed``
+     - supported
    * - event
      - ``HandleCreated``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - event
      - ``HandleDestroyed``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - event
      - ``HelpRequested``
      - ``help_requested``
@@ -3213,11 +3872,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - event
      - ``Invalidated``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when it is invalidated.
    * - event
      - ``KeyDown``
      - ``key_down``
@@ -3233,23 +3892,23 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``Layout``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no Layout event; a control type overrides \`Control::on_layout\`.
    * - event
      - ``Leave``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no Leave event; a control type overrides \`Control::on_leave\`.
    * - event
      - ``LocationChanged``
-     - none
-     - unclassified (unmatched)
+     - ``arranged_bounds_changed``
+     - unclassified (untested)
    * - event
      - ``LostFocus``
-     - none
-     - unclassified (unmatched)
+     - ``focus_observed``
+     - supported
    * - event
      - ``MarginChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no margin change event; a control type overrides \`Control::on_margin_changed\`.
    * - event
      - ``MouseCaptureChanged``
      - ``mouse_capture_changed``
@@ -3292,12 +3951,12 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - event
      - ``Move``
-     - none
-     - unclassified (unmatched)
+     - ``arranged_bounds_changed``
+     - unclassified (untested)
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no padding change event; a control type overrides \`Control::on_padding_changed\`.
    * - event
      - ``Paint``
      - on ``Window``
@@ -3305,7 +3964,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``ParentChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its parent changes; \`on_attached_to_window\` runs when it joins a window.
    * - event
      - ``PreviewKeyDown``
      - ``preview_key_down``
@@ -3313,15 +3972,15 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - event
      - ``QueryAccessibilityHelp``
      - none
-     - unclassified (unmatched)
+     - excluded: An MSAA help query; GUI.Forms publishes a control's help text in its semantic node (\`Control::help_line\`).
    * - event
      - ``QueryContinueDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: No host starts an outbound drag; in-window drags run on \`DragTracker\`.
    * - event
      - ``RegionChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A Win32 window shape (HRGN); controls are not native windows.
    * - event
      - ``Resize``
      - on ``Window``
@@ -3332,24 +3991,24 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - event
      - ``SizeChanged``
-     - none
-     - unclassified (unmatched)
+     - ``arranged_bounds_changed``
+     - unclassified (untested)
    * - event
      - ``StyleChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 window style bits; controls are not native windows.
    * - event
      - ``SystemColorsChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors come from the GUI.Forms theme, never from system colors; \`SurfaceRoot::theme_changed\` reports a theme change.
    * - event
      - ``TabIndexChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no tab index change event; a control type overrides \`Control::on_tab_index_changed\`.
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no tab stop change event; a control type overrides \`Control::on_tab_stop_changed\`.
    * - event
      - ``TextChanged``
      - on ``ButtonBase``, ``Button``, ``LinkLabel``, ``TextBox``, ``MaskedTextBox``, ``RichTextBox``, ``Label``, ``ComboBox``, ``CheckBox``, ``RadioButton``, ``GroupBox``
@@ -3368,8 +4027,8 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - ``AccessibilityNotifyClients``
-     - none
-     - unclassified (unmatched)
+     - ``invalidate``
+     - supported
    * - method
      - ``BeginInvoke``
      - ``begin_invoke``
@@ -3384,68 +4043,68 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - ``CreateAccessibilityInstance``
-     - none
-     - unclassified (unmatched)
+     - ``semantic_descriptor``
+     - supported
    * - method
      - ``CreateControl``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; attaching a control to a window makes it live.
    * - method
      - ``CreateControlsInstance``
      - none
-     - unclassified (unmatched)
+     - excluded: There is no ControlCollection object; a control holds its children itself.
    * - method
      - ``CreateGraphics``
      - none
-     - unclassified (unmatched)
+     - excluded: GDI+ drawing outside paint; a control draws with a Painter in \`on_paint\`.
    * - method
      - ``CreateHandle``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - method
      - ``DefWndProc``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message processing; controls receive no window messages.
    * - method
      - ``DestroyHandle``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - method
      - ``DoDragDrop``
      - none
-     - unclassified (unmatched)
+     - deferred: No host starts an outbound drag; in-window drags run on \`DragTracker\`.
    * - method
      - ``DrawToBitmap``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``EndInvoke``
      - none
-     - unclassified (unmatched)
+     - deferred: A DispatchOperation reports its state and exception but has no public wait; \`Control::invoke\` blocks instead.
    * - method
      - ``FindForm``
-     - none
-     - unclassified (unmatched)
+     - ``attached_window``
+     - supported
    * - method
      - ``Focus``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``FromChildHandle``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - method
      - ``FromHandle``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - method
      - ``GetAccessibilityObjectById``
-     - none
-     - unclassified (unmatched)
+     - ``semantic_virtual_children``
+     - supported
    * - method
      - ``GetAutoSizeMode``
-     - none
-     - unclassified (unmatched)
+     - ``auto_size_mode``
+     - unclassified (untested)
    * - method
      - ``GetChildAtPoint``
      - ``get_child_at_point``
@@ -3453,7 +4112,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``GetContainerControl``
      - none
-     - unclassified (unmatched)
+     - deferred: No query finds the nearest ContainerControl ancestor; walk \`Control::parent\`.
    * - method
      - ``GetNextControl``
      - ``get_next_control``
@@ -3465,23 +4124,23 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``GetScaledBounds``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); nothing is rescaled.
    * - method
      - ``GetStyle``
-     - none
-     - unclassified (unmatched)
+     - ``has_style``
+     - supported
    * - method
      - ``GetTopLevel``
      - none
-     - unclassified (unmatched)
+     - excluded: No control is top-level; the Window is.
    * - method
      - ``Hide``
-     - none
-     - unclassified (unmatched)
+     - ``visible``
+     - supported
    * - method
      - ``InitLayout``
      - none
-     - unclassified (unmatched)
+     - deferred: Control has no hook for a change of parent; \`on_attached_to_window\` runs when it joins a window.
    * - method
      - ``Invalidate``
      - ``invalidate``
@@ -3492,52 +4151,52 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - ``InvokeAsync``
-     - none
-     - unclassified (unmatched)
+     - ``begin_invoke``
+     - supported
    * - method
      - ``InvokeGotFocus``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no protected path to raise another control's events.
    * - method
      - ``InvokeLostFocus``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no protected path to raise another control's events.
    * - method
      - ``InvokeOnClick``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no protected path to raise another control's events.
    * - method
      - ``InvokePaint``
      - none
-     - unclassified (unmatched)
+     - deferred: No protected call paints another control into a caller's painter; \`Window::capture_control\` returns its pixels.
    * - method
      - ``InvokePaintBackground``
      - none
-     - unclassified (unmatched)
+     - deferred: No protected call paints another control into a caller's painter; \`Window::capture_control\` returns its pixels.
    * - method
      - ``IsInputChar``
      - none
-     - unclassified (unmatched)
+     - deferred: Control has no hook that claims a character from dialog processing.
    * - method
      - ``IsInputKey``
-     - none
-     - unclassified (unmatched)
+     - ``on_preview_key_down``
+     - supported
    * - method
      - ``IsKeyLocked``
      - none
-     - unclassified (unmatched)
+     - deferred: No call reports the Caps Lock, Num Lock or Scroll Lock state.
    * - method
      - ``IsMnemonic``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``LogicalToDeviceUnits``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out and paint in logical units; the window converts at its scale (\`SurfaceRoot::scale\`).
    * - method
      - ``NotifyInvalidate``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when it is invalidated.
    * - method
      - ``OnAutoSizeChanged``
      - ``on_auto_size_changed``
@@ -3549,15 +4208,15 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnBackgroundImageChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBackgroundImageLayoutChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBindingContextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCausesValidationChanged``
      - ``on_causes_validation_changed``
@@ -3573,27 +4232,27 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnClientSizeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnContextMenuChanged``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 10.0:WFDEV006.
+     - excluded: Obsolete in Windows Forms (WFDEV006).
    * - method
      - ``OnContextMenuStripChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnControlAdded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnControlRemoved``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCreateControl``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCursorChanged``
      - ``on_cursor_changed``
@@ -3601,7 +4260,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnDataContextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDockChanged``
      - ``on_dock_changed``
@@ -3613,11 +4272,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnDpiChangedAfterParent``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDpiChangedBeforeParent``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDragDrop``
      - ``on_drag_drop``
@@ -3653,7 +4312,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnGiveFeedback``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnGotFocus``
      - ``on_got_focus``
@@ -3661,11 +4320,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnHandleCreated``
      - none
-     - excluded: no window handle: GUI.Forms controls are not native windows (ADR-001) (On\* hooks (d) list)
+     - excluded: No window handle: GUI.Forms controls are not native windows.
    * - method
      - ``OnHandleDestroyed``
      - none
-     - excluded: no window handle: GUI.Forms controls are not native windows (ADR-001) (On\* hooks (d) list)
+     - excluded: No window handle: GUI.Forms controls are not native windows.
    * - method
      - ``OnHelpRequested``
      - ``on_help_requested``
@@ -3673,11 +4332,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnImeModeChanged``
      - none
-     - excluded: ImeMode is IMM32 conversion-mode control; the host owns the IME (On\* hooks (d) list)
+     - excluded: ImeMode is IMM32 conversion-mode control; the host owns the IME.
    * - method
      - ``OnInvalidated``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnKeyDown``
      - ``on_key_down``
@@ -3701,7 +4360,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnLocationChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnLostFocus``
      - ``on_lost_focus``
@@ -3753,11 +4412,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnMove``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnNotifyMessage``
      - none
-     - excluded: Win32 message emulation is excluded (ADR-001) (On\* hooks (d) list)
+     - excluded: Win32 message emulation is excluded.
    * - method
      - ``OnPaddingChanged``
      - ``on_padding_changed``
@@ -3773,47 +4432,47 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnParentBackColorChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentBackgroundImageChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentBindingContextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentCursorChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentDataContextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentEnabledChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentFontChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentForeColorChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentRightToLeftChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParentVisibleChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnPreviewKeyDown``
      - ``on_preview_key_down``
@@ -3821,19 +4480,19 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnPrint``
      - none
-     - excluded: printing is excluded (On\* hooks (d) list)
+     - excluded: Printing is excluded.
    * - method
      - ``OnQueryContinueDrag``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRegionChanged``
      - none
-     - excluded: Region is an HRGN window shape; no Region property (On\* hooks (d) list)
+     - excluded: Region is an HRGN window shape; no Region property.
    * - method
      - ``OnResize``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRightToLeftChanged``
      - ``on_right_to_left_changed``
@@ -3841,15 +4500,15 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``OnSizeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnStyleChanged``
      - none
-     - excluded: Win32 window style bits; no counterpart (ADR-001) (On\* hooks (d) list)
+     - excluded: Win32 window style bits; no counterpart.
    * - method
      - ``OnSystemColorsChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnTabIndexChanged``
      - ``on_tab_index_changed``
@@ -3880,44 +4539,44 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - ``PointToClient``
-     - none
-     - unclassified (unmatched)
+     - ``point_from_window``
+     - supported
    * - method
      - ``PointToScreen``
-     - none
-     - unclassified (unmatched)
+     - ``point_to_window``
+     - supported
    * - method
      - ``PreProcessControlMessage``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message processing; controls receive no window messages.
    * - method
      - ``PreProcessMessage``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message processing; controls receive no window messages.
    * - method
      - ``ProcessCmdKey``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``ProcessDialogChar``
-     - none
-     - unclassified (unmatched)
+     - ``process_mnemonic``
+     - unclassified (untested)
    * - method
      - ``ProcessDialogKey``
      - none
-     - unclassified (unmatched)
+     - deferred: The window handles Tab, Return and Escape itself; a control type has no dialog-key hook.
    * - method
      - ``ProcessKeyEventArgs``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message processing; controls receive no window messages.
    * - method
      - ``ProcessKeyMessage``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message processing; controls receive no window messages.
    * - method
      - ``ProcessKeyPreview``
-     - none
-     - unclassified (unmatched)
+     - ``on_key_preview``
+     - supported
    * - method
      - ``ProcessMnemonic``
      - ``process_mnemonic``
@@ -3925,79 +4584,79 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``RaiseDragEvent``
      - none
-     - unclassified (unmatched)
+     - excluded: Events are typed members, not keys in an EventHandlerList.
    * - method
      - ``RaiseKeyEvent``
      - none
-     - unclassified (unmatched)
+     - excluded: Events are typed members, not keys in an EventHandlerList.
    * - method
      - ``RaiseMouseEvent``
      - none
-     - unclassified (unmatched)
+     - excluded: Events are typed members, not keys in an EventHandlerList.
    * - method
      - ``RaisePaintEvent``
      - none
-     - unclassified (unmatched)
+     - excluded: Events are typed members, not keys in an EventHandlerList.
    * - method
      - ``RecreateHandle``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls are not native windows; only the top-level window has a native handle.
    * - method
      - ``RectangleToClient``
-     - none
-     - unclassified (unmatched)
+     - ``rectangle_from_window``
+     - supported
    * - method
      - ``RectangleToScreen``
-     - none
-     - unclassified (unmatched)
+     - ``rectangle_to_window``
+     - supported
    * - method
      - ``ReflectMessage``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message processing; controls receive no window messages.
    * - method
      - ``Refresh``
-     - none
-     - unclassified (unmatched)
+     - ``invalidate_subtree``
+     - supported
    * - method
      - ``RescaleConstantsForDpi``
-     - none
-     - unclassified (unmatched)
+     - ``on_scale_settled``
+     - supported
    * - method
      - ``ResetBackColor``
-     - none
-     - unclassified (unmatched)
+     - ``reset_property``
+     - supported
    * - method
      - ``ResetBindings``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``ResetCursor``
-     - none
-     - unclassified (unmatched)
+     - ``reset_property``
+     - supported
    * - method
      - ``ResetFont``
-     - none
-     - unclassified (unmatched)
+     - ``reset_property``
+     - supported
    * - method
      - ``ResetForeColor``
-     - none
-     - unclassified (unmatched)
+     - ``reset_property``
+     - supported
    * - method
      - ``ResetImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - method
      - ``ResetMouseEventArgs``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 mouse-leave tracking; the window tracks hover itself.
    * - method
      - ``ResetRightToLeft``
-     - none
-     - unclassified (unmatched)
+     - ``reset_property``
+     - supported
    * - method
      - ``ResetText``
-     - none
-     - unclassified (unmatched)
+     - ``reset_property``
+     - supported
    * - method
      - ``ResumeLayout``
      - ``resume_layout``
@@ -4005,35 +4664,35 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``RtlTranslateAlignment``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no alignment translation helpers; controls read \`effective_layout_direction\`.
    * - method
      - ``RtlTranslateContent``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no alignment translation helpers; controls read \`effective_layout_direction\`.
    * - method
      - ``RtlTranslateHorizontal``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no alignment translation helpers; controls read \`effective_layout_direction\`.
    * - method
      - ``RtlTranslateLeftRight``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms has no alignment translation helpers; controls read \`effective_layout_direction\`.
    * - method
      - ``Scale``
      - on ``Window``
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - method
      - ``ScaleBitmapLogicalToDevice``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are drawn at the window's scale; a control rebakes them in \`Control::on_scale_settled\`.
    * - method
      - ``ScaleControl``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); nothing is rescaled.
    * - method
      - ``ScaleCore``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); nothing is rescaled.
    * - method
      - ``Select``
      - on ``TextBox``, ``MaskedTextBox``, ``RichTextBox``, ``TextBoxBase``
@@ -4041,27 +4700,27 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``SelectNextControl``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``SendToBack``
      - ``send_to_back``
      - supported
    * - method
      - ``SetAutoSizeMode``
-     - none
-     - unclassified (unmatched)
+     - ``auto_size_mode``
+     - unclassified (untested)
    * - method
      - ``SetBounds``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``SetBoundsCore``
      - none
-     - unclassified (unmatched)
+     - deferred: Bounds writes have no overridable core; a control type limits its size with \`minimum_size\` and \`maximum_size\`.
    * - method
      - ``SetClientSizeCore``
      - none
-     - unclassified (unmatched)
+     - deferred: Control has no overridable client-size core; a control's client area is its whole size.
    * - method
      - ``SetStyle``
      - ``set_style``
@@ -4069,11 +4728,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``SetTopLevel``
      - none
-     - unclassified (unmatched)
+     - excluded: No control is top-level; the Window is.
    * - method
      - ``SetVisibleCore``
      - none
-     - unclassified (unmatched)
+     - deferred: Visibility writes have no overridable core; \`on_visible_changed\` runs after a change.
    * - method
      - ``Show``
      - on ``ContextMenu``, ``ThreadExceptionDialog``
@@ -4081,7 +4740,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``SizeFromClientSize``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls have no non-client area; the client size is the size.
    * - method
      - ``SuspendLayout``
      - ``suspend_layout``
@@ -4089,23 +4748,23 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - ``Update``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms never paints synchronously; the host paints the accumulated damage on its next frame.
    * - method
      - ``UpdateBounds``
      - none
-     - unclassified (unmatched)
+     - excluded: It reads bounds back from a native window; controls are not native windows.
    * - method
      - ``UpdateStyles``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 window styles; controls are not native windows.
    * - method
      - ``UpdateZOrder``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 window z-order; a control's order is its place among its parent's children.
    * - method
      - ``WndProc``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 message processing; controls receive no window messages.
    * - property
      - GUI.Forms-only
      - ``absolute_bounds``
@@ -4180,18 +4839,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``attached_window``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``authored_surface_material``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``auto_size_mode``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
      - ``back_color_warned``
      - supported
    * - property
@@ -4200,15 +4847,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``child_count``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``child_property_descriptors``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``children``
      - supported
    * - property
      - GUI.Forms-only
@@ -4268,10 +4907,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``effective_layout_direction``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``effective_locale``
      - supported
    * - property
@@ -4296,14 +4931,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``eligible_for_input``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``focusable``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
      - ``fore_color_warned``
      - supported
    * - property
@@ -4314,10 +4941,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - GUI.Forms-only
      - ``has_composite_look``
      - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``has_pointer_capture``
-     - supported
    * - property
      - GUI.Forms-only
      - ``has_relative_pointer``
@@ -4420,10 +5043,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``requested_bounds``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``runtime_id``
      - supported
    * - property
@@ -4481,18 +5100,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - property
      - GUI.Forms-only
      - ``window_frame``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``arranged_bounds_changed``
-     - unclassified (untested)
-   * - event
-     - GUI.Forms-only
-     - ``context_menu_requested``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``focus_observed``
      - supported
    * - event
      - GUI.Forms-only
@@ -4558,10 +5165,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - GUI.Forms-only
      - ``apply_provider_semantics``
      - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``arrange``
-     - supported
    * - method
      - GUI.Forms-only
      - ``assign``
@@ -4688,10 +5291,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - GUI.Forms-only
-     - ``has_style``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``hit_point_from_window``
      - supported
    * - method
@@ -4713,10 +5312,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - GUI.Forms-only
      - ``invalidate_if_alive``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``invalidate_subtree``
      - supported
    * - method
      - GUI.Forms-only
@@ -4816,10 +5411,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - GUI.Forms-only
-     - ``on_key_preview``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``on_layout_direction_changed``
      - unclassified (untested)
    * - method
@@ -4833,10 +5424,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - GUI.Forms-only
      - ``on_pointer_preview``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``on_scale_settled``
      - supported
    * - method
      - GUI.Forms-only
@@ -4870,14 +5457,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - GUI.Forms-only
      - ``perform_dialog_command``
      - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``point_from_window``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``point_to_window``
-     - supported
    * - method
      - GUI.Forms-only
      - ``process_mnemonic_self``
@@ -4928,14 +5507,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - GUI.Forms-only
-     - ``rectangle_from_window``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``rectangle_to_window``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``redraw_all``
      - supported
    * - method
@@ -4964,10 +5535,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
      - supported
    * - method
      - GUI.Forms-only
-     - ``reset_property``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``resolve_text_layout_utf8``
      - supported
    * - method
@@ -4985,14 +5552,6 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 268 supp
    * - method
      - GUI.Forms-only
      - ``scroll_content``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``semantic_descriptor``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``semantic_virtual_children``
      - supported
    * - method
      - GUI.Forms-only

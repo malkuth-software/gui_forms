@@ -54,6 +54,12 @@ item_height : default ``26.0``
 font : default ``FontSpec{FontRole::content, 12.0, 400, false}``
     The font of the row text. An invalid specification throws
     `std::invalid_argument`.
+parts
+    The list's parts and where they lie, in local coordinates after layout:
+    ``scrollable``, `ScrollableControl`'s parts; ``face`` and ``edge``,
+    `Panel`'s, present only while a background or style override replaces
+    the theme's look; ``well``, the inset field over the whole control; and
+    ``content``, the rows' area, 2 units inside the well.
 
 Events
 ------
@@ -106,11 +112,56 @@ semantic_descriptor
     Publishes the role `list`, the accessible name and description, and as
     value the text of the lowest selected row.
 semantic_virtual_children
-    Publishes every row, not only those in view, as a `list_item` named by
-    its text, with the `selected`, `focused` and `visible` states.
+    Publishes the rows in view, and the one row past them that paint
+    realizes, each as a `list_item` named by its text, with the `selected`,
+    `focused` and `visible` states. Their position in the set and the set
+    size count the whole list, so a client knows where the window sits.
 on_semantic_child_action
     Handles focus, select and press on a row: the list takes focus and the
     row replaces the selection; press then raises `item_activated`.
+list_box_property_entries
+    The property table of `ListBox`: `Panel`'s entries, then its own two,
+    `selection_mode` and `items`. `property_table` returns it; `.form`
+    files and property tools read and write those properties by name
+    through it.
+list_pointer
+    `ListBox`'s own pointer handling, which its mouse raisers run before
+    they raise the event: a move updates the hot row, the wheel scrolls
+    three rows (never past the last row), a primary press focuses the list
+    and selects the row under it, and a primary release on the active row
+    raises `item_activated`. A derived list that handles the pointer first
+    calls it from its own raisers and then raises through `Control`, as
+    `CheckedListBox` does.
+list_pointer_left
+    `ListBox`'s handling of the pointer leaving the list: it clears the hot
+    row and repaints that row. `on_mouse_leave` runs it before raising the
+    event.
+list_key_down
+    `ListBox`'s keyboard handling, which `on_key_down` runs when the
+    subscribers left the key unhandled: Enter raises `item_activated` for
+    the active row, and Up, Down, Home, End, Page Up and Page Down select
+    the row they reach (Shift extends from the anchor). It does nothing
+    without focus, while disabled or for an empty list. A derived list
+    calls it for the keys it does not take itself, as `CheckedListBox` does
+    for every key but Space.
+row_text_left
+    Where a row's text starts, in logical units from the list's left edge:
+    8 in `ListBox`. A derived list that draws something before the text
+    returns more; `CheckedListBox` returns its `indicator_size` plus 14.
+    The text's ``label`` part starts there.
+paint_row_adornment
+    Called for each painted row after its selection plate and before its
+    text, with the row's index, its bounds, whether it is selected and
+    whether the list has focus. `ListBox`'s draws nothing; `CheckedListBox`
+    draws the row's check box here.
+active_index_for_extension
+    The active row (the one the keyboard is on), or none, for a derived
+    list's own input handling.
+focused_for_extension
+    Whether the list has focus, for a derived list's own input handling.
+index_at
+    The row under a point in window coordinates, or none for a point
+    outside the list, above the rows or past the last row.
 
 See Also
 --------

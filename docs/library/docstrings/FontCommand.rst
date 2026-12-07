@@ -46,7 +46,7 @@ See Also
 --------
 RibbonFontControl : The control that shows and commits it.
 GalleryCommand : The first value command, with live preview.
-ColorCommand : The colour picker's value command.
+ColorCommand : The color picker's value command.
 
 Notes
 -----

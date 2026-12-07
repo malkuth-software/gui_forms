@@ -58,6 +58,30 @@ selection_format
     line format reads the non-blank lines the selection touches the same
     way; headings of different levels, or a heading beside body text, are
     mixed.
+can_redo
+    Whether `redo` would reapply an undone step.
+scroll_offset
+    How far the text is scrolled, in logical units: the inherited
+    `scroll_position` with `auto_scroll`, else the box's own horizontal
+    and vertical text offsets.
+parts
+    The geometry of the published parts, as fields: `TextBox`'s
+    (`scrollable`, `face` and `edge` under a background or style override,
+    `well`, `content`, `caret` and `selection`, the last two clipped to the
+    text viewport), plus `bar`, the control bar along the top inset 1 unit,
+    present while `control_bar_visible` is set.
+states
+    The published anatomy states, as fields: `ScrollableControl`'s, plus
+    `read_only` while `read_only` is set, and `invalid` or `pending` from
+    the control's `visual_status`.
+realized_items
+    The control bar's buttons while the bar is shown, left to right (bold,
+    italic, heading, bulleted list, numbered list, link, code), each with
+    its index, stable ID, `RichTextBarButton`, parts (`button`,
+    `button_label`, and `button_glyph`, the heading button's drop-down
+    arrow) and states (`hot`, `pressed`, `checked`, `indeterminate` while
+    the format holds for part of the selection, `disabled`, `open`). Empty
+    while the bar is hidden.
 
 Events
 ------
@@ -116,6 +140,20 @@ redo
     Reapplies the last undone step.
 visual_line_count
     The number of displayed lines after wrapping.
+rich_text_box_property_entries
+    The property table of `RichTextBox`: `Panel`'s entries, then its own
+    one, `text`.
+on_text_changed
+    Called after a changed write of `text`. It raises `text_changed`.
+on_read_only_changed
+    Called after a changed write of `read_only`, as Windows Forms'
+    `OnReadOnlyChanged`. It does nothing; the class is final.
+on_accepts_tab_changed
+    Called after a changed write of `accepts_tab`, as Windows Forms'
+    `OnAcceptsTabChanged`. It does nothing; the class is final.
+on_font_changed
+    Called after a changed write of `font`, as Windows Forms'
+    `OnFontChanged`. It does nothing; the class is final.
 
 See Also
 --------
@@ -125,7 +163,7 @@ LinkLabel : A link in a label.
 
 Notes
 -----
-Its `tool_tip_text` shows as grey hint text in the empty document while
+Its `tool_tip_text` shows as gray hint text in the empty document while
 it has focus, in place of a tooltip bubble.
 
 Keyboard, while the box has focus: the keys of a multiline `TextBox`.
@@ -144,12 +182,12 @@ Assistive technologies see the buttons as children of the box and press
 them, or open the heading menu, as the pointer does.
 
 Painting is by role: the text in the editor role, the markup in its muted
-colour, a link in the link role underlined, the selection in the selection
+color, a link in the link role underlined, the selection in the selection
 role. A code block's rows are shaded and inline code has a tinted ground.
 
 Windows Forms' run-model members are not provided: the document is the
 markdown source, and its formatting is the markup. There is no selection
-colour, size, alignment or font member, no embedded objects or OLE, and no
+color, size, alignment or font member, no embedded objects or OLE, and no
 ``SelectedRtf``, ``Rtf`` string property, ``RightMargin`` or
 ``BulletIndent``; `set_rtf` and `rtf` convert whole documents.
 

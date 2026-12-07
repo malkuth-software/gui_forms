@@ -94,7 +94,7 @@ gui_forms::GalleryCommand
 
    .. rubric:: Notes
 
-   The value commands that follow (spinner, combo box, colour and font) take
+   The value commands that follow (spinner, combo box, color and font) take
    the same shape: a shared :cpp:class:`Command <gui_forms::Command>`, one typed value, :cpp:func:`set_value <gui_forms::GalleryCommand::set_value>` for the
    program's changes, :cpp:func:`commit <gui_forms::GalleryCommand::commit>` for the user's choice, and a refused commit while
    the command is disabled. Only the gallery command has previews (owner
@@ -104,7 +104,7 @@ gui_forms::GalleryCommand
    cancellation as the user moves; on a commit, :cpp:func:`value_changed <gui_forms::GalleryCommand::value_changed>` and then the
    command's ``invoked``, so a handler of ``invoked`` reads the new value. A preview
    is never an undo step: the application shows it and restores the document
-   when it is cancelled.
+   when it is canceled.
 
    .. rubric:: Examples
 
@@ -203,9 +203,16 @@ gui_forms::GalleryCommand
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
 
 .. rubric:: Windows Forms correspondence
 

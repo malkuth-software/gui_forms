@@ -53,17 +53,17 @@ Types
    * - :cpp:class:`gd_color_remap <gd_color_remap>`
      - gd_color_remap maps one exact source ARGB value to a replacement for image-attribute processing.
    * - :cpp:class:`gd_corner_radii <gd_corner_radii>`
-     -  
+     - A rounded rectangle's corner radii, finite and non-negative; each is held to half the rectangle's shorter side.
    * - :cpp:class:`gd_error_view <gd_error_view>`
      - gd_error_view returns thread-local drawing result code and borrowed bounded diagnostic.
    * - :cpp:class:`gd_font_resolution <gd_font_resolution>`
-     -  
+     - The caller sets struct_size.
    * - :cpp:class:`gd_grid_pattern <gd_grid_pattern>`
-     -  
+     - A world-aligned grid: lines spacing apart (at least 2) through origin, every major_every-th line (1 or more) in major and the rest in minor, each line_width wide (finite, positive).
    * - :cpp:class:`gd_handle <gd_handle>`
      - gd_handle encodes one-based drawing registry slot plus generation for deterministic stale-object rejection.
    * - :cpp:class:`gd_marker_style <gd_marker_style>`
-     -  
+     - A marker centred on each point: size its full width (finite, positive), fill its inside, edge its outline (or lines) edge_width wide (finite, non-negative).
    * - :cpp:class:`gd_matrix <gd_matrix>`
      - gd_matrix projects the six coefficients of a 2D affine transform.
    * - :cpp:class:`gd_point <gd_point>`
@@ -77,371 +77,371 @@ Types
    * - :cpp:class:`gd_string_view <gd_string_view>`
      - gd_string_view is a non-owning bounded drawing-ABI string view with explicit validation before copying.
    * - :cpp:class:`gd_text_item <gd_text_item>`
-     -  
+     - One string of recorder_draw_strings: UTF-8 text (borrowed for the call), its origin and its colour.
    * - :cpp:class:`gf_abi_version_info <gf_abi_version_info>`
      - gf_abi_version_info is the size-prefixed output record of the library and ABI versions.
    * - :cpp:class:`gf_anchored_overlay_options <gf_anchored_overlay_options>`
-     -  
+     - How open_anchored shows content (since 1.2).
    * - :cpp:class:`gf_app_font_face <gf_app_font_face>`
-     -  
+     - One face of an application font family (fonts.load_family): its weight (1 to 1000), italic (0 or 1) and the font file's bytes.
    * - :cpp:class:`gf_application_config <gf_application_config>`
      - gf_application_config (C ABI 1.1) is what application.create makes the library's application with: the theme base, up to 16 packages compiled after it, and the presentation source.
    * - :cpp:class:`gf_application_table <gf_application_table>`
-     - ic: gf_abi::application: generated from include/gui_forms/c/gf_abi_application.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines.
+     - gf_abi::application: generated from include/gui_forms/c/gf_abi_application.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_automation_inspect_call <gf_automation_inspect_call>`
-     -  
+     - One inspect request, lent to a section's inspect callback (UI thread): the window's stable ID, the stable ID of the node the call named (empty for none), the call's arguments, and text, the token inspect_append fills, valid until the callback returns; afterwards inspect_append refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9).
    * - :cpp:class:`gf_automation_inspect_section <gf_automation_inspect_section>`
-     -  
+     - An inspect section's declaration (since 1.6): name follows the tool name rule and is inspect's ``what``; description tells the model what it shows.
    * - :cpp:class:`gf_automation_table <gf_automation_table>`
-     -  
+     - The MCP automation table (GF_TABLE_AUTOMATION): a program's own tools and inspect sections, the replies to their calls, and what a model may drive.
    * - :cpp:class:`gf_automation_tool <gf_automation_tool>`
-     -  
+     - A tool's declaration (since 1.6): name is 1 to 64 bytes of ASCII letters, digits, '_', '-' and '.', starting with a letter, and not a built-in tool's or a command's (command.<id>); title may be empty; description, at most 4096 bytes, tells the model what it does; input_schema is the arguments' JSON Schema, one object of at most 16384 bytes, or empty for any object.
    * - :cpp:class:`gf_automation_tool_call <gf_automation_tool_call>`
-     -  
+     - One call of a tool, lent to its call callback: the arguments (one JSON object), who is calling as the client states it, the stable ID of the window the call names (empty for an ANY_THREAD tool), and reply, the token the reply slots fill, valid until the callback returns.
    * - :cpp:class:`gf_binding_arguments <gf_binding_arguments>`
-     -  
+     - A binding's definition: target's property bound to source's field data_member.
    * - :cpp:class:`gf_binding_column <gf_binding_column>`
-     -  
+     - One column of a provider: its name (a registered name in any spelling; names are distinct after folding), the gf_value_kind it holds (GF_VALUE_KIND_NULL for any kind; every column takes a NULL value), and read_only 0 or 1.
    * - :cpp:class:`gf_binding_field <gf_binding_field>`
-     -  
+     - One field of a record: its name and value (a NULL value for none).
    * - :cpp:class:`gf_binding_predicate <gf_binding_predicate>`
-     -  
+     - One filter predicate: a column by name, an operator and its operand (NULL for none).
    * - :cpp:class:`gf_binding_provider_callbacks <gf_binding_provider_callbacks>`
-     -  
+     - A provider's callbacks, called on the source's UI thread with context, only from within a call on the source (a read while painting, a binding's transfer, a slot), never after release.
    * - :cpp:class:`gf_binding_record <gf_binding_record>`
-     -  
+     - A record: its stable id (may be empty), whether it may be edited (0 or 1) and its fields, with distinct names.
    * - :cpp:class:`gf_binding_sort_key <gf_binding_sort_key>`
-     -  
+     - One sort key: a column by name and its direction.
    * - :cpp:class:`gf_bindings_table <gf_bindings_table>`
-     - ic: gf_abi::bindings: generated from include/gui_forms/c/gf_abi_bindings.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
+     - gf_abi::bindings: generated from include/gui_forms/c/gf_abi_bindings.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_button_base_class <gf_button_base_class>`
-     -  
+     - A class table for ButtonBase (GF_CLASS_BUTTON_BASE): header.segment_count is 1.
    * - :cpp:class:`gf_button_class <gf_button_class>`
-     -  
+     - A class table for Button (GF_CLASS_BUTTON): header.segment_count is 1.
    * - :cpp:class:`gf_bytes_view <gf_bytes_view>`
-     -  
+     - Borrowed bytes: size bytes at data.
    * - :cpp:class:`gf_callback <gf_callback>`
-     -  
+     - A callback the caller lends the library: invoke is called with context and the event; release, which may be null, is called with context once the library will not call invoke again (see Callbacks above).
    * - :cpp:class:`gf_card_class <gf_card_class>`
-     -  
+     - A class table for Card (GF_CLASS_CARD): header.segment_count is 1.
    * - :cpp:class:`gf_check_box_class <gf_check_box_class>`
-     -  
+     - A class table for CheckBox (GF_CLASS_CHECK_BOX): header.segment_count is 2.
    * - :cpp:class:`gf_check_box_hooks <gf_check_box_hooks>`
-     -  
+     - CheckBox's raisers (GF_CLASS_CHECK_BOX).
    * - :cpp:class:`gf_class_header <gf_class_header>`
-     -  
+     - The start of every class table.
    * - :cpp:class:`gf_classes_table <gf_classes_table>`
-     - ic: gf_abi::classes: generated from include/gui_forms/c/gf_abi_classes.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - GF_TABLE_CLASSES (since 1.3): objects made from class tables.
    * - :cpp:class:`gf_combo_box_hooks <gf_combo_box_hooks>`
-     -  
+     - ComboBox's raisers (GF_CLASS_COMBO_BOX).
    * - :cpp:class:`gf_composite_spec <gf_composite_spec>`
-     -  
+     - What load_composite reads (see above): the document's file name for diagnostics, its text, and the schema type ids its children's element names resolve among.
    * - :cpp:class:`gf_container_control_class <gf_container_control_class>`
-     -  
+     - A class table for ContainerControl (GF_CLASS_CONTAINER_CONTROL): header.segment_count is 1.
    * - :cpp:class:`gf_content_caret_stop <gf_content_caret_stop>`
-     -  
+     - An explicit caret position: a byte offset on a grapheme boundary and the caret's bar there.
    * - :cpp:class:`gf_content_effect <gf_content_effect>`
-     -  
+     - A content effect.
    * - :cpp:class:`gf_content_frame <gf_content_frame>`
-     -  
+     - One finished frame, an input record: struct_size at least its 1.4 size, reserved zero, opaque 0 or 1.
    * - :cpp:class:`gf_content_layout_transform <gf_content_layout_transform>`
-     -  
+     - An affine map from a layout's own coordinates to the editor's logical coordinates (provisional, see gf_content_text_layout's transformed): x' = xx \* x + xy \* y + dx and y' = yx \* x + yy \* y + dy, the shape of a painter transform (rotation, scale, shear and translation).
    * - :cpp:class:`gf_content_pixel_rect <gf_content_pixel_rect>`
-     -  
+     - A rectangle of a frame's pixels.
    * - :cpp:class:`gf_content_program <gf_content_program>`
-     -  
+     - A content program (start_program), an input record: struct_size at least its 1.4 size, opaque 0 or 1 (the placeholder's promise until the first frame), run as the section above describes.
    * - :cpp:class:`gf_content_quad <gf_content_quad>`
-     -  
+     - A layout box mapped to the editor's logical coordinates (provisional): the images of the unmapped box's corners.
    * - :cpp:class:`gf_content_request <gf_content_request>`
-     -  
+     - What the surface asks of its content, an output record (the caller sets struct_size): the device size it shows at, the display scale, and a generation that grows with every change.
    * - :cpp:class:`gf_content_semantics <gf_content_semantics>`
-     -  
+     - The text assistive technology reads for content whose pixels carry none, an input record (struct_size, reserved zero): the accessible name, the text shown (the node's value) and a longer description, UTF-8.
    * - :cpp:class:`gf_content_statistics <gf_content_statistics>`
-     -  
+     - A channel's counters, an output record (the caller sets struct_size).
    * - :cpp:class:`gf_content_table <gf_content_table>`
-     - ic: gf_abi::content: generated from include/gui_forms/c/gf_abi_content.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - gf_abi::content: generated from include/gui_forms/c/gf_abi_content.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_content_text_cluster <gf_content_text_cluster>`
-     -  
+     - One cluster: a run of whole graphemes on line (an index into the layout's lines), its byte range, right_to_left 0 or 1, and its box.
    * - :cpp:class:`gf_content_text_layout <gf_content_text_layout>`
-     -  
+     - An editor's layout (editor_submit_layout), an input record (struct_size, reserved zero), made for text_revision: lines in text order, clusters covering each non-empty line, and optional caret stops ascending by offset.
    * - :cpp:class:`gf_content_text_line <gf_content_text_line>`
-     -  
+     - One line of an editor's layout: its UTF-8 byte range [start, end) of the text and its box, in the editor's logical coordinates.
    * - :cpp:class:`gf_control_hooks <gf_control_hooks>`
-     -  
+     - Control's raisers (GF_CLASS_CONTROL).
    * - :cpp:class:`gf_controls_table <gf_controls_table>`
-     - ic: gf_abi::controls: generated from include/gui_forms/c/gf_abi_controls.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
+     - GF_TABLE_CONTROLS: operations on a control that are not state: layout transactions, window-relative bounds, pointer capture and scrolling.
    * - :cpp:class:`gf_create_arguments <gf_create_arguments>`
-     -  
+     - What objects.create_with makes a type with.
    * - :cpp:class:`gf_create_choice <gf_create_choice>`
-     -  
+     - One choice of an enumeration the caller defines.
    * - :cpp:class:`gf_custom_control_callbacks <gf_custom_control_callbacks>`
-     -  
+     - The callbacks of a custom control, called on the UI thread with context and the control's identity (zero while the caller holds no reference to it).
    * - :cpp:class:`gf_custom_control_spec <gf_custom_control_spec>`
-     -  
+     - A custom control's definition.
    * - :cpp:class:`gf_custom_controls_table <gf_custom_controls_table>`
-     - ic: gf_abi::custom_controls: generated from include/gui_forms/c/gf_abi_custom_controls.ic.toml by ic: tools/ic_declarations.py; edit the declaration, not these lines.
+     - gf_abi::custom_controls: generated from include/gui_forms/c/gf_abi_custom_controls.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_custom_layout_callbacks <gf_custom_layout_callbacks>`
-     -  
+     - A custom control's layout callbacks (since 1.2), each optional (null keeps the base's behaviour) and called as the gf_custom_control_callbacks are, with their context: measure writes the control's preferred size for available (each axis finite; 1e9 stands for unbounded) into preferred, for auto-sizing layouts; hit_test writes 1 to hit when point (in the control's logical units, inside its bounds) is on the control, 0 to let the pointer through to what lies under it; semantics fills a gf_custom_semantics.
    * - :cpp:class:`gf_custom_property <gf_custom_property>`
-     -  
+     - One property a custom control declares.
    * - :cpp:class:`gf_custom_semantics <gf_custom_semantics>`
-     -  
+     - What a custom control publishes to accessibility (since 1.2), filled by its semantics callback.
    * - :cpp:class:`gf_data_grid_cell <gf_data_grid_cell>`
-     -  
+     - A cell by row position and column index.
    * - :cpp:class:`gf_data_grid_column <gf_data_grid_column>`
-     -  
+     - A column.
    * - :cpp:class:`gf_data_grid_row <gf_data_grid_row>`
-     -  
+     - A row the caller gives the grid, read during the call: its stable id (unique in the grid; empty takes a generated one, "row.1", "row.2", ...), read_only (0 or 1), its header's text, and cell_count values, one per column in column order (fewer leave the rest empty; more than the columns give GF_STATUS_INVALID_ARGUMENT; cells may be null when the count is zero).
    * - :cpp:class:`gf_data_grid_table <gf_data_grid_table>`
-     - ic: gf_abi::data_grid: generated from include/gui_forms/c/gf_abi_data_grid.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
+     - gf_abi::data_grid: generated from include/gui_forms/c/gf_abi_data_grid.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_data_grid_view_hooks <gf_data_grid_view_hooks>`
-     -  
+     - DataGridView's raisers (GF_CLASS_DATA_GRID_VIEW).
    * - :cpp:class:`gf_date_time_picker_hooks <gf_date_time_picker_hooks>`
-     -  
+     - DateTimePicker's raisers (GF_CLASS_DATE_TIME_PICKER).
    * - :cpp:class:`gf_diagnostics_table <gf_diagnostics_table>`
-     - ic: gf_abi::diagnostics: generated from include/gui_forms/c/gf_abi_diagnostics.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines.
+     - gf_abi::diagnostics: generated from include/gui_forms/c/gf_abi_diagnostics.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_dial_class <gf_dial_class>`
-     -  
+     - A class table for Dial (GF_CLASS_DIAL): header.segment_count is 2.
    * - :cpp:class:`gf_dialog_request <gf_dialog_request>`
-     -  
+     - A dialog.
    * - :cpp:class:`gf_dialog_result <gf_dialog_result>`
-     -  
+     - How a dialog closed.
    * - :cpp:class:`gf_dispatch_table <gf_dispatch_table>`
-     - ic: gf_abi::dispatch: generated from include/gui_forms/c/gf_abi_dispatch.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
+     - GF_TABLE_DISPATCH: work for the UI thread.
    * - :cpp:class:`gf_dock_edit <gf_dock_edit>`
-     -  
+     - One edit, read during the call; struct_size at least the 1.1 size, reserved zero.
    * - :cpp:class:`gf_dock_frame_memory <gf_dock_frame_memory>`
-     -  
+     - A document's frame in the frames presentation (frame_memory, since 1.6; C++ DockFrameMemory), an output record: the caller sets struct_size to at least the 1.6 size.
    * - :cpp:class:`gf_dock_location <gf_dock_location>`
-     -  
+     - Where a panel is (locate).
    * - :cpp:class:`gf_dock_navigator_class <gf_dock_navigator_class>`
-     -  
+     - A class table for DockNavigator (GF_CLASS_DOCK_NAVIGATOR): header.segment_count is 1.
    * - :cpp:class:`gf_dock_options <gf_dock_options>`
-     -  
+     - A workspace's options, read during the call; struct_size at least the 1.1 size, reserved zero.
    * - :cpp:class:`gf_dock_panel <gf_dock_panel>`
-     -  
+     - A panel to register, read during the call.
    * - :cpp:class:`gf_dock_site_class <gf_dock_site_class>`
-     -  
+     - A class table for DockSite (GF_CLASS_DOCK_SITE): header.segment_count is 1.
    * - :cpp:class:`gf_docking_table <gf_docking_table>`
-     - ic: gf_abi::docking: generated from include/gui_forms/c/gf_abi_docking.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - gf_abi::docking: generated from include/gui_forms/c/gf_abi_docking.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_effect_mask_layer <gf_effect_mask_layer>`
-     -  
+     - One mask layer: a linear ramp from start_rgba at start to end_rgba at end, both 0xRRGGBBAA, the points in the group's normalized box (0,0 its top left, 1,1 its bottom right; any finite value).
    * - :cpp:class:`gf_error_detail <gf_error_detail>`
      - gf_error_detail is the size-prefixed copy of the calling thread's last failure: status, table, slot and message size.
    * - :cpp:class:`gf_event <gf_event>`
-     -  
+     - One event, lent to a callback for the duration of its invoke.
    * - :cpp:class:`gf_event_field <gf_event_field>`
-     -  
+     - Event fields.
    * - :cpp:class:`gf_events_table <gf_events_table>`
-     - ic: gf_abi::events: generated from include/gui_forms/c/gf_abi_events.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - GF_TABLE_EVENTS.
    * - :cpp:class:`gf_failure_detail <gf_failure_detail>`
-     -  
+     - The calling thread's last failure detail.
    * - :cpp:class:`gf_failure_snapshot <gf_failure_snapshot>`
-     -  
+     - The calling thread's last failure snapshot.
    * - :cpp:class:`gf_file_filter <gf_file_filter>`
-     -  
+     - A file dialog's filter: a label and its extensions (as png, without the dot).
    * - :cpp:class:`gf_font <gf_font>`
-     -  
+     - A font: its role, weight (1 to 1000; 400 regular, 700 bold), italic (0 or 1), size in logical pixels (finite, above zero) and the logical pixels added between grapheme clusters (finite, from -size/4 to size).
    * - :cpp:class:`gf_fonts_table <gf_fonts_table>`
-     - ic: gf_abi::fonts: generated from include/gui_forms/c/gf_abi_fonts.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - gf_abi::fonts: generated from include/gui_forms/c/gf_abi_fonts.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_gauge_base_class <gf_gauge_base_class>`
-     -  
+     - A class table for GaugeBase (GF_CLASS_GAUGE_BASE): header.segment_count is 2.
    * - :cpp:class:`gf_group_box_class <gf_group_box_class>`
-     -  
+     - A class table for GroupBox (GF_CLASS_GROUP_BOX): header.segment_count is 1.
    * - :cpp:class:`gf_help_table <gf_help_table>`
-     - ic: gf_abi::help: generated from include/gui_forms/c/gf_abi_help.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - GF_TABLE_HELP (since 1.2; roadmap row 3.7): a help book system's viewer, popup, F1 resolution and What's This mode.
    * - :cpp:class:`gf_host_capabilities <gf_host_capabilities>`
-     -  
+     - The host's report.
    * - :cpp:class:`gf_host_table <gf_host_table>`
-     - ic: gf_abi::host: generated from include/gui_forms/c/gf_abi_host.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - GF_TABLE_HOST: the platform host's services.
    * - :cpp:class:`gf_hosted_input_report <gf_hosted_input_report>`
-     -  
+     - The input channel to a surface's hosted program, an output record (the caller sets struct_size): connected is 1 while the process runs and is connected; dropped counts the forwarded events it could not take.
    * - :cpp:class:`gf_hosted_options <gf_hosted_options>`
-     -  
+     - A hosted program (start_hosted), an input record: struct_size at least its 1.4 size, opaque 0 or 1.
    * - :cpp:class:`gf_label_class <gf_label_class>`
-     -  
+     - A class table for Label (GF_CLASS_LABEL): header.segment_count is 1.
    * - :cpp:class:`gf_layout_transaction <gf_layout_transaction>`
-     -  
+     - A control's layout transaction (Control::layout_transaction_state): how deeply layout is suspended, whether a layout waits for the resume, and the revisions requested and committed.
    * - :cpp:class:`gf_link_label_class <gf_link_label_class>`
-     -  
+     - A class table for LinkLabel (GF_CLASS_LINK_LABEL): header.segment_count is 1.
    * - :cpp:class:`gf_list_box_class <gf_list_box_class>`
-     -  
+     - A class table for ListBox (GF_CLASS_LIST_BOX): header.segment_count is 1.
    * - :cpp:class:`gf_list_control_class <gf_list_control_class>`
-     -  
+     - A class table for ListControl (GF_CLASS_LIST_CONTROL): header.segment_count is 1.
    * - :cpp:class:`gf_list_view_column <gf_list_view_column>`
-     -  
+     - A details-view column.
    * - :cpp:class:`gf_list_view_group <gf_list_view_group>`
-     -  
+     - A group: stable_id its identity (unique in the view, not empty), header its header's text, header_alignment where the header sits.
    * - :cpp:class:`gf_list_view_item <gf_list_view_item>`
-     -  
+     - An item.
    * - :cpp:class:`gf_list_view_table <gf_list_view_table>`
-     - ic: gf_abi::list_view: generated from include/gui_forms/c/gf_abi_list_view.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
+     - gf_abi::list_view: generated from include/gui_forms/c/gf_abi_list_view.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_logical_insets <gf_logical_insets>`
-     -  
+     - Distances in logical units from each edge of a rectangle inward.
    * - :cpp:class:`gf_logical_point <gf_logical_point>`
-     -  
+     - Geometry in logical units.
    * - :cpp:class:`gf_logical_rect <gf_logical_rect>`
-     -  
+     - A rectangle in logical units: its top-left corner and its size.
    * - :cpp:class:`gf_logical_size <gf_logical_size>`
-     -  
+     - A size in logical units.
    * - :cpp:class:`gf_masked_text_box_hooks <gf_masked_text_box_hooks>`
-     -  
+     - MaskedTextBox's raisers (GF_CLASS_MASKED_TEXT_BOX).
    * - :cpp:class:`gf_material_panel_class <gf_material_panel_class>`
-     -  
+     - A class table for MaterialPanel (GF_CLASS_MATERIAL_PANEL): header.segment_count is 1.
    * - :cpp:class:`gf_navigation_pane_class <gf_navigation_pane_class>`
-     -  
+     - A class table for NavigationPane (GF_CLASS_NAVIGATION_PANE): header.segment_count is 1.
    * - :cpp:class:`gf_node_canvas_class <gf_node_canvas_class>`
-     -  
+     - A class table for NodeCanvas (GF_CLASS_NODE_CANVAS): header.segment_count is 2.
    * - :cpp:class:`gf_node_canvas_hooks <gf_node_canvas_hooks>`
-     -  
+     - NodeCanvas's raisers (GF_CLASS_NODE_CANVAS).
    * - :cpp:class:`gf_numeric_up_down_hooks <gf_numeric_up_down_hooks>`
-     -  
+     - NumericUpDown's raisers (GF_CLASS_NUMERIC_UP_DOWN).
    * - :cpp:class:`gf_objects_table <gf_objects_table>`
-     - ic: gf_abi::objects: generated from include/gui_forms/c/gf_abi_objects.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - gf_abi::objects: generated from include/gui_forms/c/gf_abi_objects.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_overflow_record <gf_overflow_record>`
-     -  
+     - One overflow a window knows of now (since 1.7; C++ OverflowRecord): an output record of overflow_records.
    * - :cpp:class:`gf_overlays_table <gf_overlays_table>`
-     - ic: gf_abi::overlays: generated from include/gui_forms/c/gf_abi_overlays.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
+     - gf_abi::overlays: generated from include/gui_forms/c/gf_abi_overlays.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_owned_window_options <gf_owned_window_options>`
-     -  
+     - How show_modal and show_owned open a window over the running one (since 1.2).
    * - :cpp:class:`gf_page_strip_class <gf_page_strip_class>`
-     -  
+     - A class table for PageStrip (GF_CLASS_PAGE_STRIP): header.segment_count is 1.
    * - :cpp:class:`gf_page_view_class <gf_page_view_class>`
-     -  
+     - A class table for PageView (GF_CLASS_PAGE_VIEW): header.segment_count is 1.
    * - :cpp:class:`gf_paint_target <gf_paint_target>`
-     -  
+     - The pixels a paint callback fills, lent for the call: width by height premultiplied BGRA (byte order blue, green, red, alpha), row_bytes apart, covering the control's client area at scale device pixels per logical unit.
    * - :cpp:class:`gf_panel_class <gf_panel_class>`
-     -  
+     - A class table for Panel (GF_CLASS_PANEL): header.segment_count is 1.
    * - :cpp:class:`gf_picture_box_class <gf_picture_box_class>`
-     -  
+     - A class table for PictureBox (GF_CLASS_PICTURE_BOX): header.segment_count is 2.
    * - :cpp:class:`gf_picture_box_hooks <gf_picture_box_hooks>`
-     -  
+     - PictureBox's raisers (GF_CLASS_PICTURE_BOX).
    * - :cpp:class:`gf_program_identity <gf_program_identity>`
-     -  
+     - Since 1.5.
    * - :cpp:class:`gf_progress_bar_class <gf_progress_bar_class>`
-     -  
+     - A class table for ProgressBar (GF_CLASS_PROGRESS_BAR): header.segment_count is 2.
    * - :cpp:class:`gf_properties_table <gf_properties_table>`
-     - ic: gf_abi::properties: generated from include/gui_forms/c/gf_abi_properties.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines.
+     - GF_TABLE_PROPERTIES: properties by name, as the control schema (manifests/control-schema.json) spells them.
    * - :cpp:class:`gf_property_grid_table <gf_property_grid_table>`
-     - ic: gf_abi::property_grid: generated from include/gui_forms/c/gf_abi_property_grid.ic.toml by ic: tools/ic_declarations.py; edit the declaration, not these lines.
+     - GF_TABLE_PROPERTY_GRID: a property grid's selection and its editing operations (PropertyGrid).
    * - :cpp:class:`gf_radio_button_class <gf_radio_button_class>`
-     -  
+     - A class table for RadioButton (GF_CLASS_RADIO_BUTTON): header.segment_count is 2.
    * - :cpp:class:`gf_radio_button_hooks <gf_radio_button_hooks>`
-     -  
+     - RadioButton's raisers (GF_CLASS_RADIO_BUTTON).
    * - :cpp:class:`gf_range_control_class <gf_range_control_class>`
-     -  
+     - A class table for RangeControl (GF_CLASS_RANGE_CONTROL): header.segment_count is 2.
    * - :cpp:class:`gf_range_control_hooks <gf_range_control_hooks>`
-     -  
+     - RangeControl's raisers (GF_CLASS_RANGE_CONTROL).
    * - :cpp:class:`gf_raster_canvas_class <gf_raster_canvas_class>`
-     -  
+     - A class table for RasterCanvas (GF_CLASS_RASTER_CANVAS): header.segment_count is 1.
    * - :cpp:class:`gf_relative_pointer_grant <gf_relative_pointer_grant>`
-     -  
+     - What a request got (since 1.5; C++ RelativePointerGrant).
    * - :cpp:class:`gf_relative_pointer_request <gf_relative_pointer_request>`
-     -  
+     - A relative pointer request (since 1.5; C++ RelativePointerRequest).
    * - :cpp:class:`gf_relative_pointer_state <gf_relative_pointer_state>`
-     -  
+     - A window's relative pointer state as seen from one of its controls (since 1.5; C++ RelativePointerSnapshot and RelativePointerSupport).
    * - :cpp:class:`gf_rule <gf_rule>`
-     -  
+     - A rule.
    * - :cpp:class:`gf_rule_action <gf_rule_action>`
-     -  
+     - An action.
    * - :cpp:class:`gf_rule_condition <gf_rule_condition>`
-     -  
+     - A condition.
    * - :cpp:class:`gf_rules_table <gf_rules_table>`
-     - ic: gf_abi::rules: generated from include/gui_forms/c/gf_abi_rules.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - gf_abi::rules: generated from include/gui_forms/c/gf_abi_rules.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_run_options <gf_run_options>`
-     -  
+     - How to run a window.
    * - :cpp:class:`gf_runtime_table <gf_runtime_table>`
      - gf_runtime_table (GF_TABLE_RUNTIME) reports the versions and copies out or clears the calling thread's error detail, from any thread.
    * - :cpp:class:`gf_scaled_panel_class <gf_scaled_panel_class>`
-     -  
+     - A class table for ScaledPanel (GF_CLASS_SCALED_PANEL): header.segment_count is 1.
    * - :cpp:class:`gf_schema_choice <gf_schema_choice>`
-     -  
+     - One value an enumeration property may take.
    * - :cpp:class:`gf_schema_composite <gf_schema_composite>`
-     -  
+     - Since 1.5, provisional (numbered 1.5 while 1.5 is unreleased, else 1.6).
    * - :cpp:class:`gf_schema_effect <gf_schema_effect>`
-     -  
+     - An effect program the library registers (since 1.1): its name, as a control's effect property takes it; parent, the schema id of the type that hosts it; the engine version that introduced it; its declared costs in operations (cost_fixed and cost_per_device_pixel a frame, setup_cost once); the most bytes its state may take; its ambient frame rate; and the device-independent outsets its drawing may reach beyond its part.
    * - :cpp:class:`gf_schema_engine <gf_schema_engine>`
-     -  
+     - The theme engine this library implements: its version, the budgets a theme is checked against, and how many primitives it registers.
    * - :cpp:class:`gf_schema_interaction <gf_schema_interaction>`
-     -  
+     - An interaction: payload lists the event fields its callback receives (Event fields above), each as "name: kind" with the schema's kind words, separated by ", " ("value: boolean"; "value_1: unsigned_integer, value_2: enumeration"; "cancel: boolean, row_id: text"), " optional" after an OPTIONAL field's kind, and a fixed-size array's kind as its element kind and count ("target: number[3]", since 1.5); empty for none (a notification, or a reference to the sender).
    * - :cpp:class:`gf_schema_item_system <gf_schema_item_system>`
-     -  
+     - One item system of a type (schema.item_system_at): the repeated items a list, tree or grid publishes, with its name and the counts of its parts, states and custom states.
    * - :cpp:class:`gf_schema_parameter <gf_schema_parameter>`
-     -  
+     - A primitive's parameter.
    * - :cpp:class:`gf_schema_part <gf_schema_part>`
-     -  
+     - A part: role names one of GF_SCHEMA_VOCABULARY_PART_ROLES, and composed_from the system the part reuses.
    * - :cpp:class:`gf_schema_primitive <gf_schema_primitive>`
-     -  
+     - An engine primitive: the version that introduced it, its cost in operations, the device-independent outsets its painting may reach beyond its box, and the sizes of its name lists and parameters.
    * - :cpp:class:`gf_schema_property <gf_schema_property>`
-     -  
+     - A property: kind is a gf_value_kind, and an enumeration names its type and counts its choices.
    * - :cpp:class:`gf_schema_table <gf_schema_table>`
-     - ic: gf_abi::schema: generated from include/gui_forms/c/gf_abi_schema.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - GF_TABLE_SCHEMA: the control schema (stage T1) and the engine it themes, as manifests/control-schema.json records them.
    * - :cpp:class:`gf_schema_type <gf_schema_type>`
-     -  
+     - The schema's records are output records: the caller sets struct_size, at least the 1.0 size, and the library writes the 1.0 fields after it.
    * - :cpp:class:`gf_scroll_axis <gf_scroll_axis>`
-     -  
+     - One scroll axis (ScrollProperties): enabled and visible (0 or 1), its range, the changes a page and a line make, and its value.
    * - :cpp:class:`gf_scroll_bar_class <gf_scroll_bar_class>`
-     -  
+     - A class table for ScrollBar (GF_CLASS_SCROLL_BAR): header.segment_count is 2.
    * - :cpp:class:`gf_scroll_snapshot <gf_scroll_snapshot>`
-     -  
+     - A scrollable control's scroll state (ScrollableControl::scroll_snapshot), after layout, and its last scroll: event_revision counts scrolls, event_type and event_orientation are the scroll interaction's type and orientation choices (zero before the first), with its old and new values.
    * - :cpp:class:`gf_scrollable_control_class <gf_scrollable_control_class>`
-     -  
+     - A class table for ScrollableControl (GF_CLASS_SCROLLABLE_CONTROL): header.segment_count is 1.
    * - :cpp:class:`gf_segment_header <gf_segment_header>`
-     -  
+     - The first eight bytes of every segment.
    * - :cpp:class:`gf_shadow_frame <gf_shadow_frame>`
-     -  
+     - One shadow frame, an element of a caller's array (a fixed 112-byte stride; it grows only with a new major).
    * - :cpp:class:`gf_shadow_stack_info <gf_shadow_stack_info>`
-     -  
+     - The calling thread's shadow stack beside its frames.
    * - :cpp:class:`gf_splashscreen_options <gf_splashscreen_options>`
      - gf_splashscreen_options (C ABI 1.1) is what runtime.splashscreen_show shows: PNG artwork whose pixel size is the window's (160 to 1600 per extent), a UTF-8 status line and an optional progress in [0, 1], in fixed built-in styling (owner ruling Q-S1 (a)).
    * - :cpp:class:`gf_subsurface_content <gf_subsurface_content>`
-     -  
+     - A sub-surface's content.
    * - :cpp:class:`gf_subsurfaces_table <gf_subsurfaces_table>`
-     - ic: gf_abi::subsurfaces: generated from include/gui_forms/c/gf_abi_subsurfaces.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines.
+     - gf_abi::subsurfaces: generated from include/gui_forms/c/gf_abi_subsurfaces.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_sweep_scope_class <gf_sweep_scope_class>`
-     -  
+     - A class table for SweepScope (GF_CLASS_SWEEP_SCOPE): header.segment_count is 2.
    * - :cpp:class:`gf_text_box_base_class <gf_text_box_base_class>`
-     -  
+     - A class table for TextBoxBase (GF_CLASS_TEXT_BOX_BASE): header.segment_count is 1.
    * - :cpp:class:`gf_text_decoration <gf_text_decoration>`
-     -  
+     - One styled text run (since 1.2; C++ TextDecoration): UTF-8 byte offsets [start, end) into the text and the look it gives that text.
    * - :cpp:class:`gf_text_editing_table <gf_text_editing_table>`
-     - ic: gf_abi::text_editing: generated from include/gui_forms/c/gf_abi_text_editing.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines.
+     - GF_TABLE_TEXT_EDITING: a text box's selection, grapheme navigation, edits and history (TextBox), and its styled text runs (since 1.2).
    * - :cpp:class:`gf_theme_diagnostic <gf_theme_diagnostic>`
-     -  
+     - One finding.
    * - :cpp:class:`gf_theme_file <gf_theme_file>`
-     -  
+     - One file of a theme package: its path, as the manifest lists it, and its bytes.
    * - :cpp:class:`gf_theme_package <gf_theme_package>`
-     -  
+     - A theme package (stage T3): its theme.json manifest and the files the manifest lists, as bytes; the library reads no file system.
    * - :cpp:class:`gf_theme_report <gf_theme_report>`
-     -  
+     - What a load or an install gave.
    * - :cpp:class:`gf_themes_table <gf_themes_table>`
-     - ic: gf_abi::themes: generated from include/gui_forms/c/gf_abi_themes.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - GF_TABLE_THEMES: the theme engine (stage T2) and its language (T3).
    * - :cpp:class:`gf_tool_strip_class <gf_tool_strip_class>`
-     -  
+     - A class table for ToolStrip (GF_CLASS_TOOL_STRIP): header.segment_count is 1.
    * - :cpp:class:`gf_track_bar_class <gf_track_bar_class>`
-     -  
+     - A class table for TrackBar (GF_CLASS_TRACK_BAR): header.segment_count is 2.
    * - :cpp:class:`gf_up_down_base_class <gf_up_down_base_class>`
-     -  
+     - A class table for UpDownBase (GF_CLASS_UP_DOWN_BASE): header.segment_count is 1.
    * - :cpp:class:`gf_user_control_class <gf_user_control_class>`
-     -  
+     - A class table for UserControl (GF_CLASS_USER_CONTROL): header.segment_count is 1.
    * - :cpp:class:`gf_utf8_view <gf_utf8_view>`
      - gf_utf8_view (C ABI 1) borrows size bytes of UTF-8 text, not terminated; the callee copies what it keeps.
    * - :cpp:class:`gf_value <gf_value>`
-     -  
+     - A property or event value.
    * - :cpp:class:`gf_viewport_fit <gf_viewport_fit>`
-     -  
+     - A control's viewport fit (since 1.7; C++ ViewportFit): an input record for set_viewport_fit and an output record for viewport_fit, whose struct_size the caller sets, at least the 1.7 size.
    * - :cpp:class:`gf_window_band_appearance <gf_window_band_appearance>`
-     -  
+     - The band's appearance (windows.set_band_appearance).
    * - :cpp:class:`gf_window_band_options <gf_window_band_options>`
-     -  
+     - A band declaration (windows.declare_band).
    * - :cpp:class:`gf_window_band_report <gf_window_band_report>`
-     -  
+     - The band's report (windows.band_report).
    * - :cpp:class:`gf_window_shaping <gf_window_shaping>`
-     -  
+     - A window's shaping report (windows.shaping).
    * - :cpp:class:`gf_windows_paint_endpoint_table <gf_windows_paint_endpoint_table>`
-     - ic: gf_abi::windows_paint_endpoint: generated from include/gui_forms/c/gf_abi_windows_paint_endpoint.ic.toml by ic: tools/ic_declarations.py; edit the declaration, not these lines.
+     - gf_abi::windows_paint_endpoint: generated from include/gui_forms/c/gf_abi_windows_paint_endpoint.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_windows_table <gf_windows_table>`
-     - ic: gf_abi::windows: generated from include/gui_forms/c/gf_abi_windows.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines.
+     - gf_abi::windows: generated from include/gui_forms/c/gf_abi_windows.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`HelpTable <gui_forms::abi::HelpTable>`
      - gf_help_table, negotiated as GF_TABLE_HELP.
    * - :cpp:class:`HostTable <gui_forms::abi::HostTable>`
@@ -495,6 +495,8 @@ Types
 
    .. cpp:function:: const gf_application_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_application_table <gf_application_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -508,11 +510,19 @@ Types
 
    .. cpp:function:: gf_status create(const gf_application_config* config, gf_theme_report* report) const noexcept
 
+      Makes the application from config and makes it current. report (an output record) receives the theme compile's outcome: APPLIED, with any warnings among the findings, or REFUSED, with nothing made; the findings replace the held ones either way (themes.diagnostic_at, diagnostic_text). GF_STATUS_INVALID_STATE, making nothing and leaving the findings, while an application is current or while the library holds objects made without one; GF_STATUS_INVALID_ARGUMENT for an unknown base or source, a non-zero reserved field, or packages null with a non-zero count. More packages than the maximum or a repeated package name is a refused compile (E601), not a failed call. Calls ``gf_application_table.create``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status close(uint64_t* windows_alive) const noexcept
+
+      Ends the application's time as current. windows_alive receives the number of its windows still alive. GF_STATUS_INVALID_STATE, changing nothing, while any is; once closed, the theme is the built-in one again (as themes.reset), windows made afterwards use the process default and create may make another application. Closing with no application accepts and does nothing. Calls ``gf_application_table.close``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status state(gf_application_state* state) const noexcept
 
+      Whether an application is current. Calls ``gf_application_table.state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_program_identity(const gf_program_identity* identity) const noexcept
+
+      Since 1.5. Sets the program's identity (set_program_identity), read by every business card; validated whole, so a refusal leaves the previous identity. UI thread. GF_STATUS_INVALID_ARGUMENT for a null or short record, a non-zero reserved field, text that is not UTF-8 or a website that is neither empty nor an https:// address. Calls ``gf_application_table.set_program_identity``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -532,6 +542,8 @@ Types
 
    .. cpp:function:: const gf_automation_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_automation_table <gf_automation_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -545,43 +557,83 @@ Types
 
    .. cpp:function:: gf_status capability_built(uint32_t* built) const noexcept
 
+      1 into built when this library serves MCP automation, else 0. Calls ``gf_automation_table.capability_built``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status require_user_step(gf_utf8_view stable_id, gf_utf8_view what) const noexcept
+
+      Marks a step only the user may do on stable_id (a sign-in, a payment): the model is told what and waits for it (study 9.3). what is shown to the user; both 1 to 4096 bytes. Calls ``gf_automation_table.require_user_step``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status complete_user_step(gf_utf8_view stable_id) const noexcept
 
+      The user did the step on stable_id; nothing for an ID with none. Calls ``gf_automation_table.complete_user_step``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status user_step_pending(gf_utf8_view stable_id, uint32_t* pending) const noexcept
+
+      1 into pending while a step on stable_id waits for the user. Calls ``gf_automation_table.user_step_pending``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status register_tool(const gf_automation_tool* tool) const noexcept
 
+      Declares a tool (see gf_automation_tool); any thread. GF_STATUS_INVALID_ARGUMENT for a record that breaks its rules (an acting tool with ANY_THREAD among them), GF_STATUS_INVALID_STATE for a name taken, GF_STATUS_LIMIT_EXCEEDED past 256 tools. On a refusal release is not called. Calls ``gf_automation_table.register_tool``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status unregister_tool(gf_utf8_view name) const noexcept
+
+      Withdraws the tool name; GF_STATUS_NOT_FOUND when none has it. No call of it starts after this begins; its running calls are cancelled (reply_cancelled answers 1), and this returns once those on other threads returned. A call must not wait for the thread that withdraws its tool. Calls ``gf_automation_table.unregister_tool``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status reply_text(void* reply, gf_utf8_view text) const noexcept
 
+      Appends UTF-8 text to a call's reply (at most 4 MiB in all), a failed reply too (sent after the error's text). GF_STATUS_INVALID_ARGUMENT for text that is not UTF-8 or too much text. Calls ``gf_automation_table.reply_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status reply_structured(void* reply, gf_utf8_view json) const noexcept
+
+      Sets the reply's structured content, one JSON object matching the tool's declared output, sent as the result's structuredContent with the reply's text beside it (the object as text when there is none). GF_STATUS_INVALID_ARGUMENT for anything else or a reply already failed. Calls ``gf_automation_table.reply_structured``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status reply_image(void* reply, const uint8_t* bytes, uint64_t count, gf_utf8_view mime_type) const noexcept
 
+      Adds an image, count bytes (at most 16 MiB) of mime_type (empty for image/png; image/ types only). Calls ``gf_automation_table.reply_image``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status reply_fail(void* reply, gf_automation_tool_error error, gf_utf8_view message, gf_utf8_view hint) const noexcept
+
+      Fails the call with error, a message and a hint (either may be empty); the reply's text, given before or after, is kept after the error's text; its structured content and images are dropped and later ones refused. Calls ``gf_automation_table.reply_fail``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status register_inspect_section(const gf_automation_inspect_section* section) const noexcept
 
+      Declares an inspect section (see gf_automation_inspect_section); statuses as register_tool's, the limit 64 sections. Calls ``gf_automation_table.register_inspect_section``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status unregister_inspect_section(gf_utf8_view name) const noexcept
+
+      Withdraws the section name; GF_STATUS_NOT_FOUND when none has it. Calls ``gf_automation_table.unregister_inspect_section``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status inspect_append(void* text, gf_utf8_view utf8) const noexcept
 
+      Appends UTF-8 text to an inspect request's answer. Calls ``gf_automation_table.inspect_append``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status reply_cancelled(void* reply, uint32_t* cancelled) const noexcept
+
+      Since 1.7. 1 into cancelled once the call's tool was withdrawn (unregister_tool) during the call, else 0: the handler should then stop and return. unregister_tool waits for every call of the tool on another thread, so a handler that runs long polls this between its steps; one that does not holds unregister_tool until it returns. GF_STATUS_INVALID_ARGUMENT for a null token or cancelled, GF_STATUS_STALE_HANDLE for a token not live. Calls ``gf_automation_table.reply_cancelled``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_window_drivable(gf_object window, uint32_t drivable) const noexcept
 
+      Whether a model may drive window while it is a dialog (study 9.2): a dialog refuses the model unless its program instrumented it. window is a windows.create window; GF_STATUS_WRONG_HANDLE_KIND for another object. Calls ``gf_automation_table.set_window_drivable``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_window_destructive(gf_object window, uint32_t destructive) const noexcept
+
+      Whether every act in window is destructive: the model's first one asks the user once for the launch. Calls ``gf_automation_table.set_window_destructive``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_action_destructive(gf_utf8_view stable_id, gf_automation_action action, uint32_t destructive) const noexcept
 
+      Whether action on the node stable_id (a control's or a virtual child's) is destructive. GF_STATUS_INVALID_ARGUMENT for an empty ID, one past 4096 bytes, or an unknown action. Calls ``gf_automation_table.set_action_destructive``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_command_hidden(gf_utf8_view stable_id, uint32_t hidden) const noexcept
+
+      Hides the command stable_id from the model's tool list, or shows it again. Calls ``gf_automation_table.set_command_hidden``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_clipboard_readable(uint32_t readable) const noexcept
 
+      Whether the model may read the clipboard (off by default). Calls ``gf_automation_table.set_clipboard_readable``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_identity(gf_utf8_view identity) const noexcept
+
+      The server identity (app.<vendor>.<product> by default): 3 to 128 bytes of lowercase ASCII letters, digits, '.', '-' and '_', starting with a letter, with at least one '.'. GF_STATUS_INVALID_ARGUMENT, keeping the identity, otherwise. Calls ``gf_automation_table.set_identity``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -601,6 +653,8 @@ Types
 
    .. cpp:function:: const gf_bindings_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_bindings_table <gf_bindings_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -614,41 +668,79 @@ Types
 
    .. cpp:function:: gf_status bind(const gf_binding_arguments* arguments, gf_object* binding) const noexcept
 
+      Binds as arguments says and gives the caller one reference to the binding. The control keeps the binding until unbind or its disposal. A property that is not bindable gives GF_STATUS_INVALID_ARGUMENT. Calls ``gf_bindings_table.bind``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status unbind(gf_object binding) const noexcept
+
+      Removes the binding from its control, which disposes it, as ControlBindingsCollection::remove does; a later call on it gives GF_STATUS_DISPOSED. Calls ``gf_bindings_table.unbind``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status read_value(gf_object binding, uint32_t* updated) const noexcept
 
+      Sets the control's property from the source (read_value) or the source's field from the control (write_value), as the binding's modes would; updated receives 0 when conversion or validation refused it. Calls ``gf_bindings_table.read_value``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status write_value(gf_object binding, uint32_t* updated) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(updated), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: write_value_updated, then the state refusal. Calls ``gf_bindings_table.write_value``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status add_record(gf_object source, const gf_binding_record* record, uint64_t* index) const noexcept
 
+      Appends a record; index receives its position (GF_BINDING_HIDDEN_POSITION when the source's filter hides it). Calls ``gf_bindings_table.add_record``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status insert_record(gf_object source, uint64_t index, const gf_binding_record* record) const noexcept
+
+      Inserts a record at index (at most the count). Calls ``gf_bindings_table.insert_record``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status remove_record(gf_object source, uint64_t index, uint32_t* removed) const noexcept
 
+      Removes the record at index; removed 0 for an index past the records. A source that allows no removal gives GF_STATUS_INVALID_STATE. Calls ``gf_bindings_table.remove_record``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status clear_records(gf_object source) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Calls ``gf_bindings_table.clear_records``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status position(gf_object source, int64_t* position, uint64_t* count) const noexcept
 
+      The current position (-1 for none) and the count of records. Calls ``gf_bindings_table.position``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status current_field(gf_object source, gf_utf8_view field, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      The current record's field, as properties.get gives a value; no current record or no such field gives GF_STATUS_NOT_FOUND. Calls ``gf_bindings_table.current_field``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status add_records(gf_object source, const gf_binding_record* records, uint64_t count, uint64_t* first) const noexcept
 
+      Since 1.2 (N31). Appends count records (the array rule: the stride is records[0].struct_size), validated whole before any is added, so a refusal adds none; first receives the first one's position. The source raises one reset list change for the call instead of one per record (when it raises list changes at all). More than GF_BINDING_MAXIMUM_RECORDS_PER_CALL records give GF_STATUS_LIMIT_EXCEEDED; count 0 adds nothing and writes first. Calls ``gf_bindings_table.add_records``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status notify(uint64_t provider, gf_binding_notification_kind kind, uint64_t row, uint64_t count, uint64_t target) const noexcept
+
+      Since 1.2 (N31). Reports a provider's change, from any thread: on the source's UI thread outside a callback it applies at once, otherwise it is posted and applied there in order. An id the source has let go, or whose source is disposed, gives GF_STATUS_REMOVED. Calls ``gf_bindings_table.notify``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status generation(gf_object source, uint64_t* generation, uint64_t* count) const noexcept
 
+      Since 1.2 (N31). The source's generation, which every change advances, and its count of shown rows. Calls ``gf_bindings_table.generation``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status read_cell(gf_object source, uint64_t generation, uint64_t row, uint64_t column, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      Since 1.2 (N31). The cell (row, column) of the shown rows, read at generation, as properties.get gives a value; a generation that is no longer the source's gives GF_STATUS_STALE_HANDLE, a row or column past the source's GF_STATUS_NOT_FOUND, and a cell the provider gave no valid answer for GF_STATUS_INVALID_STATE with its error as the failure's message. Calls ``gf_bindings_table.read_cell``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_position(gf_object source, int64_t position, uint32_t* moved) const noexcept
 
+      Moves to the record at position (-1 for none); moved 0 when it is already there. A position past the records gives GF_STATUS_INVALID_ARGUMENT. Calls ``gf_bindings_table.set_position``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_current_field(gf_object source, gf_utf8_view field, const gf_value* value, uint32_t* accepted) const noexcept
+
+      Sets the current record's field; accepted 0 when there is no current record or it, or the source, allows no edit. Calls ``gf_bindings_table.set_current_field``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_provider(gf_object source, const gf_binding_column* columns, uint64_t column_count, const gf_binding_provider_callbacks* callbacks, uint64_t* provider) const noexcept
 
+      Since 1.2 (N31). Binds the provider callbacks describes, with column_count columns (at most GF_BINDING_MAXIMUM_FIELDS), to source; provider receives its id for notify. NULL callbacks bind a new empty column table. The previous provider is let go (its release is called and its id refused from then on); the first row becomes current. The library copies columns and callbacks during the call. Calls ``gf_bindings_table.set_provider``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_sort(gf_object source, const gf_binding_sort_key* keys, uint64_t count) const noexcept
 
+      Since 1.2 (N31). Sorts the source's rows by count keys (0 clears), through the provider when it sorts, otherwise through the source's own index; an unknown column gives GF_STATUS_NOT_FOUND and changes nothing. Calls ``gf_bindings_table.set_sort``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_filter(gf_object source, const gf_binding_predicate* predicates, uint64_t count) const noexcept
+
+      Since 1.2 (N31). Filters the source's rows by count predicates (0 clears), as set_sort does. Calls ``gf_bindings_table.set_filter``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -668,6 +760,8 @@ Types
 
    .. cpp:function:: const gf_classes_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_classes_table <gf_classes_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -681,7 +775,11 @@ Types
 
    .. cpp:function:: gf_status create(const gf_class_header* table, gf_utf8_view stable_id, void* instance, gf_object* object) const noexcept
 
+      Creates an object of table's class (header.class_id) with stable_id, as objects.create makes the stock type, and gives the caller one reference. The table is borrowed: the caller keeps it alive and unchanged for as long as any object made from it lives (in practice it is static, one per class per program). instance is lent until release(instance) returns. A class with no class table gives GF_STATUS_NOT_FOUND; a malformed table (a header smaller than the 1.3 size or not a multiple of 8, a segment count above the class's, a segment whose class_id is not of the class's chain or repeats, a segment smaller than its header) gives GF_STATUS_INVALID_ARGUMENT, and an abi_minor newer than the library's GF_STATUS_UNSUPPORTED_VERSION: nothing is created and release is not called. The class of an object is fixed at creation. Calls ``gf_classes_table.create``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status base_raiser(gf_class_id class_id, uint32_t entry, gf_base_raiser* raiser) const noexcept
+
+      The base function of entry (its position in the segment, from zero) of class_id's segment, for a caller that runs a raiser outside an entry (a C# OnX called directly). It needs an object of a class whose chain has that segment (GF_STATUS_WRONG_HANDLE_KIND otherwise). An unknown class or entry gives GF_STATUS_NOT_FOUND. Any thread. Calls ``gf_classes_table.base_raiser``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -701,6 +799,8 @@ Types
 
    .. cpp:function:: const gf_content_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_content_table <gf_content_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -714,93 +814,183 @@ Types
 
    .. cpp:function:: gf_status open_content(gf_object surface, uint32_t opaque, gf_content_sink* sink) const noexcept
 
+      Opens a new channel on surface and gives its sink, revoking any earlier channel (and stopping a running program, bounded). opaque is 0 or 1. The status becomes waiting. A surface that is not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND. Calls ``gf_content_table.open_content``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status close_content(gf_object surface) const noexcept
+
+      Stops a running program (bounded), revokes the channel and clears the region; the status becomes disconnected. Calls ``gf_content_table.close_content``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status start_program(gf_object surface, const gf_content_program* program) const noexcept
 
+      Opens a new channel and runs program on a thread of its own. The library takes program->run only when this returns GF_STATUS_OK. Calls ``gf_content_table.start_program``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status start_hosted(gf_object surface, const gf_hosted_options* options) const noexcept
+
+      Starts a hosted program and forwards the surface's input to it (the section above). GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit. Calls ``gf_content_table.start_hosted``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status terminate(gf_object surface) const noexcept
 
+      Asks the content to stop and returns at once. Calls ``gf_content_table.terminate``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status status(gf_object surface, gf_content_status* status) const noexcept
+
+      Fails invalid_argument (code: status needs an output), unchanged. Calls ``gf_content_table.status``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status failure(gf_object surface, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Why the content failed, as text; empty unless the status is failed. Calls ``gf_content_table.failure``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status statistics(gf_object surface, gf_content_statistics* statistics) const noexcept
+
+      The channel's counters; all zero without content. Calls ``gf_content_table.statistics``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status request(gf_object surface, gf_content_request* request) const noexcept
 
+      The newest request sent to the content. Calls ``gf_content_table.request``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status program_running(gf_object surface, uint32_t* running) const noexcept
+
+      1 while a program the surface started has not been reaped. Calls ``gf_content_table.program_running``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status hosted_input(gf_object surface, gf_hosted_input_report* report) const noexcept
 
+      The surface's hosted input channel; not connected and zero dropped without hosted content. Calls ``gf_content_table.hosted_input``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status hosted_support(gf_hosted_support* support) const noexcept
+
+      Whether hosted content exists here. Any thread. Calls ``gf_content_table.hosted_support``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status sink_publish(gf_content_sink sink, const gf_content_frame* frame, gf_content_publish_result* result) const noexcept
 
+      Validates frame, then copies it into the surface (result says what happened; a refusal is not a failed call). Any thread. Calls ``gf_content_table.sink_publish``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status sink_heartbeat(gf_content_sink sink) const noexcept
+
+      Reports the content alive without a new frame. Any thread. Calls ``gf_content_table.sink_heartbeat``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status sink_publish_semantics(gf_content_sink sink, const gf_content_semantics* semantics, gf_content_semantics_result* outcome) const noexcept
 
+      Replaces the surface's semantic text; the newest wins. Any thread. Calls ``gf_content_table.sink_publish_semantics``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status sink_request(gf_content_sink sink, gf_content_request* request) const noexcept
+
+      The newest request. Any thread. Calls ``gf_content_table.sink_request``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status sink_wait_for_request(gf_content_sink sink, uint64_t seen_generation, uint64_t timeout_ms, gf_content_request* request) const noexcept
 
+      Blocks the calling (content) thread until the request's generation passes seen_generation, the channel is revoked, a stop is asked for, or timeout_ms passes (at most GF_CONTENT_MAXIMUM_WAIT_MS); gives the request then. The UI thread must not call it: it would block the interface. Calls ``gf_content_table.sink_wait_for_request``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status sink_state(gf_content_sink sink, uint32_t* revoked, uint32_t* stop_requested) const noexcept
+
+      revoked is 1 once the channel is revoked; stop_requested 1 once the surface asked the content to stop. Any thread. Calls ``gf_content_table.sink_state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status sink_statistics(gf_content_sink sink, gf_content_statistics* statistics) const noexcept
 
+      The channel's counters. Any thread. Calls ``gf_content_table.sink_statistics``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status sink_release(gf_content_sink sink) const noexcept
+
+      Ends the caller's handle; the channel itself lives on while the surface or another handle holds it. A released or unknown sink gives GF_STATUS_STALE_HANDLE. Any thread. Calls ``gf_content_table.sink_release``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status program_sink(gf_content_sink* sink) const noexcept
 
+      Inside a program's run callback: a new handle to its sink, which the caller releases. Elsewhere GF_STATUS_INVALID_STATE. Calls ``gf_content_table.program_sink``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status program_fail(gf_utf8_view message) const noexcept
+
+      Inside a program's run callback: when run returns, the program ends as failed with message (UTF-8) as its failure. The last call wins. Elsewhere GF_STATUS_INVALID_STATE. Calls ``gf_content_table.program_fail``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_text_revision(gf_object editor, uint64_t* revision) const noexcept
 
+      The editor's text revision, which grows with every change of the text. A content_text_editor only, else GF_STATUS_WRONG_HANDLE_KIND. Calls ``gf_content_table.editor_text_revision``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_text(gf_object editor, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The editor's text (UTF-8). Calls ``gf_content_table.editor_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_set_text(gf_object editor, gf_utf8_view text) const noexcept
 
+      Replaces the text without undo history; the caret goes to the end. Calls ``gf_content_table.editor_set_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_submit_layout(gf_object editor, const gf_content_text_layout* layout, gf_content_layout_result* result) const noexcept
+
+      Validates and adopts layout for the current revision; result says why it was refused otherwise (a refusal is not a failed call). Calls ``gf_content_table.editor_submit_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_layout_current(gf_object editor, uint32_t* current) const noexcept
 
+      1 when the adopted layout is for the current revision. Calls ``gf_content_table.editor_layout_current``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_open_frames(gf_object editor, uint32_t opaque, gf_content_sink* sink) const noexcept
+
+      Opens the channel the editor's frames are published through and gives its sink, revoking any earlier one. opaque is 0 or 1. Calls ``gf_content_table.editor_open_frames``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_caret_rectangle(gf_object editor, uint32_t* present, gf_logical_rect* rectangle) const noexcept
 
+      The caret's bar from the current layout: present is 0 without one (rectangle is then left as it was). Calls ``gf_content_table.editor_caret_rectangle``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_selection_rectangles(gf_object editor, gf_logical_rect* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The selection's boxes from the current layout, in order: required receives their number; a buffer of fewer than that many gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing. Calls ``gf_content_table.editor_selection_rectangles``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_position_at(gf_object editor, gf_logical_point point, uint64_t* offset) const noexcept
 
+      The text offset nearest point by the current layout (the end of the text without one). Calls ``gf_content_table.editor_position_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_set_draws_selection(gf_object editor, uint32_t draws) const noexcept
+
+      1 (the default): the editor draws the selection and caret over the frame; 0 leaves both to the consumer. Calls ``gf_content_table.editor_set_draws_selection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_set_multiline(gf_object editor, uint32_t multiline) const noexcept
 
+      1: Enter inserts a line break and Up, Down, Home and End move by the layout's lines; 0 (the default): Enter passes on. Calls ``gf_content_table.editor_set_multiline``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_set_read_only(gf_object editor, uint32_t read_only) const noexcept
+
+      Fails invalid_argument (code: a flag is 0 or 1), unchanged. Calls ``gf_content_table.editor_set_read_only``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_set_accepts_tab(gf_object editor, uint32_t accepts) const noexcept
 
+      The slots below are provisional additions (numbered 1.5 while 1.5 is unreleased, else 1.6); a table whose struct_size ends before one does not have it. 1: a multiline editor inserts a tab for Tab (C++ set_accepts_tab); 0 (the default): Tab goes on to focus navigation. Calls ``gf_content_table.editor_set_accepts_tab``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_replace_selection(gf_object editor, gf_utf8_view replacement, uint32_t* applied) const noexcept
+
+      Puts replacement (UTF-8) in place of the selection, or inserts it at the caret, as one undo step through the read-only state and the edit filter; applied is 1 when the edit was made. GF_STATUS_INVALID_ARGUMENT for text that is not UTF-8. Calls ``gf_content_table.editor_replace_selection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_delete_selection(gf_object editor, uint32_t* applied) const noexcept
 
+      Removes a non-empty selection; applied is 0 when there was nothing to remove or the edit was refused. Calls ``gf_content_table.editor_delete_selection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_composition_range(gf_object editor, uint32_t* present, uint64_t* start, uint64_t* end) const noexcept
+
+      The input method's unfinished composition as a byte range [start, end) of the text: present is 0 without one (start and end are then left as they were). Calls ``gf_content_table.editor_composition_range``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_caret_quad(gf_object editor, uint32_t* present, gf_content_quad* quad) const noexcept
 
+      The caret's bar as a quad mapped by the layout's transform: present is 0 without a current layout (quad is then left as it was). Calls ``gf_content_table.editor_caret_quad``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status editor_selection_quads(gf_object editor, gf_content_quad* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The selection's, and the composition's, boxes as mapped quads, in order, as editor_selection_rectangles: required receives their number; a buffer of fewer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing. Calls ``gf_content_table.editor_selection_quads``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_composition_quads(gf_object editor, gf_content_quad* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (code: the buffer holds fewer quads than there are), unchanged. Calls ``gf_content_table.editor_composition_quads``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_termination_grace(gf_object surface, uint64_t milliseconds) const noexcept
+
+      The bounded wait of a termination, close or replacement (default 250), at most GF_CONTENT_MAXIMUM_TERMINATION_GRACE_MS. Calls ``gf_content_table.set_termination_grace``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_stale_interval(gf_object surface, uint64_t milliseconds) const noexcept
 
+      How long content may publish nothing before it is stale (default 1000; zero turns the watchdog off; short ones are raised to the minimum; at most GF_CONTENT_MAXIMUM_WAIT_MS). Calls ``gf_content_table.set_stale_interval``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_status_caption(gf_object surface, gf_content_status status, gf_utf8_view caption) const noexcept
 
+      The veil's caption for status (stale, abandoned and failed have English defaults); empty hides it. Calls ``gf_content_table.set_status_caption``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_semantics(gf_object surface, const gf_content_semantics* semantics) const noexcept
+
+      Sets the semantic text from the UI thread; GF_STATUS_INVALID_ARGUMENT when it is not UTF-8 or too long (nothing changes then). Calls ``gf_content_table.set_semantics``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -820,6 +1010,8 @@ Types
 
    .. cpp:function:: const gf_controls_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_controls_table <gf_controls_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -833,45 +1025,87 @@ Types
 
    .. cpp:function:: gf_status suspend_layout(gf_object object) const noexcept
 
+      Defers layout until the matching resume_layout; transactions nest. Calls ``gf_controls_table.suspend_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status resume_layout(gf_object object, uint32_t perform_layout) const noexcept
+
+      Ends one suspension; perform_layout (0 or 1) lays out a deferred change when the outermost one ends. Without a suspension it does nothing, as Windows Forms tolerates an unmatched ResumeLayout. Calls ``gf_controls_table.resume_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status perform_layout(gf_object object) const noexcept
 
+      Lays the control's children out now. Calls ``gf_controls_table.perform_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status layout_state(gf_object object, gf_layout_transaction* state) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Calls ``gf_controls_table.layout_state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status window_bounds(gf_object object, gf_logical_rect* bounds) const noexcept
 
+      The control's bounds in its window's client space, after layout. Calls ``gf_controls_table.window_bounds``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status pointer_capture(gf_object object, uint32_t* captured) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(captured), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: pointer_capture_captured, then the state refusal. Calls ``gf_controls_table.pointer_capture``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status scroll_state(gf_object object, gf_scroll_snapshot* state) const noexcept
 
+      Writes the control's scroll state into state (see gf_scroll_snapshot). Calls ``gf_controls_table.scroll_state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status scroll_into_view(gf_object object, gf_object child) const noexcept
+
+      Scrolls object, after layout, so that child, its descendant, shows. Calls ``gf_controls_table.scroll_into_view``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status invalidate(gf_object object, const gf_logical_rect* damage) const noexcept
 
+      Asks for a repaint of damage, in the control's logical units, or of the whole control when damage is null; a custom control's paint callback then runs (GF_TABLE_CUSTOM_CONTROLS). A damage rectangle that is not finite, or has a negative size, gives INVALID_ARGUMENT. Calls ``gf_controls_table.invalidate``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status focus(gf_object object, uint32_t* focused) const noexcept
+
+      Gives the control keyboard focus, as Control.Focus and Select do (since 1.2): it becomes its window's focused control, the one its window gives the keyboard to while active. A composite field (a combo box with an edit field, a numeric or domain up-down, a masked text box, a search field, a token box) gives the caret to its edit part and still counts as the focused control. focused receives 1 when the window is active, so the control has the keyboard now, and 0 when it is not (focus is taken when the window is next activated); it may be null. GF_STATUS_INVALID_STATE, changing nothing, for a control not in a window, disabled or hidden (or under a disabled or hidden ancestor), not focusable (its focusable property, or its edit part's for a composite), outside the window's open focus scope (a dialog or overlay), or whose window's validation kept focus where it was. UI thread. Calls ``gf_controls_table.focus``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status focus_state(gf_object object, uint32_t* focused, uint32_t* contains_focus) const noexcept
 
+      Whether the control is its window's focused control (Focused; a composite field is while its edit part has the caret), and whether it or a descendant holds focus (ContainsFocus), as 0 or 1 (since 1.2). A control not in a window has neither. Either output may be null. UI thread. Calls ``gf_controls_table.focus_state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status request_relative_pointer(gf_object object, const gf_relative_pointer_request* request, gf_relative_pointer_grant* grant) const noexcept
+
+      Relative pointer mode (since 1.5): the control asks its window for the pointer's motion as deltas, every sample, as the control's relative_pointer event (the interaction catalog's RelativePointerEventArgs), until relative_pointer_ended. Escape, focus leaving the control, the window's deactivation, a dialog or menu, and the control's disposal always end it; over a release region (set_pointer_release_regions) a confined or locked mode is suspended and the ordinary pointer reaches the region. grant receives the outcome (a refusal is GF_STATUS_OK with a refusing result). GF_STATUS_INVALID_ARGUMENT for a request flag that is not 0 or 1. UI thread. Calls ``gf_controls_table.request_relative_pointer``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status release_relative_pointer(gf_object object, uint32_t* released) const noexcept
 
+      Ends the control's own mode; released receives 1, or 0 when it had none (may be null). Calls ``gf_controls_table.release_relative_pointer``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status relative_pointer_state(gf_object object, gf_relative_pointer_state* state) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Calls ``gf_controls_table.relative_pointer_state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status warp_pointer(gf_object object, gf_logical_point position, uint32_t* warped) const noexcept
 
+      Moves the pointer to position, in the control's logical units, where the host can (a locked mode moves its virtual position); warped receives 1 or 0 (may be null). Only while the control holds the mode. A position that is not finite gives INVALID_ARGUMENT. Calls ``gf_controls_table.warp_pointer``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status viewport_fit(gf_object object, gf_viewport_fit* fit) const noexcept
+
+      Since 1.7. Writes the control's viewport fit into fit. UI thread. Calls ``gf_controls_table.viewport_fit``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_pointer_capture(gf_object object, uint32_t captured) const noexcept
 
+      Takes (1) or releases (0) the pointer for the control. Calls ``gf_controls_table.set_pointer_capture``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_scroll_axis(gf_object object, gf_scroll_orientation orientation, const gf_scroll_axis* axis) const noexcept
+
+      Sets one axis whole; an invalid axis gives INVALID_ARGUMENT and changes nothing. An auto-scrolling control keeps its own range (the axis's minimum and maximum are ignored), so its value must lie in that range. Calls ``gf_controls_table.set_scroll_axis``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_pointer_release_regions(gf_object object, const gf_logical_rect* regions, uint32_t count) const noexcept
 
+      Sets the release regions of the control's window, in window logical units: the shell's capsule and its kin (at most 8; count 0 clears). A region that is not finite or is empty, or more than 8, gives INVALID_ARGUMENT, changing nothing. Calls ``gf_controls_table.set_pointer_release_regions``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_content_effect(gf_object object, const gf_content_effect* effect) const noexcept
 
+      Sets the control's content effect (since 1.5), or clears it when effect is null; a cleared control shows its theme's effect, if any. An effect smaller than its 1.5 size, a flag that is not 0 or 1, a value that is not finite, a blur out of range, more than 4 layers, a layer array whose strides differ, or a layer with an unknown mode or composite or a nonzero reserved gives INVALID_ARGUMENT, changing nothing. A custom control's painted pixels are inside its group too: this is the group effect for custom paint. UI thread. Calls ``gf_controls_table.set_content_effect``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_viewport_fit(gf_object object, const gf_viewport_fit* fit) const noexcept
+
+      Since 1.7. The control's viewport fit (stage VA): what it does when its content, after layout, does not fit its viewport. A record smaller than its 1.7 size, an answer or below_minimum outside gf_overflow_answer, a below_minimum other than SCROLL or CLIP, a scale that is not finite, a minimum_scale below 0, a maximum_scale not above 0, below minimum_scale or above 1024, or an alignment outside gf_content_alignment gives INVALID_ARGUMENT, changing nothing. UI thread. Calls ``gf_controls_table.set_viewport_fit``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -891,6 +1125,8 @@ Types
 
    .. cpp:function:: const gf_custom_controls_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_custom_controls_table <gf_custom_controls_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -904,15 +1140,27 @@ Types
 
    .. cpp:function:: gf_status create(const gf_custom_control_spec* spec, gf_utf8_view stable_id, gf_object* object) const noexcept
 
+      Creates a custom control with stable_id (the objects table's rule: lowercase '.'-separated, '-'-joined segments) and gives the caller one reference to it. A malformed spec gives INVALID_ARGUMENT and calls no callback, release among them. Calls ``gf_custom_controls_table.create``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status notify_changed(gf_object object, uint64_t index) const noexcept
+
+      Reports that property index changed, as a C++ control raises its changed event: subscribers and bindings read it afresh. A property declared without GF_CUSTOM_PROPERTY_CHANGE_NOTIFICATIONS gives INVALID_ARGUMENT; another control gives WRONG_HANDLE_KIND. Calls ``gf_custom_controls_table.notify_changed``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status load_composite(const gf_composite_spec* spec, gf_object* definition) const noexcept
 
+      Since 1.5. Composite controls (load_composite to composite_child), below. Calls ``gf_custom_controls_table.load_composite``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status create_composite(gf_object definition, gf_utf8_view stable_id, gf_object* object) const noexcept
+
+      Requires not_null(object), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails disposed (code: the definition has been disposed), unchanged; wrong_handle_kind (code: create_composite takes a definition), unchanged. Returns gf_object, owned by the caller. Calls ``gf_custom_controls_table.create_composite``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status perform_composite(gf_object control, gf_utf8_view command, uint32_t* performed) const noexcept
 
+      Fails not_found (code: the composite declares no command of that name), unchanged. Calls ``gf_custom_controls_table.perform_composite``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status composite_child(gf_object control, gf_utf8_view local_id, gf_object* child) const noexcept
+
+      Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the composite has no child of that local id), unchanged. Returns gf_object, owned by the caller. Calls ``gf_custom_controls_table.composite_child``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -932,6 +1180,8 @@ Types
 
    .. cpp:function:: const gf_data_grid_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_data_grid_table <gf_data_grid_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -945,69 +1195,135 @@ Types
 
    .. cpp:function:: gf_status column_count(gf_object grid, uint64_t* count) const noexcept
 
+      The number of columns. Calls ``gf_data_grid_table.column_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status column_at(gf_object grid, uint64_t index, gf_data_grid_column* column, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      Column index (below the count) into column, an output record of at least the 1.1 size; its name, header text and data property name are copied into text_buffer, one after another, and the views point there. text_required receives their total size, also with GF_STATUS_BUFFER_TOO_SMALL, which leaves the record unwritten. GF_STATUS_NOT_FOUND past the columns. Calls ``gf_data_grid_table.column_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status column_item(gf_object grid, uint64_t column, uint64_t item, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      A combo box column's choice item (below its item_count), as text. GF_STATUS_NOT_FOUND past the columns or the choices. Calls ``gf_data_grid_table.column_item``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status insert_column(gf_object grid, uint64_t index, const gf_data_grid_column* column) const noexcept
+
+      Inserts column at index, at most the count (the count appends). Later columns move up one index, the rows' values move with their columns and the new column's cells start empty. Ends any edit and clears the selection, the current cell, and the error text, styles and sort the grid keeps by column. A malformed column, a repeated name or an index past the count gives GF_STATUS_INVALID_ARGUMENT, changing nothing. Calls ``gf_data_grid_table.insert_column``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status remove_column(gf_object grid, uint64_t index) const noexcept
 
+      Removes the column at index with the rows' values in it, ending the edit and the selection as insert_column does. GF_STATUS_NOT_FOUND past the columns. Calls ``gf_data_grid_table.remove_column``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status column_index(gf_object grid, gf_utf8_view name, uint64_t* index) const noexcept
+
+      The index of the column named name; GF_STATUS_NOT_FOUND for none. Calls ``gf_data_grid_table.column_index``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status row_count(gf_object grid, uint64_t* count, int64_t* new_row) const noexcept
 
+      Every row shown (count), the new row included, and the new row's position (new_row; -1 while none is shown). Calls ``gf_data_grid_table.row_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status insert_rows(gf_object grid, uint64_t index, const gf_data_grid_row* rows, uint64_t count) const noexcept
+
+      Insert count rows at index (at most the collection's count), or append them (first receives the first one's position), in one edit. All or nothing: a repeated or malformed stable id, a malformed value, more values than columns or an index past the rows gives GF_STATUS_INVALID_ARGUMENT and adds none; more than GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL gives GF_STATUS_LIMIT_EXCEEDED. The grid makes one row of its own per row given, the copy the values need. rows may be null when count is zero. Calls ``gf_data_grid_table.insert_rows``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status append_rows(gf_object grid, const gf_data_grid_row* rows, uint64_t count, uint64_t* first) const noexcept
 
+      Requires not_null(first), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails limit_exceeded (code: one call adds at most 65536 rows), unchanged. Calls ``gf_data_grid_table.append_rows``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status erase_rows(gf_object grid, uint64_t index, uint64_t count) const noexcept
+
+      Erases count rows from index; a range past the collection gives GF_STATUS_INVALID_ARGUMENT. Erasing the current cell's row makes the row that takes its position, or the new last row, current. Calls ``gf_data_grid_table.erase_rows``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status replace_row(gf_object grid, uint64_t index, const gf_data_grid_row* row) const noexcept
 
+      Replaces the row at index (below the collection's count) with row, whose stable id may be the replaced row's or one no other row has. Calls ``gf_data_grid_table.replace_row``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status clear_rows(gf_object grid) const noexcept
+
+      Removes every row of any source (a data source or virtual provider is let go) and returns the grid to its own rows. Calls ``gf_data_grid_table.clear_rows``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status row_id(gf_object grid, uint64_t position, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The ID of the row at position, copied into buffer (not terminated); GF_STATUS_NOT_FOUND past the rows. Calls ``gf_data_grid_table.row_id``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status row_position(gf_object grid, gf_utf8_view row_id, uint64_t* position) const noexcept
+
+      The position of the row with ID row_id; GF_STATUS_NOT_FOUND for none. Calls ``gf_data_grid_table.row_position``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status cell_value(gf_object grid, gf_utf8_view row_id, uint64_t column, gf_value_kind as_kind, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
 
+      A cell's value, as properties.get gives one. A row ID naming no row or a column past the columns gives GF_STATUS_NOT_FOUND, here and in the other cell slots. as_kind NULL gives the value as stored; another kind gives it converted (BindingValue's conversion: a number from its text, text from a number, ...), or GF_STATUS_INVALID_ARGUMENT, with value unwritten, when it has no form of that kind. An empty cell is NULL either way. Calls ``gf_data_grid_table.cell_value``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status cell_text(gf_object grid, gf_utf8_view row_id, uint64_t column, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The text a cell shows: its value formatted (cell_formatting and the cell's style), a button or link column's text for an empty cell. Calls ``gf_data_grid_table.cell_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status read_cells(gf_object grid, uint64_t column, uint64_t first_row, uint64_t row_count, gf_value* values, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
 
+      Reads one column's values in row_count rows from position first_row into values, an array of row_count records (the array rule above; fields past the 1.0 size are left alone), their text copied into text_buffer one after another, each value's view pointing there. text_required receives the total text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no value. The grid's own rows are read in place, with no allocation per cell; a binding source's or virtual provider's values are asked of it as cell_value does (twice when the call first measures the text). A range past the rows gives GF_STATUS_NOT_FOUND; more than GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL rows GF_STATUS_LIMIT_EXCEEDED. Calls ``gf_data_grid_table.read_cells``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status current_cell(gf_object grid, uint32_t* present, uint64_t* row, uint64_t* column) const noexcept
+
+      The current cell's position and column; present receives 0, and row and column are left, when there is none. Calls ``gf_data_grid_table.current_cell``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status selected_rows(gf_object grid, uint64_t* positions, uint64_t capacity, uint64_t* count) const noexcept
 
+      The selected rows' positions in order (full-row selections, or in cell mode the rows whose every cell is selected) into the caller's array of capacity elements; count receives their number, also with GF_STATUS_BUFFER_TOO_SMALL, which writes none. positions may be null when capacity is zero. Calls ``gf_data_grid_table.selected_rows``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status selected_cells(gf_object grid, gf_data_grid_cell* cells, uint64_t capacity, uint64_t* count) const noexcept
+
+      The selected cells by row then column, as selected_rows gives rows. Calls ``gf_data_grid_table.selected_cells``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status clear_selection(gf_object grid) const noexcept
 
+      Deselects every row and cell. Calls ``gf_data_grid_table.clear_selection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status select_all(gf_object grid) const noexcept
+
+      Selects every cell (or row); does nothing without multi_select. Calls ``gf_data_grid_table.select_all``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status begin_edit(gf_object grid, uint32_t select_all, uint32_t* began) const noexcept
 
+      Puts the current text cell in edit, or opens the current combo box cell's choices; began receives 0 for no current cell, a read-only cell, a check box or button cell, or a cancelled cell_begin_edit. select_all (0 or 1) selects the editor's text. Calls ``gf_data_grid_table.begin_edit``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status end_edit(gf_object grid, uint32_t* committed) const noexcept
+
+      Commits the edit in progress (cell_validating, conversion, the value): committed receives 1 when it committed or no edit was in progress, 0 when the cell stays in edit, marked invalid. Calls ``gf_data_grid_table.end_edit``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status cancel_edit(gf_object grid) const noexcept
 
+      Discards the edit in progress. Calls ``gf_data_grid_table.cancel_edit``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_column_header_text(gf_object grid, uint64_t column, gf_utf8_view text) const noexcept
+
+      Change one setting of the column at column, as insert_column reads it; GF_STATUS_NOT_FOUND past the columns. A width below the column's minimum gives GF_STATUS_INVALID_ARGUMENT; an auto-sized column takes its automatic width again at the next layout. Making a column read-only discards an edit in it. Hiding the current cell's column discards an edit in it and moves the current cell to the next shown column of its row (the previous one past the last), or clears it when no column is shown. Calls ``gf_data_grid_table.set_column_header_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_column_width(gf_object grid, uint64_t column, double width) const noexcept
 
+      Fails not_found (code: the column is past the grid's columns), unchanged. Calls ``gf_data_grid_table.set_column_width``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_column_read_only(gf_object grid, uint64_t column, uint32_t read_only) const noexcept
+
+      Fails invalid_argument (code: read_only is 0 or 1), unchanged; not_found (code: the column is past the grid's columns), unchanged. Calls ``gf_data_grid_table.set_column_read_only``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_column_hidden(gf_object grid, uint64_t column, uint32_t hidden) const noexcept
 
+      Fails invalid_argument (code: hidden is 0 or 1), unchanged; not_found (code: the column is past the grid's columns), unchanged. Calls ``gf_data_grid_table.set_column_hidden``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_cell_value(gf_object grid, gf_utf8_view row_id, uint64_t column, const gf_value* value, uint32_t* accepted) const noexcept
+
+      Stores value in a cell from the program (read-only does not apply), as given, raising cell_value_changed when it differs. accepted receives 0 when a binding source or virtual provider refused it. Calls ``gf_data_grid_table.set_cell_value``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_current_cell(gf_object grid, gf_utf8_view row_id, uint64_t column, uint32_t* moved) const noexcept
 
+      Moves the current cell to row_id's row and column (an empty row_id for none), committing any edit first, and selects it alone. moved receives 0, changing nothing, when the edit or the row's validation refuses. A cell in a hidden column gives GF_STATUS_INVALID_STATE. The grid's own settings are schema properties (properties.set and get): read_only, selection_mode (a data_grid_view_selection_mode choice), multi_select and allow_user_to_add_rows. Calls ``gf_data_grid_table.set_current_cell``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_row_selected(gf_object grid, gf_utf8_view row_id, uint32_t selected) const noexcept
 
+      Selects (1) or deselects (0) a row, or a cell (in full-row mode, its row). Without multi_select, selecting clears the rest first. Raises selection_changed once when the selection changes. Calls ``gf_data_grid_table.set_row_selected``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_cell_selected(gf_object grid, gf_utf8_view row_id, uint64_t column, uint32_t selected) const noexcept
+
+      Fails invalid_argument (code: selected is 0 or 1), unchanged; not_found (code: the column is past the grid's columns), unchanged. Calls ``gf_data_grid_table.set_cell_selected``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -1027,7 +1343,11 @@ Types
 
    .. cpp:function:: const gf_diagnostics_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_diagnostics_table <gf_diagnostics_table>` the methods call.
+
    .. cpp:function:: gf_status clear_failure_snapshot() const noexcept
+
+      Since 1.2. Forgets the calling thread's failure snapshot. Calls ``gf_diagnostics_table.clear_failure_snapshot``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 
    .. rubric:: Methods
@@ -1042,23 +1362,43 @@ Types
 
    .. cpp:function:: gf_status shadow_frames(gf_shadow_frame* frames, uint64_t capacity, uint64_t* required, gf_shadow_stack_info* info) const noexcept
 
+      Copies the calling thread's recorded frames, outermost first, into frames and its state into info. required receives the number of recorded frames (at most GF_SHADOW_STACK_CAPACITY). When capacity is smaller, nothing else is written and the result is GF_STATUS_BUFFER_TOO_SMALL. frames may be null when capacity is zero. The frames are copies; nothing is lent. Calls ``gf_diagnostics_table.shadow_frames``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status invalidation_overlay(uint32_t* enabled) const noexcept
+
+      Requires not_null(enabled), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_diagnostics_table.invalidation_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status failure_snapshot(gf_failure_snapshot* snapshot, gf_shadow_frame* frames, uint64_t frame_capacity, uint64_t* frames_required, char* message_buffer, uint64_t message_capacity, uint64_t* message_required) const noexcept
 
+      Since 1.2. Copies the calling thread's last failure snapshot into snapshot, its frames, outermost first, into frames and its message into message_buffer (not terminated). frames_required and message_required receive the frame count and the message size. When frame_capacity or message_capacity is smaller, nothing else is written and the result is GF_STATUS_BUFFER_TOO_SMALL. frames and message_buffer may be null when their capacity is zero. A thread with no snapshot reads status GF_STATUS_OK and no frames. The snapshot stays until the thread's next one or clear_failure_snapshot; the frames and text are copies, and nothing is lent. Calls ``gf_diagnostics_table.failure_snapshot``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status exception_reflection(uint32_t* enabled) const noexcept
+
+      Requires not_null(enabled), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_diagnostics_table.exception_reflection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status raise_native_exception(gf_utf8_view message) const noexcept
 
+      Since 1.2, a debugging aid with which a binding tests its reflection: throws an exception with message (UTF-8, at most GF_FAILURE_MESSAGE_CAPACITY bytes) inside the library, under a frame of this call (the one diagnostics function that opens one), and refuses the call as any other exception would: GF_STATUS_NATIVE_EXCEPTION with reflection on, GF_STATUS_INTERNAL off, a snapshot either way. GF_STATUS_INVALID_ARGUMENT, with no snapshot, for a message that is not UTF-8 or too long. Calls ``gf_diagnostics_table.raise_native_exception``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status failure_detail(gf_failure_detail* detail) const noexcept
+
+      Since 1.5. Copies the calling thread's last failure detail (the snapshot's exception type and native trace) into detail. A thread with no snapshot reads status GF_STATUS_OK, sequence zero and nothing else. The detail stays and is forgotten with the snapshot (clear_failure_snapshot). GF_STATUS_INVALID_ARGUMENT for a null detail or one smaller than its 1.5 size. Calls ``gf_diagnostics_table.failure_detail``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status toggle_diagnostic_overlay(uint32_t* enabled) const noexcept
 
+      Turns the diagnostic overlay to the other state and writes the new state into enabled, which may be null. Any thread. Calls ``gf_diagnostics_table.toggle_diagnostic_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_invalidation_overlay(uint32_t enabled) const noexcept
+
+      The invalidation overlay (since 1.2), a debugging mode: every area a window presents again is outlined for 300 ms, in a style naming its cause (red: a control's invalidation; orange: layout; blue: a host expose; green: a scroll copy; magenta: a live surface; cyan: external content through a compatibility paint endpoint), with a legend. The host composites it at present time, so it causes no damage of its own. set_invalidation_overlay sets the process switch (enabled 0 or 1), which every window without a setting of its own follows from its next damage; it starts as the environment variable GUI_FORMS_DEBUG_INVALIDATION asks (set, not empty and not "0"). invalidation_overlay reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output. Calls ``gf_diagnostics_table.set_invalidation_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_exception_reflection(uint32_t enabled) const noexcept
 
+      Since 1.2. Exception reflection's process switch (enabled 0 or 1), off at start; exception_reflection reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output. Calls ``gf_diagnostics_table.set_exception_reflection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_diagnostic_overlay(uint32_t enabled) const noexcept
+
+      Since 1.5. The diagnostic overlay: the invalidation outlines and, whenever they are on, the counters card at each window's top left (renderer, controls, layout and paint passes, damage, input and focus, wakes, presents and the worst present). It is the same process switch as set_invalidation_overlay (enabled 0 or 1); toggle_diagnostic_overlay turns it to the other state, the business card's gesture (D held with a secondary press on the vendor name), and writes the new state into enabled, which may be null. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1. Calls ``gf_diagnostics_table.set_diagnostic_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -1078,6 +1418,8 @@ Types
 
    .. cpp:function:: const gf_dispatch_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_dispatch_table <gf_dispatch_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -1091,7 +1433,11 @@ Types
 
    .. cpp:function:: gf_status begin_invoke(gf_object target, const gf_callback* callback) const noexcept
 
+      Posts callback to run once on the UI thread with sender target and name "invoke". Any thread. target is retained until then; when it has been disposed by then, only release runs. At most 4096 callbacks wait at once (GF_STATUS_LIMIT_EXCEEDED). Calls ``gf_dispatch_table.begin_invoke``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status run_pending(uint64_t* invoked) const noexcept
+
+      Completes deferred releases and runs the callbacks posted before this call; invoked receives how many ran. Calls ``gf_dispatch_table.run_pending``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -1111,6 +1457,8 @@ Types
 
    .. cpp:function:: const gf_docking_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_docking_table <gf_docking_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -1124,69 +1472,135 @@ Types
 
    .. cpp:function:: gf_status register_panel(gf_object workspace, const gf_dock_panel* panel) const noexcept
 
+      Registers a panel (gf_dock_panel). The id is a stable id ('.'-separated segments of lowercase ASCII letters and digits joined by single '-') and must be new: another spelling, or an id registered before, gives GF_STATUS_INVALID_ARGUMENT. Registering does not place the panel; a SHOW edit does. Calls ``gf_docking_table.register_panel``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status apply_edit(gf_object workspace, const gf_dock_edit* edit, gf_dock_refusal* refusal) const noexcept
+
+      Applies one edit as the program's (gf_dock_edit) in one transaction. A refused edit gives GF_STATUS_INVALID_STATE, leaves the layout unchanged and writes the reason into refusal (may be null); an applied one writes GF_DOCK_REFUSAL_NONE. SHOW, HIDE, CLOSE and FLOAT (once attach_windows has succeeded) go through the workspace's own operations: SHOW of a placed panel activates it; a floated panel opens its window. Calls ``gf_docking_table.apply_edit``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status locate(gf_object workspace, gf_utf8_view panel, gf_dock_location* location) const noexcept
 
+      Where a registered panel is, into location (at least the 1.1 size). Calls ``gf_docking_table.locate``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status save_layout(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The layout as XML (C++ DockLayout::write_xml) into the caller's buffer; required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL. Calls ``gf_docking_table.save_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status load_layout(gf_object workspace, gf_utf8_view xml, uint64_t* diagnostic_count) const noexcept
 
+      Restores a layout save_layout wrote. Panels it names that are not registered are kept as placeholders. diagnostic_count (may be null) receives the number of restore diagnostics. Malformed or refused XML gives GF_STATUS_INVALID_ARGUMENT and leaves the layout unchanged. Calls ``gf_docking_table.load_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status activate_panel(gf_object workspace, gf_utf8_view panel) const noexcept
+
+      Activates a placed panel (its stack selects it; an auto-hidden one's flyout opens); GF_STATUS_INVALID_STATE when it is not placed. Calls ``gf_docking_table.activate_panel``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status attach_windows(gf_object workspace) const noexcept
 
+      Binds the window being run (windows.run) as the workspace's main window, so floating sites get floating windows. GF_STATUS_INVALID_STATE while no window is running or before it is ready; again once bound is GF_STATUS_OK. Calls ``gf_docking_table.attach_windows``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status document_area(gf_object workspace, uint32_t* node) const noexcept
+
+      The main site's document area node. Calls ``gf_docking_table.document_area``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status panel_at(gf_object workspace, uint32_t stack, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The id of the panel at index in stack into the caller's buffer; required receives its size. GF_STATUS_NOT_FOUND past the stack's panels; another node than a stack gives GF_STATUS_INVALID_ARGUMENT. Calls ``gf_docking_table.panel_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status floating_sites(gf_object workspace, uint32_t* sites, uint64_t capacity, uint64_t* count) const noexcept
+
+      The floating sites' numbers, in the layout's order, into sites (capacity entries); count receives how many there are, also with GF_STATUS_BUFFER_TOO_SMALL. Calls ``gf_docking_table.floating_sites``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status floating_site(gf_object workspace, uint32_t site, gf_logical_rect* frame, uint32_t* first_stack) const noexcept
 
+      A floating site's frame (its window's client area, desktop logical units) and its first stack (zero when it has none). Calls ``gf_docking_table.floating_site``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status update_panel(gf_object workspace, const gf_dock_panel* panel) const noexcept
+
+      Replaces a registered panel's restrictions, defaults, minimum size, close button and title (gf_dock_panel); content is not read (set_panel_content). Where the panel stands is unchanged; later edits obey the new restrictions. An unregistered id gives GF_STATUS_NOT_FOUND; another kind than it was registered with gives GF_STATUS_INVALID_ARGUMENT. Calls ``gf_docking_table.update_panel``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status document_presentation(gf_object workspace, gf_dock_document_presentation* presentation) const noexcept
 
+      Since 1.6: the frames presentation and the multiple document interface (DK decisions 60 to 63). The main site realizes the frames; the workspace is the document area of the window its main site is attached to, which gives that window its MDI slots (the windows table's, since 1.6). The presentation and the frames are saved with the layout. Set the presentation and the frames with apply_edit's 1.6 kinds. The document area's presentation. Calls ``gf_docking_table.document_presentation``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status arrange_frames(gf_object workspace, gf_dock_frame_arrangement arrangement, gf_dock_refusal* refusal) const noexcept
+
+      Arranges the frames in the main site's document area as last laid out (gf_dock_frame_arrangement), as one program transaction: applied with nothing to change when there is no main site, no frame or no laid-out area. A refused arrangement gives GF_STATUS_INVALID_STATE and writes the reason into refusal (may be null), as apply_edit. Calls ``gf_docking_table.arrange_frames``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status frame_memory(gf_object workspace, gf_utf8_view document, gf_dock_frame_memory* frame) const noexcept
 
+      A registered document's frame (gf_dock_frame_memory, at least the 1.6 size); present 0 when it has none. Calls ``gf_docking_table.frame_memory``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status area_document_count(gf_object workspace, uint64_t* count) const noexcept
+
+      The number of documents in the main site's document area (the MDI children), whichever the presentation. Calls ``gf_docking_table.area_document_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status area_document_at(gf_object workspace, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The id of the document at index in the area, in tree and tab order, into the caller's buffer; required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL. GF_STATUS_NOT_FOUND past the end. Calls ``gf_docking_table.area_document_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status area_active_document(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The id of the area's active document (the most recently active one still in the area; else, with frames shown, the frontmost frame; else the selected document of the area's first stack), as area_document_at writes one; empty (required zero) when the area is empty. Calls ``gf_docking_table.area_active_document``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status merged_document(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The id of the document whose menu strip is merged into the main menu strip, as area_active_document writes one; empty when none is. Calls ``gf_docking_table.merged_document``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status merge_tool_strip(gf_object workspace, gf_object* strip) const noexcept
+
+      The merge tool strip as a new reference, or zero when none is set. Calls ``gf_docking_table.merge_tool_strip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status merged_tool_strip_document(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The id of the document whose strip is merged; empty when none is. Calls ``gf_docking_table.merged_tool_strip_document``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status merge_ribbon(gf_object workspace, gf_object* ribbon) const noexcept
+
+      The merge ribbon as a new reference, or zero when none is set. Calls ``gf_docking_table.merge_ribbon``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status merged_ribbon_document(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The id of the document whose ribbon is merged; empty when none is. Calls ``gf_docking_table.merged_ribbon_document``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_panel_content(gf_object workspace, gf_utf8_view panel, gf_object content) const noexcept
+
+      Sets the control a registered panel shows the next time its content is made (zero: an empty area). While the workspace holds content it made for the panel (shown, or hidden since), another control gives GF_STATUS_INVALID_STATE; close the panel first. Calls ``gf_docking_table.set_panel_content``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_panel_title(gf_object workspace, gf_utf8_view panel, gf_utf8_view title) const noexcept
 
+      Sets a registered panel's title. Calls ``gf_docking_table.set_panel_title``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_options(gf_object workspace, const gf_dock_options* options) const noexcept
+
+      Sets the workspace's options (gf_dock_options); each takes effect at once. Calls ``gf_docking_table.set_options``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_floating_window_visibility(gf_object workspace, uint32_t site, gf_dock_window_visibility visibility) const noexcept
 
+      Sets one floating site's override of FLOATS_SHOWN_WHILE_INACTIVE (gf_dock_window_visibility), kept while the site exists. An unknown site gives GF_STATUS_NOT_FOUND. Calls ``gf_docking_table.set_floating_window_visibility``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_frame_icons_at_bottom(gf_object workspace, uint32_t bottom) const noexcept
+
+      Whether minimized frames line the bottom of the area (1, the default) or its top (0); not saved with the layout. The bound window's set_mdi_children_minimized_anchor_bottom writes it too. Calls ``gf_docking_table.set_frame_icons_at_bottom``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_panel_menu_strip(gf_object workspace, gf_utf8_view panel, gf_object strip) const noexcept
 
+      Gives a registered panel a menu strip (a menu_strip object; zero takes it away): while the panel's document is the area's active document, the strip's items merge into the main window's main menu strip (windows set_main_menu_strip) by their merge actions, and the merge is reverted when another document becomes active or the panel leaves (Windows Forms' MDI menu merging). The workspace holds the strip; it need not be shown. Another object than a menu strip gives GF_STATUS_WRONG_HANDLE_KIND. Calls ``gf_docking_table.set_panel_menu_strip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_merge_tool_strip(gf_object workspace, gf_object strip) const noexcept
+
+      Since 1.7: tool strip merging, as the menu strip's. The workspace's merge tool strip (a tool_strip or menu_strip object; zero takes it away) is the main window's tool strip, which the application names (Windows Forms leaves tool strips to ToolStripManager.Merge): while a panel's document is the area's active document, the panel's tool strip's items merge into it by their merge actions, and the merge is reverted when another document becomes active or the panel leaves. The workspace holds both strips; a panel's need not be shown. Another object than a tool strip gives GF_STATUS_WRONG_HANDLE_KIND. merge_tool_strip gives the merge tool strip as a new reference the caller releases, or zero when none is set. merged_tool_strip_document writes the id of the document whose strip is merged, as area_active_document writes one; empty when none is. Calls ``gf_docking_table.set_merge_tool_strip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_panel_tool_strip(gf_object workspace, gf_utf8_view panel, gf_object strip) const noexcept
 
+      Names panel's tool strip, merged while its document is active; zero takes it away. Calls ``gf_docking_table.set_panel_tool_strip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_merge_ribbon(gf_object workspace, gf_object ribbon) const noexcept
 
+      Since 1.7: ribbon merging, likewise: the active document's ribbon (set_panel_ribbon, a ribbon object; zero takes it away) merges its tabs into the workspace's merge ribbon (set_merge_ribbon) and is reverted when another document becomes active or the panel leaves. A merge the ribbons refuse leaves both as they were, and merged_ribbon_document then writes nothing (required zero). Another object than a ribbon gives GF_STATUS_WRONG_HANDLE_KIND. merge_ribbon gives a new reference or zero, as merge_tool_strip. Calls ``gf_docking_table.set_merge_ribbon``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_panel_ribbon(gf_object workspace, gf_utf8_view panel, gf_object ribbon) const noexcept
+
+      Names panel's ribbon, merged while its document is active; zero takes it away. Calls ``gf_docking_table.set_panel_ribbon``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -1206,6 +1620,8 @@ Types
 
    .. cpp:function:: const gf_events_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_events_table <gf_events_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -1219,13 +1635,23 @@ Types
 
    .. cpp:function:: gf_status subscribe(gf_object source, gf_utf8_view interaction, const gf_callback* callback, gf_subscription* subscription) const noexcept
 
+      Subscribes to an interaction of source by its schema name: any interaction the schema lists for source's type (schema.interaction_at). The event's fields carry the payload (Event fields above). A name the type does not raise gives GF_STATUS_NOT_FOUND. Calls ``gf_events_table.subscribe``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status subscribe_property(gf_object source, gf_utf8_view property, const gf_callback* callback, gf_subscription* subscription) const noexcept
+
+      Subscribes to changes of one property; the event has no payload. Calls ``gf_events_table.subscribe_property``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status disconnect(gf_subscription subscription) const noexcept
 
+      Ends a subscription. Its release runs before this returns or, when called from its own invoke, once that invoke returns. A subscription that has ended gives GF_STATUS_STALE_HANDLE. Calls ``gf_events_table.disconnect``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status write_field(gf_event* event, uint64_t field, const gf_value* value) const noexcept
 
+      Writes field (an index below event's field_count) of the event a callback is running for, from within that callback. The field must be WRITABLE and value of its kind (or NULL when it is OPTIONAL, or any kind when it is ANY_KIND), well formed and within the C++ member's range or choices; text is copied. The record the callback sees changes at once; the library applies the written fields when the invoke returns. GF_STATUS_INVALID_STATE when event is not running, GF_STATUS_NOT_FOUND for an index past the fields, GF_STATUS_INVALID_ARGUMENT for a field that is not writable or a value it does not admit; nothing is written then. Calls ``gf_events_table.write_field``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status field_element(const gf_event* event, uint64_t field, uint64_t index, gf_value* element) const noexcept
+
+      Reads element index of a COLLECTION field of the event a callback is running for, from within that callback, into element (the caller sets struct_size); its text is lent for the invoke. GF_STATUS_UNSUPPORTED_CAPABILITY when the elements are structs. Calls ``gf_events_table.field_element``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -1245,6 +1671,8 @@ Types
 
    .. cpp:function:: const gf_fonts_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_fonts_table <gf_fonts_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -1258,11 +1686,19 @@ Types
 
    .. cpp:function:: gf_status family_id(gf_utf8_view name, uint32_t* family) const noexcept
 
+      Requires not_null(family), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: no bundled font family answers that name), unchanged. Calls ``gf_fonts_table.family_id``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status family_name(uint32_t family, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      Fails not_found (code: no bundled font family has that id), unchanged. Calls ``gf_fonts_table.family_name``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status load_family(gf_utf8_view name, const gf_app_font_face* faces, uint64_t face_count, uint32_t* family) const noexcept
 
+      Requires not_null(family) and (not_null(faces) or face_count == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: load_family needs its faces and an output), unchanged. Calls ``gf_fonts_table.load_family``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status unload_family(uint32_t family, uint32_t* deferred) const noexcept
+
+      Fails not_found (code: no loaded application font family has that id), unchanged. Calls ``gf_fonts_table.unload_family``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: 0
 
@@ -1274,317 +1710,631 @@ Types
 
    .. cpp:member:: uint32_t struct_size
 
+      the table size the library wrote
+
    .. cpp:member:: uint32_t abi_version
+
+      the version the library wrote, major << 16 \| minor
 
    .. cpp:member:: gd_result (*last_error)(gd_error_view* error)
 
+      Writes the calling thread's most recent failure into error; meaningful only right after a call that failed.
+
    .. cpp:member:: gd_result (*retain)(gd_handle handle)
+
+      Adds one reference to the handle's object.
 
    .. cpp:member:: gd_result (*release)(gd_handle handle)
 
+      Removes one reference; at zero the object ends and the handle goes stale.
+
    .. cpp:member:: gd_result (*dispose)(gd_handle handle)
+
+      Ends the object at once; the handle stays valid, and later calls fail GD_ERROR_DISPOSED, until its last release.
 
    .. cpp:member:: gd_result (*object_state)(gd_handle handle, uint32_t* state)
 
+      Writes alive, disposing or disposed (gd_object_state) into state.
+
    .. cpp:member:: gd_result (*object_kind)(gd_handle handle, uint32_t* kind)
+
+      Writes the object's gd_object_kind into kind.
 
    .. cpp:member:: gd_result (*solid_brush_create)(gd_color color, gd_handle* brush)
 
+      A brush filling with one color (System.Drawing's SolidBrush).
+
    .. cpp:member:: gd_result (*pen_create)(gd_color color, double width, gd_handle* pen)
+
+      A pen of a color and a width in the recorder's units (System.Drawing's Pen).
 
    .. cpp:member:: gd_result (*pen_set_width)(gd_handle pen, double width)
 
+      Sets the pen's width in the recorder's units.
+
    .. cpp:member:: gd_result (*pen_set_dash_style)(gd_handle pen, uint32_t style)
+
+      Sets the pen's dash style (gd_dash_style).
 
    .. cpp:member:: gd_result (*pen_set_dash_pattern)(gd_handle pen, const double* entries, uint64_t count)
 
+      Sets a custom dash pattern of count (1 to 256) positive dash and gap lengths; the dash style becomes custom.
+
    .. cpp:member:: gd_result (*font_create)(gd_string_view family, double size, uint32_t style, uint32_t unit, uint32_t charset, gd_handle* font)
+
+      A font of a family, a size in unit (gd_font_unit), style bits (gd_font_style) and a Windows charset kept with it (System.Drawing's Font).
 
    .. cpp:member:: gd_result (*string_format_create)(uint32_t flags, gd_handle* format)
 
+      A string format with GD_STRING_FORMAT\_\* flags (System.Drawing's StringFormat).
+
    .. cpp:member:: gd_result (*string_format_set)(gd_handle format, uint32_t alignment, uint32_t line_alignment, uint32_t trimming, uint32_t flags)
+
+      Sets the format's alignment across and down (gd_string_alignment), trimming (gd_string_trimming) and flags.
 
    .. cpp:member:: gd_result (*recorder_create)(gd_handle* recorder)
 
+      An empty recorder: a list of drawing commands that recorder_execute or recorder_paint_target draws later (the role of System.Drawing's Graphics).
+
    .. cpp:member:: gd_result (*recorder_save)(gd_handle recorder, uint64_t* token)
+
+      Saves the state in force (transform, clip, quality) and writes a token for recorder_restore (Graphics.Save).
 
    .. cpp:member:: gd_result (*recorder_restore)(gd_handle recorder, uint64_t token)
 
+      Brings back the state saved under token (Graphics.Restore).
+
    .. cpp:member:: gd_result (*recorder_translate)(gd_handle recorder, double x, double y)
+
+      Moves the transform in force by x and y (Graphics.TranslateTransform).
 
    .. cpp:member:: gd_result (*recorder_set_transform)(gd_handle recorder, gd_matrix transform)
 
+      Replaces the transform in force.
+
    .. cpp:member:: gd_result (*recorder_set_clip)(gd_handle recorder, gd_rect clip)
+
+      set_clip replaces the clip in force; it does not intersect with it. The clip is the axis-aligned bounds of the rectangle under the transform in force when it is set, in target coordinates, so a later transform does not move it. reset_clip removes it; recorder_save records it and recorder_restore brings back the one saved. Every command is drawn within the clip in force when it was recorded.
 
    .. cpp:member:: gd_result (*recorder_reset_clip)(gd_handle recorder)
 
+      Removes the clip in force (Graphics.ResetClip).
+
    .. cpp:member:: gd_result (*recorder_set_quality)(gd_handle recorder, uint32_t smoothing, uint32_t interpolation, uint32_t pixel_offset, uint32_t compositing, uint32_t compositing_quality)
+
+      Sets the smoothing, interpolation, pixel offset, compositing and compositing quality modes in force, in that order.
 
    .. cpp:member:: gd_result (*recorder_is_visible)(gd_handle recorder, gd_point point, uint32_t* visible)
 
+      Writes 1 into visible when point lies inside the clip in force, else 0 (Graphics.IsVisible).
+
    .. cpp:member:: gd_result (*recorder_clear)(gd_handle recorder, gd_color color)
+
+      Records a clear of the target to color; the recording is not emptied (Graphics.Clear).
 
    .. cpp:member:: gd_result (*recorder_fill_rectangle)(gd_handle recorder, gd_handle brush, gd_rect rect)
 
+      Records rect filled with brush.
+
    .. cpp:member:: gd_result (*recorder_draw_rectangle)(gd_handle recorder, gd_handle pen, gd_rect rect)
+
+      Records rect's outline drawn with pen.
 
    .. cpp:member:: gd_result (*recorder_draw_line)(gd_handle recorder, gd_handle pen, gd_point from, gd_point to)
 
+      Records a line from ``from`` to ``to`` drawn with pen.
+
    .. cpp:member:: gd_result (*recorder_draw_string)(gd_handle recorder, gd_string_view text, gd_handle font, gd_handle brush, gd_point origin, gd_handle format)
+
+      Records text in font and brush at origin, laid out by format (null for defaults).
 
    .. cpp:member:: gd_result (*recorder_close)(gd_handle recorder)
 
+      After close every recording call fails (GD_ERROR_INVALID_ARGUMENT) and records nothing, until recorder_reset (ABI 0.5). recorder_clear records a clear of the target; it does not empty the recording.
+
    .. cpp:member:: gd_result (*recorder_command_count)(gd_handle recorder, uint64_t* count)
+
+      Writes the number of commands recorded into count.
 
    .. cpp:member:: gd_result (*recorder_trace)(gd_handle recorder, char* buffer, uint64_t capacity, uint64_t* required_size)
 
+      Copies a text listing of the recorded commands into buffer; required_size receives its size.
+
    .. cpp:member:: gd_result (*graphics_path_create)(uint32_t fill_mode, gd_handle* path)
+
+      Appended M11e vocabulary; preserves the original ABI 0.1 prefix.
 
    .. cpp:member:: gd_result (*graphics_path_reset)(gd_handle path)
 
+      Empties the path.
+
    .. cpp:member:: gd_result (*graphics_path_start_figure)(gd_handle path)
+
+      Starts a new figure without closing the current one (GraphicsPath.StartFigure).
 
    .. cpp:member:: gd_result (*graphics_path_close_figure)(gd_handle path)
 
+      Closes the current figure back to its first point (GraphicsPath.CloseFigure).
+
    .. cpp:member:: gd_result (*graphics_path_add_line)(gd_handle path, gd_point from, gd_point to)
+
+      Appends a line from ``from`` to ``to`` to the current figure.
 
    .. cpp:member:: gd_result (*graphics_path_add_rectangle)(gd_handle path, gd_rect rectangle)
 
+      Appends a rectangle as a closed figure of its own.
+
    .. cpp:member:: gd_result (*graphics_path_add_ellipse)(gd_handle path, gd_rect bounds)
+
+      Appends the ellipse inscribed in bounds as a closed figure of its own.
 
    .. cpp:member:: gd_result (*graphics_path_bounds)(gd_handle path, gd_rect* bounds)
 
+      Writes the path's bounding rectangle into bounds.
+
    .. cpp:member:: gd_result (*image_reference_create)(uint64_t stable_id, uint32_t width, uint32_t height, uint32_t pixel_format, uint64_t generation, gd_handle* image)
+
+      An image identity (stable id, size, pixel format, generation) that recorder_draw_image names; it holds no pixels.
 
    .. cpp:member:: gd_result (*image_attributes_create)(gd_handle* attributes)
 
+      Image attributes with no adjustment (System.Drawing's ImageAttributes).
+
    .. cpp:member:: gd_result (*image_attributes_set_color_matrix)(gd_handle attributes, const double* entries, uint64_t count)
+
+      Sets a 5 x 5 color matrix; count must be 25.
 
    .. cpp:member:: gd_result (*image_attributes_reset)(gd_handle attributes)
 
+      Removes the color matrix.
+
    .. cpp:member:: gd_result (*recorder_draw_ellipse)(gd_handle recorder, gd_handle pen, gd_rect bounds)
+
+      Records the outline of the ellipse inscribed in bounds, drawn with pen.
 
    .. cpp:member:: gd_result (*recorder_fill_ellipse)(gd_handle recorder, gd_handle brush, gd_rect bounds)
 
+      Records the ellipse inscribed in bounds, filled with brush.
+
    .. cpp:member:: gd_result (*recorder_fill_polygon)(gd_handle recorder, gd_handle brush, const gd_point* points, uint64_t count, uint32_t fill_mode)
+
+      Records the polygon through count points filled with brush, by fill_mode (gd_fill_mode).
 
    .. cpp:member:: gd_result (*recorder_draw_path)(gd_handle recorder, gd_handle pen, gd_handle path)
 
+      Records path stroked with pen.
+
    .. cpp:member:: gd_result (*recorder_fill_path)(gd_handle recorder, gd_handle brush, gd_handle path)
+
+      Records path filled with brush, by the path's fill mode.
 
    .. cpp:member:: gd_result (*recorder_draw_image)(gd_handle recorder, gd_handle image, gd_rect destination, gd_rect source, gd_handle attributes)
 
+      Records the source rectangle of image drawn into destination, adjusted by attributes (null for none).
+
    .. cpp:member:: gd_result (*bitmap_create)(uint32_t width, uint32_t height, uint32_t pixel_format, gd_handle* bitmap)
+
+      Owned CPU bitmap and pixel-lease operations appended by M11f.
 
    .. cpp:member:: gd_result (*bitmap_dimensions)(gd_handle bitmap, uint32_t* width, uint32_t* height, uint32_t* pixel_format, uint64_t* generation)
 
+      Writes the bitmap's width, height, pixel format and generation.
+
    .. cpp:member:: gd_result (*bitmap_get_pixel)(gd_handle bitmap, uint32_t x, uint32_t y, gd_color* color)
+
+      Writes the color of the pixel at x, y into color.
 
    .. cpp:member:: gd_result (*bitmap_set_pixel)(gd_handle bitmap, uint32_t x, uint32_t y, gd_color color)
 
+      Sets the pixel at x, y to color.
+
    .. cpp:member:: gd_result (*bitmap_lock)(gd_handle bitmap, uint32_t mode, gd_bitmap_lock_view* view)
+
+      Leases the bitmap's pixels in mode (gd_bitmap_lock_mode) until bitmap_unlock returns the view's token (Bitmap.LockBits).
 
    .. cpp:member:: gd_result (*bitmap_unlock)(gd_handle bitmap, uint64_t token)
 
+      Ends the lease bitmap_lock gave under token (Bitmap.UnlockBits).
+
    .. cpp:member:: gd_result (*bitmap_clone)(gd_handle bitmap, gd_rect_i source, gd_handle* clone)
+
+      A new bitmap holding a copy of the source rectangle.
 
    .. cpp:member:: gd_result (*bitmap_make_transparent)(gd_handle bitmap, gd_color key)
 
+      Makes every pixel of the key color transparent (Bitmap.MakeTransparent).
+
    .. cpp:member:: gd_result (*bitmap_thumbnail)(gd_handle bitmap, uint32_t width, uint32_t height, gd_handle* thumbnail)
+
+      A new bitmap of width by height, scaled from this one.
 
    .. cpp:member:: gd_result (*bitmap_adjusted)(gd_handle bitmap, gd_handle attributes, gd_handle* adjusted)
 
+      A new bitmap: this one's pixels adjusted by attributes.
+
    .. cpp:member:: gd_result (*recorder_draw_bitmap)(gd_handle recorder, gd_handle bitmap, gd_rect destination, gd_rect source, gd_handle attributes)
+
+      Records the source rectangle of bitmap drawn into destination, adjusted by attributes (null for none).
 
    .. cpp:member:: gd_result (*graphics_path_add_arc)(gd_handle path, gd_rect bounds, double start_angle, double sweep_angle)
 
+      M11f retained path, image-adjustment, and brush vocabulary.
+
    .. cpp:member:: gd_result (*graphics_path_add_path)(gd_handle path, gd_handle appended, uint32_t connect)
+
+      Appends another path; with GD_PATH_CONNECT its first figure joins the path's last one.
 
    .. cpp:member:: gd_result (*graphics_path_transform)(gd_handle path, gd_matrix transform)
 
+      Maps every point of the path by transform.
+
    .. cpp:member:: gd_result (*graphics_path_is_visible)(gd_handle path, gd_point point, uint32_t* visible)
+
+      Writes 1 into visible when point lies inside the path by its fill mode, else 0.
 
    .. cpp:member:: gd_result (*graphics_path_points)(gd_handle path, gd_point* points, uint64_t capacity, uint64_t* required_count)
 
+      Copies the path's points into points; required_count receives their number.
+
    .. cpp:member:: gd_result (*graphics_path_clone)(gd_handle path, gd_handle* clone)
+
+      A new path holding a copy of this one.
 
    .. cpp:member:: gd_result (*image_attributes_set_remap_table)(gd_handle attributes, const gd_color_remap* entries, uint64_t count)
 
+      Sets a color remap table of count entries: each old color drawn as its new color.
+
    .. cpp:member:: gd_result (*image_attributes_reset_remap_table)(gd_handle attributes)
+
+      Removes the color remap table.
 
    .. cpp:member:: gd_result (*hatch_brush_create)(uint32_t style, gd_color foreground, gd_color background, gd_handle* brush)
 
+      A brush filling with a hatch style (gd_hatch_style) in foreground over background (System.Drawing's HatchBrush).
+
    .. cpp:member:: gd_result (*linear_gradient_brush_create)(gd_rect bounds, gd_color first, gd_color second, double angle, uint32_t wrap_mode, gd_handle* brush)
+
+      A linear gradient from first to second across bounds at angle degrees, wrapped by wrap_mode (System.Drawing's LinearGradientBrush).
 
    .. cpp:member:: gd_result (*linear_gradient_set_blend)(gd_handle brush, const double* factors, const double* positions, uint64_t count)
 
+      Sets the blend: count (2 to 4,096) factors at ascending positions.
+
    .. cpp:member:: gd_result (*linear_gradient_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
+
+      Sets count colors at ascending positions from 0 to 1 (LinearGradientBrush.InterpolationColors).
 
    .. cpp:member:: gd_result (*linear_gradient_set_wrap_mode)(gd_handle brush, uint32_t wrap_mode)
 
+      Sets how the gradient repeats outside bounds (gd_wrap_mode).
+
    .. cpp:member:: gd_result (*path_gradient_brush_create)(const gd_point* points, uint64_t count, uint32_t wrap_mode, gd_handle* brush)
+
+      A gradient filling the polygon through count points, wrapped by wrap_mode (System.Drawing's PathGradientBrush).
 
    .. cpp:member:: gd_result (*path_gradient_set_center_color)(gd_handle brush, gd_color color)
 
+      Sets the color at the center point.
+
    .. cpp:member:: gd_result (*path_gradient_set_center_point)(gd_handle brush, gd_point point)
+
+      Sets the point the gradient radiates from.
 
    .. cpp:member:: gd_result (*path_gradient_set_surround_colors)(gd_handle brush, const gd_color* colors, uint64_t count)
 
+      Sets the colors at the polygon's points.
+
    .. cpp:member:: gd_result (*path_gradient_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
+
+      Sets count colors at ascending positions from the edge to the center.
 
    .. cpp:member:: gd_result (*region_create_rectangle)(gd_rect rectangle, gd_handle* region)
 
+      A region of one rectangle (System.Drawing's Region).
+
    .. cpp:member:: gd_result (*region_create_path)(gd_handle path, gd_handle* region)
+
+      A region of the area path encloses.
 
    .. cpp:member:: gd_result (*region_union_rectangle)(gd_handle region, gd_rect rectangle)
 
+      Adds a rectangle to the region.
+
    .. cpp:member:: gd_result (*region_union_path)(gd_handle region, gd_handle path)
+
+      Adds the area a path encloses to the region.
 
    .. cpp:member:: gd_result (*region_exclude_rectangle)(gd_handle region, gd_rect rectangle)
 
+      Removes a rectangle from the region.
+
    .. cpp:member:: gd_result (*region_is_visible)(gd_handle region, gd_point point, uint32_t* visible)
+
+      Writes 1 into visible when point lies inside the region, else 0.
 
    .. cpp:member:: gd_result (*region_bounds)(gd_handle region, gd_rect* bounds)
 
+      Writes the region's bounding rectangle into bounds.
+
    .. cpp:member:: gd_result (*raster_service_install)(const gd_raster_service_v0* service)
+
+      Private to the raster module (gd_raster_service_v0 above); not 1.0.
 
    .. cpp:member:: gd_result (*recorder_execute)(gd_handle recorder, gd_handle bitmap, uint64_t* commands_executed)
 
+      Draws the whole recording into bitmap; commands_executed receives the number drawn. Needs the raster service.
+
    .. cpp:member:: gd_result (*bitmap_encode_png)(gd_handle bitmap, void* buffer, uint64_t capacity, uint64_t* required_size)
+
+      Encodes the bitmap as PNG into buffer; required_size receives its size. Needs the raster service.
 
    .. cpp:member:: gd_result (*bitmap_decode_png)(const void* data, uint64_t size, gd_handle* bitmap)
 
+      A new bitmap decoded from size bytes of PNG at data. Needs the raster service.
+
    .. cpp:member:: gd_result (*image_attributes_clone)(gd_handle attributes, gd_handle* clone)
+
+      A new image attributes object holding a copy of this one.
 
    .. cpp:member:: gd_result (*bitmap_export_hbitmap)(gd_handle bitmap, gd_color background, uintptr_t* hbitmap)
 
+      D8 platform extension. Returned HBITMAP ownership transfers to caller.
+
    .. cpp:member:: gd_result (*bitmap_import_hbitmap)(uintptr_t hbitmap, gd_handle* bitmap)
+
+      D8 platform extension. The source HBITMAP remains caller-owned.
 
    .. cpp:member:: gd_result (*native_surface_capture)(uintptr_t surface, uint32_t kind, gd_handle* bitmap, gd_rect* bounds)
 
+      D8 captures an opaque Windows surface into owned GUI.Drawing storage.
+
    .. cpp:member:: gd_result (*native_surface_present)(uintptr_t surface, uint32_t kind, gd_handle bitmap)
+
+      D8 presents owned GUI.Drawing storage back to the borrowed surface.
 
    .. cpp:member:: gd_result (*bitmap_acquire_hdc)(gd_handle bitmap, uintptr_t* hdc, uint64_t* lease_token)
 
+      D8 tokenized bitmap-backed HDC lease.
+
    .. cpp:member:: gd_result (*bitmap_release_hdc)(gd_handle bitmap, uint64_t lease_token)
+
+      Ends the HDC lease bitmap_acquire_hdc gave under lease_token. Windows only.
 
    .. cpp:member:: gd_result (*measure_string)(gd_string_view text, gd_handle font, gd_handle format, double layout_width, gd_size* measured)
 
+      M11g renderer-owned glyph metrics; a zero format handle means defaults.
+
    .. cpp:member:: gd_result (*recorder_execute_from)(gd_handle recorder, gd_handle bitmap, uint64_t first_command, uint64_t* commands_executed)
+
+      M11g incremental retained commit; returns commands run from first_command.
 
    .. cpp:member:: gd_result (*bitmap_edit_begin)(gd_handle bitmap, gd_rect_i bounds, gd_bitmap_edit_view* view)
 
+      M12-P26 transactional rectangular edit and multi-consumer damage query.
+
    .. cpp:member:: gd_result (*bitmap_edit_commit)(gd_handle bitmap, uint64_t token, uint64_t* generation)
+
+      Ends the edit bitmap_edit_begin gave under token, keeping its pixels, and writes the bitmap's new generation; damage covers the pixels that changed.
 
    .. cpp:member:: gd_result (*bitmap_edit_cancel)(gd_handle bitmap, uint64_t token)
 
+      Ends the edit under token and restores the leased rectangle exactly.
+
    .. cpp:member:: gd_result (*bitmap_changes_since)(gd_handle bitmap, uint64_t generation, gd_rect_i* rectangles, uint64_t capacity, uint64_t* required_count, gd_bitmap_damage_summary* summary)
+
+      Copies the rectangles changed since generation into rectangles and fills summary; required_count receives their number.
 
    .. cpp:member:: gd_result (*native_surface_refresh)(uintptr_t surface, uint32_t kind, gd_handle bitmap, gd_rect* bounds)
 
+      M12-P27 refreshes an existing bitmap from a borrowed native surface.
+
    .. cpp:member:: gd_result (*native_surface_publish_retained)(uintptr_t surface, uint32_t kind, gd_handle bitmap)
+
+      M12-P27 submits a coherent frame directly to a retained host endpoint.
 
    .. cpp:member:: gd_result (*font_resolve)(gd_handle font, gd_font_resolution* resolution)
 
+      Stage F: how the font's family resolves. With a raster service it is the face drawn on the calling thread, after any host lookup; without one it is the substitution table's answer and nothing is loaded.
+
    .. cpp:member:: gd_result (*pen_set_line_join)(gd_handle pen, uint32_t join, double miter_limit)
+
+      ABI 0.3, the drawing primitives (before the drawing ABI seals): pen joins and caps, batched marks (one command per call, the array copied once, at most 1,000,000 elements), conic and checker brushes, the world-aligned grid, the proportional fill, text over a fill with the contrast rule, and rounded path rectangles.
 
    .. cpp:member:: gd_result (*pen_set_line_cap)(gd_handle pen, uint32_t cap)
 
+      Sets the pen's line cap (gd_line_cap).
+
    .. cpp:member:: gd_result (*recorder_draw_lines)(gd_handle recorder, gd_handle pen, const gd_point* points, uint64_t count)
+
+      An open polyline through count (2 or more) points.
 
    .. cpp:member:: gd_result (*recorder_fill_rectangles)(gd_handle recorder, gd_handle brush, const gd_rect* rects, uint64_t count)
 
+      Records count rectangles filled with brush, as one command.
+
    .. cpp:member:: gd_result (*recorder_draw_line_segments)(gd_handle recorder, gd_handle pen, const gd_point* points, uint64_t count)
+
+      Independent segments: count is even, each pair one segment.
 
    .. cpp:member:: gd_result (*recorder_draw_markers)(gd_handle recorder, const gd_point* centers, uint64_t count, const gd_marker_style* style)
 
+      Records a marker of style centered on each of count points, as one command.
+
    .. cpp:member:: gd_result (*conic_gradient_brush_create)(gd_point center, double start_angle, gd_color first, gd_color second, gd_handle* brush)
+
+      A sweep of one full turn clockwise (y down) from start_angle degrees.
 
    .. cpp:member:: gd_result (*conic_gradient_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
 
+      Sets count colors at ascending positions around the turn.
+
    .. cpp:member:: gd_result (*checker_brush_create)(double cell_size, gd_color first, gd_color second, gd_handle* brush)
+
+      Square cells cell_size wide, a first cell's corner at the origin.
 
    .. cpp:member:: gd_result (*recorder_fill_grid_pattern)(gd_handle recorder, gd_rect rect, const gd_grid_pattern* grid)
 
+      Records the grid filling rect.
+
    .. cpp:member:: gd_result (*recorder_fill_proportion)(gd_handle recorder, gd_handle brush, gd_rect track, gd_corner_radii radii, double proportion, uint32_t direction)
+
+      The part of track proportion (clamped to [0, 1]) covers from direction's edge, clipped to the track's rounded shape.
 
    .. cpp:member:: gd_result (*recorder_draw_string_over_fill)(gd_handle recorder, gd_string_view text, gd_handle font, gd_handle brush, gd_color on_fill_color, gd_point origin, gd_handle format, gd_rect fill)
 
+      The string in brush's colour, and in on_fill_color where it lies over fill; up to five draw_string commands. The transform must be a scale and translation.
+
    .. cpp:member:: gd_result (*contrast_ratio)(gd_color first, gd_color second, double* ratio)
+
+      The WCAG 2 contrast ratio, 1 to 21; alpha is ignored.
 
    .. cpp:member:: gd_result (*contrasting_text_color)(gd_color background, gd_color light, gd_color dark, gd_color* chosen)
 
+      Of light and dark, the one contrasting more with background (dark on a tie).
+
    .. cpp:member:: gd_result (*graphics_path_add_rounded_rectangle)(gd_handle path, gd_rect rectangle, gd_corner_radii radii)
+
+      Appends a rectangle with rounded corners as a closed figure of its own.
 
    .. cpp:member:: gd_result (*recorder_fill_band)(gd_handle recorder, gd_handle brush, const gd_point* upper, const gd_point* lower, uint64_t count)
 
+      ABI 0.4, the gapped and per-element marks (the plot demonstrator's gaps). Each records the 0.3 commands (fill_polygon, draw_lines, fill_rectangles), so a trace names those. A break is a point with a NaN coordinate; an infinite coordinate is refused. Each validates its whole input before it records; a refusal records nothing. The area between two polylines sampled at the same positions: upper and lower each hold count points, 2 through 500,000. A break at index i in either array breaks the band; each run of 2 or more unbroken indices records one fill_polygon (winding), and a run of one records nothing.
+
    .. cpp:member:: gd_result (*recorder_draw_polyline_runs)(gd_handle recorder, gd_handle pen, const gd_point* points, uint64_t count)
+
+      An open polyline through count (2 through 1,000,000) points that breaks at each break: each run of 2 or more unbroken points records one draw_lines, and a run of one records nothing. Unlike recorder_draw_lines, which refuses a NaN point.
 
    .. cpp:member:: gd_result (*recorder_fill_rectangles_each)(gd_handle recorder, const gd_rect* rects, const gd_color* colors, uint64_t count)
 
+      Each of count (1 through 1,000,000) finite rectangles filled in its own colour, colors[i] for rects[i]; each run of equal colours records one fill_rectangles with a solid brush.
+
    .. cpp:member:: gd_result (*recorder_draw_string_in_rect)(gd_handle recorder, gd_string_view text, gd_handle font, gd_handle brush, gd_rect layout, gd_handle format)
+
+      ABI 0.5, text in a box, batched strings, reuse and the fitted measure (the flame graph demonstrator's gaps D2 to D4). Each validates its whole input before it records; a refusal records nothing. The string laid out in layout (finite, non-negative size): lines break at newlines only; each line is placed across the box by the format's alignment and the block down it by its line alignment; a line wider than the box is trimmed by the format's trimming (the ellipsis forms add U+2026; ellipsis path is taken as ellipsis character; none lets it run on); the text is clipped to the box unless the format has the no-clip flag (0x4000). One draw_string command.
 
    .. cpp:member:: gd_result (*recorder_draw_strings)(gd_handle recorder, gd_handle font, gd_handle format, const gd_text_item* items, uint64_t count)
 
+      count (1 through 65,536) strings in one font and format, items[i] at its origin in its colour: one draw_string command each, in order.
+
    .. cpp:member:: gd_result (*recorder_reset)(gd_handle recorder)
+
+      Empties the recording for reuse: the commands, the saved states (their tokens become invalid) and the state in force are cleared and a closed recorder reopens; the command storage is kept.
 
    .. cpp:member:: gd_result (*measure_string_fitted)(gd_string_view text, gd_handle font, gd_handle format, double max_width, uint64_t* bytes_fitted, double* fitted_width)
 
+      The longest prefix of text, in whole code points, whose one-line measured width (measure_string with no layout width) is at most max_width (finite, non-negative): its byte count and that width. Text that fits whole reports its size; none fitting reports 0 and 0. A zero format handle means defaults. Needs the raster service.
+
    .. cpp:member:: gd_result (*graphics_path_add_quadratic)(gd_handle path, gd_point from, gd_point control, gd_point to)
+
+      ABI 0.6, curved paths. Each curve appends to the current figure as graphics_path_add_line does. recorder_fill_path fills by the path's fill mode (0 alternate, even-odd; 1 winding, non-zero) and recorder_draw_path strokes with the pen's width, joins, caps and dashes. Every point is finite; a refused call leaves the path as it was. A quadratic Bezier curve from ``from`` through the control to ``to``.
 
    .. cpp:member:: gd_result (*graphics_path_add_bezier)(gd_handle path, gd_point from, gd_point first_control, gd_point second_control, gd_point to)
 
+      A cubic Bezier curve from ``from`` by two controls to ``to``.
+
    .. cpp:member:: gd_result (*graphics_path_add_beziers)(gd_handle path, const gd_point* points, uint64_t count)
+
+      Joined cubic curves: count is 4 + 3n (at most 1,000,000 points); each curve starts at the previous one's end.
 
    .. cpp:member:: gd_result (*graphics_path_add_polygon)(gd_handle path, const gd_point* points, uint64_t count)
 
+      A closed figure through count (3 or more) points.
+
    .. cpp:member:: gd_result (*graphics_path_add_pie)(gd_handle path, gd_rect bounds, double start_angle, double sweep_angle)
+
+      A closed pie wedge: the centre of bounds, the arc as add_arc says, and back to the centre.
 
    .. cpp:member:: gd_result (*graphics_path_set_fill_mode)(gd_handle path, uint32_t fill_mode)
 
+      0 alternate (even-odd), 1 winding (non-zero).
+
    .. cpp:member:: gd_result (*graphics_path_fill_mode)(gd_handle path, uint32_t* fill_mode)
+
+      Writes the path's fill mode: 0 alternate, 1 winding.
 
    .. cpp:member:: gd_result (*recorder_draw_string_rotated)(gd_handle recorder, gd_string_view text, gd_handle font, gd_handle brush, gd_point origin, double degrees, gd_handle format)
 
+      ABI 0.7, text at any angle. The string as recorder_draw_string draws it at origin, turned about origin by degrees (finite; positive turns anticlockwise as seen, so 90 reads up the surface), with the same font, shaping, format and colour, under the transform and clip in force. One draw_string command whose recorded transform is the turn followed by the transform in force; the state in force is unchanged. 0 degrees records exactly what recorder_draw_string records. A refusal records nothing.
+
    .. cpp:member:: gd_result (*recorder_paint_target)(gd_handle recorder, const struct gf_paint_target* target, uint64_t* commands_executed)
+
+      ABI 1.0, the bridge to GUI.Forms and the gradient brush aliases. The recording drawn into the pixels a GUI.Forms paint callback is lent (gf_custom_control_callbacks.paint), as recorder_execute draws into a bitmap: its units are the control's logical units, drawn at target->scale device pixels each, and only inside target->damage (rounded out to whole device pixels); pixels outside it are left as they are. The recording is not changed, and may be drawn again. The target is read for the call and its pixels written in place; a command the raster module refuses part-way leaves the commands before it drawn, as a native surface would. commands_executed receives the number drawn. The target needs struct_size at least gf_paint_target's 1.0 size, pixels, a width and height of 1 to 32,768 (at most 10^8 pixels), row_bytes a multiple of 4 holding a row, a finite positive scale and a finite damage rectangle. Needs the raster module (GD_ERROR_NOT_AVAILABLE before raster_initialize). Call it from the paint callback, on its thread, while the pixels are lent.
 
    .. cpp:member:: gd_result (*linear_gradient_brush_set_blend)(gd_handle brush, const double* factors, const double* positions, uint64_t count)
 
+      The same functions as linear_gradient_set_blend, linear_gradient_set_interpolation, linear_gradient_set_wrap_mode, path_gradient_set_center_color, path_gradient_set_center_point, path_gradient_set_surround_colors, path_gradient_set_interpolation and conic_gradient_set_interpolation, under the <kind>_gradient_brush_set\_\* names.
+
    .. cpp:member:: gd_result (*linear_gradient_brush_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
+
+      The same function as linear_gradient_set_interpolation.
 
    .. cpp:member:: gd_result (*linear_gradient_brush_set_wrap_mode)(gd_handle brush, uint32_t wrap_mode)
 
+      The same function as linear_gradient_set_wrap_mode.
+
    .. cpp:member:: gd_result (*path_gradient_brush_set_center_color)(gd_handle brush, gd_color color)
+
+      The same function as path_gradient_set_center_color.
 
    .. cpp:member:: gd_result (*path_gradient_brush_set_center_point)(gd_handle brush, gd_point point)
 
+      The same function as path_gradient_set_center_point.
+
    .. cpp:member:: gd_result (*path_gradient_brush_set_surround_colors)(gd_handle brush, const gd_color* colors, uint64_t count)
+
+      The same function as path_gradient_set_surround_colors.
 
    .. cpp:member:: gd_result (*path_gradient_brush_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
 
+      The same function as path_gradient_set_interpolation.
+
    .. cpp:member:: gd_result (*conic_gradient_brush_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
+
+      The same function as conic_gradient_set_interpolation.
 
    .. cpp:member:: gd_result (*graphics_path_flatten)(gd_handle path, double tolerance, gd_point* points, uint64_t point_capacity, uint64_t* figure_ends, uint32_t* figure_closed, uint64_t figure_capacity, uint64_t* point_count, uint64_t* figure_count)
 
+      ABI 1.1, provisional (the number is a placeholder): path flattening, GraphicsPath::flatten in C++ and GraphicsPath.Flatten in C#. The path as polylines: every curve, arc and ellipse replaced by chords none of whose points of the curve lies farther than tolerance from them. tolerance is a distance in the path's own coordinate units (its points as stored, after any graphics_path_transform), positive and finite; a caller drawing at scale s passes its device tolerance / s. Figures follow the raster's reading of the path: an element not starting where the figure stands starts a new figure (an arc joins it with a straight edge instead); start_figure ends a figure open and close_figure closed; a rectangle and an ellipse are closed figures of their own. A closed figure repeats its first point last. Figure i's points run from figure_ends[i - 1] (0 for the first) to figure_ends[i], exclusive, and figure_closed[i] is 1 when it is closed, else 0. point_count and figure_count receive the counts the flattening needs. When point_capacity or figure_capacity is smaller, nothing is written to the arrays and the entry fails GD_ERROR_BUFFER_TOO_SMALL (a null array with capacity 0 asks for the counts). A flattening of more than 16,777,216 points fails GD_ERROR_LIMIT_EXCEEDED with both counts 0; a tolerance that is not positive and finite fails GD_ERROR_INVALID_ARGUMENT.
+
    .. cpp:member:: gd_result (*raster_initialize)(void)
+
+      ABI 1.1, provisional (the number is a placeholder): the raster. Installs the CPU raster this library carries as the table's raster service (recorder_execute, the PNG entries, measured text, font resolution and recorder_paint_target need it) and registers its packaged faces on the calling thread. Call it once per process before those entries; a later call changes nothing and returns GD_OK. A library built without the renderer fails GD_ERROR_NOT_AVAILABLE. It replaces gdr_initialize, which is no longer exported: the library exports gd_get_api_v0 and its gf\_ entry points alone.
 
    .. cpp:member:: gd_result (*texture_brush_create)(gd_handle bitmap, uint32_t wrap_mode, gd_handle* brush)
 
+      ABI 1.1, provisional: the texture and radial gradient brushes (owner, 2026-11-16: appended before the seal). Each validates its whole input first; a refusal creates or changes nothing. A brush filling with bitmap's pixels as they are at this call (later changes to the bitmap do not reach the brush, which holds no reference to it): one bitmap pixel per unit, its top-left corner at the origin, then mapped by the brush's transform, sampled as the recorder's quality says. Outside the bitmap, wrap_mode (gd_wrap_mode) repeats it (GD_WRAP_TILE), repeats it mirrored every other copy across x, y or both (the flips), or extends its edge pixels (GD_WRAP_CLAMP). bitmap must be a live GD_OBJECT_BITMAP handle with no lock or edit open (GD_ERROR_INVALID_STATE otherwise); a wrap mode outside the enumeration fails GD_ERROR_INVALID_ARGUMENT.
+
    .. cpp:member:: gd_result (*texture_brush_set_wrap_mode)(gd_handle brush, uint32_t wrap_mode)
+
+      Sets how the texture repeats outside the bitmap (gd_wrap_mode).
 
    .. cpp:member:: gd_result (*texture_brush_set_transform)(gd_handle brush, gd_matrix transform)
 
+      The map from the bitmap's pixel units to the recorder's units; every element finite.
+
    .. cpp:member:: gd_result (*radial_gradient_brush_create)(gd_point center, double radius, gd_color center_color, gd_color edge_color, uint32_t wrap_mode, gd_handle* brush)
+
+      A radial gradient from center_color at the centre to edge_color on the circle of radius (positive, at most 1,000,000) about center (finite). Past the circle wrap_mode repeats the colours (GD_WRAP_TILE), reflects them (the three flips) or holds the edge colour (GD_WRAP_CLAMP). Colours interpolate premultiplied, in sRGB-encoded values.
 
    .. cpp:member:: gd_result (*radial_gradient_brush_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
 
+      As linear_gradient_set_interpolation: 2 through 4,096 colours at strictly ascending positions from 0 to 1.
+
    .. cpp:member:: gd_result (*radial_gradient_brush_set_focus)(gd_handle brush, gd_point focus)
+
+      Moves position 0 to focus, which must lie strictly inside the circle: the colour at a point is then the one at offset t whose circle, of radius t \* radius about focus + t \* (center - focus), passes through it. A focus on or outside the circle fails GD_ERROR_INVALID_ARGUMENT.
 
    .. cpp:member:: gd_result (*radial_gradient_brush_set_radii)(gd_handle brush, double radius_x, double radius_y)
 
+      Makes the edge an ellipse of radius_x across and radius_y down about the centre (each positive, at most 1,000,000; owner, 2026-11-16): every circle above becomes the ellipse of those radii scaled by t. A radius out of range, or a focus that would not lie strictly inside the new ellipse, fails GD_ERROR_INVALID_ARGUMENT and changes nothing.
+
    .. cpp:member:: gd_result (*pen_set_trim)(gd_handle pen, double start, double end, double offset)
 
+      ABI 1.1, provisional: trimmed strokes (owner, 2026-11-16: trim paths in the core). The pen keeps only part of each path and ellipse it draws (recorder_draw_path, recorder_draw_ellipse): start and end are fractions of the figure's whole length, each in [0, 1] and in either order, and offset (finite) moves the kept part along the figure, wrapping across its start. Start 0 and end 1 keep the whole figure (the default); equal start and end keep nothing. The cut is the GUI.Forms core's own, so the raster and a replay onto a GUI.Forms painter keep the same sub-path. Rectangles, lines and polylines draw whole. A value out of range or not finite fails GD_ERROR_INVALID_ARGUMENT and changes nothing.
+
    .. cpp:member:: gd_result (*recorder_fill_triangles)(gd_handle recorder, const gd_point* points, const gd_color* colors, uint64_t count)
+
+      ABI 1.1, provisional (the number is a placeholder the integrator assigns in fold order; this slot may still move until it is fixed): shaded triangles (owner, 2026-11-17), GraphicsRecorder:: fill_triangles in C++. count points, three corners per triangle, and one colour per corner in colors[i] for points[i]: count a multiple of 3, 3 through 999,999, every point finite. Records one fill_triangles command. A triangle's colour is its corners' colours weighted by barycentric coordinates, interpolated premultiplied in linear light (alpha as it is), so a corner draws its own colour exactly. Corners are rounded to 1/16 device pixel; a sample on an edge belongs to the triangle for which the edge is a top or left edge, so triangles sharing an edge leave no gap and no double coverage, and where triangles of one call overlap the later one wins. Each pixel is drawn once per call: one sample at its centre with smoothing none or high speed, else 4 by 4 samples, its colour their linear-light mean and its coverage the share covered. The transform and clip in force apply as for every command (the clip cuts whole pixels). A count of 0 or not a multiple of 3 fails GD_ERROR_INVALID_ARGUMENT, more than 1,000,000 points GD_ERROR_LIMIT_EXCEEDED, a closed recorder GD_ERROR_INVALID_STATE; a refusal records nothing. At execution a corner farther than 8,388,608 device pixels from the origin fails GD_ERROR_LIMIT_EXCEEDED.
 
 .. cpp:namespace:: 0
 
@@ -1596,9 +2346,15 @@ Types
 
    .. cpp:member:: uint64_t from_generation
 
+      the generation asked from
+
    .. cpp:member:: uint64_t to_generation
 
+      the bitmap's generation now
+
    .. cpp:member:: uint32_t history_complete
+
+      0 when the history no longer reaches back; the rectangle is then the whole bitmap
 
 .. cpp:namespace:: 0
 
@@ -1610,15 +2366,27 @@ Types
 
    .. cpp:member:: const void* data
 
+      the rectangle's top-left pixel
+
    .. cpp:member:: void* writable_data
+
+      the same pixels, writable
 
    .. cpp:member:: uint64_t row_bytes
 
+      the bitmap's stride, in bytes
+
    .. cpp:member:: gd_rect_i bounds
+
+      the leased rectangle
 
    .. cpp:member:: uint32_t pixel_format
 
+      GD_PIXEL_BGRA32_PREMULTIPLIED
+
    .. cpp:member:: uint64_t token
+
+      given once to bitmap_edit_commit or bitmap_edit_cancel
 
 .. cpp:namespace:: 0
 
@@ -1630,17 +2398,31 @@ Types
 
    .. cpp:member:: const void* data
 
+      the first row's first pixel, readable
+
    .. cpp:member:: void* writable_data
+
+      the same pixels, writable in WRITE and READ_WRITE modes
 
    .. cpp:member:: uint64_t row_bytes
 
+      the distance between rows, in bytes
+
    .. cpp:member:: uint32_t width
+
+      in pixels
 
    .. cpp:member:: uint32_t height
 
+      in pixels
+
    .. cpp:member:: uint32_t pixel_format
 
+      GD_PIXEL_BGRA32_PREMULTIPLIED
+
    .. cpp:member:: uint64_t token
+
+      returned to bitmap_unlock
 
 .. cpp:namespace:: 0
 
@@ -1652,7 +2434,11 @@ Types
 
    .. cpp:member:: uint32_t argb
 
+      0xAARRGGBB
+
    .. cpp:member:: uint32_t is_empty
+
+      1 for the empty color (System.Drawing's Color.Empty), else 0
 
 .. cpp:namespace:: 0
 
@@ -1664,7 +2450,11 @@ Types
 
    .. cpp:member:: gd_color old_color
 
+      the color to replace
+
    .. cpp:member:: gd_color new_color
+
+      the color drawn instead
 
 .. cpp:namespace:: 0
 
@@ -1672,13 +2462,23 @@ Types
 
    ``#include <gui_forms/drawing_c_api.h>`` (:src:`source <include/gui_forms/drawing_c_api.h>`)
 
+   A rounded rectangle's corner radii, finite and non-negative; each is held to half the rectangle's shorter side.
+
    .. cpp:member:: double top_left
+
+      finite, non-negative
 
    .. cpp:member:: double top_right
 
+      finite, non-negative
+
    .. cpp:member:: double bottom_right
 
+      finite, non-negative
+
    .. cpp:member:: double bottom_left
+
+      finite, non-negative
 
 .. cpp:namespace:: 0
 
@@ -1690,7 +2490,11 @@ Types
 
    .. cpp:member:: uint32_t code
 
+      the failure's gd_result
+
    .. cpp:member:: gd_string_view message
+
+      the failure's text
 
 .. cpp:namespace:: 0
 
@@ -1698,21 +2502,39 @@ Types
 
    ``#include <gui_forms/drawing_c_api.h>`` (:src:`source <include/gui_forms/drawing_c_api.h>`)
 
+   The caller sets struct_size. family and face_file point into the static table of the library that answered and stay valid while it is loaded; both are empty for UNMAPPED and HOST. The styles are the bold (1) and italic (2) bits: face_style differs from requested_style when the family lacks that face and its nearest is drawn. face_loaded is 1 when the raster module registered the face for drawing on the calling thread.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record
 
    .. cpp:member:: uint32_t source
 
+      how the family was found (gd_font_source)
+
    .. cpp:member:: uint32_t mapping
+
+      how close the mapping is (gd_font_mapping)
 
    .. cpp:member:: uint32_t requested_style
 
+      the bold (1) and italic (2) bits asked for
+
    .. cpp:member:: uint32_t face_style
+
+      the bits of the face drawn
 
    .. cpp:member:: uint32_t face_loaded
 
+      1 when the face is registered for drawing on the calling thread
+
    .. cpp:member:: gd_string_view family
 
+      the family drawn; empty for UNMAPPED and HOST
+
    .. cpp:member:: gd_string_view face_file
+
+      the face's file; empty for UNMAPPED and HOST
 
 .. cpp:namespace:: 0
 
@@ -1720,17 +2542,31 @@ Types
 
    ``#include <gui_forms/drawing_c_api.h>`` (:src:`source <include/gui_forms/drawing_c_api.h>`)
 
+   A world-aligned grid: lines spacing apart (at least 2) through origin, every major_every-th line (1 or more) in major and the rest in minor, each line_width wide (finite, positive).
+
    .. cpp:member:: gd_point origin
+
+      a point every line set passes through
 
    .. cpp:member:: double spacing
 
+      the distance between lines, at least 2
+
    .. cpp:member:: uint32_t major_every
+
+      every major_every-th line is major, 1 or more
 
    .. cpp:member:: gd_color minor
 
+      the minor lines' color
+
    .. cpp:member:: gd_color major
 
+      the major lines' color
+
    .. cpp:member:: double line_width
+
+      finite, positive
 
 .. cpp:namespace:: 0
 
@@ -1742,7 +2578,11 @@ Types
 
    .. cpp:member:: uint32_t slot
 
+      the object's slot; 0 with generation 0 is the null handle
+
    .. cpp:member:: uint32_t generation
+
+      advanced each time the slot is reused, skipping 0
 
 .. cpp:namespace:: 0
 
@@ -1750,15 +2590,27 @@ Types
 
    ``#include <gui_forms/drawing_c_api.h>`` (:src:`source <include/gui_forms/drawing_c_api.h>`)
 
+   A marker centred on each point: size its full width (finite, positive), fill its inside, edge its outline (or lines) edge_width wide (finite, non-negative). An empty colour or a zero width draws nothing of that part.
+
    .. cpp:member:: uint32_t shape
+
+      the marker's shape
 
    .. cpp:member:: double size
 
+      its full width, finite, positive
+
    .. cpp:member:: gd_color fill
+
+      its inside; empty draws none
 
    .. cpp:member:: gd_color edge
 
+      its outline; empty draws none
+
    .. cpp:member:: double edge_width
+
+      finite, non-negative; zero draws no outline
 
 .. cpp:namespace:: 0
 
@@ -1770,15 +2622,27 @@ Types
 
    .. cpp:member:: double m11
 
+      row 1, column 1 of the 3 x 2 affine matrix (System.Drawing's Matrix)
+
    .. cpp:member:: double m12
+
+      row 1, column 2
 
    .. cpp:member:: double m21
 
+      row 2, column 1
+
    .. cpp:member:: double m22
+
+      row 2, column 2
 
    .. cpp:member:: double dx
 
+      the x translation
+
    .. cpp:member:: double dy
+
+      the y translation
 
 .. cpp:namespace:: 0
 
@@ -1790,7 +2654,11 @@ Types
 
    .. cpp:member:: double x
 
+      the horizontal coordinate
+
    .. cpp:member:: double y
+
+      the vertical coordinate
 
 .. cpp:namespace:: 0
 
@@ -1802,11 +2670,19 @@ Types
 
    .. cpp:member:: double x
 
+      the left edge
+
    .. cpp:member:: double y
+
+      the top edge
 
    .. cpp:member:: double width
 
+      the horizontal extent
+
    .. cpp:member:: double height
+
+      the vertical extent
 
 .. cpp:namespace:: 0
 
@@ -1818,11 +2694,19 @@ Types
 
    .. cpp:member:: int32_t x
 
+      the left pixel column
+
    .. cpp:member:: int32_t y
+
+      the top pixel row
 
    .. cpp:member:: int32_t width
 
+      in pixels
+
    .. cpp:member:: int32_t height
+
+      in pixels
 
 .. cpp:namespace:: 0
 
@@ -1834,7 +2718,11 @@ Types
 
    .. cpp:member:: double width
 
+      the horizontal extent
+
    .. cpp:member:: double height
+
+      the vertical extent
 
 .. cpp:namespace:: 0
 
@@ -1846,7 +2734,11 @@ Types
 
    .. cpp:member:: const char* data
 
+      UTF-8, not terminated; NUL bytes are refused
+
    .. cpp:member:: uint64_t size
+
+      the length in bytes
 
 .. cpp:namespace:: 0
 
@@ -1854,11 +2746,19 @@ Types
 
    ``#include <gui_forms/drawing_c_api.h>`` (:src:`source <include/gui_forms/drawing_c_api.h>`)
 
+   One string of recorder_draw_strings: UTF-8 text (borrowed for the call), its origin and its colour.
+
    .. cpp:member:: gd_string_view text
+
+      UTF-8, borrowed for the call
 
    .. cpp:member:: gd_point origin
 
+      where the string starts
+
    .. cpp:member:: gd_color color
+
+      the string's color
 
 .. cpp:namespace:: 0
 
@@ -1870,15 +2770,27 @@ Types
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: uint32_t abi_major
+
+      the library's ABI major
 
    .. cpp:member:: uint32_t abi_minor
 
+      the library's ABI minor
+
    .. cpp:member:: uint32_t library_major
+
+      the library's major version
 
    .. cpp:member:: uint32_t library_minor
 
+      the library's minor version
+
    .. cpp:member:: uint32_t library_patch
+
+      the library's patch version
 
 .. cpp:namespace:: 0
 
@@ -1886,17 +2798,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   How open_anchored shows content (since 1.2). width and height are the content's preferred size in logical units (zero: its measured size); gap is the distance from the anchor. events, which may be null, receives the overlay's events with sender the content: "click_away" and "escape_key" when the user asks to dismiss it (setting the event's cancel keeps it open, for staged dismissal; otherwise it closes), then "closed" once it has closed for any reason (close_anchored, dismissal, the anchor leaving the window, the window closing), after which the callback is released.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_anchored_overlay_flags flags
 
+      ABOVE and ALIGN_END placement preferences
+
    .. cpp:member:: double width
+
+      the content's preferred width; zero takes its measured width
 
    .. cpp:member:: double height
 
+      the content's preferred height; zero takes its measured height
+
    .. cpp:member:: double gap
 
+      the distance from the anchor, logical units
+
    .. cpp:member:: const gf_callback* events
+
+      receives click_away, escape_key and closed; may be null
 
 .. cpp:namespace:: 0
 
@@ -1904,15 +2830,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One face of an application font family (fonts.load_family): its weight (1 to 1000), italic (0 or 1) and the font file's bytes.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: uint32_t weight
+
+      1 to 1000
 
    .. cpp:member:: uint32_t italic
 
+      0 or 1
+
    .. cpp:member:: gf_bytes_view bytes
+
+      the font file's bytes, at most GF_APP_FONT_MAXIMUM_BYTES
 
 .. cpp:namespace:: 0
 
@@ -1924,15 +2862,27 @@ Types
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: gf_theme_base theme_base
+
+      the base theme the packages compile after
 
    .. cpp:member:: const gf_theme_package* packages
 
+      theme packages, compiled in order; may be null when the count is zero
+
    .. cpp:member:: uint64_t package_count
+
+      the number of packages
 
    .. cpp:member:: gf_presentation_source presentation_source
 
+      where the presentation settings come from
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -1940,30 +2890,34 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::application: generated from include/gui_forms/c/gf_abi_application.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
+   gf_abi::application: generated from include/gui_forms/c/gf_abi_application.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*create)(const gf_application_config* config, gf_theme_report* report)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for an unknown base or source, a non-zero reserved field, ic: or packages null with a non-zero count.), unchanged; invalid_state (GF_STATUS_INVALID_STATE, making nothing ic: and leaving the findings, while an application is current or while the library holds objects made without ic: one;), unchanged.
+      Makes the application from config and makes it current. report (an output record) receives the theme compile's outcome: APPLIED, with any warnings among the findings, or REFUSED, with nothing made; the findings replace the held ones either way (themes.diagnostic_at, diagnostic_text). GF_STATUS_INVALID_STATE, making nothing and leaving the findings, while an application is current or while the library holds objects made without one; GF_STATUS_INVALID_ARGUMENT for an unknown base or source, a non-zero reserved field, or packages null with a non-zero count. More packages than the maximum or a repeated package name is a refused compile (E601), not a failed call.
 
    .. cpp:member:: gf_status (*close)(uint64_t* windows_alive)
 
-      ic: Requires not_null(windows_alive), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_state ic: (GF_STATUS_INVALID_STATE, changing nothing, while any is; once closed, the theme is the built-in one again ic: (as themes.reset), windows made afterwards use the process default and create may make another application.), ic: unchanged.
+      Ends the application's time as current. windows_alive receives the number of its windows still alive. GF_STATUS_INVALID_STATE, changing nothing, while any is; once closed, the theme is the built-in one again (as themes.reset), windows made afterwards use the process default and create may make another application. Closing with no application accepts and does nothing.
 
    .. cpp:member:: gf_status (*state)(gf_application_state* state)
 
-      ic: Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Whether an application is current.
 
    .. cpp:member:: gf_status (*set_program_identity)(const gf_program_identity* identity)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a null or short record, a non-zero reserved field, ic: text that is not UTF-8 or a website that is neither empty nor an https:// address.), unchanged.
+      Since 1.5. Sets the program's identity (set_program_identity), read by every business card; validated whole, so a refusal leaves the previous identity. UI thread. GF_STATUS_INVALID_ARGUMENT for a null or short record, a non-zero reserved field, text that is not UTF-8 or a website that is neither empty nor an https:// address.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -1971,17 +2925,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One inspect request, lent to a section's inspect callback (UI thread): the window's stable ID, the stable ID of the node the call named (empty for none), the call's arguments, and text, the token inspect_append fills, valid until the callback returns; afterwards inspect_append refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view window_id
+
+      the window's stable ID
 
    .. cpp:member:: gf_utf8_view node_id
 
+      the named node's stable ID; empty for none
+
    .. cpp:member:: gf_utf8_view arguments_json
 
+      the call's arguments
+
    .. cpp:member:: void* text
+
+      the token inspect_append fills, valid until the callback returns
 
 .. cpp:namespace:: 0
 
@@ -1989,22 +2957,38 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An inspect section's declaration (since 1.6): name follows the tool name rule and is inspect's ``what``; description tells the model what it shows. inspect is required; release, which may be null, is called once with context when the section is unregistered. reserved is zero.
+
 
    .. rubric:: Methods
 
    .. cpp:member:: void (*inspect)(void* context, const gf_automation_inspect_call* call)
 
+      Answers one inspect request through inspect_append. Required.
+
    .. cpp:member:: void (*release)(void* context)
+
+      Called once when the section is unregistered; may be null.
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
    .. cpp:member:: gf_utf8_view name
 
+      inspect's ``what``, following the tool name rule
+
    .. cpp:member:: gf_utf8_view description
 
+      what the section shows, for the model
+
    .. cpp:member:: void* context
+
+      passed to inspect and release
 
 .. cpp:namespace:: 0
 
@@ -2012,52 +2996,98 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The MCP automation table (GF_TABLE_AUTOMATION): a program's own tools and inspect sections, the replies to their calls, and what a model may drive.
+
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*capability_built)(uint32_t* built)
 
+      1 into built when this library serves MCP automation, else 0.
+
    .. cpp:member:: gf_status (*set_window_drivable)(gf_object window, uint32_t drivable)
+
+      Whether a model may drive window while it is a dialog (study 9.2): a dialog refuses the model unless its program instrumented it. window is a windows.create window; GF_STATUS_WRONG_HANDLE_KIND for another object.
 
    .. cpp:member:: gf_status (*set_window_destructive)(gf_object window, uint32_t destructive)
 
+      Whether every act in window is destructive: the model's first one asks the user once for the launch.
+
    .. cpp:member:: gf_status (*set_action_destructive)(gf_utf8_view stable_id, gf_automation_action action, uint32_t destructive)
+
+      Whether action on the node stable_id (a control's or a virtual child's) is destructive. GF_STATUS_INVALID_ARGUMENT for an empty ID, one past 4096 bytes, or an unknown action.
 
    .. cpp:member:: gf_status (*set_command_hidden)(gf_utf8_view stable_id, uint32_t hidden)
 
+      Hides the command stable_id from the model's tool list, or shows it again.
+
    .. cpp:member:: gf_status (*require_user_step)(gf_utf8_view stable_id, gf_utf8_view what)
+
+      Marks a step only the user may do on stable_id (a sign-in, a payment): the model is told what and waits for it (study 9.3). what is shown to the user; both 1 to 4096 bytes.
 
    .. cpp:member:: gf_status (*complete_user_step)(gf_utf8_view stable_id)
 
+      The user did the step on stable_id; nothing for an ID with none.
+
    .. cpp:member:: gf_status (*user_step_pending)(gf_utf8_view stable_id, uint32_t* pending)
+
+      1 into pending while a step on stable_id waits for the user.
 
    .. cpp:member:: gf_status (*set_clipboard_readable)(uint32_t readable)
 
+      Whether the model may read the clipboard (off by default).
+
    .. cpp:member:: gf_status (*set_identity)(gf_utf8_view identity)
+
+      The server identity (app.<vendor>.<product> by default): 3 to 128 bytes of lowercase ASCII letters, digits, '.', '-' and '_', starting with a letter, with at least one '.'. GF_STATUS_INVALID_ARGUMENT, keeping the identity, otherwise.
 
    .. cpp:member:: gf_status (*register_tool)(const gf_automation_tool* tool)
 
+      Declares a tool (see gf_automation_tool); any thread. GF_STATUS_INVALID_ARGUMENT for a record that breaks its rules (an acting tool with ANY_THREAD among them), GF_STATUS_INVALID_STATE for a name taken, GF_STATUS_LIMIT_EXCEEDED past 256 tools. On a refusal release is not called.
+
    .. cpp:member:: gf_status (*unregister_tool)(gf_utf8_view name)
+
+      Withdraws the tool name; GF_STATUS_NOT_FOUND when none has it. No call of it starts after this begins; its running calls are cancelled (reply_cancelled answers 1), and this returns once those on other threads returned. A call must not wait for the thread that withdraws its tool.
 
    .. cpp:member:: gf_status (*reply_text)(void* reply, gf_utf8_view text)
 
+      Appends UTF-8 text to a call's reply (at most 4 MiB in all), a failed reply too (sent after the error's text). GF_STATUS_INVALID_ARGUMENT for text that is not UTF-8 or too much text.
+
    .. cpp:member:: gf_status (*reply_structured)(void* reply, gf_utf8_view json)
+
+      Sets the reply's structured content, one JSON object matching the tool's declared output, sent as the result's structuredContent with the reply's text beside it (the object as text when there is none). GF_STATUS_INVALID_ARGUMENT for anything else or a reply already failed.
 
    .. cpp:member:: gf_status (*reply_image)(void* reply, const uint8_t* bytes, uint64_t count, gf_utf8_view mime_type)
 
+      Adds an image, count bytes (at most 16 MiB) of mime_type (empty for image/png; image/ types only).
+
    .. cpp:member:: gf_status (*reply_fail)(void* reply, gf_automation_tool_error error, gf_utf8_view message, gf_utf8_view hint)
+
+      Fails the call with error, a message and a hint (either may be empty); the reply's text, given before or after, is kept after the error's text; its structured content and images are dropped and later ones refused.
 
    .. cpp:member:: gf_status (*register_inspect_section)(const gf_automation_inspect_section* section)
 
+      Declares an inspect section (see gf_automation_inspect_section); statuses as register_tool's, the limit 64 sections.
+
    .. cpp:member:: gf_status (*unregister_inspect_section)(gf_utf8_view name)
+
+      Withdraws the section name; GF_STATUS_NOT_FOUND when none has it.
 
    .. cpp:member:: gf_status (*inspect_append)(void* text, gf_utf8_view utf8)
 
+      Appends UTF-8 text to an inspect request's answer.
+
    .. cpp:member:: gf_status (*reply_cancelled)(void* reply, uint32_t* cancelled)
+
+      Since 1.7. 1 into cancelled once the call's tool was withdrawn (unregister_tool) during the call, else 0: the handler should then stop and return. unregister_tool waits for every call of the tool on another thread, so a handler that runs long polls this between its steps; one that does not holds unregister_tool until it returns. GF_STATUS_INVALID_ARGUMENT for a null token or cancelled, GF_STATUS_STALE_HANDLE for a token not live.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -2065,30 +3095,54 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A tool's declaration (since 1.6): name is 1 to 64 bytes of ASCII letters, digits, '_', '-' and '.', starting with a letter, and not a built-in tool's or a command's (command.<id>); title may be empty; description, at most 4096 bytes, tells the model what it does; input_schema is the arguments' JSON Schema, one object of at most 16384 bytes, or empty for any object. The texts are copied. call is required and runs on the UI thread of the program's first window (off it for an ANY_THREAD tool); it fills its reply through reply_text, reply_structured, reply_image and reply_fail, and a reply left empty succeeds with no text. release, which may be null, is called once with context when the tool is unregistered, after its last call returned. reserved is zero.
+
 
    .. rubric:: Methods
 
    .. cpp:member:: void (*call)(void* context, const gf_automation_tool_call* call)
 
+      Runs one call of the tool and fills its reply. Required.
+
    .. cpp:member:: void (*release)(void* context)
+
+      Called once when the tool is unregistered; may be null.
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: gf_automation_tool_access access
+
+      read only or acting, as MCP's annotations tell the client
 
    .. cpp:member:: gf_automation_tool_flags flags
 
+      DESTRUCTIVE, ANY_THREAD and SETTLES marks
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
    .. cpp:member:: gf_utf8_view name
 
+      1 to 64 bytes: ASCII letters, digits, '_', '-' and '.', starting with a letter
+
    .. cpp:member:: gf_utf8_view title
+
+      may be empty
 
    .. cpp:member:: gf_utf8_view description
 
+      what the tool does, for the model; at most 4096 bytes
+
    .. cpp:member:: gf_utf8_view input_schema
 
+      the arguments' JSON Schema, at most 16384 bytes; empty for any object
+
    .. cpp:member:: void* context
+
+      passed to call and release
 
 .. cpp:namespace:: 0
 
@@ -2096,19 +3150,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One call of a tool, lent to its call callback: the arguments (one JSON object), who is calling as the client states it, the stable ID of the window the call names (empty for an ANY_THREAD tool), and reply, the token the reply slots fill, valid until the callback returns. The token is an opaque value, not an address: a reply slot given it after the callback returned refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view arguments_json
+
+      the call's arguments, one JSON object
 
    .. cpp:member:: gf_utf8_view client_name
 
+      the calling client, as it states itself
+
    .. cpp:member:: gf_utf8_view model_name
+
+      the calling model, as the client states it
 
    .. cpp:member:: gf_utf8_view window_id
 
+      the named window's stable ID; empty for an ANY_THREAD tool
+
    .. cpp:member:: void* reply
+
+      the token the reply slots fill, valid until the callback returns
 
 .. cpp:namespace:: 0
 
@@ -2116,27 +3186,51 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A binding's definition: target's property bound to source's field data_member. formatting_enabled (0 or 1) applies format_string and the format and parse events; null_value, which may be null, is what the control shows for a null field, source_null_value what the source receives for a null control value. The library copies what it needs during bind.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_source_update_mode source_update_mode
 
+      when the control's value goes to the source
+
    .. cpp:member:: gf_control_update_mode control_update_mode
+
+      when the source's value goes to the control
 
    .. cpp:member:: uint32_t formatting_enabled
 
+      1 to apply format_string and the format and parse events
+
    .. cpp:member:: gf_object target
+
+      the control whose property is bound
 
    .. cpp:member:: gf_object source
 
+      the binding source
+
    .. cpp:member:: gf_utf8_view property
+
+      the control's property name
 
    .. cpp:member:: gf_utf8_view data_member
 
+      the source's field name
+
    .. cpp:member:: gf_utf8_view format_string
+
+      the format applied when formatting is on
 
    .. cpp:member:: const gf_value* null_value
 
+      what the control shows for a null field; may be null
+
    .. cpp:member:: const gf_value* source_null_value
+
+      what the source receives for a null control value; may be null
 
 .. cpp:namespace:: 0
 
@@ -2144,15 +3238,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One column of a provider: its name (a registered name in any spelling; names are distinct after folding), the gf_value_kind it holds (GF_VALUE_KIND_NULL for any kind; every column takes a NULL value), and read_only 0 or 1. reserved is zero.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_value_kind kind
 
+      the kind it holds; GF_VALUE_KIND_NULL for any
+
    .. cpp:member:: gf_utf8_view name
+
+      a registered name in any spelling, distinct after folding
 
    .. cpp:member:: uint32_t read_only
 
+      0 or 1
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -2160,9 +3266,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One field of a record: its name and value (a NULL value for none).
+
    .. cpp:member:: gf_utf8_view name
 
+      the field's name
+
    .. cpp:member:: const gf_value* value
+
+      the field's value; a NULL value for none
 
 .. cpp:namespace:: 0
 
@@ -2170,13 +3282,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One filter predicate: a column by name, an operator and its operand (NULL for none). A filter shows the rows every predicate holds for.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_binding_predicate_operator op
 
+      the comparison
+
    .. cpp:member:: gf_utf8_view column
 
+      the column's name
+
    .. cpp:member:: const gf_value* operand
+
+      the value compared with; NULL for none
 
 .. cpp:namespace:: 0
 
@@ -2184,34 +3306,62 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A provider's callbacks, called on the source's UI thread with context, only from within a call on the source (a read while painting, a binding's transfer, a slot), never after release. Rows are the provider's own order, below its row count. Text a callback lends (a value's text, an id, a reason, an error) stays valid until the library's next callback on the provider. Each returns GF_STATUS_OK to answer; any other status is a refusal or, for a read, a cell error. row_count writes the number of rows (at most 2^31). read_value fills value, whose struct_size the library sets, with the cell (row, column). read_stable_id writes the row's stable id. write_value receives a value already checked against the column's kind and read-only flag, and writes accepted 1 to take it into the provider's data, 0 to refuse it with reason; the provider reports nothing for a write it accepted (the source applies it). read_cell_state, which may be null, writes the cell's read_only (0 or 1) and error text (empty for none), or the row's with column GF_BINDING_WHOLE_ROW. apply_sort and apply_filter, required with their flags, reorder or subset the rows (count 0 clears) and report a reset afterwards; insert_row and remove_rows, required with their flags, write accepted and report nothing (the source applies it). release, which may be null, is called once, when the source lets the provider go (another set_provider, or its disposal); no callback runs after it. reserved is zero.
+
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*row_count)(void* context, uint64_t* count)
 
+      Writes the number of rows, at most 2^31.
+
    .. cpp:member:: gf_status (*read_value)(void* context, uint64_t row, uint64_t column, gf_value* value)
+
+      Fills value with the cell (row, column).
 
    .. cpp:member:: gf_status (*read_stable_id)(void* context, uint64_t row, gf_utf8_view* stable_id)
 
+      Writes the row's stable id.
+
    .. cpp:member:: gf_status (*write_value)(void* context, uint64_t row, uint64_t column, const gf_value* value, uint32_t* accepted, gf_utf8_view* reason)
+
+      Takes (accepted 1) or refuses (0, with reason) a checked new cell value.
 
    .. cpp:member:: gf_status (*read_cell_state)(void* context, uint64_t row, uint64_t column, uint32_t* read_only, gf_utf8_view* error)
 
+      Writes a cell's or row's read_only and error text; may be null.
+
    .. cpp:member:: gf_status (*apply_sort)(void* context, const gf_binding_sort_key* keys, uint64_t count)
+
+      Reorders the rows by keys (count 0 clears) and reports a reset.
 
    .. cpp:member:: gf_status (*apply_filter)(void* context, const gf_binding_predicate* predicates, uint64_t count)
 
+      Keeps the rows that match predicates (count 0 clears) and reports a reset.
+
    .. cpp:member:: gf_status (*insert_row)(void* context, uint64_t row, gf_utf8_view stable_id, const gf_value* values, uint64_t value_count, uint32_t* accepted)
+
+      Takes (accepted 1) or refuses a new row at row.
 
    .. cpp:member:: gf_status (*remove_rows)(void* context, uint64_t row, uint64_t count, uint32_t* accepted)
 
+      Takes (accepted 1) or refuses removing count rows from row.
+
    .. cpp:member:: void (*release)(void* context)
+
+      Called once when the source lets the provider go; may be null.
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: gf_binding_provider_flags flags
 
+      which optional operations the provider supports
+
    .. cpp:member:: void* context
+
+      passed to every callback
 
 .. cpp:namespace:: 0
 
@@ -2219,15 +3369,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A record: its stable id (may be empty), whether it may be edited (0 or 1) and its fields, with distinct names.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t editable
 
+      0 or 1
+
    .. cpp:member:: gf_utf8_view stable_id
+
+      may be empty
 
    .. cpp:member:: const gf_binding_field* fields
 
+      the record's fields, with distinct names
+
    .. cpp:member:: uint64_t field_count
+
+      the number of fields
 
 .. cpp:namespace:: 0
 
@@ -2235,11 +3397,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One sort key: a column by name and its direction. Equal keys keep the provider's order; text compares ignoring case, by code point.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_binding_sort_direction direction
 
+      ascending or descending
+
    .. cpp:member:: gf_utf8_view column
+
+      the column's name
 
 .. cpp:namespace:: 0
 
@@ -2247,96 +3417,102 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::bindings: generated from include/gui_forms/c/gf_abi_bindings.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::bindings: generated from include/gui_forms/c/gf_abi_bindings.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*bind)(const gf_binding_arguments* arguments, gf_object* binding)
 
-      ic: Fails disposed (code: the target has been disposed), unchanged; invalid_argument (A property that is not ic: bindable gives GF_STATUS_INVALID_ARGUMENT.), unchanged. Returns gf_object, owned by the caller.
+      Binds as arguments says and gives the caller one reference to the binding. The control keeps the binding until unbind or its disposal. A property that is not bindable gives GF_STATUS_INVALID_ARGUMENT.
 
    .. cpp:member:: gf_status (*unbind)(gf_object binding)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state (code: ic: the binding is no longer bound), unchanged.
+      Removes the binding from its control, which disposes it, as ControlBindingsCollection::remove does; a later call on it gives GF_STATUS_DISPOSED.
 
    .. cpp:member:: gf_status (*read_value)(gf_object binding, uint32_t* updated)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(updated), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: read_value_updated, then the ic: state refusal.
+      Sets the control's property from the source (read_value) or the source's field from the control (write_value), as the binding's modes would; updated receives 0 when conversion or validation refused it.
 
    .. cpp:member:: gf_status (*write_value)(gf_object binding, uint32_t* updated)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(updated), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: write_value_updated, then ic: the state refusal.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(updated), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: write_value_updated, then the state refusal.
 
    .. cpp:member:: gf_status (*add_record)(gf_object source, const gf_binding_record* record, uint64_t* index)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(index), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: add_record_index, then the ic: state refusal. Fails invalid_state (code: the source's provider does not insert rows), unchanged.
+      Appends a record; index receives its position (GF_BINDING_HIDDEN_POSITION when the source's filter hides it).
 
    .. cpp:member:: gf_status (*insert_record)(gf_object source, uint64_t index, const gf_binding_record* record)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: the index is past the records), unchanged; invalid_state (code: the source's provider does not insert ic: rows), unchanged.
+      Inserts a record at index (at most the count).
 
    .. cpp:member:: gf_status (*remove_record)(gf_object source, uint64_t index, uint32_t* removed)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(removed), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: remove_record_removed, then ic: the state refusal. Fails invalid_state (A source that allows no removal gives GF_STATUS_INVALID_STATE.), ic: unchanged.
+      Removes the record at index; removed 0 for an index past the records. A source that allows no removal gives GF_STATUS_INVALID_STATE.
 
    .. cpp:member:: gf_status (*clear_records)(gf_object source)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
 
    .. cpp:member:: gf_status (*set_position)(gf_object source, int64_t position, uint32_t* moved)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(moved), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: set_position_moved, then the ic: state refusal. Fails invalid_argument (A position past the records gives GF_STATUS_INVALID_ARGUMENT.), ic: unchanged.
+      Moves to the record at position (-1 for none); moved 0 when it is already there. A position past the records gives GF_STATUS_INVALID_ARGUMENT.
 
    .. cpp:member:: gf_status (*position)(gf_object source, int64_t* position, uint64_t* count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: position needs both outputs), unchanged.
+      The current position (-1 for none) and the count of records.
 
    .. cpp:member:: gf_status (*current_field)(gf_object source, gf_utf8_view field, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails not_found (The ic: current record's field, as properties.get gives a value; no current record or no such field gives ic: GF_STATUS_NOT_FOUND.), unchanged.
+      The current record's field, as properties.get gives a value; no current record or no such field gives GF_STATUS_NOT_FOUND.
 
    .. cpp:member:: gf_status (*set_current_field)(gf_object source, gf_utf8_view field, const gf_value* value, uint32_t* accepted)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires ic: not_null(accepted), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: set_current_field_accepted, then the state refusal.
+      Sets the current record's field; accepted 0 when there is no current record or it, or the source, allows no edit.
 
    .. cpp:member:: gf_status (*add_records)(gf_object source, const gf_binding_record* records, uint64_t count, uint64_t* first)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(first) ic: and (not_null(records) or count == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several ic: refusals apply: add_records_records, then the state refusal. Fails invalid_argument (code: add_records needs ic: records and a first output), unchanged; invalid_state (code: the source's provider does not insert rows), ic: unchanged; limit_exceeded (More than GF_BINDING_MAXIMUM_RECORDS_PER_CALL records give ic: GF_STATUS_LIMIT_EXCEEDED; count 0 adds nothing and writes first.), unchanged.
+      Since 1.2 (N31). Appends count records (the array rule: the stride is records[0].struct_size), validated whole before any is added, so a refusal adds none; first receives the first one's position. The source raises one reset list change for the call instead of one per record (when it raises list changes at all). More than GF_BINDING_MAXIMUM_RECORDS_PER_CALL records give GF_STATUS_LIMIT_EXCEEDED; count 0 adds nothing and writes first.
 
    .. cpp:member:: gf_status (*set_provider)(gf_object source, const gf_binding_column* columns, uint64_t column_count, const gf_binding_provider_callbacks* callbacks, uint64_t* provider)
 
-      ic: Requires not_null(provider), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires not_null(callbacks) ic: or column_count == 0, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: set_provider_provider, then set_provider_columns. Fails invalid_argument (code: provider callbacks or columns ic: their checks refuse), unchanged; wrong_handle_kind (code: the object is not a binding source), unchanged.
+      Since 1.2 (N31). Binds the provider callbacks describes, with column_count columns (at most GF_BINDING_MAXIMUM_FIELDS), to source; provider receives its id for notify. NULL callbacks bind a new empty column table. The previous provider is let go (its release is called and its id refused from then on); the first row becomes current. The library copies columns and callbacks during the call.
 
    .. cpp:member:: gf_status (*notify)(uint64_t provider, gf_binding_notification_kind kind, uint64_t row, uint64_t count, uint64_t target)
 
-      ic: Fails invalid_argument (code: kind is a gf_binding_notification_kind), unchanged; removed (An id the source ic: has let go, or whose source is disposed, gives GF_STATUS_REMOVED.), unchanged. Thread: any.
+      Since 1.2 (N31). Reports a provider's change, from any thread: on the source's UI thread outside a callback it applies at once, otherwise it is posted and applied there in order. An id the source has let go, or whose source is disposed, gives GF_STATUS_REMOVED.
 
    .. cpp:member:: gf_status (*set_sort)(gf_object source, const gf_binding_sort_key* keys, uint64_t count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails not_found (Sorts the ic: source's rows by count keys (0 clears), through the provider when it sorts, otherwise through the source's ic: own index; an unknown column gives GF_STATUS_NOT_FOUND and changes nothing.), unchanged.
+      Since 1.2 (N31). Sorts the source's rows by count keys (0 clears), through the provider when it sorts, otherwise through the source's own index; an unknown column gives GF_STATUS_NOT_FOUND and changes nothing.
 
    .. cpp:member:: gf_status (*set_filter)(gf_object source, const gf_binding_predicate* predicates, uint64_t count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails not_found (code: a ic: predicate names a column the source has not got), unchanged.
+      Since 1.2 (N31). Filters the source's rows by count predicates (0 clears), as set_sort does.
 
    .. cpp:member:: gf_status (*generation)(gf_object source, uint64_t* generation, uint64_t* count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: generation needs its two outputs), unchanged.
+      Since 1.2 (N31). The source's generation, which every change advances, and its count of shown rows.
 
    .. cpp:member:: gf_status (*read_cell)(gf_object source, uint64_t generation, uint64_t row, uint64_t column, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state (The ic: cell (row, column) of the shown rows, read at generation, as properties.get gives a value; a generation that ic: is no longer the source's gives GF_STATUS_STALE_HANDLE, a row or column past the source's ic: GF_STATUS_NOT_FOUND, and a cell the provider gave no valid answer for GF_STATUS_INVALID_STATE with its error ic: as the failure's message.), unchanged; not_found (The cell (row, column) of the shown rows, read at ic: generation, as properties.get gives a value; a generation that is no longer the source's gives ic: GF_STATUS_STALE_HANDLE, a row or column past the source's GF_STATUS_NOT_FOUND, and a cell the provider gave ic: no valid answer for GF_STATUS_INVALID_STATE with its error as the failure's message.), unchanged.
+      Since 1.2 (N31). The cell (row, column) of the shown rows, read at generation, as properties.get gives a value; a generation that is no longer the source's gives GF_STATUS_STALE_HANDLE, a row or column past the source's GF_STATUS_NOT_FOUND, and a cell the provider gave no valid answer for GF_STATUS_INVALID_STATE with its error as the failure's message.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_button_base_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ButtonBase (GF_CLASS_BUTTON_BASE): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -2348,6 +3524,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   A class table for Button (GF_CLASS_BUTTON): header.segment_count is 1.
+
    .. cpp:member:: gf_class_header header
 
    .. cpp:member:: const gf_control_hooks* control
@@ -2358,9 +3536,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   Borrowed bytes: size bytes at data. data may be null only when size is zero. The callee copies what it keeps.
+
    .. cpp:member:: const uint8_t* data
 
+      the first byte; may be null only when size is zero
+
    .. cpp:member:: uint64_t size
+
+      the length in bytes
 
 .. cpp:namespace:: 0
 
@@ -2368,24 +3552,38 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A callback the caller lends the library: invoke is called with context and the event; release, which may be null, is called with context once the library will not call invoke again (see Callbacks above). reserved is zero. The library copies the record; the caller's copy may go at once.
+
 
    .. rubric:: Methods
 
    .. cpp:member:: void (*invoke)(void* context, gf_event* event)
 
+      Called with context and the event.
+
    .. cpp:member:: void (*release)(void* context)
+
+      Called once with context when invoke will not be called again; may be null.
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: void* context
+
+      passed to invoke and release
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_card_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for Card (GF_CLASS_CARD): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -2396,6 +3594,8 @@ Types
 .. cpp:struct:: gf_check_box_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for CheckBox (GF_CLASS_CHECK_BOX): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -2409,21 +3609,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   CheckBox's raisers (GF_CLASS_CHECK_BOX).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_appearance_changed
 
+      CheckBox::on_appearance_changed: after a changed write of appearance; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_checked_changed
 
+      CheckBox::on_checked_changed: after a changed write of checked; base raises checked_changed. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_check_state_changed
+
+      CheckBox::on_check_state_changed: after a changed write of check_state; base raises check_state_changed. Since 1.3.
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_class_header
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   The start of every class table. struct_size is the caller's sizeof of this header (at least the 1.3 size, a multiple of 8): the segment pointers begin that many bytes after it. abi_minor is the GF_ABI_MINOR the caller compiled with (at least 3). class_id is the most derived class the table is for; segment_count the segment pointers that follow (at most the class's own count). release, which may be null, is called with the instance exactly once, on the UI thread, when the object is destroyed.
 
 
    .. rubric:: Methods
@@ -2444,18 +3654,18 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
-   ic: gf_abi::classes: generated from include/gui_forms/c/gf_abi_classes.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
+   GF_TABLE_CLASSES (since 1.3): objects made from class tables.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*create)(const gf_class_header* table, gf_utf8_view stable_id, void* instance, gf_object* object)
 
-      ic: Requires not_null(object), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires not_null(table), else ic: returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: create_object, then create_table. ic: Fails invalid_argument (A class with no class table gives GF_STATUS_NOT_FOUND; a malformed table (a header ic: smaller than the 1.3 size or not a multiple of 8, a segment count above the class's, a segment whose class_id ic: is not of the class's chain or repeats, a segment smaller than its header) gives GF_STATUS_INVALID_ARGUMENT, ic: and an abi_minor newer than the library's GF_STATUS_UNSUPPORTED_VERSION: nothing is created and re), ic: unchanged; not_found (A class with no class table gives GF_STATUS_NOT_FOUND; a malformed table (a header ic: smaller than the 1.3 size or not a multiple of 8, a segment count above the class's, a segment whose class_id ic: is not of the class's chain or repeats, a segment smaller than its header) gives GF_STATUS_INVALID_ARGUMENT, ic: and an abi_minor newer than the library's GF_STATUS_UNSUPPORTED_VERSION: nothing is created and re), ic: unchanged; unsupported_capability (code: this class is not made from a stable id alone; it has no class table ic: object yet), unchanged; unsupported_version (A class with no class table gives GF_STATUS_NOT_FOUND; a ic: malformed table (a header smaller than the 1.3 size or not a multiple of 8, a segment count above the ic: class's, a segment whose class_id is not of the class's chain or repeats, a segment smaller than its header) ic: gives GF_STATUS_INVALID_ARGUMENT, and an abi_minor newer than the library's GF_STATUS_UNSUPPORTED_VERSION: ic: nothing is created and re), unchanged. Returns gf_object, owned by the caller.
+      Creates an object of table's class (header.class_id) with stable_id, as objects.create makes the stock type, and gives the caller one reference. The table is borrowed: the caller keeps it alive and unchanged for as long as any object made from it lives (in practice it is static, one per class per program). instance is lent until release(instance) returns. A class with no class table gives GF_STATUS_NOT_FOUND; a malformed table (a header smaller than the 1.3 size or not a multiple of 8, a segment count above the class's, a segment whose class_id is not of the class's chain or repeats, a segment smaller than its header) gives GF_STATUS_INVALID_ARGUMENT, and an abi_minor newer than the library's GF_STATUS_UNSUPPORTED_VERSION: nothing is created and release is not called. The class of an object is fixed at creation.
 
    .. cpp:member:: gf_status (*base_raiser)(gf_class_id class_id, uint32_t entry, gf_base_raiser* raiser)
 
-      ic: Fails invalid_argument (code: a base function needs an event), unchanged; not_found (An unknown class or ic: entry gives GF_STATUS_NOT_FOUND.), unchanged. Thread: any.
+      The base function of entry (its position in the segment, from zero) of class_id's segment, for a caller that runs a raiser outside an entry (a C# OnX called directly). It needs an object of a class whose chain has that segment (GF_STATUS_WRONG_HANDLE_KIND otherwise). An unknown class or entry gives GF_STATUS_NOT_FOUND. Any thread.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -2467,11 +3677,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   ComboBox's raisers (GF_CLASS_COMBO_BOX).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_drop_down_style_changed
+
+      ComboBox::on_drop_down_style_changed: after a changed write of drop_down_style; base raises no event yet. Since 1.3.
 
 .. cpp:namespace:: 0
 
@@ -2479,23 +3693,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   What load_composite reads (see above): the document's file name for diagnostics, its text, and the schema type ids its children's element names resolve among. reserved is zero.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view file
+
+      the document's file name, for diagnostics
 
    .. cpp:member:: gf_utf8_view document
 
+      the document's text
+
    .. cpp:member:: const gf_utf8_view* child_types
 
+      schema type ids the children's element names resolve among
+
    .. cpp:member:: uint64_t child_type_count
+
+      at most GF_COMPOSITE_MAXIMUM_CHILD_TYPES
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_container_control_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ContainerControl (GF_CLASS_CONTAINER_CONTROL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -2507,9 +3737,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An explicit caret position: a byte offset on a grapheme boundary and the caret's bar there.
+
    .. cpp:member:: uint64_t offset
 
+      a byte offset on a grapheme boundary
+
    .. cpp:member:: gf_logical_rect caret
+
+      the caret's bar there
 
 .. cpp:namespace:: 0
 
@@ -2517,21 +3753,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A content effect. has_colour_matrix and has_colour_table are 0 or 1; colour_matrix is row-major 4 x 5 on straight colour with channels in [0, 1] (rows red, green, blue, alpha; the fifth column a constant; each result clamped), the identity when has_colour_matrix is 0 and only the table is given; colour_table is 256 entries each of red, green, blue and alpha in that order, applied after the matrix (CSS feComponentTransfer's table). blur is 0 to GF_CONTENT_EFFECT_MAXIMUM_BLUR. masks is mask_count (at most GF_CONTENT_EFFECT_MAXIMUM_MASKS) layers, bottom first, null for none; the library copies everything during the call.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t has_colour_matrix
 
+      0 or 1
+
    .. cpp:member:: uint32_t has_colour_table
+
+      0 or 1
 
    .. cpp:member:: uint32_t mask_count
 
+      at most GF_CONTENT_EFFECT_MAXIMUM_MASKS
+
    .. cpp:member:: double colour_matrix[20]
+
+      row-major 4 x 5 on straight color in [0, 1]
 
    .. cpp:member:: uint8_t colour_table[1024]
 
+      256 entries each of red, green, blue and alpha, after the matrix
+
    .. cpp:member:: double blur
 
+      0 to GF_CONTENT_EFFECT_MAXIMUM_BLUR
+
    .. cpp:member:: const gf_effect_mask_layer* masks
+
+      the mask layers, bottom first; null for none
 
 .. cpp:namespace:: 0
 
@@ -2539,23 +3793,43 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One finished frame, an input record: struct_size at least its 1.4 size, reserved zero, opaque 0 or 1. width by height pixels in pixel_format, rows row_bytes apart from pixels.data; pixels must hold the frame's extent, row_bytes \* (height - 1) + width \* 4 bytes. opaque promises every pixel has alpha 255 (not checked per pixel; a broken promise shows what lies under the surface and corrupts nothing). damage is the part that differs from the previous frame of the same size; all zero for the whole frame. The library copies the pixels before the call returns.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_content_pixel_format pixel_format
 
+      the pixels' layout
+
    .. cpp:member:: uint32_t width
+
+      in pixels
 
    .. cpp:member:: uint32_t height
 
+      in pixels
+
    .. cpp:member:: uint64_t row_bytes
+
+      the distance between rows, in bytes
 
    .. cpp:member:: uint32_t opaque
 
+      1 promises every pixel has alpha 255
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
    .. cpp:member:: gf_content_pixel_rect damage
 
+      the part that differs from the previous frame; all zero for the whole frame
+
    .. cpp:member:: gf_bytes_view pixels
+
+      the frame's bytes, copied before the call returns
 
 .. cpp:namespace:: 0
 
@@ -2563,17 +3837,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An affine map from a layout's own coordinates to the editor's logical coordinates (provisional, see gf_content_text_layout's transformed): x' = xx \* x + xy \* y + dx and y' = yx \* x + yy \* y + dy, the shape of a painter transform (rotation, scale, shear and translation).
+
    .. cpp:member:: double xx
+
+      x' = xx \* x + xy \* y + dx
 
    .. cpp:member:: double xy
 
+      x' = xx \* x + xy \* y + dx
+
    .. cpp:member:: double yx
+
+      y' = yx \* x + yy \* y + dy
 
    .. cpp:member:: double yy
 
+      y' = yx \* x + yy \* y + dy
+
    .. cpp:member:: double dx
 
+      the x translation
+
    .. cpp:member:: double dy
+
+      the y translation
 
 .. cpp:namespace:: 0
 
@@ -2581,13 +3869,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A rectangle of a frame's pixels.
+
    .. cpp:member:: uint32_t x
+
+      the left column
 
    .. cpp:member:: uint32_t y
 
+      the top row
+
    .. cpp:member:: uint32_t width
 
+      in pixels
+
    .. cpp:member:: uint32_t height
+
+      in pixels
 
 .. cpp:namespace:: 0
 
@@ -2595,11 +3893,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A content program (start_program), an input record: struct_size at least its 1.4 size, opaque 0 or 1 (the placeholder's promise until the first frame), run as the section above describes.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t opaque
 
+      0 or 1: the placeholder's promise until the first frame
+
    .. cpp:member:: gf_callback run
+
+      runs the program on a thread of its own
 
 .. cpp:namespace:: 0
 
@@ -2607,13 +3913,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A layout box mapped to the editor's logical coordinates (provisional): the images of the unmapped box's corners.
+
    .. cpp:member:: gf_logical_point top_left
+
+      the image of the box's top-left corner
 
    .. cpp:member:: gf_logical_point top_right
 
+      the image of the box's top-right corner
+
    .. cpp:member:: gf_logical_point bottom_right
 
+      the image of the box's bottom-right corner
+
    .. cpp:member:: gf_logical_point bottom_left
+
+      the image of the box's bottom-left corner
 
 .. cpp:namespace:: 0
 
@@ -2621,17 +3937,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   What the surface asks of its content, an output record (the caller sets struct_size): the device size it shows at, the display scale, and a generation that grows with every change. Zero size before the surface has been arranged in a window.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t width
 
+      the device width it shows at; zero before arrangement
+
    .. cpp:member:: uint32_t height
+
+      the device height it shows at; zero before arrangement
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: double scale
 
+      the display scale
+
    .. cpp:member:: uint64_t generation
+
+      grows with every change
 
 .. cpp:namespace:: 0
 
@@ -2639,15 +3969,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The text assistive technology reads for content whose pixels carry none, an input record (struct_size, reserved zero): the accessible name, the text shown (the node's value) and a longer description, UTF-8.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view name
+
+      the accessible name
 
    .. cpp:member:: gf_utf8_view text
 
+      the text shown, the node's value
+
    .. cpp:member:: gf_utf8_view description
+
+      a longer description
 
 .. cpp:namespace:: 0
 
@@ -2655,27 +3997,51 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A channel's counters, an output record (the caller sets struct_size). last_refusal is GF_CONTENT_PUBLISH_PUBLISHED while there was none.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_content_publish_result last_refusal
 
+      the newest refusal; GF_CONTENT_PUBLISH_PUBLISHED while none
+
    .. cpp:member:: uint64_t frames_published
+
+      frames the content published
 
    .. cpp:member:: uint64_t frames_refused
 
+      frames refused
+
    .. cpp:member:: uint64_t frames_dropped
+
+      frames dropped because the surface's write slot was busy
 
    .. cpp:member:: uint64_t heartbeats
 
+      heartbeats received
+
    .. cpp:member:: uint64_t stale_transitions
+
+      times the watchdog marked the content stale
 
    .. cpp:member:: uint64_t recoveries
 
+      times stale content became live again
+
    .. cpp:member:: uint64_t semantics_published
+
+      semantic texts published
 
    .. cpp:member:: uint64_t semantics_refused
 
+      semantic texts refused
+
    .. cpp:member:: uint64_t after_revocation
+
+      publications after the channel was revoked
 
 .. cpp:namespace:: 0
 
@@ -2683,182 +4049,198 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::content: generated from include/gui_forms/c/gf_abi_content.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::content: generated from include/gui_forms/c/gf_abi_content.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*open_content)(gf_object surface, uint32_t opaque, gf_content_sink* sink)
 
-      ic: Fails invalid_argument (code: open_content needs an output), unchanged; limit_exceeded (code: ic: GF_CONTENT_MAXIMUM_SINKS sinks are held; release one first), unchanged; wrong_handle_kind (A surface that is ic: not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged. Returns gf_content_sink, owned by the ic: caller.
+      Opens a new channel on surface and gives its sink, revoking any earlier channel (and stopping a running program, bounded). opaque is 0 or 1. The status becomes waiting. A surface that is not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND.
 
    .. cpp:member:: gf_status (*close_content)(gf_object surface)
 
+      Stops a running program (bounded), revokes the channel and clears the region; the status becomes disconnected.
+
    .. cpp:member:: gf_status (*start_program)(gf_object surface, const gf_content_program* program)
 
-      ic: Fails invalid_argument (code: a gf_content_program needs struct_size of at least 40 and opaque 0 or 1), ic: unchanged.
+      Opens a new channel and runs program on a thread of its own. The library takes program->run only when this returns GF_STATUS_OK.
 
    .. cpp:member:: gf_status (*start_hosted)(gf_object surface, const gf_hosted_options* options)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot ic: size over the limit.), unchanged; limit_exceeded (code: a hosted program takes at most ic: GF_HOSTED_MAXIMUM_ARGUMENTS arguments), unchanged; unsupported_capability (code: hosted content is not ic: available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)), unchanged.
+      Starts a hosted program and forwards the surface's input to it (the section above). GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit.
 
    .. cpp:member:: gf_status (*terminate)(gf_object surface)
 
+      Asks the content to stop and returns at once.
+
    .. cpp:member:: gf_status (*set_termination_grace)(gf_object surface, uint64_t milliseconds)
+
+      The bounded wait of a termination, close or replacement (default 250), at most GF_CONTENT_MAXIMUM_TERMINATION_GRACE_MS.
 
    .. cpp:member:: gf_status (*set_stale_interval)(gf_object surface, uint64_t milliseconds)
 
-      ic: Fails invalid_argument (code: a time is at most GF_CONTENT_MAXIMUM_WAIT_MS milliseconds), unchanged.
+      How long content may publish nothing before it is stale (default 1000; zero turns the watchdog off; short ones are raised to the minimum; at most GF_CONTENT_MAXIMUM_WAIT_MS).
 
    .. cpp:member:: gf_status (*status)(gf_object surface, gf_content_status* status)
 
-      ic: Fails invalid_argument (code: status needs an output), unchanged.
+      Fails invalid_argument (code: status needs an output), unchanged.
 
    .. cpp:member:: gf_status (*failure)(gf_object surface, char* buffer, uint64_t capacity, uint64_t* required)
 
+      Why the content failed, as text; empty unless the status is failed.
+
    .. cpp:member:: gf_status (*statistics)(gf_object surface, gf_content_statistics* statistics)
 
-      ic: Requires not_null(statistics), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires statistics_size ic: >= statistics_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: statistics_statistics, then statistics_statistics_size.
+      The channel's counters; all zero without content.
 
    .. cpp:member:: gf_status (*request)(gf_object surface, gf_content_request* request)
 
-      ic: Requires not_null(request), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires request_size >= ic: request_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: request_request, then request_request_size.
+      The newest request sent to the content.
 
    .. cpp:member:: gf_status (*set_status_caption)(gf_object surface, gf_content_status status, gf_utf8_view caption)
 
-      ic: Fails invalid_argument (code: an unknown gf_content_status), unchanged.
+      The veil's caption for status (stale, abandoned and failed have English defaults); empty hides it.
 
    .. cpp:member:: gf_status (*set_semantics)(gf_object surface, const gf_content_semantics* semantics)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT when it is not UTF-8 or too long (nothing changes then).), ic: unchanged.
+      Sets the semantic text from the UI thread; GF_STATUS_INVALID_ARGUMENT when it is not UTF-8 or too long (nothing changes then).
 
    .. cpp:member:: gf_status (*program_running)(gf_object surface, uint32_t* running)
 
-      ic: Requires not_null(running), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      1 while a program the surface started has not been reaped.
 
    .. cpp:member:: gf_status (*hosted_input)(gf_object surface, gf_hosted_input_report* report)
 
-      ic: Requires not_null(report), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires report_size >= ic: hosted_input_report_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals ic: apply: hosted_input_report, then hosted_input_report_size.
+      The surface's hosted input channel; not connected and zero dropped without hosted content.
 
    .. cpp:member:: gf_status (*hosted_support)(gf_hosted_support* support)
 
-      ic: Requires not_null(support), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
+      Whether hosted content exists here. Any thread.
 
    .. cpp:member:: gf_status (*sink_publish)(gf_content_sink sink, const gf_content_frame* frame, gf_content_publish_result* result)
 
-      ic: Fails invalid_argument (code: a gf_content_frame needs struct_size of at least 64, reserved zero, opaque 0 or ic: 1 and a ), unchanged. Thread: any.
+      Validates frame, then copies it into the surface (result says what happened; a refusal is not a failed call). Any thread.
 
    .. cpp:member:: gf_status (*sink_heartbeat)(gf_content_sink sink)
 
-      ic: Thread: any.
+      Reports the content alive without a new frame. Any thread.
 
    .. cpp:member:: gf_status (*sink_publish_semantics)(gf_content_sink sink, const gf_content_semantics* semantics, gf_content_semantics_result* outcome)
 
-      ic: Requires not_null(outcome), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
+      Replaces the surface's semantic text; the newest wins. Any thread.
 
    .. cpp:member:: gf_status (*sink_request)(gf_content_sink sink, gf_content_request* request)
 
-      ic: Requires not_null(request), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires request_size >= ic: request_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: sink_request_request, then sink_request_request_size. Thread: any.
+      The newest request. Any thread.
 
    .. cpp:member:: gf_status (*sink_wait_for_request)(gf_content_sink sink, uint64_t seen_generation, uint64_t timeout_ms, gf_content_request* request)
 
-      ic: Requires not_null(request), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires request_size >= ic: request_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: sink_wait_for_request_request, then sink_wait_for_request_request_size.
+      Blocks the calling (content) thread until the request's generation passes seen_generation, the channel is revoked, a stop is asked for, or timeout_ms passes (at most GF_CONTENT_MAXIMUM_WAIT_MS); gives the request then. The UI thread must not call it: it would block the interface.
 
    .. cpp:member:: gf_status (*sink_state)(gf_content_sink sink, uint32_t* revoked, uint32_t* stop_requested)
 
-      ic: Fails invalid_argument (code: sink_state needs both outputs), unchanged. Thread: any.
+      revoked is 1 once the channel is revoked; stop_requested 1 once the surface asked the content to stop. Any thread.
 
    .. cpp:member:: gf_status (*sink_statistics)(gf_content_sink sink, gf_content_statistics* statistics)
 
-      ic: Requires not_null(statistics), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires statistics_size ic: >= statistics_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: sink_statistics_statistics, then sink_statistics_statistics_size. Thread: any.
+      The channel's counters. Any thread.
 
    .. cpp:member:: gf_status (*sink_release)(gf_content_sink sink)
 
-      ic: Thread: any.
+      Ends the caller's handle; the channel itself lives on while the surface or another handle holds it. A released or unknown sink gives GF_STATUS_STALE_HANDLE. Any thread.
 
    .. cpp:member:: gf_status (*program_sink)(gf_content_sink* sink)
 
-      ic: Fails invalid_argument (code: program_sink needs an output), unchanged; invalid_state (Elsewhere ic: GF_STATUS_INVALID_STATE.), unchanged; limit_exceeded (code: GF_CONTENT_MAXIMUM_SINKS sinks are held; release ic: one first), unchanged. Returns gf_content_sink, owned by the caller.
+      Inside a program's run callback: a new handle to its sink, which the caller releases. Elsewhere GF_STATUS_INVALID_STATE.
 
    .. cpp:member:: gf_status (*program_fail)(gf_utf8_view message)
 
-      ic: Fails invalid_state (Elsewhere GF_STATUS_INVALID_STATE.), unchanged.
+      Inside a program's run callback: when run returns, the program ends as failed with message (UTF-8) as its failure. The last call wins. Elsewhere GF_STATUS_INVALID_STATE.
 
    .. cpp:member:: gf_status (*editor_text_revision)(gf_object editor, uint64_t* revision)
 
-      ic: Requires not_null(revision), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (A ic: content_text_editor only, else GF_STATUS_WRONG_HANDLE_KIND.), unchanged.
+      The editor's text revision, which grows with every change of the text. A content_text_editor only, else GF_STATUS_WRONG_HANDLE_KIND.
 
    .. cpp:member:: gf_status (*editor_text)(gf_object editor, char* buffer, uint64_t capacity, uint64_t* required)
 
+      The editor's text (UTF-8).
+
    .. cpp:member:: gf_status (*editor_set_text)(gf_object editor, gf_utf8_view text)
+
+      Replaces the text without undo history; the caret goes to the end.
 
    .. cpp:member:: gf_status (*editor_submit_layout)(gf_object editor, const gf_content_text_layout* layout, gf_content_layout_result* result)
 
-      ic: Fails invalid_argument (code: a gf_content_text_layout needs struct_size of at least 64, reserved zero and a ic: result), unchanged.
+      Validates and adopts layout for the current revision; result says why it was refused otherwise (a refusal is not a failed call).
 
    .. cpp:member:: gf_status (*editor_layout_current)(gf_object editor, uint32_t* current)
 
-      ic: Requires not_null(current), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      1 when the adopted layout is for the current revision.
 
    .. cpp:member:: gf_status (*editor_open_frames)(gf_object editor, uint32_t opaque, gf_content_sink* sink)
 
-      ic: Requires not_null(sink), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails limit_exceeded (code: ic: GF_CONTENT_MAXIMUM_SINKS sinks are held; release one first), unchanged. Returns gf_content_sink, owned by the ic: caller.
+      Opens the channel the editor's frames are published through and gives its sink, revoking any earlier one. opaque is 0 or 1.
 
    .. cpp:member:: gf_status (*editor_caret_rectangle)(gf_object editor, uint32_t* present, gf_logical_rect* rectangle)
 
-      ic: Fails invalid_argument (code: editor_caret_rectangle needs both outputs), unchanged.
+      The caret's bar from the current layout: present is 0 without one (rectangle is then left as it was).
 
    .. cpp:member:: gf_status (*editor_selection_rectangles)(gf_object editor, gf_logical_rect* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (The selection's boxes from the current layout, in order: required receives ic: their number; a buffer of fewer than that many gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing.), ic: unchanged.
+      The selection's boxes from the current layout, in order: required receives their number; a buffer of fewer than that many gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing.
 
    .. cpp:member:: gf_status (*editor_position_at)(gf_object editor, gf_logical_point point, uint64_t* offset)
 
-      ic: Requires not_null(offset), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The text offset nearest point by the current layout (the end of the text without one).
 
    .. cpp:member:: gf_status (*editor_set_draws_selection)(gf_object editor, uint32_t draws)
 
-      ic: Fails invalid_argument (code: a flag is 0 or 1), unchanged.
+      1 (the default): the editor draws the selection and caret over the frame; 0 leaves both to the consumer.
 
    .. cpp:member:: gf_status (*editor_set_multiline)(gf_object editor, uint32_t multiline)
 
-      ic: Fails invalid_argument (code: a flag is 0 or 1), unchanged.
+      1: Enter inserts a line break and Up, Down, Home and End move by the layout's lines; 0 (the default): Enter passes on.
 
    .. cpp:member:: gf_status (*editor_set_read_only)(gf_object editor, uint32_t read_only)
 
-      ic: Fails invalid_argument (code: a flag is 0 or 1), unchanged.
+      Fails invalid_argument (code: a flag is 0 or 1), unchanged.
 
    .. cpp:member:: gf_status (*editor_set_accepts_tab)(gf_object editor, uint32_t accepts)
 
-      ic: Fails invalid_argument (code: a flag is 0 or 1), unchanged.
+      The slots below are provisional additions (numbered 1.5 while 1.5 is unreleased, else 1.6); a table whose struct_size ends before one does not have it. 1: a multiline editor inserts a tab for Tab (C++ set_accepts_tab); 0 (the default): Tab goes on to focus navigation.
 
    .. cpp:member:: gf_status (*editor_replace_selection)(gf_object editor, gf_utf8_view replacement, uint32_t* applied)
 
-      ic: Requires not_null(applied), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for text that is not UTF-8.), unchanged.
+      Puts replacement (UTF-8) in place of the selection, or inserts it at the caret, as one undo step through the read-only state and the edit filter; applied is 1 when the edit was made. GF_STATUS_INVALID_ARGUMENT for text that is not UTF-8.
 
    .. cpp:member:: gf_status (*editor_delete_selection)(gf_object editor, uint32_t* applied)
 
-      ic: Requires not_null(applied), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Removes a non-empty selection; applied is 0 when there was nothing to remove or the edit was refused.
 
    .. cpp:member:: gf_status (*editor_composition_range)(gf_object editor, uint32_t* present, uint64_t* start, uint64_t* end)
 
-      ic: Fails invalid_argument (code: editor_composition_range needs all three outputs), unchanged.
+      The input method's unfinished composition as a byte range [start, end) of the text: present is 0 without one (start and end are then left as they were).
 
    .. cpp:member:: gf_status (*editor_caret_quad)(gf_object editor, uint32_t* present, gf_content_quad* quad)
 
-      ic: Fails invalid_argument (code: editor_caret_quad needs both outputs), unchanged.
+      The caret's bar as a quad mapped by the layout's transform: present is 0 without a current layout (quad is then left as it was).
 
    .. cpp:member:: gf_status (*editor_selection_quads)(gf_object editor, gf_content_quad* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (The selection's, and the composition's, boxes as mapped quads, in order, ic: as editor_selection_rectangles: required receives their number; a buffer of fewer gives ic: GF_STATUS_BUFFER_TOO_SMALL and writes nothing.), unchanged.
+      The selection's, and the composition's, boxes as mapped quads, in order, as editor_selection_rectangles: required receives their number; a buffer of fewer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing.
 
    .. cpp:member:: gf_status (*editor_composition_quads)(gf_object editor, gf_content_quad* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (code: the buffer holds fewer quads than there are), unchanged.
+      Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (code: the buffer holds fewer quads than there are), unchanged.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -2866,15 +4248,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One cluster: a run of whole graphemes on line (an index into the layout's lines), its byte range, right_to_left 0 or 1, and its box.
+
    .. cpp:member:: uint64_t start
+
+      the first byte of the cluster's graphemes
 
    .. cpp:member:: uint64_t end
 
+      the byte past its last grapheme
+
    .. cpp:member:: uint32_t line
+
+      an index into the layout's lines
 
    .. cpp:member:: uint32_t right_to_left
 
+      0 or 1
+
    .. cpp:member:: gf_logical_rect bounds
+
+      its box
 
 .. cpp:namespace:: 0
 
@@ -2882,29 +4276,55 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An editor's layout (editor_submit_layout), an input record (struct_size, reserved zero), made for text_revision: lines in text order, clusters covering each non-empty line, and optional caret stops ascending by offset. The library copies the arrays. transformed and transform are provisional additions to the 1.4 record (64 bytes before them), numbered 1.5 while 1.5 is unreleased and 1.6 otherwise: transformed 1 says every box is in the layout's own coordinates and transform maps them to the editor's, so its caret, selection, hit testing and published boxes follow the turned text (C++ ContentTextLayout::transform); 0 (and a record of the 1.4 size) means the boxes are the editor's coordinates. transform_reserved is zero. A transform that is not finite or flattens the plane is refused as GF_CONTENT_LAYOUT_REFUSED_GEOMETRY.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: uint64_t text_revision
+
+      the editor text revision the layout was made for
 
    .. cpp:member:: const gf_content_text_line* lines
 
+      the lines, in text order
+
    .. cpp:member:: uint64_t line_count
+
+      the number of lines
 
    .. cpp:member:: const gf_content_text_cluster* clusters
 
+      clusters covering each non-empty line
+
    .. cpp:member:: uint64_t cluster_count
+
+      the number of clusters
 
    .. cpp:member:: const gf_content_caret_stop* carets
 
+      optional caret stops, ascending by offset
+
    .. cpp:member:: uint64_t caret_count
+
+      the number of caret stops
 
    .. cpp:member:: uint32_t transformed
 
+      Provisional (above).
+
    .. cpp:member:: uint32_t transform_reserved
 
+      zero
+
    .. cpp:member:: gf_content_layout_transform transform
+
+      with transformed 1: the map from the layout's coordinates to the editor's
 
 .. cpp:namespace:: 0
 
@@ -2912,11 +4332,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One line of an editor's layout: its UTF-8 byte range [start, end) of the text and its box, in the editor's logical coordinates.
+
    .. cpp:member:: uint64_t start
+
+      the line's first UTF-8 byte offset
 
    .. cpp:member:: uint64_t end
 
+      the offset past its last byte
+
    .. cpp:member:: gf_logical_rect bounds
+
+      its box, the editor's logical coordinates
 
 .. cpp:namespace:: 0
 
@@ -2924,97 +4352,187 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   Control's raisers (GF_CLASS_CONTROL).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_auto_size_changed
 
+      Control::on_auto_size_changed: after a changed write of auto_size; base raises auto_size_changed. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_back_color_changed
+
+      Control::on_back_color_changed: after a changed write of back_color; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_causes_validation_changed
 
+      Control::on_causes_validation_changed: after a changed write of causes_validation; base raises causes_validation_changed. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_cursor_changed
+
+      Control::on_cursor_changed: after a changed write of cursor; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_dock_changed
 
+      Control::on_dock_changed: after a changed write of dock; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_enabled_changed
+
+      Control::on_enabled_changed: after a changed write of enabled; base raises enabled_changed. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_fore_color_changed
 
+      Control::on_fore_color_changed: after a changed write of fore_color; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_margin_changed
+
+      Control::on_margin_changed: after a changed write of margin; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_padding_changed
 
+      Control::on_padding_changed: after a changed write of padding; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_right_to_left_changed
+
+      Control::on_right_to_left_changed: after a changed write of right_to_left; base raises right_to_left_changed. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_tab_index_changed
 
+      Control::on_tab_index_changed: after a changed write of tab_index; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_tab_stop_changed
+
+      Control::on_tab_stop_changed: after a changed write of tab_stop; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_visible_changed
 
+      Control::on_visible_changed: after a changed write of visible; base raises visible_changed. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_change_ui_cues
+
+      Control::on_change_ui_cues: where change_ui_cues happens; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_click
 
+      Control::on_click: where click happens; base raises click. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_double_click
+
+      Control::on_double_click: where double_click happens; base raises double_click. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_drag_drop
 
+      Control::on_drag_drop: where drag_drop happens; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_drag_enter
+
+      Control::on_drag_enter: where drag_enter happens; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_drag_leave
 
+      Control::on_drag_leave: where drag_leave happens; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_drag_over
+
+      Control::on_drag_over: where drag_over happens; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_enter
 
+      Control::on_enter: where enter happens; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_got_focus
+
+      Control::on_got_focus: where got_focus happens; base raises focus_observed. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_help_requested
 
+      Control::on_help_requested: where help_requested happens; base raises help_requested; the event's fields are its HelpRequestEvent, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_key_down
+
+      Control::on_key_down: where key_down happens; base raises key_down; the event's fields are its KeyEventArgs, writable. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_key_press
 
+      Control::on_key_press: where key_press happens; base raises key_press; the event's fields are its KeyPressEventArgs, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_key_up
+
+      Control::on_key_up: where key_up happens; base raises key_up; the event's fields are its KeyEventArgs, writable. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_layout
 
+      Control::on_layout: where layout happens; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_leave
+
+      Control::on_leave: where leave happens; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_lost_focus
 
+      Control::on_lost_focus: where lost_focus happens; base raises focus_observed. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_mouse_capture_changed
+
+      Control::on_mouse_capture_changed: where mouse_capture_changed happens; base raises mouse_capture_changed. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_mouse_click
 
+      Control::on_mouse_click: where mouse_click happens; base raises mouse_click; the event's fields are its MouseEventArgs, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_mouse_double_click
+
+      Control::on_mouse_double_click: where mouse_double_click happens; base raises mouse_double_click; the event's fields are its MouseEventArgs, writable. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_mouse_down
 
+      Control::on_mouse_down: where mouse_down happens; base raises mouse_down; the event's fields are its MouseEventArgs, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_mouse_enter
+
+      Control::on_mouse_enter: where mouse_enter happens; base raises mouse_enter. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_mouse_hover
 
+      Control::on_mouse_hover: where mouse_hover happens; base raises mouse_hover. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_mouse_leave
+
+      Control::on_mouse_leave: where mouse_leave happens; base raises mouse_leave. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_mouse_move
 
+      Control::on_mouse_move: where mouse_move happens; base raises mouse_move; the event's fields are its MouseEventArgs, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_mouse_up
+
+      Control::on_mouse_up: where mouse_up happens; base raises mouse_up; the event's fields are its MouseEventArgs, writable. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_mouse_wheel
 
+      Control::on_mouse_wheel: where mouse_wheel happens; base raises mouse_wheel; the event's fields are its MouseEventArgs, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_paint_background
+
+      Control::on_paint_background: where paint_background happens; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_preview_key_down
 
+      Control::on_preview_key_down: where preview_key_down happens; base raises preview_key_down; the event's fields are its PreviewKeyDownEventArgs, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_validated
+
+      Control::on_validated: where validated happens; base raises validated. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_validating
 
+      Control::on_validating: where validating happens; base raises validating; the event's fields are its ControlValidationEvent, writable. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_gesture
+
+      Control::on_gesture: where gesture happens; base raises gesture; the event's fields are its GestureEventArgs, writable. Since 1.7.
 
 .. cpp:namespace:: 0
 
@@ -3022,90 +4540,102 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::controls: generated from include/gui_forms/c/gf_abi_controls.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   GF_TABLE_CONTROLS: operations on a control that are not state: layout transactions, window-relative bounds, pointer capture and scrolling. A control's state (a range's bounds, the cursor, the auto-scroll settings, ...) is schema properties (GF_TABLE_PROPERTIES). UI thread only. A scrolling function on a control that does not scroll gives GF_STATUS_WRONG_HANDLE_KIND.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*suspend_layout)(gf_object object)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      Defers layout until the matching resume_layout; transactions nest.
 
    .. cpp:member:: gf_status (*resume_layout)(gf_object object, uint32_t perform_layout)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: perform_layout is 0 or 1), unchanged.
+      Ends one suspension; perform_layout (0 or 1) lays out a deferred change when the outermost one ends. Without a suspension it does nothing, as Windows Forms tolerates an unmatched ResumeLayout.
 
    .. cpp:member:: gf_status (*perform_layout)(gf_object object)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      Lays the control's children out now.
 
    .. cpp:member:: gf_status (*layout_state)(gf_object object, gf_layout_transaction* state)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
 
    .. cpp:member:: gf_status (*window_bounds)(gf_object object, gf_logical_rect* bounds)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(bounds), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: window_bounds_bounds, then ic: the state refusal.
+      The control's bounds in its window's client space, after layout.
 
    .. cpp:member:: gf_status (*set_pointer_capture)(gf_object object, uint32_t captured)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: captured is 0 or 1), unchanged.
+      Takes (1) or releases (0) the pointer for the control.
 
    .. cpp:member:: gf_status (*pointer_capture)(gf_object object, uint32_t* captured)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires ic: not_null(captured), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: pointer_capture_captured, then the state refusal.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(captured), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: pointer_capture_captured, then the state refusal.
 
    .. cpp:member:: gf_status (*scroll_state)(gf_object object, gf_scroll_snapshot* state)
 
+      Writes the control's scroll state into state (see gf_scroll_snapshot).
+
    .. cpp:member:: gf_status (*set_scroll_axis)(gf_object object, gf_scroll_orientation orientation, const gf_scroll_axis* axis)
 
-      ic: Fails invalid_argument (code: an axis has a known orientation, finite non-negative bounds and changes, and a ic: value ), unchanged.
+      Sets one axis whole; an invalid axis gives INVALID_ARGUMENT and changes nothing. An auto-scrolling control keeps its own range (the axis's minimum and maximum are ignored), so its value must lie in that range.
 
    .. cpp:member:: gf_status (*scroll_into_view)(gf_object object, gf_object child)
 
+      Scrolls object, after layout, so that child, its descendant, shows.
+
    .. cpp:member:: gf_status (*invalidate)(gf_object object, const gf_logical_rect* damage)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: damage is finite with a size not negative), unchanged.
+      Asks for a repaint of damage, in the control's logical units, or of the whole control when damage is null; a custom control's paint callback then runs (GF_TABLE_CUSTOM_CONTROLS). A damage rectangle that is not finite, or has a negative size, gives INVALID_ARGUMENT.
 
    .. cpp:member:: gf_status (*focus)(gf_object object, uint32_t* focused)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state ic: (GF_STATUS_INVALID_STATE, changing nothing, for a control not in a window, disabled or hidden (or under a ic: disabled or hidden ancestor), not focusable (its focusable property, or its edit part's for a composite), ic: outside the window's open focus scope (a dialog or overlay), or whose window's validation kept focus where it ic: was.), unchanged.
+      Gives the control keyboard focus, as Control.Focus and Select do (since 1.2): it becomes its window's focused control, the one its window gives the keyboard to while active. A composite field (a combo box with an edit field, a numeric or domain up-down, a masked text box, a search field, a token box) gives the caret to its edit part and still counts as the focused control. focused receives 1 when the window is active, so the control has the keyboard now, and 0 when it is not (focus is taken when the window is next activated); it may be null. GF_STATUS_INVALID_STATE, changing nothing, for a control not in a window, disabled or hidden (or under a disabled or hidden ancestor), not focusable (its focusable property, or its edit part's for a composite), outside the window's open focus scope (a dialog or overlay), or whose window's validation kept focus where it was. UI thread.
 
    .. cpp:member:: gf_status (*focus_state)(gf_object object, uint32_t* focused, uint32_t* contains_focus)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      Whether the control is its window's focused control (Focused; a composite field is while its edit part has the caret), and whether it or a descendant holds focus (ContainsFocus), as 0 or 1 (since 1.2). A control not in a window has neither. Either output may be null. UI thread.
 
    .. cpp:member:: gf_status (*request_relative_pointer)(gf_object object, const gf_relative_pointer_request* request, gf_relative_pointer_grant* grant)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for a request flag that is not 0 or 1.), unchanged.
+      Relative pointer mode (since 1.5): the control asks its window for the pointer's motion as deltas, every sample, as the control's relative_pointer event (the interaction catalog's RelativePointerEventArgs), until relative_pointer_ended. Escape, focus leaving the control, the window's deactivation, a dialog or menu, and the control's disposal always end it; over a release region (set_pointer_release_regions) a confined or locked mode is suspended and the ordinary pointer reaches the region. grant receives the outcome (a refusal is GF_STATUS_OK with a refusing result). GF_STATUS_INVALID_ARGUMENT for a request flag that is not 0 or 1. UI thread.
 
    .. cpp:member:: gf_status (*release_relative_pointer)(gf_object object, uint32_t* released)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      Ends the control's own mode; released receives 1, or 0 when it had none (may be null).
 
    .. cpp:member:: gf_status (*relative_pointer_state)(gf_object object, gf_relative_pointer_state* state)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
 
    .. cpp:member:: gf_status (*warp_pointer)(gf_object object, gf_logical_point position, uint32_t* warped)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: the position is not finite), unchanged.
+      Moves the pointer to position, in the control's logical units, where the host can (a locked mode moves its virtual position); warped receives 1 or 0 (may be null). Only while the control holds the mode. A position that is not finite gives INVALID_ARGUMENT.
 
    .. cpp:member:: gf_status (*set_pointer_release_regions)(gf_object object, const gf_logical_rect* regions, uint32_t count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: at most 8 regions, and an array for any), unchanged; invalid_state (code: the control is not in a ic: window), unchanged.
+      Sets the release regions of the control's window, in window logical units: the shell's capsule and its kin (at most 8; count 0 clears). A region that is not finite or is empty, or more than 8, gives INVALID_ARGUMENT, changing nothing.
 
    .. cpp:member:: gf_status (*set_content_effect)(gf_object object, const gf_content_effect* effect)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: the effect is smaller than its 1.5 size), unchanged.
+      Sets the control's content effect (since 1.5), or clears it when effect is null; a cleared control shows its theme's effect, if any. An effect smaller than its 1.5 size, a flag that is not 0 or 1, a value that is not finite, a blur out of range, more than 4 layers, a layer array whose strides differ, or a layer with an unknown mode or composite or a nonzero reserved gives INVALID_ARGUMENT, changing nothing. A custom control's painted pixels are inside its group too: this is the group effect for custom paint. UI thread.
 
    .. cpp:member:: gf_status (*set_viewport_fit)(gf_object object, const gf_viewport_fit* fit)
 
+      Since 1.7. The control's viewport fit (stage VA): what it does when its content, after layout, does not fit its viewport. A record smaller than its 1.7 size, an answer or below_minimum outside gf_overflow_answer, a below_minimum other than SCROLL or CLIP, a scale that is not finite, a minimum_scale below 0, a maximum_scale not above 0, below minimum_scale or above 1024, or an alignment outside gf_content_alignment gives INVALID_ARGUMENT, changing nothing. UI thread.
+
    .. cpp:member:: gf_status (*viewport_fit)(gf_object object, gf_viewport_fit* fit)
+
+      Since 1.7. Writes the control's viewport fit into fit. UI thread.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -3113,19 +4643,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   What objects.create_with makes a type with. The caller sets struct_size; the library reads the record and the choices during the call only. owner is the object the new one needs: - anchored_overlay_layer: its anchor control; - dock_site: its dock_workspace; - page_strip: the page_view or navigation_pane whose pages it shows; - color_command, font_command, gallery_command: the command it extends; - background_worker, binding_context, binding_source, error_provider, help_provider, image_list, notify_icon, ribbon_tool_tip, semantic_feedback, timer, tool_tip: the window (windows.create) it binds to, or (since 1.1) a control in a window, which binds it to that control's window: windows.run's root, or a control of its tree, during the run (from its ready callback, say), or a created window's root before its run. A control in no window gives GF_STATUS_WRONG_HANDLE_KIND. A flags_value_editor takes no owner but an enumeration: its name, its choices (1 to GF_CREATE_MAXIMUM_CHOICES, distinct non-empty names) and value, its current value; objects.create also makes one, empty until its enumeration_name, flag_names, none_name and checked_flags properties are written. The new object keeps what it needs of its owner alive for as long as it lives, except a window. For a component bound to a window, owner means only the window it binds to, as in C++: the caller's references own the component, the component observes the window without keeping it, and when the window is destroyed the component stays alive, unbound (GF_TABLE_WINDOWS). Fields a type does not read are zero.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_create_flags flags
 
+      GF_CREATE_FLAGS_COMBINABLE when the choices combine as flags
+
    .. cpp:member:: gf_object owner
+
+      the object the new one needs (see above)
 
    .. cpp:member:: gf_utf8_view enumeration
 
+      a flags editor's enumeration name
+
    .. cpp:member:: const gf_create_choice* choices
+
+      a flags editor's choices
 
    .. cpp:member:: uint64_t choice_count
 
+      1 to GF_CREATE_MAXIMUM_CHOICES
+
    .. cpp:member:: int64_t value
+
+      a flags editor's current value
 
 .. cpp:namespace:: 0
 
@@ -3133,9 +4679,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One choice of an enumeration the caller defines.
+
    .. cpp:member:: gf_utf8_view name
 
+      the choice's name
+
    .. cpp:member:: int64_t value
+
+      the choice's value
 
 .. cpp:namespace:: 0
 
@@ -3143,22 +4695,38 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The callbacks of a custom control, called on the UI thread with context and the control's identity (zero while the caller holds no reference to it). paint draws over the base's own painting (its background). index is the property's position in the spec's properties. get_property fills value, whose struct_size the library sets, with a value of the property's kind; text it lends stays valid until the library's next callback on the control. set_property receives a value of the property's kind, already converted and checked against its enumeration; it returns GF_STATUS_OK to accept it, any other status to refuse it (the setting call then gives GF_STATUS_INVALID_ARGUMENT). A get_property that fails, or gives another kind, makes the reading call give GF_STATUS_INVALID_STATE. paint and get_property must not change controls. release, which may be null, is called once, when the control is disposed or destroyed; no callback runs after it. paint and get_property are required, set_property is required unless every property is read only; reserved is zero.
+
 
    .. rubric:: Methods
 
    .. cpp:member:: void (*paint)(void* context, gf_object control, const gf_paint_target* target)
 
+      Draws over the base's painting into target. Required.
+
    .. cpp:member:: gf_status (*get_property)(void* context, gf_object control, uint64_t index, gf_value* value)
+
+      Fills value with the property at index. Required.
 
    .. cpp:member:: gf_status (*set_property)(void* context, gf_object control, uint64_t index, const gf_value* value)
 
+      Accepts (GF_STATUS_OK) or refuses a new value of the property at index.
+
    .. cpp:member:: void (*release)(void* context)
+
+      Called once when the control is disposed or destroyed; may be null.
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: void* context
+
+      passed to every callback
 
 .. cpp:namespace:: 0
 
@@ -3166,21 +4734,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A custom control's definition. property_size is the size of one gf_custom_property as the caller declares it (at least the 1.0 size and a multiple of 8, so every property stays aligned); the library steps through properties by it. properties may be null when property_count is 0; at most GF_CUSTOM_MAXIMUM_PROPERTIES. callbacks is read up to its own struct_size; fields past it are taken as zero. layout (since 1.2, read when struct_size covers it) points at the control's layout callbacks, or is null for none; create copies the record up to its struct_size, so it need live only through the call.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_custom_base base
 
+      the stock control it extends: scrollable control or user control
+
    .. cpp:member:: gf_custom_control_flags flags
+
+      GF_CUSTOM_CONTROL_FOCUSABLE when it takes keyboard focus
 
    .. cpp:member:: uint32_t property_size
 
+      the caller's sizeof gf_custom_property, the array's stride
+
    .. cpp:member:: const gf_custom_property* properties
+
+      the declared properties; may be null when property_count is 0
 
    .. cpp:member:: uint64_t property_count
 
+      at most GF_CUSTOM_MAXIMUM_PROPERTIES
+
    .. cpp:member:: gf_custom_control_callbacks callbacks
 
+      paint, property and release callbacks, read up to their struct_size
+
    .. cpp:member:: const gf_custom_layout_callbacks* layout
+
+      since 1.2: the layout callbacks, or null for none
 
 .. cpp:namespace:: 0
 
@@ -3188,38 +4774,42 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::custom_controls: generated from include/gui_forms/c/gf_abi_custom_controls.ic.toml by ic: tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. ic: Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::custom_controls: generated from include/gui_forms/c/gf_abi_custom_controls.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*create)(const gf_custom_control_spec* spec, gf_utf8_view stable_id, gf_object* object)
 
-      ic: Requires not_null(spec) and not_null(object), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires ic: spec_size >= spec_size_1_0, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: create_outputs, then create_spec_size. Fails invalid_argument (code: a stable id that breaks the rule, a ic: property definition the spec cannot hold, or layout callbacks whose struct_size is below 32, not a multiple ic: of 8, or whose reserved is not zero), unchanged. Returns gf_object, owned by the caller.
+      Creates a custom control with stable_id (the objects table's rule: lowercase '.'-separated, '-'-joined segments) and gives the caller one reference to it. A malformed spec gives INVALID_ARGUMENT and calls no callback, release among them.
 
    .. cpp:member:: gf_status (*notify_changed)(gf_object object, uint64_t index)
 
-      ic: Fails invalid_argument (code: the index is past the properties), unchanged; wrong_handle_kind (code: the ic: control is not a custom control), unchanged.
+      Reports that property index changed, as a C++ control raises its changed event: subscribers and bindings read it afresh. A property declared without GF_CUSTOM_PROPERTY_CHANGE_NOTIFICATIONS gives INVALID_ARGUMENT; another control gives WRONG_HANDLE_KIND.
 
    .. cpp:member:: gf_status (*load_composite)(const gf_composite_spec* spec, gf_object* definition)
 
-      ic: Fails invalid_argument (code: load_composite needs a gf_composite_spec of at least the 1.5 size and a ic: definition output), unchanged. Returns gf_object, owned by the caller.
+      Since 1.5. Composite controls (load_composite to composite_child), below.
 
    .. cpp:member:: gf_status (*create_composite)(gf_object definition, gf_utf8_view stable_id, gf_object* object)
 
-      ic: Requires not_null(object), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails disposed (code: the ic: definition has been disposed), unchanged; wrong_handle_kind (code: create_composite takes a definition), ic: unchanged. Returns gf_object, owned by the caller.
+      Requires not_null(object), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails disposed (code: the definition has been disposed), unchanged; wrong_handle_kind (code: create_composite takes a definition), unchanged. Returns gf_object, owned by the caller.
 
    .. cpp:member:: gf_status (*perform_composite)(gf_object control, gf_utf8_view command, uint32_t* performed)
 
-      ic: Fails not_found (code: the composite declares no command of that name), unchanged.
+      Fails not_found (code: the composite declares no command of that name), unchanged.
 
    .. cpp:member:: gf_status (*composite_child)(gf_object control, gf_utf8_view local_id, gf_object* child)
 
-      ic: Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the ic: composite has no child of that local id), unchanged. Returns gf_object, owned by the caller.
+      Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the composite has no child of that local id), unchanged. Returns gf_object, owned by the caller.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -3227,18 +4817,30 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A custom control's layout callbacks (since 1.2), each optional (null keeps the base's behaviour) and called as the gf_custom_control_callbacks are, with their context: measure writes the control's preferred size for available (each axis finite; 1e9 stands for unbounded) into preferred, for auto-sizing layouts; hit_test writes 1 to hit when point (in the control's logical units, inside its bounds) is on the control, 0 to let the pointer through to what lies under it; semantics fills a gf_custom_semantics. Each returns GF_STATUS_OK to answer; any other status, a negative or non-finite size, or a hit other than 0 or 1 makes the library use the base's answer. Like paint, they must not change controls. (They are a record of their own because the spec holds the 1.0 callbacks by value, which cannot grow.) reserved is zero.
+
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*measure)(void* context, gf_object control, gf_logical_size available, gf_logical_size* preferred)
 
+      Writes the preferred size for available into preferred.
+
    .. cpp:member:: gf_status (*hit_test)(void* context, gf_object control, gf_logical_point point, uint32_t* hit)
+
+      Writes 1 to hit when point is on the control, 0 to let the pointer through.
 
    .. cpp:member:: gf_status (*semantics)(void* context, gf_object control, gf_custom_semantics* semantics)
 
+      Fills the control's accessibility record.
+
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -3246,23 +4848,43 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One property a custom control declares. name is a registered name in any spelling (snake_case, camelCase or PascalCase; GF_TABLE_SCHEMA), distinct from its siblings' and from its base's properties. kind is a gf_value_kind other than NULL, OBJECT and COLLECTION. default_value, which may be null, makes a writable property resettable to it. An ENUMERATION names its type in enumeration and lists 1 to GF_CREATE_MAXIMUM_CHOICES choices, as create_with does; other kinds leave both empty. The library copies the record during create; nothing in it need outlive the call.
+
    .. cpp:member:: gf_utf8_view name
+
+      a registered name in any spelling, unique in the control
 
    .. cpp:member:: gf_utf8_view category
 
+      the property grid's category
+
    .. cpp:member:: gf_utf8_view description
+
+      the property grid's description
 
    .. cpp:member:: gf_value_kind kind
 
+      a gf_value_kind other than NULL, OBJECT and COLLECTION
+
    .. cpp:member:: gf_custom_property_flags flags
+
+      read only, combinable choices, change reporting
 
    .. cpp:member:: const gf_value* default_value
 
+      makes a writable property resettable to it; may be null
+
    .. cpp:member:: gf_utf8_view enumeration
+
+      ENUMERATION: the enumeration's type name
 
    .. cpp:member:: const gf_create_choice* choices
 
+      ENUMERATION: 1 to GF_CREATE_MAXIMUM_CHOICES choices
+
    .. cpp:member:: uint64_t choice_count
+
+      the number of choices
 
 .. cpp:namespace:: 0
 
@@ -3270,15 +4892,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   What a custom control publishes to accessibility (since 1.2), filled by its semantics callback. The library sets struct_size and fills the record with the base's own description first, so a callback changes only what it knows. role is an index into the schema's semantic roles (GF_SCHEMA_VOCABULARY_SEMANTIC_ROLES); name, value and description are UTF-8 the callback lends until the library's next callback on the control. A role past the vocabulary, or text that is not UTF-8, makes the library keep the base's description.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t role
 
+      an index into GF_SCHEMA_VOCABULARY_SEMANTIC_ROLES
+
    .. cpp:member:: gf_utf8_view name
+
+      the accessible name
 
    .. cpp:member:: gf_utf8_view value
 
+      the accessible value
+
    .. cpp:member:: gf_utf8_view description
+
+      the accessible description
 
 .. cpp:namespace:: 0
 
@@ -3286,9 +4920,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A cell by row position and column index. The record's layout is fixed: an array of them has the stride sizeof(gf_data_grid_cell).
+
    .. cpp:member:: uint64_t row
 
+      the row's position
+
    .. cpp:member:: uint64_t column
+
+      the column's index
 
 .. cpp:namespace:: 0
 
@@ -3296,31 +4936,59 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A column. As input (insert_column), the caller sets struct_size to at least the 1.1 size and reserved to zero, and the library reads the record and what it references during the call: name is the column's identity (unique in the grid, not empty, without '.'); header_text the header's text; kind its cells' kind; value_kind the kind a committed text edit converts to (BOOLEAN, SIGNED, UNSIGNED, NUMBER or TEXT; NULL takes TEXT); read_only 0 or 1; hidden 0 or 1 (a hidden column keeps its place, width and values, but is not laid out, painted, hit, moved to by keys, included in selection ranges or published); width and minimum_width in logical units (zero takes the defaults, 100 and 20; a width is at least the minimum, the minimum at least 1); data_property_name the binding source field the column shows (may be empty); items and item_count a combo box column's choices (null and zero for other kinds). As output (column_at) the record is filled, its texts copied into the caller's buffer, items null and item_count the number of choices (column_item reads them).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_data_grid_column_kind kind
 
+      its cells' kind
+
    .. cpp:member:: gf_value_kind value_kind
+
+      the kind a committed text edit converts to; NULL takes TEXT
 
    .. cpp:member:: uint32_t read_only
 
+      0 or 1
+
    .. cpp:member:: uint32_t hidden
+
+      0 or 1: kept, but not laid out, painted or published
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: double width
+
+      logical units; zero takes 100
 
    .. cpp:member:: double minimum_width
 
+      logical units, at least 1; zero takes 20
+
    .. cpp:member:: gf_utf8_view name
+
+      the column's identity, unique in the grid, without '.'
 
    .. cpp:member:: gf_utf8_view header_text
 
+      the header's text
+
    .. cpp:member:: gf_utf8_view data_property_name
+
+      the binding source field it shows; may be empty
 
    .. cpp:member:: const gf_utf8_view* items
 
+      a combo box column's choices; null for other kinds and on output
+
    .. cpp:member:: uint64_t item_count
+
+      the number of choices
 
 .. cpp:namespace:: 0
 
@@ -3328,17 +4996,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A row the caller gives the grid, read during the call: its stable id (unique in the grid; empty takes a generated one, "row.1", "row.2", ...), read_only (0 or 1), its header's text, and cell_count values, one per column in column order (fewer leave the rest empty; more than the columns give GF_STATUS_INVALID_ARGUMENT; cells may be null when the count is zero). A value's text is copied.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t read_only
 
+      0 or 1
+
    .. cpp:member:: gf_utf8_view stable_id
+
+      unique in the grid; empty takes a generated one
 
    .. cpp:member:: gf_utf8_view header_text
 
+      the row header's text
+
    .. cpp:member:: const gf_value* cells
 
+      one value per column, in column order; may be null when the count is zero
+
    .. cpp:member:: uint64_t cell_count
+
+      at most the column count
 
 .. cpp:namespace:: 0
 
@@ -3346,138 +5028,150 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::data_grid: generated from include/gui_forms/c/gf_abi_data_grid.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::data_grid: generated from include/gui_forms/c/gf_abi_data_grid.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*column_count)(gf_object grid, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The number of columns.
 
    .. cpp:member:: gf_status (*column_at)(gf_object grid, uint64_t index, gf_data_grid_column* column, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Fails buffer_too_small (Column index (below the count) into column, an output record of at least the 1.1 ic: size; its name, header text and data property name are copied into text_buffer, one after another, and the ic: views point there. text_required receives their total size, also with GF_STATUS_BUFFER_TOO_SMALL, which ic: leaves the record unwritten.), unchanged; invalid_argument (code: column_at needs a column record of at least ic: the 1.1 size, a text size output, and a ), unchanged; not_found (GF_STATUS_NOT_FOUND past the columns.), ic: unchanged.
+      Column index (below the count) into column, an output record of at least the 1.1 size; its name, header text and data property name are copied into text_buffer, one after another, and the views point there. text_required receives their total size, also with GF_STATUS_BUFFER_TOO_SMALL, which leaves the record unwritten. GF_STATUS_NOT_FOUND past the columns.
 
    .. cpp:member:: gf_status (*column_item)(gf_object grid, uint64_t column, uint64_t item, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND past the columns or the choices.), unchanged.
+      A combo box column's choice item (below its item_count), as text. GF_STATUS_NOT_FOUND past the columns or the choices.
 
    .. cpp:member:: gf_status (*insert_column)(gf_object grid, uint64_t index, const gf_data_grid_column* column)
 
-      ic: Fails invalid_argument (A malformed column, a repeated name or an index past the count gives ic: GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; limit_exceeded (code: a combo box column has at ic: most 4096 choices), unchanged.
+      Inserts column at index, at most the count (the count appends). Later columns move up one index, the rows' values move with their columns and the new column's cells start empty. Ends any edit and clears the selection, the current cell, and the error text, styles and sort the grid keeps by column. A malformed column, a repeated name or an index past the count gives GF_STATUS_INVALID_ARGUMENT, changing nothing.
 
    .. cpp:member:: gf_status (*remove_column)(gf_object grid, uint64_t index)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND past the columns.), unchanged.
+      Removes the column at index with the rows' values in it, ending the edit and the selection as insert_column does. GF_STATUS_NOT_FOUND past the columns.
 
    .. cpp:member:: gf_status (*column_index)(gf_object grid, gf_utf8_view name, uint64_t* index)
 
-      ic: Requires not_null(index), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for none.), unchanged.
+      The index of the column named name; GF_STATUS_NOT_FOUND for none.
 
    .. cpp:member:: gf_status (*set_column_header_text)(gf_object grid, uint64_t column, gf_utf8_view text)
 
-      ic: Fails invalid_argument (A width below the column's minimum gives GF_STATUS_INVALID_ARGUMENT; an auto-sized ic: column takes its automatic width again at the next layout.), unchanged; not_found (GF_STATUS_NOT_FOUND past ic: the columns.), unchanged.
+      Change one setting of the column at column, as insert_column reads it; GF_STATUS_NOT_FOUND past the columns. A width below the column's minimum gives GF_STATUS_INVALID_ARGUMENT; an auto-sized column takes its automatic width again at the next layout. Making a column read-only discards an edit in it. Hiding the current cell's column discards an edit in it and moves the current cell to the next shown column of its row (the previous one past the last), or clears it when no column is shown.
 
    .. cpp:member:: gf_status (*set_column_width)(gf_object grid, uint64_t column, double width)
 
-      ic: Fails not_found (code: the column is past the grid's columns), unchanged.
+      Fails not_found (code: the column is past the grid's columns), unchanged.
 
    .. cpp:member:: gf_status (*set_column_read_only)(gf_object grid, uint64_t column, uint32_t read_only)
 
-      ic: Fails invalid_argument (code: read_only is 0 or 1), unchanged; not_found (code: the column is past the grid's ic: columns), unchanged.
+      Fails invalid_argument (code: read_only is 0 or 1), unchanged; not_found (code: the column is past the grid's columns), unchanged.
 
    .. cpp:member:: gf_status (*set_column_hidden)(gf_object grid, uint64_t column, uint32_t hidden)
 
-      ic: Fails invalid_argument (code: hidden is 0 or 1), unchanged; not_found (code: the column is past the grid's ic: columns), unchanged.
+      Fails invalid_argument (code: hidden is 0 or 1), unchanged; not_found (code: the column is past the grid's columns), unchanged.
 
    .. cpp:member:: gf_status (*row_count)(gf_object grid, uint64_t* count, int64_t* new_row)
 
-      ic: Fails invalid_argument (code: row_count needs a count and a new row output), unchanged.
+      Every row shown (count), the new row included, and the new row's position (new_row; -1 while none is shown).
 
    .. cpp:member:: gf_status (*insert_rows)(gf_object grid, uint64_t index, const gf_data_grid_row* rows, uint64_t count)
 
-      ic: Fails invalid_argument (All or nothing: a repeated or malformed stable id, a malformed value, more values ic: than columns or an index past the rows gives GF_STATUS_INVALID_ARGUMENT and adds none; more than ic: GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL gives GF_STATUS_LIMIT_EXCEEDED.), unchanged; limit_exceeded (All or ic: nothing: a repeated or malformed stable id, a malformed value, more values than columns or an index past the ic: rows gives GF_STATUS_INVALID_ARGUMENT and adds none; more than GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL gives ic: GF_STATUS_LIMIT_EXCEEDED.), unchanged.
+      Insert count rows at index (at most the collection's count), or append them (first receives the first one's position), in one edit. All or nothing: a repeated or malformed stable id, a malformed value, more values than columns or an index past the rows gives GF_STATUS_INVALID_ARGUMENT and adds none; more than GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL gives GF_STATUS_LIMIT_EXCEEDED. The grid makes one row of its own per row given, the copy the values need. rows may be null when count is zero.
 
    .. cpp:member:: gf_status (*append_rows)(gf_object grid, const gf_data_grid_row* rows, uint64_t count, uint64_t* first)
 
-      ic: Requires not_null(first), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails limit_exceeded (code: one ic: call adds at most 65536 rows), unchanged.
+      Requires not_null(first), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails limit_exceeded (code: one call adds at most 65536 rows), unchanged.
 
    .. cpp:member:: gf_status (*erase_rows)(gf_object grid, uint64_t index, uint64_t count)
 
-      ic: Fails invalid_argument (Erases count rows from index; a range past the collection gives ic: GF_STATUS_INVALID_ARGUMENT.), unchanged.
+      Erases count rows from index; a range past the collection gives GF_STATUS_INVALID_ARGUMENT. Erasing the current cell's row makes the row that takes its position, or the new last row, current.
 
    .. cpp:member:: gf_status (*replace_row)(gf_object grid, uint64_t index, const gf_data_grid_row* row)
 
-      ic: Requires not_null(row), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires row_size >= ic: row_size_1_1, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: replace_row_row, then replace_row_row_size.
+      Replaces the row at index (below the collection's count) with row, whose stable id may be the replaced row's or one no other row has.
 
    .. cpp:member:: gf_status (*clear_rows)(gf_object grid)
 
+      Removes every row of any source (a data source or virtual provider is let go) and returns the grid to its own rows.
+
    .. cpp:member:: gf_status (*row_id)(gf_object grid, uint64_t position, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND past the rows.), unchanged.
+      The ID of the row at position, copied into buffer (not terminated); GF_STATUS_NOT_FOUND past the rows.
 
    .. cpp:member:: gf_status (*row_position)(gf_object grid, gf_utf8_view row_id, uint64_t* position)
 
-      ic: Requires not_null(position), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for none.), unchanged.
+      The position of the row with ID row_id; GF_STATUS_NOT_FOUND for none.
 
    .. cpp:member:: gf_status (*cell_value)(gf_object grid, gf_utf8_view row_id, uint64_t column, gf_value_kind as_kind, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Fails invalid_argument (A row ID naming no row or a column past the columns gives GF_STATUS_NOT_FOUND, here ic: and in the other cell slots. as_kind NULL gives the value as stored; another kind gives it converted ic: (BindingValue's conversion: a number from its text, text from a number, ...), or GF_STATUS_INVALID_ARGUMENT, ic: with value unwritten, when it has no form of that kind.), unchanged; not_found (A row ID naming no row or a ic: column past the columns gives GF_STATUS_NOT_FOUND, here and in the other cell slots. as_kind NULL gives the ic: value as stored; another kind gives it converted (BindingValue's conversion: a number from its text, text ic: from a number, ...), or GF_STATUS_INVALID_ARGUMENT, with value unwritten, when it has no form of that kind.), ic: unchanged.
+      A cell's value, as properties.get gives one. A row ID naming no row or a column past the columns gives GF_STATUS_NOT_FOUND, here and in the other cell slots. as_kind NULL gives the value as stored; another kind gives it converted (BindingValue's conversion: a number from its text, text from a number, ...), or GF_STATUS_INVALID_ARGUMENT, with value unwritten, when it has no form of that kind. An empty cell is NULL either way.
 
    .. cpp:member:: gf_status (*set_cell_value)(gf_object grid, gf_utf8_view row_id, uint64_t column, const gf_value* value, uint32_t* accepted)
 
-      ic: Requires not_null(accepted), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the ic: column is past the grid's columns), unchanged.
+      Stores value in a cell from the program (read-only does not apply), as given, raising cell_value_changed when it differs. accepted receives 0 when a binding source or virtual provider refused it.
 
    .. cpp:member:: gf_status (*cell_text)(gf_object grid, gf_utf8_view row_id, uint64_t column, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails not_found (code: the column is past the grid's columns), unchanged.
+      The text a cell shows: its value formatted (cell_formatting and the cell's style), a button or link column's text for an empty cell.
 
    .. cpp:member:: gf_status (*read_cells)(gf_object grid, uint64_t column, uint64_t first_row, uint64_t row_count, gf_value* values, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Requires not_null(text_required) and (not_null(text_buffer) or text_capacity == 0), else returns ic: GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (Reads one column's values in row_count rows ic: from position first_row into values, an array of row_count records (the array rule above; fields past the 1.0 ic: size are left alone), their text copied into text_buffer one after another, each value's view pointing there. ic: text_required receives the total text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no value.), ic: unchanged; limit_exceeded (A range past the rows gives GF_STATUS_NOT_FOUND; more than ic: GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL rows GF_STATUS_LIMIT_EXCEEDED.), unchanged; not_found (A range past the ic: rows gives GF_STATUS_NOT_FOUND; more than GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL rows GF_STATUS_LIMIT_EXCEEDED.), ic: unchanged; unsupported_capability (code: a cell's value kind has no gf_value form in this library), ic: unchanged.
+      Reads one column's values in row_count rows from position first_row into values, an array of row_count records (the array rule above; fields past the 1.0 size are left alone), their text copied into text_buffer one after another, each value's view pointing there. text_required receives the total text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no value. The grid's own rows are read in place, with no allocation per cell; a binding source's or virtual provider's values are asked of it as cell_value does (twice when the call first measures the text). A range past the rows gives GF_STATUS_NOT_FOUND; more than GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL rows GF_STATUS_LIMIT_EXCEEDED.
 
    .. cpp:member:: gf_status (*current_cell)(gf_object grid, uint32_t* present, uint64_t* row, uint64_t* column)
 
-      ic: Fails invalid_argument (code: current_cell needs present, row and column outputs), unchanged.
+      The current cell's position and column; present receives 0, and row and column are left, when there is none.
 
    .. cpp:member:: gf_status (*set_current_cell)(gf_object grid, gf_utf8_view row_id, uint64_t column, uint32_t* moved)
 
-      ic: Requires not_null(moved), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_state (A cell in ic: a hidden column gives GF_STATUS_INVALID_STATE.), unchanged; not_found (code: the column is past the grid's ic: columns), unchanged.
+      Moves the current cell to row_id's row and column (an empty row_id for none), committing any edit first, and selects it alone. moved receives 0, changing nothing, when the edit or the row's validation refuses. A cell in a hidden column gives GF_STATUS_INVALID_STATE. The grid's own settings are schema properties (properties.set and get): read_only, selection_mode (a data_grid_view_selection_mode choice), multi_select and allow_user_to_add_rows.
 
    .. cpp:member:: gf_status (*selected_rows)(gf_object grid, uint64_t* positions, uint64_t capacity, uint64_t* count)
 
-      ic: Requires not_null(count) and (not_null(positions) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (The selected rows' positions in order (full-row selections, or in cell ic: mode the rows whose every cell is selected) into the caller's array of capacity elements; count receives ic: their number, also with GF_STATUS_BUFFER_TOO_SMALL, which writes none. positions may be null when capacity is ic: zero.), unchanged.
+      The selected rows' positions in order (full-row selections, or in cell mode the rows whose every cell is selected) into the caller's array of capacity elements; count receives their number, also with GF_STATUS_BUFFER_TOO_SMALL, which writes none. positions may be null when capacity is zero.
 
    .. cpp:member:: gf_status (*selected_cells)(gf_object grid, gf_data_grid_cell* cells, uint64_t capacity, uint64_t* count)
 
-      ic: Requires not_null(count) and (not_null(cells) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (code: the array is smaller than the selected cells), unchanged.
+      The selected cells by row then column, as selected_rows gives rows.
 
    .. cpp:member:: gf_status (*set_row_selected)(gf_object grid, gf_utf8_view row_id, uint32_t selected)
 
-      ic: Fails invalid_argument (code: selected is 0 or 1), unchanged; not_found (code: no row of the grid has that ic: row ID), unchanged.
+      Selects (1) or deselects (0) a row, or a cell (in full-row mode, its row). Without multi_select, selecting clears the rest first. Raises selection_changed once when the selection changes.
 
    .. cpp:member:: gf_status (*set_cell_selected)(gf_object grid, gf_utf8_view row_id, uint64_t column, uint32_t selected)
 
-      ic: Fails invalid_argument (code: selected is 0 or 1), unchanged; not_found (code: the column is past the grid's ic: columns), unchanged.
+      Fails invalid_argument (code: selected is 0 or 1), unchanged; not_found (code: the column is past the grid's columns), unchanged.
 
    .. cpp:member:: gf_status (*clear_selection)(gf_object grid)
 
+      Deselects every row and cell.
+
    .. cpp:member:: gf_status (*select_all)(gf_object grid)
+
+      Selects every cell (or row); does nothing without multi_select.
 
    .. cpp:member:: gf_status (*begin_edit)(gf_object grid, uint32_t select_all, uint32_t* began)
 
-      ic: Fails invalid_argument (code: begin_edit takes select_all 0 or 1 and a began output), unchanged.
+      Puts the current text cell in edit, or opens the current combo box cell's choices; began receives 0 for no current cell, a read-only cell, a check box or button cell, or a cancelled cell_begin_edit. select_all (0 or 1) selects the editor's text.
 
    .. cpp:member:: gf_status (*end_edit)(gf_object grid, uint32_t* committed)
 
-      ic: Requires not_null(committed), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Commits the edit in progress (cell_validating, conversion, the value): committed receives 1 when it committed or no edit was in progress, 0 when the cell stays in edit, marked invalid.
 
    .. cpp:member:: gf_status (*cancel_edit)(gf_object grid)
 
+      Discards the edit in progress.
+
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -3485,53 +5179,99 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   DataGridView's raisers (GF_CLASS_DATA_GRID_VIEW).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_allow_user_to_delete_rows_changed
 
+      DataGridView::on_allow_user_to_delete_rows_changed: after a changed write of allow_user_to_delete_rows; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_allow_user_to_order_columns_changed
+
+      DataGridView::on_allow_user_to_order_columns_changed: after a changed write of allow_user_to_order_columns; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_allow_user_to_resize_columns_changed
 
+      DataGridView::on_allow_user_to_resize_columns_changed: after a changed write of allow_user_to_resize_columns; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_allow_user_to_resize_rows_changed
+
+      DataGridView::on_allow_user_to_resize_rows_changed: after a changed write of allow_user_to_resize_rows; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_alternating_rows_default_cell_style_changed
 
+      DataGridView::on_alternating_rows_default_cell_style_changed: after a changed write of alternating_rows_default_cell_style; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_auto_size_columns_mode_changed
+
+      DataGridView::on_auto_size_columns_mode_changed: after a changed write of auto_size_columns_mode; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_auto_size_rows_mode_changed
 
+      DataGridView::on_auto_size_rows_mode_changed: after a changed write of auto_size_rows_mode; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_background_color_changed
+
+      DataGridView::on_background_color_changed: after a changed write of background_color; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_border_style_changed
 
+      DataGridView::on_border_style_changed: after a changed write of border_style; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_cell_border_style_changed
+
+      DataGridView::on_cell_border_style_changed: after a changed write of cell_border_style; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_column_headers_border_style_changed
 
+      DataGridView::on_column_headers_border_style_changed: after a changed write of column_headers_border_style; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_column_headers_default_cell_style_changed
+
+      DataGridView::on_column_headers_default_cell_style_changed: after a changed write of column_headers_default_cell_style; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_column_headers_height_changed
 
+      DataGridView::on_column_headers_height_changed: after a changed write of column_headers_height; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_default_cell_style_changed
+
+      DataGridView::on_default_cell_style_changed: after a changed write of default_cell_style; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_edit_mode_changed
 
+      DataGridView::on_edit_mode_changed: after a changed write of edit_mode; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_grid_color_changed
+
+      DataGridView::on_grid_color_changed: after a changed write of grid_color; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_multi_select_changed
 
+      DataGridView::on_multi_select_changed: after a changed write of multi_select; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_read_only_changed
+
+      DataGridView::on_read_only_changed: after a changed write of read_only; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_row_headers_border_style_changed
 
+      DataGridView::on_row_headers_border_style_changed: after a changed write of row_headers_border_style; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_row_headers_default_cell_style_changed
+
+      DataGridView::on_row_headers_default_cell_style_changed: after a changed write of row_headers_default_cell_style; base raises no event yet. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_row_headers_width_changed
 
+      DataGridView::on_row_headers_width_changed: after a changed write of row_headers_width; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_rows_default_cell_style_changed
+
+      DataGridView::on_rows_default_cell_style_changed: after a changed write of rows_default_cell_style; base raises no event yet. Since 1.3.
 
 .. cpp:namespace:: 0
 
@@ -3539,13 +5279,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   DateTimePicker's raisers (GF_CLASS_DATE_TIME_PICKER).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_format_changed
 
+      DateTimePicker::on_format_changed: after a changed write of format; base raises no event yet. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_value_changed
+
+      DateTimePicker::on_value_changed: after a changed write of value; base raises value_changed. Since 1.3.
 
 .. cpp:namespace:: 0
 
@@ -3553,60 +5299,70 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::diagnostics: generated from include/gui_forms/c/gf_abi_diagnostics.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
+   gf_abi::diagnostics: generated from include/gui_forms/c/gf_abi_diagnostics.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*shadow_frames)(gf_shadow_frame* frames, uint64_t capacity, uint64_t* required, gf_shadow_stack_info* info)
 
-      ic: Requires not_null(required) and (not_null(frames) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (When capacity is smaller, nothing else is written and the result is ic: GF_STATUS_BUFFER_TOO_SMALL. frames may be null when capacity is zero.), unchanged; invalid_argument (code: ic: the output record is null or smaller than its 1.0 size), unchanged.
+      Copies the calling thread's recorded frames, outermost first, into frames and its state into info. required receives the number of recorded frames (at most GF_SHADOW_STACK_CAPACITY). When capacity is smaller, nothing else is written and the result is GF_STATUS_BUFFER_TOO_SMALL. frames may be null when capacity is zero. The frames are copies; nothing is lent.
 
    .. cpp:member:: gf_status (*set_invalidation_overlay)(uint32_t enabled)
 
-      ic: Requires enabled <= 1, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
+      The invalidation overlay (since 1.2), a debugging mode: every area a window presents again is outlined for 300 ms, in a style naming its cause (red: a control's invalidation; orange: layout; blue: a host expose; green: a scroll copy; magenta: a live surface; cyan: external content through a compatibility paint endpoint), with a legend. The host composites it at present time, so it causes no damage of its own. set_invalidation_overlay sets the process switch (enabled 0 or 1), which every window without a setting of its own follows from its next damage; it starts as the environment variable GUI_FORMS_DEBUG_INVALIDATION asks (set, not empty and not "0"). invalidation_overlay reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output.
 
    .. cpp:member:: gf_status (*invalidation_overlay)(uint32_t* enabled)
 
-      ic: Requires not_null(enabled), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(enabled), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*failure_snapshot)(gf_failure_snapshot* snapshot, gf_shadow_frame* frames, uint64_t frame_capacity, uint64_t* frames_required, char* message_buffer, uint64_t message_capacity, uint64_t* message_required)
 
-      ic: Requires not_null(frames_required) and not_null(message_required) and (not_null(frames) or frame_capacity == ic: 0) and (not_null(message_buffer) or message_capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (When frame_capacity or message_capacity is smaller, nothing else is ic: written and the result is GF_STATUS_BUFFER_TOO_SMALL. frames and message_buffer may be null when their ic: capacity is zero.), unchanged; invalid_argument (code: the output record is null or smaller than its 1.0 ic: size), unchanged.
+      Since 1.2. Copies the calling thread's last failure snapshot into snapshot, its frames, outermost first, into frames and its message into message_buffer (not terminated). frames_required and message_required receive the frame count and the message size. When frame_capacity or message_capacity is smaller, nothing else is written and the result is GF_STATUS_BUFFER_TOO_SMALL. frames and message_buffer may be null when their capacity is zero. A thread with no snapshot reads status GF_STATUS_OK and no frames. The snapshot stays until the thread's next one or clear_failure_snapshot; the frames and text are copies, and nothing is lent.
 
    .. cpp:member:: gf_status (*clear_failure_snapshot)(void)
 
+      Since 1.2. Forgets the calling thread's failure snapshot.
+
    .. cpp:member:: gf_status (*set_exception_reflection)(uint32_t enabled)
 
-      ic: Requires enabled <= 1, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
+      Since 1.2. Exception reflection's process switch (enabled 0 or 1), off at start; exception_reflection reads it into enabled. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1, or a null output.
 
    .. cpp:member:: gf_status (*exception_reflection)(uint32_t* enabled)
 
-      ic: Requires not_null(enabled), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(enabled), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*raise_native_exception)(gf_utf8_view message)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT, with no snapshot, for a message that is not UTF-8 or too ic: long.), unchanged.
+      Since 1.2, a debugging aid with which a binding tests its reflection: throws an exception with message (UTF-8, at most GF_FAILURE_MESSAGE_CAPACITY bytes) inside the library, under a frame of this call (the one diagnostics function that opens one), and refuses the call as any other exception would: GF_STATUS_NATIVE_EXCEPTION with reflection on, GF_STATUS_INTERNAL off, a snapshot either way. GF_STATUS_INVALID_ARGUMENT, with no snapshot, for a message that is not UTF-8 or too long.
 
    .. cpp:member:: gf_status (*failure_detail)(gf_failure_detail* detail)
 
-      ic: Requires not_null(output), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires output_size >= ic: failure_detail_size_1_5, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: failure_detail_output, then failure_detail_output_size.
+      Since 1.5. Copies the calling thread's last failure detail (the snapshot's exception type and native trace) into detail. A thread with no snapshot reads status GF_STATUS_OK, sequence zero and nothing else. The detail stays and is forgotten with the snapshot (clear_failure_snapshot). GF_STATUS_INVALID_ARGUMENT for a null detail or one smaller than its 1.5 size.
 
    .. cpp:member:: gf_status (*set_diagnostic_overlay)(uint32_t enabled)
 
-      ic: Requires enabled <= 1, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
+      Since 1.5. The diagnostic overlay: the invalidation outlines and, whenever they are on, the counters card at each window's top left (renderer, controls, layout and paint passes, damage, input and focus, wakes, presents and the worst present). It is the same process switch as set_invalidation_overlay (enabled 0 or 1); toggle_diagnostic_overlay turns it to the other state, the business card's gesture (D held with a secondary press on the vendor name), and writes the new state into enabled, which may be null. Any thread. GF_STATUS_INVALID_ARGUMENT for enabled other than 0 or 1.
 
    .. cpp:member:: gf_status (*toggle_diagnostic_overlay)(uint32_t* enabled)
 
+      Turns the diagnostic overlay to the other state and writes the new state into enabled, which may be null. Any thread.
+
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_dial_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for Dial (GF_CLASS_DIAL): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -3620,39 +5376,75 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A dialog. An input record: struct_size at least the 1.0 size, reserved zero. Each kind reads its own fields, and the others must be empty or zero: message reads title, message, buttons, icon and default_choice; open_file title, initial_directory, suggested_name, filters, initial_filter and allow_multiple; save_file the same but allow_multiple, with default_extension and confirm_overwrite; folder title and initial_directory; color title, initial_rgba (0xRRGGBBAA) and allow_alpha. The host bounds texts, filters and extensions and refuses more with GF_STATUS_LIMIT_EXCEEDED.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_dialog_kind kind
 
+      message, open_file, save_file, folder or color
+
    .. cpp:member:: gf_utf8_view title
+
+      the dialog's title
 
    .. cpp:member:: gf_utf8_view message
 
+      message: the text
+
    .. cpp:member:: gf_utf8_view initial_directory
+
+      open_file, save_file, folder: where it opens
 
    .. cpp:member:: gf_utf8_view suggested_name
 
+      open_file, save_file: the file name shown first
+
    .. cpp:member:: gf_utf8_view default_extension
+
+      save_file: the extension added to a name without one
 
    .. cpp:member:: const gf_file_filter* filters
 
+      open_file, save_file: the file type filters
+
    .. cpp:member:: uint64_t filter_count
+
+      the number of filters
 
    .. cpp:member:: uint64_t initial_filter
 
+      the index of the filter selected first
+
    .. cpp:member:: gf_message_buttons buttons
+
+      message: the buttons shown
 
    .. cpp:member:: gf_message_icon icon
 
+      message: the icon shown
+
    .. cpp:member:: gf_dialog_choice default_choice
+
+      message: the button chosen by Enter
 
    .. cpp:member:: gf_dialog_flags flags
 
+      allow_multiple, confirm_overwrite and allow_alpha, by kind
+
    .. cpp:member:: uint32_t initial_rgba
+
+      color: the color shown first, 0xRRGGBBAA
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_object owner
+
+      Since 1.2: the root of the open window the dialog belongs to (the run's root, or an owned window's from show_modal or show_owned), or zero for the run's window, which a 1.0-sized record means. Any other object gives GF_STATUS_INVALID_STATE.
 
 .. cpp:namespace:: 0
 
@@ -3660,17 +5452,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   How a dialog closed. An output record. choice is a message dialog's button; rgba a colour dialog's colour; path_count the paths an accepted file or folder dialog chose (dialog_path_at) and chosen_filter the request's filter in force when it was accepted, or GF_DIALOG_NO_FILTER.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_dialog_outcome outcome
 
+      how the dialog closed
+
    .. cpp:member:: gf_dialog_choice choice
+
+      a message dialog's button
 
    .. cpp:member:: uint32_t rgba
 
+      a color dialog's color, 0xRRGGBBAA
+
    .. cpp:member:: uint64_t path_count
 
+      the paths an accepted file or folder dialog chose (dialog_path_at)
+
    .. cpp:member:: uint64_t chosen_filter
+
+      the filter in force when accepted, or GF_DIALOG_NO_FILTER
 
 .. cpp:namespace:: 0
 
@@ -3678,22 +5484,26 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::dispatch: generated from include/gui_forms/c/gf_abi_dispatch.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   GF_TABLE_DISPATCH: work for the UI thread. Posted callbacks run in the order they were posted, while a window runs or at run_pending.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*begin_invoke)(gf_object target, const gf_callback* callback)
 
-      ic: Fails limit_exceeded (At most 4096 callbacks wait at once (GF_STATUS_LIMIT_EXCEEDED).), unchanged. Thread: ic: any. Transfers callback from caller to library.
+      Posts callback to run once on the UI thread with sender target and name "invoke". Any thread. target is retained until then; when it has been disposed by then, only release runs. At most 4096 callbacks wait at once (GF_STATUS_LIMIT_EXCEEDED).
 
    .. cpp:member:: gf_status (*run_pending)(uint64_t* invoked)
 
-      ic: Requires not_null(invoked), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Completes deferred releases and runs the callbacks posted before this call; invoked receives how many ran.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -3701,35 +5511,67 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One edit, read during the call; struct_size at least the 1.1 size, reserved zero. The subject is the panel named panel, or, with subject_is_stack 1, the stack subject_stack (a caption drag moves the stack). The fields each kind reads (C++ DockEdit's factories): DOCK_INTO target_node (a stack or the document area), index; DOCK_BESIDE target_node, side, ratio; DOCK_AT_EDGE side, ratio (against the main site's outer edge); FLOAT frame (desktop logical units); AUTO_HIDE side (the window edge), extent; UNPIN subject_stack; HIDE, SHOW, CLOSE and SELECT panel; MOVE panel, index (within its stack); SET_RATIO target_node (a split), ratio; SET_FLOATING_FRAME site, frame. An index past the end appends. Since 1.6, the frames presentation's edits, which name a document docked in the main site's document area (the layout refuses another with NOT_PLACED or NOT_IN_MAIN_SITE), in either presentation, and which the user docking lock does not refuse: SET_DOCUMENT_PRESENTATION presentation; SET_FRAME_BOUNDS panel, frame (the frame's normal bounds in the document area's coordinates, positive size); SET_FRAME_STATE panel, frame_state (maximizing one frame restores a maximized other and activates the document; minimizing takes the first free icon slot); SET_FRAME_ICON_SLOT panel, index (the slot). SET_DOCUMENT_PRESENTATION and SET_FRAME_STATE read the 1.6 fields: a record shorter than the 1.6 size gives GF_STATUS_INVALID_ARGUMENT for them.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_dock_edit_kind kind
 
+      the edit (gf_dock_edit_kind)
+
    .. cpp:member:: uint32_t subject_is_stack
+
+      1 when the subject is subject_stack, 0 when it is panel
 
    .. cpp:member:: uint32_t subject_stack
 
+      the stack moved by a caption drag, or unpinned
+
    .. cpp:member:: uint32_t target_node
+
+      the stack, document area or split the edit names
 
    .. cpp:member:: uint32_t site
 
+      SET_FLOATING_FRAME: the floating site
+
    .. cpp:member:: gf_dock_side side
+
+      the side to dock beside, at, or auto-hide on
 
    .. cpp:member:: uint32_t index
 
+      a position in a stack, or a frame's icon slot; past the end appends
+
    .. cpp:member:: double ratio
+
+      a split's share, in (0, 1)
 
    .. cpp:member:: double extent
 
+      AUTO_HIDE: the hidden panel's extent, logical units
+
    .. cpp:member:: gf_logical_rect frame
+
+      a floating frame (desktop units) or a document frame's bounds
 
    .. cpp:member:: gf_utf8_view panel
 
+      the panel the edit names
+
    .. cpp:member:: uint64_t reserved
+
+      zero
 
    .. cpp:member:: gf_dock_document_presentation presentation
 
+      Since 1.6.
+
    .. cpp:member:: gf_dock_frame_state frame_state
+
+      SET_FRAME_STATE: normal, minimized or maximized
 
 .. cpp:namespace:: 0
 
@@ -3737,19 +5579,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A document's frame in the frames presentation (frame_memory, since 1.6; C++ DockFrameMemory), an output record: the caller sets struct_size to at least the 1.6 size. present is 1 when the document has a frame (it has shown as a frame, or the program placed one), else 0 with the other fields zero. bounds is the normal frame in the document area's coordinates, kept while the frame is minimized or maximized; state; icon_slot its place in the row of icons while minimized (0 first); order its place in the stack of frames (a higher order is in front; the area's frames are numbered from 1, back to front). A frame is kept while its document is elsewhere, so it comes back where it was.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t present
 
+      1 when the document has a frame
+
    .. cpp:member:: gf_logical_rect bounds
+
+      the normal frame, document area coordinates
 
    .. cpp:member:: gf_dock_frame_state state
 
+      normal, minimized or maximized
+
    .. cpp:member:: uint32_t icon_slot
+
+      its place in the row of icons while minimized, 0 first
 
    .. cpp:member:: uint32_t order
 
+      its place in the stack of frames, 1 at the back
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -3757,31 +5615,55 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   Where a panel is (locate). placement; for a docked, floating or auto-hidden panel, stack (its stack node), index (its place there), stack_kind, selected (1 when it is its stack's selected tab) and stack_panel_count; site the floating site of a floating panel; side, for a panel docked in the main site, the side of the document area its stack stands on (NONE inside the document area), and for an auto-hidden panel the window edge it is pinned to. Fields that do not apply are zero (NONE for side and stack_kind).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_dock_placement placement
 
+      docked, floating, auto-hidden or not placed
+
    .. cpp:member:: uint32_t stack
+
+      its stack node
 
    .. cpp:member:: uint32_t index
 
+      its place in the stack
+
    .. cpp:member:: uint32_t site
+
+      a floating panel's floating site
 
    .. cpp:member:: gf_dock_node_kind stack_kind
 
+      the stack's kind; NONE when not placed
+
    .. cpp:member:: gf_dock_side side
+
+      the document area's side its stack stands on, or an auto-hidden panel's edge
 
    .. cpp:member:: uint32_t selected
 
+      1 when it is its stack's selected tab
+
    .. cpp:member:: uint32_t stack_panel_count
 
+      the panels in its stack
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_dock_navigator_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for DockNavigator (GF_CLASS_DOCK_NAVIGATOR): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -3793,13 +5675,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A workspace's options, read during the call; struct_size at least the 1.1 size, reserved zero. flags (gf_dock_option_flags); area_background a colour as 0xRRGGBBAA, read only with AREA_BACKGROUND.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_dock_option_flags flags
 
+      gf_dock_option_flags
+
    .. cpp:member:: uint32_t area_background
 
+      0xRRGGBBAA, read only with AREA_BACKGROUND
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -3807,39 +5699,71 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A panel to register, read during the call. The caller sets struct_size to at least the 1.1 size and reserved to zero. id is the panel's identity (not empty, unique in the workspace); title what its caption and tab show; kind; allowed (GF_DOCK_ALLOWED\_\* flags); dock_as_document 0 or 1; default_placement (DOCKED, FLOATING or AUTO_HIDDEN), with default_side, default_ratio (in (0, 1)), default_extent (logical units, positive) and default_frame (desktop logical units, positive size): where a show puts the panel the layout has no memory of; minimum_size its content's smallest size (zero for none); content the control the panel shows (zero for an empty area until set_panel_content gives one). The table holds a reference to content until another replaces it or the workspace is released; closing the panel keeps it for a later show.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_dock_panel_kind kind
 
+      a tool panel or a document
+
    .. cpp:member:: gf_dock_allowed allowed
+
+      GF_DOCK_ALLOWED\_\* flags: where the user may put it
 
    .. cpp:member:: uint32_t dock_as_document
 
+      1 to dock it in the document area
+
    .. cpp:member:: gf_dock_placement default_placement
+
+      DOCKED, FLOATING or AUTO_HIDDEN, for a first show
 
    .. cpp:member:: gf_dock_side default_side
 
+      the side it docks or hides on first
+
    .. cpp:member:: double default_ratio
+
+      its share of a split, in (0, 1)
 
    .. cpp:member:: double default_extent
 
+      its auto-hidden extent, logical units
+
    .. cpp:member:: gf_logical_rect default_frame
+
+      its floating frame, desktop logical units
 
    .. cpp:member:: gf_logical_size minimum_size
 
+      its content's smallest size; zero for none
+
    .. cpp:member:: gf_utf8_view id
+
+      the panel's identity, unique in the workspace
 
    .. cpp:member:: gf_utf8_view title
 
+      what its caption and tab show
+
    .. cpp:member:: gf_object content
 
+      the control it shows; zero for an empty area
+
    .. cpp:member:: uint64_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_dock_site_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for DockSite (GF_CLASS_DOCK_SITE): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -3851,130 +5775,150 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::docking: generated from include/gui_forms/c/gf_abi_docking.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::docking: generated from include/gui_forms/c/gf_abi_docking.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*register_panel)(gf_object workspace, const gf_dock_panel* panel)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (The ic: id is a stable id ('.'-separated segments of lowercase ASCII letters and digits joined by single '-') and ic: must be new: another spelling, or an id registered before, gives GF_STATUS_INVALID_ARGUMENT.), unchanged.
+      Registers a panel (gf_dock_panel). The id is a stable id ('.'-separated segments of lowercase ASCII letters and digits joined by single '-') and must be new: another spelling, or an id registered before, gives GF_STATUS_INVALID_ARGUMENT. Registering does not place the panel; a SHOW edit does.
 
    .. cpp:member:: gf_status (*set_panel_content)(gf_object workspace, gf_utf8_view panel, gf_object content)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state (While ic: the workspace holds content it made for the panel (shown, or hidden since), another control gives ic: GF_STATUS_INVALID_STATE; close the panel first.), unchanged; not_found (code: no panel of that id is ic: registered), unchanged.
+      Sets the control a registered panel shows the next time its content is made (zero: an empty area). While the workspace holds content it made for the panel (shown, or hidden since), another control gives GF_STATUS_INVALID_STATE; close the panel first.
 
    .. cpp:member:: gf_status (*set_panel_title)(gf_object workspace, gf_utf8_view panel, gf_utf8_view title)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails not_found (code: no ic: panel of that id is registered), unchanged.
+      Sets a registered panel's title.
 
    .. cpp:member:: gf_status (*apply_edit)(gf_object workspace, const gf_dock_edit* edit, gf_dock_refusal* refusal)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: an edit record has at least the 1.1 size and reserved zero), unchanged; invalid_state (A refused edit ic: gives GF_STATUS_INVALID_STATE, leaves the layout unchanged and writes the reason into refusal (may be null); ic: an applied one writes GF_DOCK_REFUSAL_NONE.), unchanged; not_found (code: no panel of that id is registered), ic: unchanged.
+      Applies one edit as the program's (gf_dock_edit) in one transaction. A refused edit gives GF_STATUS_INVALID_STATE, leaves the layout unchanged and writes the reason into refusal (may be null); an applied one writes GF_DOCK_REFUSAL_NONE. SHOW, HIDE, CLOSE and FLOAT (once attach_windows has succeeded) go through the workspace's own operations: SHOW of a placed panel activates it; a floated panel opens its window.
 
    .. cpp:member:: gf_status (*locate)(gf_object workspace, gf_utf8_view panel, gf_dock_location* location)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires ic: not_null(location), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires location_size >= ic: location_size_1_1, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: locate_location, then locate_location_size, then the state refusal. Fails not_found (code: no panel of that ic: id is registered), unchanged.
+      Where a registered panel is, into location (at least the 1.1 size).
 
    .. cpp:member:: gf_status (*save_layout)(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails buffer_too_small (The ic: layout as XML (C++ DockLayout::write_xml) into the caller's buffer; required receives its size, also with ic: GF_STATUS_BUFFER_TOO_SMALL.), unchanged.
+      The layout as XML (C++ DockLayout::write_xml) into the caller's buffer; required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL.
 
    .. cpp:member:: gf_status (*load_layout)(gf_object workspace, gf_utf8_view xml, uint64_t* diagnostic_count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (Malformed or refused XML gives GF_STATUS_INVALID_ARGUMENT and leaves the layout unchanged.), unchanged.
+      Restores a layout save_layout wrote. Panels it names that are not registered are kept as placeholders. diagnostic_count (may be null) receives the number of restore diagnostics. Malformed or refused XML gives GF_STATUS_INVALID_ARGUMENT and leaves the layout unchanged.
 
    .. cpp:member:: gf_status (*activate_panel)(gf_object workspace, gf_utf8_view panel)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state ic: (GF_STATUS_INVALID_STATE when it is not placed.), unchanged; not_found (code: no panel of that id is ic: registered), unchanged.
+      Activates a placed panel (its stack selects it; an auto-hidden one's flyout opens); GF_STATUS_INVALID_STATE when it is not placed.
 
    .. cpp:member:: gf_status (*attach_windows)(gf_object workspace)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state ic: (GF_STATUS_INVALID_STATE while no window is running or before it is ready; again once bound is ic: GF_STATUS_OK.), unchanged; unsupported_capability (code: the host has no runtime windows, or the workspace ic: refused the window), unchanged.
+      Binds the window being run (windows.run) as the workspace's main window, so floating sites get floating windows. GF_STATUS_INVALID_STATE while no window is running or before it is ready; again once bound is GF_STATUS_OK.
 
    .. cpp:member:: gf_status (*document_area)(gf_object workspace, uint32_t* node)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(node), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: document_area_node, then the ic: state refusal.
+      The main site's document area node.
 
    .. cpp:member:: gf_status (*panel_at)(gf_object workspace, uint32_t stack, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_NOT_FOUND past the stack's panels; another node than a stack gives GF_STATUS_INVALID_ARGUMENT.), ic: unchanged; not_found (GF_STATUS_NOT_FOUND past the stack's panels; another node than a stack gives ic: GF_STATUS_INVALID_ARGUMENT.), unchanged.
+      The id of the panel at index in stack into the caller's buffer; required receives its size. GF_STATUS_NOT_FOUND past the stack's panels; another node than a stack gives GF_STATUS_INVALID_ARGUMENT.
 
    .. cpp:member:: gf_status (*floating_sites)(gf_object workspace, uint32_t* sites, uint64_t capacity, uint64_t* count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(count) ic: and (not_null(sites) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several ic: refusals apply: floating_sites_sites, then the state refusal. Fails buffer_too_small (The floating sites' ic: numbers, in the layout's order, into sites (capacity entries); count receives how many there are, also with ic: GF_STATUS_BUFFER_TOO_SMALL.), unchanged.
+      The floating sites' numbers, in the layout's order, into sites (capacity entries); count receives how many there are, also with GF_STATUS_BUFFER_TOO_SMALL.
 
    .. cpp:member:: gf_status (*floating_site)(gf_object workspace, uint32_t site, gf_logical_rect* frame, uint32_t* first_stack)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: floating_site needs its outputs), unchanged; not_found (code: no floating site of that number), ic: unchanged.
+      A floating site's frame (its window's client area, desktop logical units) and its first stack (zero when it has none).
 
    .. cpp:member:: gf_status (*update_panel)(gf_object workspace, const gf_dock_panel* panel)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (An ic: unregistered id gives GF_STATUS_NOT_FOUND; another kind than it was registered with gives ic: GF_STATUS_INVALID_ARGUMENT.), unchanged; invalid_state (code: the workspace refused the descriptor), ic: unchanged; not_found (An unregistered id gives GF_STATUS_NOT_FOUND; another kind than it was registered with ic: gives GF_STATUS_INVALID_ARGUMENT.), unchanged.
+      Replaces a registered panel's restrictions, defaults, minimum size, close button and title (gf_dock_panel); content is not read (set_panel_content). Where the panel stands is unchanged; later edits obey the new restrictions. An unregistered id gives GF_STATUS_NOT_FOUND; another kind than it was registered with gives GF_STATUS_INVALID_ARGUMENT.
 
    .. cpp:member:: gf_status (*set_options)(gf_object workspace, const gf_dock_options* options)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: an options record has at least the 1.1 size, known flags and reserved zero), unchanged.
+      Sets the workspace's options (gf_dock_options); each takes effect at once.
 
    .. cpp:member:: gf_status (*set_floating_window_visibility)(gf_object workspace, uint32_t site, gf_dock_window_visibility visibility)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: a visibility is WORKSPACE, SHOWN or POLICY), unchanged; not_found (An unknown site gives ic: GF_STATUS_NOT_FOUND.), unchanged.
+      Sets one floating site's override of FLOATS_SHOWN_WHILE_INACTIVE (gf_dock_window_visibility), kept while the site exists. An unknown site gives GF_STATUS_NOT_FOUND.
 
    .. cpp:member:: gf_status (*document_presentation)(gf_object workspace, gf_dock_document_presentation* presentation)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires ic: not_null(presentation), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: document_presentation_presentation, then the state refusal.
+      Since 1.6: the frames presentation and the multiple document interface (DK decisions 60 to 63). The main site realizes the frames; the workspace is the document area of the window its main site is attached to, which gives that window its MDI slots (the windows table's, since 1.6). The presentation and the frames are saved with the layout. Set the presentation and the frames with apply_edit's 1.6 kinds. The document area's presentation.
 
    .. cpp:member:: gf_status (*arrange_frames)(gf_object workspace, gf_dock_frame_arrangement arrangement, gf_dock_refusal* refusal)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: an arrangement is CASCADE, TILE_HORIZONTAL, TILE_VERTICAL or ARRANGE_ICONS), unchanged; invalid_state ic: (A refused arrangement gives GF_STATUS_INVALID_STATE and writes the reason into refusal (may be null), as ic: apply_edit.), unchanged.
+      Arranges the frames in the main site's document area as last laid out (gf_dock_frame_arrangement), as one program transaction: applied with nothing to change when there is no main site, no frame or no laid-out area. A refused arrangement gives GF_STATUS_INVALID_STATE and writes the reason into refusal (may be null), as apply_edit.
 
    .. cpp:member:: gf_status (*frame_memory)(gf_object workspace, gf_utf8_view document, gf_dock_frame_memory* frame)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(frame), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires frame_size >= frame_memory_size_1_6, else ic: returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: frame_memory_frame, then ic: frame_memory_frame_size, then the state refusal. Fails not_found (code: no panel of that id is registered), ic: unchanged.
+      A registered document's frame (gf_dock_frame_memory, at least the 1.6 size); present 0 when it has none.
 
    .. cpp:member:: gf_status (*set_frame_icons_at_bottom)(gf_object workspace, uint32_t bottom)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: bottom is 0 or 1), unchanged.
+      Whether minimized frames line the bottom of the area (1, the default) or its top (0); not saved with the layout. The bound window's set_mdi_children_minimized_anchor_bottom writes it too.
 
    .. cpp:member:: gf_status (*area_document_count)(gf_object workspace, uint64_t* count)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(count), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: area_document_count_count, ic: then the state refusal.
+      The number of documents in the main site's document area (the MDI children), whichever the presentation.
 
    .. cpp:member:: gf_status (*area_document_at)(gf_object workspace, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails buffer_too_small (The ic: id of the document at index in the area, in tree and tab order, into the caller's buffer; required receives ic: its size, also with GF_STATUS_BUFFER_TOO_SMALL.), unchanged; not_found (GF_STATUS_NOT_FOUND past the end.), ic: unchanged.
+      The id of the document at index in the area, in tree and tab order, into the caller's buffer; required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL. GF_STATUS_NOT_FOUND past the end.
 
    .. cpp:member:: gf_status (*area_active_document)(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      The id of the area's active document (the most recently active one still in the area; else, with frames shown, the frontmost frame; else the selected document of the area's first stack), as area_document_at writes one; empty (required zero) when the area is empty.
 
    .. cpp:member:: gf_status (*set_panel_menu_strip)(gf_object workspace, gf_utf8_view panel, gf_object strip)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails not_found (code: no ic: panel of that id is registered), unchanged; wrong_handle_kind (Another object than a menu strip gives ic: GF_STATUS_WRONG_HANDLE_KIND.), unchanged.
+      Gives a registered panel a menu strip (a menu_strip object; zero takes it away): while the panel's document is the area's active document, the strip's items merge into the main window's main menu strip (windows set_main_menu_strip) by their merge actions, and the merge is reverted when another document becomes active or the panel leaves (Windows Forms' MDI menu merging). The workspace holds the strip; it need not be shown. Another object than a menu strip gives GF_STATUS_WRONG_HANDLE_KIND.
 
    .. cpp:member:: gf_status (*merged_document)(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
+      The id of the document whose menu strip is merged into the main menu strip, as area_active_document writes one; empty when none is.
 
    .. cpp:member:: gf_status (*set_merge_tool_strip)(gf_object workspace, gf_object strip)
 
+      Since 1.7: tool strip merging, as the menu strip's. The workspace's merge tool strip (a tool_strip or menu_strip object; zero takes it away) is the main window's tool strip, which the application names (Windows Forms leaves tool strips to ToolStripManager.Merge): while a panel's document is the area's active document, the panel's tool strip's items merge into it by their merge actions, and the merge is reverted when another document becomes active or the panel leaves. The workspace holds both strips; a panel's need not be shown. Another object than a tool strip gives GF_STATUS_WRONG_HANDLE_KIND. merge_tool_strip gives the merge tool strip as a new reference the caller releases, or zero when none is set. merged_tool_strip_document writes the id of the document whose strip is merged, as area_active_document writes one; empty when none is.
+
    .. cpp:member:: gf_status (*merge_tool_strip)(gf_object workspace, gf_object* strip)
+
+      The merge tool strip as a new reference, or zero when none is set.
 
    .. cpp:member:: gf_status (*set_panel_tool_strip)(gf_object workspace, gf_utf8_view panel, gf_object strip)
 
+      Names panel's tool strip, merged while its document is active; zero takes it away.
+
    .. cpp:member:: gf_status (*merged_tool_strip_document)(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required)
+
+      The id of the document whose strip is merged; empty when none is.
 
    .. cpp:member:: gf_status (*set_merge_ribbon)(gf_object workspace, gf_object ribbon)
 
+      Since 1.7: ribbon merging, likewise: the active document's ribbon (set_panel_ribbon, a ribbon object; zero takes it away) merges its tabs into the workspace's merge ribbon (set_merge_ribbon) and is reverted when another document becomes active or the panel leaves. A merge the ribbons refuse leaves both as they were, and merged_ribbon_document then writes nothing (required zero). Another object than a ribbon gives GF_STATUS_WRONG_HANDLE_KIND. merge_ribbon gives a new reference or zero, as merge_tool_strip.
+
    .. cpp:member:: gf_status (*merge_ribbon)(gf_object workspace, gf_object* ribbon)
+
+      The merge ribbon as a new reference, or zero when none is set.
 
    .. cpp:member:: gf_status (*set_panel_ribbon)(gf_object workspace, gf_utf8_view panel, gf_object ribbon)
 
+      Names panel's ribbon, merged while its document is active; zero takes it away.
+
    .. cpp:member:: gf_status (*merged_ribbon_document)(gf_object workspace, char* buffer, uint64_t capacity, uint64_t* required)
+
+      The id of the document whose ribbon is merged; empty when none is.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -3982,21 +5926,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One mask layer: a linear ramp from start_rgba at start to end_rgba at end, both 0xRRGGBBAA, the points in the group's normalized box (0,0 its top left, 1,1 its bottom right; any finite value). Equal points give a solid layer of start_rgba. reserved is 0. struct_size is the caller's sizeof, the stride of an array of layers.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_effect_mask_mode mode
 
+      alpha, luminance, or their inverses (CSS mask-mode)
+
    .. cpp:member:: gf_effect_mask_composite composite
+
+      how it joins the layers beneath (CSS mask-composite)
 
    .. cpp:member:: uint32_t start_rgba
 
+      the ramp's color at start, 0xRRGGBBAA
+
    .. cpp:member:: uint32_t end_rgba
+
+      the ramp's color at end, 0xRRGGBBAA
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_logical_point start
 
+      the ramp's start in the group's normalized box
+
    .. cpp:member:: gf_logical_point end
+
+      the ramp's end in the group's normalized box
 
 .. cpp:namespace:: 0
 
@@ -4008,13 +5970,23 @@ Types
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: gf_status status
+
+      the failing call's status; GF_STATUS_OK when none failed since clear_error
 
    .. cpp:member:: gf_table_id table_id
 
+      the failing function's table
+
    .. cpp:member:: uint32_t slot_index
 
+      the failing function's slot, from zero; GF_ABI_ENTRY_SLOT is gf_abi_get_table
+
    .. cpp:member:: uint64_t message_size
+
+      the message's length in bytes, at most 512
 
 .. cpp:namespace:: 0
 
@@ -4022,19 +5994,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One event, lent to a callback for the duration of its invoke. sender is the source object while it has an identity, else zero; it is borrowed, so a callback that keeps it retains it. name is the interaction, the property (for a property subscription), "invoke" (begin_invoke), or "ready", "closing" or "closed" (a run). payload is null when the event carries no single value. A "closing" callback sets cancel to 1 to keep the window open; other events ignore cancel. fields are the interaction's payload as named fields (Event fields above). "closing" and "closed" carry one read-only ENUMERATION field "reason": why the window is asked to close or closed, as text and number: "user" (0, the user closed the window), "application" (1, the program closed it), "session_end" (2, the user's session is ending: log out, restart, shut down), "test" (3) or "quit" (4, the user quit the application from the system, as macOS Cmd-Q). A "closing" with reason "session_end" may be cancelled only where the platform lets an application hold a session's end. field_count is zero for the other events. A callback writes a writable field with events.write_field; the library applies what was written once the invoke returns.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t cancel
 
+      a "closing" callback sets 1 to keep the window open
+
    .. cpp:member:: gf_object sender
+
+      the source object, borrowed; zero once it has no identity
 
    .. cpp:member:: gf_utf8_view name
 
+      the interaction, the property, "invoke", or "ready", "closing" or "closed"
+
    .. cpp:member:: const gf_value* payload
+
+      the event's single value; null when it carries none
 
    .. cpp:member:: uint64_t field_count
 
+      the number of named payload fields
+
    .. cpp:member:: const gf_event_field* fields
+
+      the interaction's payload as named fields
 
 .. cpp:namespace:: 0
 
@@ -4042,13 +6030,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   Event fields. An interaction's payload reaches the callback as named fields, in the order of the C++ payload's members: - a scalar payload is one field named "value" (and is also the event's payload); a struct payload is its members ("cancel", "row_id"), nested members dotted ("font.size"); several arguments are "value_1", "value_2", ..., a struct argument's members below them ("value_1.cancel"); - an enumeration is ENUMERATION: signed_integer and its choice's name in text ("a, b" for a combination of flags; empty for an unknown value); - an object is OBJECT, its identity in unsigned_integer (zero when it has none to lend); the identity is lent for the invoke, so a callback that keeps the object retains it; - a collection is COLLECTION, its element count in unsigned_integer; its elements are read with events.field_element; - a fixed-size array (since 1.5; a C++ std::array<T, N>, which the schema spells as its element kind and count, "target: number[3]") is COLLECTION with N in unsigned_integer and in element_count, and elements pointing at N contiguous gf_value records (stride sizeof(gf_value); null when N is zero), each of the element kind: BOOLEAN, SIGNED, UNSIGNED, NUMBER, ENUMERATION (its choice's name in text), POINT, SIZE, RECTANGLE, INSETS or COLOR. The records are lent for the invoke like the field's value, and events.field_element reads the same ones. A writable one takes a COLLECTION of exactly N elements of the element kind, each admitted as a field of that kind would be, stepped by the first element's struct_size and read during the call only; the array is replaced whole; - a reference to the sender adds no field; a member no field carries yet is left out (the C ABI track lists them). kind is the field's declared kind; the value's own kind is NULL when an OPTIONAL field is absent, and FONT, IMAGE, OBJECT or COLLECTION with no other content for a binding value that has no gf_value form yet. Names, values and the text they reference are lent for the invoke. The record's layout is fixed: an array of them has the stride sizeof(gf_event_field).
+
    .. cpp:member:: gf_utf8_view name
+
+      the field's name ("value", "cancel", "font.size")
 
    .. cpp:member:: gf_value_kind kind
 
+      the field's declared kind
+
    .. cpp:member:: gf_event_field_flags flags
 
+      WRITABLE and OPTIONAL
+
    .. cpp:member:: const gf_value* value
+
+      the field's value, lent for the invoke
 
 .. cpp:namespace:: 0
 
@@ -4056,32 +6054,38 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::events: generated from include/gui_forms/c/gf_abi_events.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
+   GF_TABLE_EVENTS. A subscription made during an emission is first called by the next one; one ended during an emission is not called again, even later in that emission. A subscription ends at disconnect, when its source is disposed, or when its source is destroyed.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*subscribe)(gf_object source, gf_utf8_view interaction, const gf_callback* callback, gf_subscription* subscription)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires ic: not_null(subscription), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: subscription_output, then the state refusal. Fails not_found (A name the type does not raise gives ic: GF_STATUS_NOT_FOUND.), unchanged. Returns gf_subscription, owned by the caller. Transfers callback from ic: caller to library.
+      Subscribes to an interaction of source by its schema name: any interaction the schema lists for source's type (schema.interaction_at). The event's fields carry the payload (Event fields above). A name the type does not raise gives GF_STATUS_NOT_FOUND.
 
    .. cpp:member:: gf_status (*subscribe_property)(gf_object source, gf_utf8_view property, const gf_callback* callback, gf_subscription* subscription)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires ic: not_null(subscription), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: subscription_output, then the state refusal. Fails not_found (code: the source has no property of that name), ic: unchanged. Returns gf_subscription, owned by the caller. Transfers callback from caller to library.
+      Subscribes to changes of one property; the event has no payload.
 
    .. cpp:member:: gf_status (*disconnect)(gf_subscription subscription)
 
+      Ends a subscription. Its release runs before this returns or, when called from its own invoke, once that invoke returns. A subscription that has ended gives GF_STATUS_STALE_HANDLE.
+
    .. cpp:member:: gf_status (*write_field)(gf_event* event, uint64_t field, const gf_value* value)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_STATE when event is not running, GF_STATUS_NOT_FOUND for an index ic: past the fields, GF_STATUS_INVALID_ARGUMENT for a field that is not writable or a value it does not admit; ic: nothing is written then.), unchanged; invalid_state (GF_STATUS_INVALID_STATE when event is not running, ic: GF_STATUS_NOT_FOUND for an index past the fields, GF_STATUS_INVALID_ARGUMENT for a field that is not writable ic: or a value it does not admit; nothing is written then.), unchanged; not_found (GF_STATUS_INVALID_STATE when ic: event is not running, GF_STATUS_NOT_FOUND for an index past the fields, GF_STATUS_INVALID_ARGUMENT for a ic: field that is not writable or a value it does not admit; nothing is written then.), unchanged.
+      Writes field (an index below event's field_count) of the event a callback is running for, from within that callback. The field must be WRITABLE and value of its kind (or NULL when it is OPTIONAL, or any kind when it is ANY_KIND), well formed and within the C++ member's range or choices; text is copied. The record the callback sees changes at once; the library applies the written fields when the invoke returns. GF_STATUS_INVALID_STATE when event is not running, GF_STATUS_NOT_FOUND for an index past the fields, GF_STATUS_INVALID_ARGUMENT for a field that is not writable or a value it does not admit; nothing is written then.
 
    .. cpp:member:: gf_status (*field_element)(const gf_event* event, uint64_t field, uint64_t index, gf_value* element)
 
-      ic: Fails invalid_state (code: no callback is running for that event), unchanged; unsupported_capability ic: (GF_STATUS_UNSUPPORTED_CAPABILITY when the elements are structs.), unchanged.
+      Reads element index of a COLLECTION field of the event a callback is running for, from within that callback, into element (the caller sets struct_size); its text is lent for the invoke. GF_STATUS_UNSUPPORTED_CAPABILITY when the elements are structs.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -4089,23 +6093,43 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The calling thread's last failure detail. An output record, as gf_abi_version_info.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_status status
 
+      the failing call's status
+
    .. cpp:member:: uint64_t sequence
+
+      the thread's failure count
 
    .. cpp:member:: uint32_t type_size
 
+      the bytes of type in use
+
    .. cpp:member:: uint32_t trace_count
+
+      the addresses of trace in use
 
    .. cpp:member:: uint8_t type[256]
 
+      GF_FAILURE_TYPE_CAPACITY bytes.
+
    .. cpp:member:: uint64_t trace[32]
+
+      GF_FAILURE_TRACE_CAPACITY addresses.
 
    .. cpp:member:: gf_failure_detail_flags flags
 
+      Provisional (see above).
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -4113,25 +6137,47 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The calling thread's last failure snapshot. An output record, as gf_abi_version_info. status is the status the failing call returned (GF_STATUS_NATIVE_EXCEPTION for the fail-fast boundary), GF_STATUS_OK when the thread has no snapshot. table_id and slot_index name the refusing function, as in gf_error_detail; both are zero at a native callback entry. sequence counts the thread's snapshots from 1. depth counts the frames open where the exception was thrown, recorded or not; frame_count the recorded ones (at most GF_SHADOW_STACK_CAPACITY), which failure_snapshot copies. site holds site_size bytes of UTF-8 naming the boundary ("c_abi" for a function of these tables, else the callback entry, such as "windows.window_procedure"), not terminated, the bytes after it zero. message_size is the byte length of the message.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_status status
 
+      the failing call's status; GF_STATUS_OK without a snapshot
+
    .. cpp:member:: gf_table_id table_id
+
+      the refusing function's table; zero at a callback entry
 
    .. cpp:member:: uint32_t slot_index
 
+      the refusing function's slot; zero at a callback entry
+
    .. cpp:member:: uint64_t sequence
+
+      the thread's snapshot count, from 1
 
    .. cpp:member:: uint32_t frame_count
 
+      the frames recorded, at most GF_SHADOW_STACK_CAPACITY
+
    .. cpp:member:: uint32_t depth
+
+      the frames open where the exception was thrown
 
    .. cpp:member:: uint32_t site_size
 
+      the bytes of site in use
+
    .. cpp:member:: uint32_t message_size
 
+      the message's length in bytes
+
    .. cpp:member:: uint8_t site[64]
+
+      GF_FAILURE_SITE_CAPACITY bytes.
 
 .. cpp:namespace:: 0
 
@@ -4139,11 +6185,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A file dialog's filter: a label and its extensions (as png, without the dot).
+
    .. cpp:member:: gf_utf8_view label
+
+      the filter's label
 
    .. cpp:member:: const gf_utf8_view* extensions
 
+      extensions without the dot, as png
+
    .. cpp:member:: uint64_t extension_count
+
+      the number of extensions
 
 .. cpp:namespace:: 0
 
@@ -4151,17 +6205,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A font: its role, weight (1 to 1000; 400 regular, 700 bold), italic (0 or 1), size in logical pixels (finite, above zero) and the logical pixels added between grapheme clusters (finite, from -size/4 to size). reserved's low 16 bits hold, since 1.2, the font's bundled family: an id from fonts.family_id (Selawik, say), whose face nearest the weight and slant draws before the role's (never synthesized), or zero for the role's faces alone. The role still draws what the family does not cover. Its high 16 bits hold, since 1.3, the font's family stack: the families a theme's font-family list names after the first, drawn after the family and before the role. A stack number is the process's: read it from a font (properties.get) and pass it back within the same process, never store it. An id or stack number the library does not have gives GF_STATUS_INVALID_ARGUMENT; a 1.2 library takes only zero in the high bits, a 1.1 library only zero. (The word keeps its sealed name: renaming a sealed field is a break.)
+
    .. cpp:member:: gf_font_role role
+
+      the font role whose faces draw what the family does not
 
    .. cpp:member:: uint32_t weight
 
+      1 to 1000; 400 regular, 700 bold
+
    .. cpp:member:: uint32_t italic
+
+      0 or 1
 
    .. cpp:member:: uint32_t reserved
 
+      low 16 bits: the bundled family id; high 16 bits: the family stack
+
    .. cpp:member:: double size
 
+      logical pixels, above zero
+
    .. cpp:member:: double letter_spacing
+
+      logical pixels between grapheme clusters, -size/4 to size
 
 .. cpp:namespace:: 0
 
@@ -4169,36 +6237,42 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::fonts: generated from include/gui_forms/c/gf_abi_fonts.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
+   gf_abi::fonts: generated from include/gui_forms/c/gf_abi_fonts.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*family_id)(gf_utf8_view name, uint32_t* family)
 
-      ic: Requires not_null(family), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: no ic: bundled font family answers that name), unchanged.
+      Requires not_null(family), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: no bundled font family answers that name), unchanged.
 
    .. cpp:member:: gf_status (*family_name)(uint32_t family, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails not_found (code: no bundled font family has that id), unchanged.
+      Fails not_found (code: no bundled font family has that id), unchanged.
 
    .. cpp:member:: gf_status (*load_family)(gf_utf8_view name, const gf_app_font_face* faces, uint64_t face_count, uint32_t* family)
 
-      ic: Requires not_null(family) and (not_null(faces) or face_count == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails invalid_argument (code: load_family needs its faces and an output), unchanged.
+      Requires not_null(family) and (not_null(faces) or face_count == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: load_family needs its faces and an output), unchanged.
 
    .. cpp:member:: gf_status (*unload_family)(uint32_t family, uint32_t* deferred)
 
-      ic: Fails not_found (code: no loaded application font family has that id), unchanged.
+      Fails not_found (code: no loaded application font family has that id), unchanged.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_gauge_base_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for GaugeBase (GF_CLASS_GAUGE_BASE): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -4212,6 +6286,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   A class table for GroupBox (GF_CLASS_GROUP_BOX): header.segment_count is 1.
+
    .. cpp:member:: gf_class_header header
 
    .. cpp:member:: const gf_control_hooks* control
@@ -4222,74 +6298,78 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::help: generated from include/gui_forms/c/gf_abi_help.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
+   GF_TABLE_HELP (since 1.2; roadmap row 3.7): a help book system's viewer, popup, F1 resolution and What's This mode. system is a help_book_system component (objects.create, schema type "help_book_system"); its records come from a language file's help fields, given whole to load_built_in (the <locale> document the C++ HelpBookSystem::load_built_in reads), so a C program declares its topics as that file declares them. Every function runs on the UI thread; text is borrowed for the call; a system that is not a help_book_system is GF_STATUS_WRONG_HANDLE_KIND, a disposed one GF_STATUS_DISPOSED. - attach makes window (a window object) one the system serves: its F1, Shift+F1 and help requests reach the system, and the viewer opens over it. detach undoes it. - load_built_in reads locale_xml as the program's own help text and merges it over what earlier calls loaded (a field it gives replaces the earlier one); a file the reader refuses gives GF_STATUS_INVALID_ARGUMENT and leaves the records as they were. - show, show_navigator and show_popup open the viewer at a record, at the contents, index or search, or the paper popup at a record beside anchor (a control in an attached window); shown receives 1 when it opened, 0 when there was nothing to open (an unknown record, no attached window). - resolve writes the record F1 on control would open (the control's own, else the nearest ancestor's, else the home page) into buffer (the BUFFER_TOO_SMALL rule) and home 1 when it is the home page. - enter_help_mode starts What's This on window (entered 1 when it started); cancel_help_mode ends it, if active. Since 1.2 as well, the language files (roadmap row 2.13, help H1). A control's help fields are the ordinary text properties help_line, help and keywords (properties.set and get); the program values the attached windows' controls hold join the built-in text. - load_translation reads locale_xml as the shipped translation of its language, replacing an earlier one (user overrides for another language go); load_user_overrides reads the user's own file for the language in force, which wins per field. A refused file, or a user file for another language, gives GF_STATUS_INVALID_ARGUMENT and changes nothing. clear_user_overrides drops the user's file. - use_built_in_language is the untranslatable way back: while built_in_only is 1 only the built-in text shows; 0 restores the rest. Any other value is GF_STATUS_INVALID_ARGUMENT. - export_template writes the template a translator starts from (every record's built-in text and, when language is the translation's, its translations over it; never the user's overrides; an empty language is the built-in one) as a locale file into buffer (the BUFFER_TOO_SMALL rule). A language that is not a language tag is GF_STATUS_INVALID_ARGUMENT; a template past the locale file's bounds GF_STATUS_LIMIT_EXCEEDED. - read_field writes one field of record stable_id as it shows now into buffer (the BUFFER_TOO_SMALL rule) and the layer it came from into origin (GF_LOCALE_ORIGIN_NONE with an empty text when no layer gives it). A field past GF_LOCALE_FIELD_KEYWORDS is GF_STATUS_INVALID_ARGUMENT.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*attach)(gf_object system, gf_object window)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind ic: (code: the object is not a help_book_system), unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*detach)(gf_object system, gf_object window)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind ic: (code: the object is not a help_book_system), unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*load_built_in)(gf_object system, gf_utf8_view locale_xml)
 
-      ic: Fails invalid_argument (code: the language file's help text was refused; nothing was loaded), unchanged; ic: wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Fails invalid_argument (code: the language file's help text was refused; nothing was loaded), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*show)(gf_object system, gf_utf8_view stable_id, uint32_t* shown)
 
-      ic: Requires not_null(shown), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (code: ic: the object is not a help_book_system), unchanged.
+      Requires not_null(shown), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*show_navigator)(gf_object system, gf_help_navigator navigator, gf_utf8_view text, uint32_t* shown)
 
-      ic: Fails invalid_argument (code: show_navigator needs a known navigator and a shown output), unchanged; ic: wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Fails invalid_argument (code: show_navigator needs a known navigator and a shown output), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*show_popup)(gf_object system, gf_utf8_view stable_id, gf_object anchor, uint32_t* shown)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(shown), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: show_popup_shown, then the ic: state refusal. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(shown), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: show_popup_shown, then the state refusal. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*resolve)(gf_object system, gf_object control, char* buffer, uint64_t capacity, uint64_t* required, uint32_t* home)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(home), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: resolve_home, then the state ic: refusal. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(home), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: resolve_home, then the state refusal. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*enter_help_mode)(gf_object system, gf_object window, uint32_t* entered)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: enter_help_mode needs an entered output), unchanged; wrong_handle_kind (code: the object is not a ic: help_book_system), unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: enter_help_mode needs an entered output), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*cancel_help_mode)(gf_object system)
 
-      ic: Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*load_translation)(gf_object system, gf_utf8_view locale_xml)
 
-      ic: Fails invalid_argument (code: the translation was refused; nothing was loaded), unchanged; wrong_handle_kind ic: (code: the object is not a help_book_system), unchanged.
+      Fails invalid_argument (code: the translation was refused; nothing was loaded), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*load_user_overrides)(gf_object system, gf_utf8_view locale_xml)
 
-      ic: Fails invalid_argument (code: the user's language file was refused or is for another language; nothing was ic: loaded), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Fails invalid_argument (code: the user's language file was refused or is for another language; nothing was loaded), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*clear_user_overrides)(gf_object system)
 
-      ic: Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*use_built_in_language)(gf_object system, uint32_t built_in_only)
 
-      ic: Fails invalid_argument (code: built_in_only must be 0 or 1), unchanged; wrong_handle_kind (code: the object ic: is not a help_book_system), unchanged.
+      Fails invalid_argument (code: built_in_only must be 0 or 1), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*export_template)(gf_object system, gf_utf8_view language, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails invalid_argument (code: the language is not a language tag), unchanged; limit_exceeded (code: the ic: template passes the locale file's bounds and was not written), unchanged; wrong_handle_kind (code: the object ic: is not a help_book_system), unchanged.
+      Fails invalid_argument (code: the language is not a language tag), unchanged; limit_exceeded (code: the template passes the locale file's bounds and was not written), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: gf_status (*read_field)(gf_object system, gf_utf8_view stable_id, gf_locale_field field, char* buffer, uint64_t capacity, uint64_t* required, gf_locale_origin* origin)
 
-      ic: Fails invalid_argument (code: read_field needs a known field and an origin output), unchanged; ic: wrong_handle_kind (code: the object is not a help_book_system), unchanged.
+      Fails invalid_argument (code: read_field needs a known field and an origin output), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -4297,19 +6377,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The host's report. An output record (struct_size at least the 1.0 size, 16; a smaller record receives the fields that fit it). protocol_version is the host protocol's revision; available is a set of gf_host_capability bits. Since 1.1, transient_surfaces is a set of gf_transient_surface_kind bits, zero without GF_HOST_CAPABILITY_TRANSIENT_SURFACES; reserved is zero; window_corner_shapes is a set of gf_window_corner_shape bits, zero without GF_HOST_CAPABILITY_WINDOW_CORNERS; window_band_maximum_width is the widest window outer band, in logical units, a window may declare (a limit of the library, the same on every host).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t protocol_version
 
+      the host protocol's revision
+
    .. cpp:member:: gf_host_capability available
+
+      gf_host_capability bits
 
    .. cpp:member:: gf_transient_surface_kind transient_surfaces
 
+      since 1.1: gf_transient_surface_kind bits
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
    .. cpp:member:: gf_window_corner_shape window_corner_shapes
 
+      gf_window_corner_shape bits the host may report
+
    .. cpp:member:: uint32_t window_band_maximum_width
+
+      the widest outer band a window may declare, logical units
 
 .. cpp:namespace:: 0
 
@@ -4317,40 +6413,46 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::host: generated from include/gui_forms/c/gf_abi_host.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
+   GF_TABLE_HOST: the platform host's services. capabilities and platform_name may be called from any thread at any time and describe the host this library runs windows on. The others act on the running window and are UI-thread calls during a run (GF_STATUS_INVALID_STATE otherwise); a capability the host lacks gives GF_STATUS_UNSUPPORTED_CAPABILITY. Tooltips are the tool_tip_text property of the controls that have one (GF_TABLE_PROPERTIES).
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*capabilities)(gf_host_capabilities* record)
 
-      ic: Requires not_null(record), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires record_size >= ic: host_capabilities_size_1_0, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: capabilities_record, then capabilities_record_size.
+      Requires not_null(record), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires record_size >= host_capabilities_size_1_0, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: capabilities_record, then capabilities_record_size.
 
    .. cpp:member:: gf_status (*platform_name)(char* buffer, uint64_t capacity, uint64_t* required)
 
+      The host's name, as win32-dib, appkit-macos or linux-x11.
+
    .. cpp:member:: gf_status (*set_cursor)(gf_pointer_cursor cursor)
 
-      ic: Fails invalid_argument (code: unknown cursor), unchanged; invalid_state (code: the host has shut down), ic: unchanged; limit_exceeded (code: the request exceeds the host's bounds), unchanged; unsupported_capability ic: (code: the host does not offer this service), unchanged.
+      Shows cursor until the pointer next moves over a control that sets its own.
 
    .. cpp:member:: gf_status (*read_clipboard_text)(char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails invalid_state (code: the host has shut down), unchanged; limit_exceeded (code: the request ic: exceeds the host's bounds), unchanged; not_found (GF_STATUS_NOT_FOUND when it holds none.), unchanged; ic: unsupported_capability (code: the host does not offer this service), unchanged.
+      The clipboard's text, read at each call; GF_STATUS_NOT_FOUND when it holds none.
 
    .. cpp:member:: gf_status (*write_clipboard_text)(gf_utf8_view text)
 
-      ic: Fails invalid_argument (code: the host refused the request), unchanged; invalid_state (code: the host has ic: shut down), unchanged; limit_exceeded (code: clipboard text is at most 16 MiB), unchanged; ic: unsupported_capability (code: the host does not offer this service), unchanged.
+      Replaces the clipboard's contents with text (at most 16 MiB).
 
    .. cpp:member:: gf_status (*show_dialog)(const gf_dialog_request* request, gf_dialog_result* result)
 
-      ic: Fails invalid_argument (code: the host refused the request), unchanged; invalid_state (code: the host has ic: shut down), unchanged; limit_exceeded (code: the request exceeds the host's bounds), unchanged; ic: unsupported_capability (code: the host does not offer this service), unchanged.
+      Shows a modal dialog over the running window and returns when it closes; posted callbacks and the window's events run meanwhile. The paths it chose replace the held ones when it returns (K8): read them with dialog_path_at before showing another dialog. A dialog shown from a callback while this one is open stores its own paths when it returns, before this one's, so each caller that reads straight after its own call reads its own paths.
 
    .. cpp:member:: gf_status (*dialog_path_at)(uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails invalid_argument (code: the last dialog chose no path at that index), unchanged.
+      A path the last dialog chose, in the host's order.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -4358,11 +6460,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The input channel to a surface's hosted program, an output record (the caller sets struct_size): connected is 1 while the process runs and is connected; dropped counts the forwarded events it could not take.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t connected
 
+      1 while the process runs and is connected
+
    .. cpp:member:: uint64_t dropped
+
+      forwarded events it could not take
 
 .. cpp:namespace:: 0
 
@@ -4370,27 +6480,47 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A hosted program (start_hosted), an input record: struct_size at least its 1.4 size, opaque 0 or 1. executable is the program's absolute path (UTF-8; it is not looked up on PATH), arguments its argument_count arguments after its name (at most GF_HOSTED_MAXIMUM_ARGUMENTS). slot_bytes is each frame slot's size (zero: 32 MiB; at most GF_CONTENT_MAXIMUM_FRAME_BYTES); start_timeout_ms how long the program may take to connect (zero: 5000); stop_grace_ms how long a stopped program may take to exit before it is killed (zero: 100; keep it below the surface's termination grace). Both times at most GF_CONTENT_MAXIMUM_WAIT_MS.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t opaque
 
+      0 or 1: whether the program's frames are opaque
+
    .. cpp:member:: gf_utf8_view executable
+
+      the program's absolute path, UTF-8; PATH is not searched
 
    .. cpp:member:: const gf_utf8_view* arguments
 
+      its arguments after its name
+
    .. cpp:member:: uint64_t argument_count
+
+      at most GF_HOSTED_MAXIMUM_ARGUMENTS
 
    .. cpp:member:: uint64_t slot_bytes
 
+      each frame slot's size; zero takes 32 MiB
+
    .. cpp:member:: uint64_t start_timeout_ms
 
+      how long the program may take to connect; zero takes 5000
+
    .. cpp:member:: uint64_t stop_grace_ms
+
+      how long a stopped program may take to exit; zero takes 100
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_label_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for Label (GF_CLASS_LABEL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -4402,23 +6532,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A control's layout transaction (Control::layout_transaction_state): how deeply layout is suspended, whether a layout waits for the resume, and the revisions requested and committed. An output record, as gf_abi_version_info.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t suspend_depth
 
+      how deeply layout is suspended
+
    .. cpp:member:: uint32_t deferred
+
+      1 when a layout waits for the resume
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: uint64_t requested_revision
 
+      the layout revision requested
+
    .. cpp:member:: uint64_t committed_revision
+
+      the layout revision committed
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_link_label_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for LinkLabel (GF_CLASS_LINK_LABEL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -4430,6 +6576,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   A class table for ListBox (GF_CLASS_LIST_BOX): header.segment_count is 1.
+
    .. cpp:member:: gf_class_header header
 
    .. cpp:member:: const gf_control_hooks* control
@@ -4439,6 +6587,8 @@ Types
 .. cpp:struct:: gf_list_control_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ListControl (GF_CLASS_LIST_CONTROL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -4450,15 +6600,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A details-view column. As input (set_columns): stable_id is its identity (unique in the view, not empty), text the header's text, width in logical units at text scale 1 (zero takes the default, 120; otherwise from 20 to 4096), alignment its cells' text. As output (column_at) the record is filled and its texts copied into the caller's buffer.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_list_view_alignment alignment
 
+      its cells' text alignment
+
    .. cpp:member:: double width
+
+      logical units at text scale 1; zero takes 120, else 20 to 4096
 
    .. cpp:member:: gf_utf8_view stable_id
 
+      the column's identity, unique in the view
+
    .. cpp:member:: gf_utf8_view text
+
+      the header's text
 
 .. cpp:namespace:: 0
 
@@ -4466,13 +6628,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A group: stable_id its identity (unique in the view, not empty), header its header's text, header_alignment where the header sits. Input to set_groups and output of group_at, as the column record is.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_list_view_alignment header_alignment
 
+      where the header sits
+
    .. cpp:member:: gf_utf8_view stable_id
 
+      the group's identity, unique in the view
+
    .. cpp:member:: gf_utf8_view header
+
+      the header's text
 
 .. cpp:namespace:: 0
 
@@ -4480,21 +6652,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An item. As input (set_items): stable_id is its identity (unique in the view, not empty); text is shown in the first column and as the label in the other views; sub_items (sub_item_count of them, at most GF_LIST_VIEW_MAXIMUM_SUB_ITEMS; null when none) in the later columns of the details view; image_key names an image in the view's image lists (empty for none); group names the group it is shown in (empty or unknown for the default group); checked 0 or 1. As output (item_at) the record is filled, its four texts copied into the caller's buffer, sub_items null and sub_item_count the number of sub-items (item_sub_item reads them).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t checked
 
+      0 or 1
+
    .. cpp:member:: gf_utf8_view stable_id
+
+      the item's identity, unique in the view
 
    .. cpp:member:: gf_utf8_view text
 
+      shown in the first column and as the label
+
    .. cpp:member:: gf_utf8_view image_key
+
+      an image in the view's image lists; empty for none
 
    .. cpp:member:: gf_utf8_view group
 
+      the group it shows in; empty for the default group
+
    .. cpp:member:: const gf_utf8_view* sub_items
 
+      the later columns' texts in the details view; null on output
+
    .. cpp:member:: uint64_t sub_item_count
+
+      at most GF_LIST_VIEW_MAXIMUM_SUB_ITEMS
 
 .. cpp:namespace:: 0
 
@@ -4502,98 +6692,106 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::list_view: generated from include/gui_forms/c/gf_abi_list_view.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::list_view: generated from include/gui_forms/c/gf_abi_list_view.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*column_count)(gf_object view, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The number of columns.
 
    .. cpp:member:: gf_status (*column_at)(gf_object view, uint64_t index, gf_list_view_column* column, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Fails buffer_too_small (Column index (below the count) into column, an output record of at least the 1.5 ic: size; its stable id and text are copied into text_buffer, one after the other, and the views point there. ic: text_required receives their total size, also with GF_STATUS_BUFFER_TOO_SMALL, which leaves the record ic: unwritten.), unchanged; invalid_argument (code: an output record of at least the 1.5 size, a text size ic: output, and a buffer unless its ), unchanged; not_found (GF_STATUS_NOT_FOUND past the columns.), unchanged.
+      Column index (below the count) into column, an output record of at least the 1.5 size; its stable id and text are copied into text_buffer, one after the other, and the views point there. text_required receives their total size, also with GF_STATUS_BUFFER_TOO_SMALL, which leaves the record unwritten. GF_STATUS_NOT_FOUND past the columns.
 
    .. cpp:member:: gf_status (*set_columns)(gf_object view, const gf_list_view_column* columns, uint64_t count)
 
-      ic: Fails invalid_argument (A malformed record, a repeated or empty stable id or a width out of range gives ic: GF_STATUS_INVALID_ARGUMENT, more than GF_LIST_VIEW_MAXIMUM_COLUMNS GF_STATUS_LIMIT_EXCEEDED, changing ic: nothing.), unchanged; limit_exceeded (A malformed record, a repeated or empty stable id or a width out of ic: range gives GF_STATUS_INVALID_ARGUMENT, more than GF_LIST_VIEW_MAXIMUM_COLUMNS GF_STATUS_LIMIT_EXCEEDED, ic: changing nothing.), unchanged.
+      Replaces the columns with count records (columns may be null when count is zero), all or nothing. Clears the sort glyph when its column is gone. A malformed record, a repeated or empty stable id or a width out of range gives GF_STATUS_INVALID_ARGUMENT, more than GF_LIST_VIEW_MAXIMUM_COLUMNS GF_STATUS_LIMIT_EXCEEDED, changing nothing.
 
    .. cpp:member:: gf_status (*set_column_width)(gf_object view, uint64_t column, double width)
 
-      ic: Fails invalid_argument (code: a column's width is finite), unchanged; not_found (GF_STATUS_NOT_FOUND past the ic: columns.), unchanged.
+      Sets column's width (20 to 4096 logical units), raising column_width_changed. GF_STATUS_NOT_FOUND past the columns.
 
    .. cpp:member:: gf_status (*item_count)(gf_object view, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The number of items (the source's in virtual mode).
 
    .. cpp:member:: gf_status (*item_at)(gf_object view, uint64_t index, gf_list_view_item* item, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Fails buffer_too_small (code: the text buffer is smaller than the record's text), unchanged; invalid_argument ic: (code: an output record of at least the 1.5 size, a text size output, and a buffer unless its ), unchanged; ic: invalid_state (code: a virtual list view's items belong to its source), unchanged; not_found (code: the item ic: is past the view's items), unchanged.
+      Item index (below the count) into item, an output record of at least the 1.5 size; its stable id, text, image key and group are copied into text_buffer one after another, as column_at copies.
 
    .. cpp:member:: gf_status (*item_sub_item)(gf_object view, uint64_t index, uint64_t sub_item, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails buffer_too_small (Item index's sub-item (below its sub_item_count) as text, into buffer (required ic: receives its size; a short buffer gives GF_STATUS_BUFFER_TOO_SMALL).), unchanged; invalid_state (code: a ic: virtual list view's items belong to its source), unchanged; not_found (GF_STATUS_NOT_FOUND past the items or ic: the sub-items.), unchanged.
+      Item index's sub-item (below its sub_item_count) as text, into buffer (required receives its size; a short buffer gives GF_STATUS_BUFFER_TOO_SMALL). GF_STATUS_NOT_FOUND past the items or the sub-items.
 
    .. cpp:member:: gf_status (*set_items)(gf_object view, const gf_list_view_item* items, uint64_t count)
 
-      ic: Fails invalid_argument (A malformed record or a repeated or empty stable id gives GF_STATUS_INVALID_ARGUMENT, ic: more than GF_LIST_VIEW_MAXIMUM_ITEMS items or GF_LIST_VIEW_MAXIMUM_SUB_ITEMS sub-items ic: GF_STATUS_LIMIT_EXCEEDED, changing nothing.), unchanged; invalid_state (code: a virtual list view's items ic: belong to its source), unchanged; limit_exceeded (A malformed record or a repeated or empty stable id gives ic: GF_STATUS_INVALID_ARGUMENT, more than GF_LIST_VIEW_MAXIMUM_ITEMS items or GF_LIST_VIEW_MAXIMUM_SUB_ITEMS ic: sub-items GF_STATUS_LIMIT_EXCEEDED, changing nothing.), unchanged.
+      Replaces the items with count records (items may be null when count is zero), all or nothing; the selection, focus and anchor follow their stable ids. A malformed record or a repeated or empty stable id gives GF_STATUS_INVALID_ARGUMENT, more than GF_LIST_VIEW_MAXIMUM_ITEMS items or GF_LIST_VIEW_MAXIMUM_SUB_ITEMS sub-items GF_STATUS_LIMIT_EXCEEDED, changing nothing.
 
    .. cpp:member:: gf_status (*index_of)(gf_object view, gf_utf8_view item_id, uint64_t* index)
 
-      ic: Requires not_null(index), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND when no item has it (and always in virtual mode).), unchanged.
+      The index of the item with stable id item_id; GF_STATUS_NOT_FOUND when no item has it (and always in virtual mode).
 
    .. cpp:member:: gf_status (*set_item_checked)(gf_object view, uint64_t index, uint32_t checked)
 
-      ic: Fails invalid_argument (code: checked is 0 or 1), unchanged; invalid_state (code: a virtual list view's items ic: belong to its source), unchanged; not_found (GF_STATUS_NOT_FOUND past the items.), unchanged.
+      Sets item index's checked state (0 or 1), raising item_checked when it changes. GF_STATUS_NOT_FOUND past the items.
 
    .. cpp:member:: gf_status (*group_count)(gf_object view, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The number of groups.
 
    .. cpp:member:: gf_status (*group_at)(gf_object view, uint64_t index, gf_list_view_group* group, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Fails buffer_too_small (code: the text buffer is smaller than the record's text), unchanged; invalid_argument ic: (code: an output record of at least the 1.5 size, a text size output, and a buffer unless its ), unchanged; ic: not_found (code: the group is past the view's groups), unchanged.
+      Group index (below the count) into group, an output record of at least the 1.5 size; its stable id and header are copied into text_buffer, as column_at copies.
 
    .. cpp:member:: gf_status (*set_groups)(gf_object view, const gf_list_view_group* groups, uint64_t count)
 
-      ic: Fails limit_exceeded (code: the array holds more records than the view does), unchanged.
+      Replaces the groups with count records, all or nothing, as set_columns replaces the columns (at most GF_LIST_VIEW_MAXIMUM_GROUPS).
 
    .. cpp:member:: gf_status (*selected_items)(gf_object view, uint64_t* indices, uint64_t capacity, uint64_t* count)
 
-      ic: Requires not_null(count) and (not_null(indices) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (The selected items' indices in ascending order into indices (capacity ic: elements; null when the capacity is zero). count receives the number selected, also with ic: GF_STATUS_BUFFER_TOO_SMALL, which writes no index.), unchanged.
+      The selected items' indices in ascending order into indices (capacity elements; null when the capacity is zero). count receives the number selected, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no index.
 
    .. cpp:member:: gf_status (*set_selected)(gf_object view, uint64_t index, uint32_t selected)
 
-      ic: Fails invalid_argument (code: selected is 0 or 1), unchanged; not_found (GF_STATUS_NOT_FOUND past the ic: items.), unchanged.
+      Selects (1) or deselects (0) item index, keeping the others (without multi_select, selecting one deselects the rest); raises selection_changed when the selection changes. GF_STATUS_NOT_FOUND past the items.
 
    .. cpp:member:: gf_status (*select_all)(gf_object view)
 
+      Selects every item (with multi_select), raising selection_changed.
+
    .. cpp:member:: gf_status (*clear_selection)(gf_object view)
+
+      Deselects every item, raising selection_changed when any was.
 
    .. cpp:member:: gf_status (*focused_item)(gf_object view, int64_t* index)
 
-      ic: Requires not_null(index), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The item with the focus cue and the keyboard's position, or -1.
 
    .. cpp:member:: gf_status (*set_focused_item)(gf_object view, int64_t index)
 
-      ic: Fails invalid_argument (code: the focused item is an index or -1), unchanged; not_found (GF_STATUS_NOT_FOUND ic: past the items.), unchanged.
+      Moves the focus cue to item index, or removes it with -1. GF_STATUS_NOT_FOUND past the items.
 
    .. cpp:member:: gf_status (*ensure_visible)(gf_object view, uint64_t index)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND past the items.), unchanged.
+      Scrolls so item index is fully visible. GF_STATUS_NOT_FOUND past the items.
 
    .. cpp:member:: gf_status (*set_sort_indicator)(gf_object view, int64_t column, gf_list_view_sort_order order)
 
-      ic: Fails invalid_argument (code: the sorted column is an index or -1), unchanged; not_found (GF_STATUS_NOT_FOUND ic: past the columns.), unchanged.
+      Shows the sort glyph order on column, or on no column with -1 (the order is then ignored). The view does not reorder its items for it. GF_STATUS_NOT_FOUND past the columns.
 
    .. cpp:member:: gf_status (*sort_items)(gf_object view, uint64_t column, gf_list_view_sort_order order)
 
-      ic: Fails invalid_argument (code: the sort order is NONE, ASCENDING or DESCENDING), unchanged; invalid_state ic: (code: a virtual list view's items belong to its source), unchanged; not_found (GF_STATUS_NOT_FOUND past the ic: columns.), unchanged.
+      Stable-sorts the items by column's text (ASCII case folded, then byte order) in order and shows the glyph; the selection and focus follow their items. GF_STATUS_NOT_FOUND past the columns.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -4601,13 +6799,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   Distances in logical units from each edge of a rectangle inward.
+
    .. cpp:member:: double left
+
+      from the left edge inward
 
    .. cpp:member:: double top
 
+      from the top edge inward
+
    .. cpp:member:: double right
 
+      from the right edge inward
+
    .. cpp:member:: double bottom
+
+      from the bottom edge inward
 
 .. cpp:namespace:: 0
 
@@ -4615,9 +6823,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   Geometry in logical units.
+
    .. cpp:member:: double x
 
+      the horizontal coordinate
+
    .. cpp:member:: double y
+
+      the vertical coordinate
 
 .. cpp:namespace:: 0
 
@@ -4625,13 +6839,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A rectangle in logical units: its top-left corner and its size.
+
    .. cpp:member:: double x
+
+      the left edge
 
    .. cpp:member:: double y
 
+      the top edge
+
    .. cpp:member:: double width
 
+      the horizontal extent
+
    .. cpp:member:: double height
+
+      the vertical extent
 
 .. cpp:namespace:: 0
 
@@ -4639,9 +6863,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A size in logical units.
+
    .. cpp:member:: double width
 
+      the horizontal extent
+
    .. cpp:member:: double height
+
+      the vertical extent
 
 .. cpp:namespace:: 0
 
@@ -4649,17 +6879,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   MaskedTextBox's raisers (GF_CLASS_MASKED_TEXT_BOX).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_mask_changed
 
+      MaskedTextBox::on_mask_changed: after a changed write of mask; base raises mask_changed. Since 1.3.
+
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_material_panel_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for MaterialPanel (GF_CLASS_MATERIAL_PANEL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -4671,6 +6907,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   A class table for NavigationPane (GF_CLASS_NAVIGATION_PANE): header.segment_count is 1.
+
    .. cpp:member:: gf_class_header header
 
    .. cpp:member:: const gf_control_hooks* control
@@ -4680,6 +6918,8 @@ Types
 .. cpp:struct:: gf_node_canvas_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for NodeCanvas (GF_CLASS_NODE_CANVAS): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -4693,21 +6933,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   NodeCanvas's raisers (GF_CLASS_NODE_CANVAS).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_edit_ended
 
+      NodeCanvas::on_edit_ended: where edit_ended happens; base raises edit_ended; the event's fields are its NodeEditEnded. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_graph_edited
+
+      NodeCanvas::on_graph_edited: where graph_edited happens; base raises graph_edited; the event's fields are its NodeGraphEdited. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_link_connected
 
+      NodeCanvas::on_link_connected: where link_connected happens; base raises link_connected; the event's fields are its NodeLinkConnected. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_palette_requested
+
+      NodeCanvas::on_palette_requested: where palette_requested happens; base raises palette_requested; the event's fields are its NodePaletteRequest. Since 1.3.
 
    .. cpp:member:: gf_hook_entry on_selection_changed
 
+      NodeCanvas::on_selection_changed: where selection_changed happens; base raises selection_changed; the event's fields are its NodeCanvasSelection. Since 1.3.
+
    .. cpp:member:: gf_hook_entry on_view_changed
+
+      NodeCanvas::on_view_changed: where view_changed happens; base raises view_changed; the event's fields are its SceneViewTransform. Since 1.3.
 
 .. cpp:namespace:: 0
 
@@ -4715,11 +6969,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   NumericUpDown's raisers (GF_CLASS_NUMERIC_UP_DOWN).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_value_changed
+
+      NumericUpDown::on_value_changed: after a changed write of value; base raises value_changed. Since 1.3.
 
 .. cpp:namespace:: 0
 
@@ -4727,62 +6985,70 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::objects: generated from include/gui_forms/c/gf_abi_objects.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::objects: generated from include/gui_forms/c/gf_abi_objects.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*create)(gf_utf8_view type_name, gf_utf8_view stable_id, gf_object* object)
 
-      ic: Requires not_null(object), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument ic: (Creates an object of the schema type type_name, written in any spelling of its id ("check_box" or ic: "CheckBox"), with a stable_id: one or more '.'-separated segments of lowercase ASCII letters and digits ic: joined by single '-' ("settings.ok-button"; a Windows Forms name such as "textBox1" is spelled "text-box1"), ic: GF_STATUS_INVALID_ARGUMENT with a message stating the rule otherwise.), unchanged; not_found (A type that ic: needs another object (a dock site its workspace or a timer its window, say: create_with), and the types ic: neither slot makes (a binding, which GF_TABLE_BINDINGS makes, and live_surface), give ic: GF_STATUS_UNSUPPORTED_CAPABILITY; an unknown one GF_STATUS_NOT_FOUND.), unchanged; unsupported_capability (A ic: type that needs another object (a dock site its workspace or a timer its window, say: create_with), and the ic: types neither slot makes (a binding, which GF_TABLE_BINDINGS makes, and live_surface), give ic: GF_STATUS_UNSUPPORTED_CAPABILITY; an unknown one GF_STATUS_NOT_FOUND.), unchanged. Returns gf_object, owned ic: by the caller.
+      Creates an object of the schema type type_name, written in any spelling of its id ("check_box" or "CheckBox"), with a stable_id: one or more '.'-separated segments of lowercase ASCII letters and digits joined by single '-' ("settings.ok-button"; a Windows Forms name such as "textBox1" is spelled "text-box1"), GF_STATUS_INVALID_ARGUMENT with a message stating the rule otherwise. A control is made from its stable id, or a component made from nothing (a command, a file dialog) or from its id (a context menu, a dock workspace). A type that needs another object (a dock site its workspace or a timer its window, say: create_with), and the types neither slot makes (a binding, which GF_TABLE_BINDINGS makes, and live_surface), give GF_STATUS_UNSUPPORTED_CAPABILITY; an unknown one GF_STATUS_NOT_FOUND. The objects table takes components wherever it takes an object, except the tree slots, which take controls (GF_STATUS_WRONG_HANDLE_KIND), and the properties table, which takes controls. A component's stable_id is empty unless its type has one (a context menu, a dock workspace).
 
    .. cpp:member:: gf_status (*retain)(gf_object object)
 
-      ic: Thread: any.
+      Adds a reference. Any thread.
 
    .. cpp:member:: gf_status (*release)(gf_object object)
 
-      ic: Thread: any.
+      Gives back a reference. Any thread; see Threads above.
 
    .. cpp:member:: gf_status (*dispose)(gf_object object)
 
+      Disposes the object and its subtree. Their subscriptions end (the releases run before dispose returns) and their posted callbacks only release.
+
    .. cpp:member:: gf_status (*state)(gf_object object, gf_object_state* state)
 
-      ic: Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*type_id)(gf_object object, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails buffer_too_small (Copy the schema type id ("check_box"; for an application's own subclass, its nearest ic: schema type's; for a composite control, its definition's type, the document's name with '-' written '_': ic: "kit_card" for kit-card) or the stable id into buffer (not terminated); required receives its size, also with ic: GF_STATUS_BUFFER_TOO_SMALL.), unchanged.
+      Copy the schema type id ("check_box"; for an application's own subclass, its nearest schema type's; for a composite control, its definition's type, the document's name with '-' written '_': "kit_card" for kit-card) or the stable id into buffer (not terminated); required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL.
 
    .. cpp:member:: gf_status (*stable_id)(gf_object object, char* buffer, uint64_t capacity, uint64_t* required)
 
+      Copies the object's stable id into buffer (not terminated); required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL.
+
    .. cpp:member:: gf_status (*insert_child)(gf_object parent, gf_object child, uint64_t index)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: a control cannot be its own ancestor), unchanged; invalid_state (code: the child already has a ic: parent), unchanged; limit_exceeded (A tree nests at most 64 levels, the root counted as one: a child whose ic: subtree would end deeper gives GF_STATUS_LIMIT_EXCEEDED, changing nothing.), unchanged.
+      Puts child, which has no parent, under parent at index (at most the child count; the count appends). Children are ordered back to front: the last one paints on top. A child cannot be its own ancestor. A tree nests at most 64 levels, the root counted as one: a child whose subtree would end deeper gives GF_STATUS_LIMIT_EXCEEDED, changing nothing. This is the ABI's one child order (K4), painter order: index 0 is the bottom-most child. A Windows Forms binding, whose Controls collection puts index 0 on top (z-order), reverses the index at its boundary.
 
    .. cpp:member:: gf_status (*remove_child)(gf_object parent, gf_object child)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: the child is not a child of the parent), unchanged.
+      Takes child from parent; it then ends at its last release.
 
    .. cpp:member:: gf_status (*child_count)(gf_object parent, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*child_at)(gf_object parent, uint64_t index, gf_object* child)
 
-      ic: Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: ic: child_at needs an output), unchanged. Returns gf_object, owned by the caller.
+      A new reference to the child at index, in the order above.
 
    .. cpp:member:: gf_status (*parent)(gf_object object, gf_object* parent)
 
-      ic: Requires not_null(parent), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Returns gf_object, owned by ic: the caller.
+      A new reference to the parent, or zero when there is none.
 
    .. cpp:member:: gf_status (*create_with)(gf_utf8_view type_name, gf_utf8_view stable_id, const gf_create_arguments* arguments, gf_object* object)
 
-      ic: Requires not_null(object), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires not_null(arguments), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires arguments_size >= create_arguments_size_1_0, ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: create_with_object, then ic: create_with_arguments, then create_with_arguments_size. Fails invalid_argument (An owner of the wrong type ic: gives GF_STATUS_WRONG_HANDLE_KIND, a stale one GF_STATUS_STALE_HANDLE, a malformed enumeration ic: GF_STATUS_INVALID_ARGUMENT; a type create makes is made as create makes it when arguments asks nothing of ic: it.), unchanged; not_found (code: the schema has no type of that name), unchanged; unsupported_capability ic: (code: a window is made by windows.create), unchanged; wrong_handle_kind (An owner of the wrong type gives ic: GF_STATUS_WRONG_HANDLE_KIND, a stale one GF_STATUS_STALE_HANDLE, a malformed enumeration ic: GF_STATUS_INVALID_ARGUMENT; a type create makes is made as create makes it when arguments asks nothing of ic: it.), unchanged. Returns gf_object, owned by the caller.
+      Creates an object of a type that needs another object, as gf_create_arguments describes. An owner of the wrong type gives GF_STATUS_WRONG_HANDLE_KIND, a stale one GF_STATUS_STALE_HANDLE, a malformed enumeration GF_STATUS_INVALID_ARGUMENT; a type create makes is made as create makes it when arguments asks nothing of it.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -4790,21 +7056,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One overflow a window knows of now (since 1.7; C++ OverflowRecord): an output record of overflow_records. owner is the viewport owner's stable id, a view into the caller's text buffer (empty when the owner left the window during the call). content_extent and viewport_extent are in the owner's logical units; effective_scale is the scale carried out (1 where none is); answered is 0 only when the owner's answer is not carried out.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_overflow_cause cause
 
+      what overflows
+
    .. cpp:member:: gf_overflow_answer answer
+
+      the owner's answer: scroll, clip, contain or another
 
    .. cpp:member:: uint32_t answered
 
+      0 only when the answer is not carried out
+
    .. cpp:member:: gf_logical_size content_extent
+
+      the content's size, the owner's logical units
 
    .. cpp:member:: gf_logical_size viewport_extent
 
+      the viewport's size, the owner's logical units
+
    .. cpp:member:: double effective_scale
 
+      the scale carried out; 1 where none is
+
    .. cpp:member:: gf_utf8_view owner
+
+      the viewport owner's stable id, in the caller's buffer
 
 .. cpp:namespace:: 0
 
@@ -4812,50 +7096,54 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::overlays: generated from include/gui_forms/c/gf_abi_overlays.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::overlays: generated from include/gui_forms/c/gf_abi_overlays.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*open_overlay)(gf_object owner, gf_object overlay)
 
-      ic: Fails invalid_state (Shows overlay over owner's window. owner must be in a running window (else ic: GF_STATUS_INVALID_STATE); an overlay already open gives GF_STATUS_INVALID_STATE.), unchanged.
+      Shows overlay over owner's window. owner must be in a running window (else GF_STATUS_INVALID_STATE); an overlay already open gives GF_STATUS_INVALID_STATE.
 
    .. cpp:member:: gf_status (*close_overlay)(gf_object overlay)
 
-      ic: Fails not_found (Closes overlay; one not open gives GF_STATUS_NOT_FOUND.), unchanged.
+      Closes overlay; one not open gives GF_STATUS_NOT_FOUND.
 
    .. cpp:member:: gf_status (*set_tool_tip)(gf_object tool_tip, gf_object target, gf_utf8_view text)
 
-      ic: Fails wrong_handle_kind (code: the object is not a tool_tip component), unchanged.
+      The text tool_tip shows for target; empty text removes it.
 
    .. cpp:member:: gf_status (*show_tool_tip)(gf_object tool_tip, gf_object target, uint64_t duration_ms)
 
-      ic: Fails wrong_handle_kind (code: the object is not a tool_tip component), unchanged.
+      Shows target's text now, for duration_ms milliseconds (0: until the pointer leaves or hide_tool_tip).
 
    .. cpp:member:: gf_status (*hide_tool_tip)(gf_object tool_tip)
 
-      ic: Fails wrong_handle_kind (code: the object is not a tool_tip component), unchanged.
+      Fails wrong_handle_kind (code: the object is not a tool_tip component), unchanged.
 
    .. cpp:member:: gf_status (*open_anchored)(gf_object anchor, gf_object content, const gf_anchored_overlay_options* options)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for options smaller than their 1.2 size, unknown flags or a size or gap that is ic: negative or not finite.), unchanged; invalid_state (GF_STATUS_INVALID_STATE when anchor is not in a window or ic: is disabled, or content is already open or has a parent;), unchanged.
+      Shows content, a control with no parent and not in a window, beside anchor, a control in a running window (since 1.2). The library holds content while it is open. GF_STATUS_INVALID_STATE when anchor is not in a window or is disabled, or content is already open or has a parent; GF_STATUS_INVALID_ARGUMENT for options smaller than their 1.2 size, unknown flags or a size or gap that is negative or not finite. Nothing is shown on a refusal.
 
    .. cpp:member:: gf_status (*close_anchored)(gf_object content)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND when it is not open (since 1.2).), unchanged.
+      Closes content's anchored overlay: its "closed" event follows before this returns. GF_STATUS_NOT_FOUND when it is not open (since 1.2).
 
    .. cpp:member:: gf_status (*set_tool_tips_shown)(gf_object window, gf_tool_tips_setting setting)
 
-      ic: Fails disposed (code: the window has been disposed or has closed), unchanged; invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for an unknown setting;), unchanged; invalid_state (GF_STATUS_INVALID_STATE ic: without one), where FOLLOW is refused.), unchanged; wrong_handle_kind (GF_STATUS_WRONG_HANDLE_KIND when ic: window is not a window (since 1.2).), unchanged.
+      Sets a window's tooltip switch, or with window null the program's (the current application's; GF_STATUS_INVALID_STATE without one), where FOLLOW is refused. Turning tooltips off closes one that shows. GF_STATUS_INVALID_ARGUMENT for an unknown setting; GF_STATUS_WRONG_HANDLE_KIND when window is not a window (since 1.2).
 
    .. cpp:member:: gf_status (*tool_tips_shown)(gf_object window, uint32_t* shown, gf_tool_tips_setting* setting)
 
-      ic: Requires not_null(shown), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails disposed (code: the ic: window has been disposed or has closed), unchanged; wrong_handle_kind (code: the object is not a window), ic: unchanged.
+      Whether a window's tooltips show now (its switch, else the program's), or with window null the program's switch: 1 or 0 in shown, and the window's own setting in setting, which may be null (FOLLOW for the program's) (since 1.2).
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -4863,29 +7151,51 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   How show_modal and show_owned open a window over the running one (since 1.2). owner is the root of the running window or of an owned window that is open; zero means the running window. width and height are the client size in logical units; zero keeps the default. ready, closing and closed may each be null; the library calls them with sender the window's root and releases each once, on the UI thread, after the window has closed (for show_owned, possibly after show_owned has returned).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_owned_window_flags flags
 
+      GF_OWNED_WINDOW_TOOL for the host's tool window style
+
    .. cpp:member:: gf_utf8_view title
+
+      the window's title
 
    .. cpp:member:: double width
 
+      the client width, logical units; zero keeps the default
+
    .. cpp:member:: double height
+
+      the client height, logical units; zero keeps the default
 
    .. cpp:member:: gf_object owner
 
+      the root of the window it opens over; zero for the running window
+
    .. cpp:member:: const gf_callback* ready
+
+      called when the window is ready; may be null
 
    .. cpp:member:: const gf_callback* closing
 
+      called when the window is asked to close; may be null
+
    .. cpp:member:: const gf_callback* closed
+
+      called after the window closed; may be null
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_page_strip_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for PageStrip (GF_CLASS_PAGE_STRIP): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -4897,6 +7207,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   A class table for PageView (GF_CLASS_PAGE_VIEW): header.segment_count is 1.
+
    .. cpp:member:: gf_class_header header
 
    .. cpp:member:: const gf_control_hooks* control
@@ -4907,27 +7219,47 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The pixels a paint callback fills, lent for the call: width by height premultiplied BGRA (byte order blue, green, red, alpha), row_bytes apart, covering the control's client area at scale device pixels per logical unit. damage, in the control's logical units, is what must be painted; every pixel outside it already holds what the previous paint left. After the control's size or scale changes, damage is the whole control and the pixels' contents are unspecified.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t width
 
+      in device pixels
+
    .. cpp:member:: uint32_t height
+
+      in device pixels
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: uint64_t row_bytes
+
+      the distance between rows, in bytes
 
    .. cpp:member:: uint8_t* pixels
 
+      premultiplied BGRA, lent for the call
+
    .. cpp:member:: double scale
 
+      device pixels per logical unit
+
    .. cpp:member:: gf_logical_rect damage
+
+      what must be painted, the control's logical units
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_panel_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for Panel (GF_CLASS_PANEL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -4938,6 +7270,8 @@ Types
 .. cpp:struct:: gf_picture_box_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for PictureBox (GF_CLASS_PICTURE_BOX): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -4951,11 +7285,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   PictureBox's raisers (GF_CLASS_PICTURE_BOX).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_size_mode_changed
+
+      PictureBox::on_size_mode_changed: after a changed write of size_mode; base raises no event yet. Since 1.3.
 
 .. cpp:namespace:: 0
 
@@ -4963,27 +7301,47 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   Since 1.5. The program's identity, as the business card shows it: the product, its version, the vendor (display text, printed large), the website (empty or an https:// address), the copyright and the credits. An input record: struct_size at least the 1.5 size, reserved zero; the text is UTF-8, read during the call only.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view product
+
+      the product's name
 
    .. cpp:member:: gf_utf8_view version
 
+      the product's version
+
    .. cpp:member:: gf_utf8_view vendor
+
+      the vendor, printed large
 
    .. cpp:member:: gf_utf8_view website
 
+      empty or an https:// address
+
    .. cpp:member:: gf_utf8_view copyright
 
+      the copyright line
+
    .. cpp:member:: gf_utf8_view credits
+
+      the credits
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_progress_bar_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ProgressBar (GF_CLASS_PROGRESS_BAR): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -4997,42 +7355,46 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::properties: generated from include/gui_forms/c/gf_abi_properties.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   GF_TABLE_PROPERTIES: properties by name, as the control schema (manifests/control-schema.json) spells them.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*get)(gf_object object, gf_utf8_view name, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails buffer_too_small ic: (Text is copied into text_buffer and value->text points there; text_required receives its size (zero for ic: other kinds), also with GF_STATUS_BUFFER_TOO_SMALL.), unchanged; invalid_argument (code: a property name is ic: not empty), unchanged; not_found (An unknown or unreadable property gives GF_STATUS_NOT_FOUND; a kind ic: gf_value cannot hold yet gives GF_STATUS_UNSUPPORTED_CAPABILITY.), unchanged; unsupported_capability (An ic: unknown or unreadable property gives GF_STATUS_NOT_FOUND; a kind gf_value cannot hold yet gives ic: GF_STATUS_UNSUPPORTED_CAPABILITY.), unchanged; wrong_handle_kind (code: the object is a component, not a ic: control or a window), unchanged.
+      Reads a property into value (an output record whose struct_size the caller sets, at least the 1.0 size). Text is copied into text_buffer and value->text points there; text_required receives its size (zero for other kinds), also with GF_STATUS_BUFFER_TOO_SMALL. An unknown or unreadable property gives GF_STATUS_NOT_FOUND; a kind gf_value cannot hold yet gives GF_STATUS_UNSUPPORTED_CAPABILITY.
 
    .. cpp:member:: gf_status (*set)(gf_object object, gf_utf8_view name, const gf_value* value)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (A ic: value that does not convert to the property's kind gives GF_STATUS_INVALID_ARGUMENT, a read-only property ic: GF_STATUS_INVALID_STATE, an unknown one GF_STATUS_NOT_FOUND.), unchanged; invalid_state (A value that does ic: not convert to the property's kind gives GF_STATUS_INVALID_ARGUMENT, a read-only property ic: GF_STATUS_INVALID_STATE, an unknown one GF_STATUS_NOT_FOUND.), unchanged; not_found (A value that does not ic: convert to the property's kind gives GF_STATUS_INVALID_ARGUMENT, a read-only property ic: GF_STATUS_INVALID_STATE, an unknown one GF_STATUS_NOT_FOUND.), unchanged; wrong_handle_kind (code: the object ic: is a component, not a control or a window), unchanged.
+      Writes a property. A value that does not convert to the property's kind gives GF_STATUS_INVALID_ARGUMENT, a read-only property GF_STATUS_INVALID_STATE, an unknown one GF_STATUS_NOT_FOUND.
 
    .. cpp:member:: gf_status (*reset)(gf_object object, gf_utf8_view name)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: a property name is not empty), unchanged; not_found (code: a window has no property of that name), ic: unchanged; unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY when it has no reset path.), unchanged; ic: wrong_handle_kind (code: the object is a component, not a control or a window), unchanged.
+      Returns a property to its default. GF_STATUS_UNSUPPORTED_CAPABILITY when it has no reset path.
 
    .. cpp:member:: gf_status (*element_at)(gf_object object, gf_utf8_view name, uint64_t index, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT when the property is not a collection, GF_STATUS_NOT_FOUND when index is not ic: below its count.), unchanged; not_found (GF_STATUS_INVALID_ARGUMENT when the property is not a collection, ic: GF_STATUS_NOT_FOUND when index is not below its count.), unchanged; wrong_handle_kind (code: the object is a ic: component, not a control or a window), unchanged.
+      The element at index of the COLLECTION property name, as get reports a value (text copied into text_buffer). GF_STATUS_INVALID_ARGUMENT when the property is not a collection, GF_STATUS_NOT_FOUND when index is not below its count.
 
    .. cpp:member:: gf_status (*read_elements)(gf_object object, gf_utf8_view name, uint64_t first, uint64_t count, gf_value* values, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires ic: not_null(text_required) and (not_null(text_buffer) or text_capacity == 0), else returns ic: GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: read_elements_text_buffer, then the state ic: refusal. Fails buffer_too_small (Reads count elements of the COLLECTION property name from position first ic: into values, an array of count records (the array rule above; fields past the 1.0 size are left alone), their ic: text copied into text_buffer one after another, each value's view pointing there. text_required receives the ic: total text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no value.), unchanged; invalid_argument ic: (code: read_elements needs a text size output, and a buffer unless its capacity is zero), unchanged; ic: limit_exceeded (A range past the count gives GF_STATUS_NOT_FOUND; more than ic: GF_PROPERTY_MAXIMUM_ELEMENTS_PER_CALL elements GF_STATUS_LIMIT_EXCEEDED; otherwise as element_at.), ic: unchanged; not_found (A range past the count gives GF_STATUS_NOT_FOUND; more than ic: GF_PROPERTY_MAXIMUM_ELEMENTS_PER_CALL elements GF_STATUS_LIMIT_EXCEEDED; otherwise as element_at.), ic: unchanged; unsupported_capability (code: an element's value kind has no gf_value form in this library), ic: unchanged; wrong_handle_kind (code: the object is a component, not a control or a window), unchanged.
+      Since 1.2. Reads count elements of the COLLECTION property name from position first into values, an array of count records (the array rule above; fields past the 1.0 size are left alone), their text copied into text_buffer one after another, each value's view pointing there. text_required receives the total text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no value. The collection is read once per call, where element_at reads it once per element: read a long list here. A range past the count gives GF_STATUS_NOT_FOUND; more than GF_PROPERTY_MAXIMUM_ELEMENTS_PER_CALL elements GF_STATUS_LIMIT_EXCEEDED; otherwise as element_at.
 
    .. cpp:member:: gf_status (*get_at)(gf_object object, uint64_t index, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (An ic: index past the list gives GF_STATUS_INVALID_ARGUMENT; otherwise as get and set.), unchanged; not_found (code: ic: the control's type is not in the schema), unchanged; wrong_handle_kind (code: the object is a component, not ic: a control or a window), unchanged.
+      Since 1.2 (N19). get and set by the property's position in the object's schema type, as schema.property_at lists it (for a window, the window type's): a binding resolves a name once, then reaches it by index. A control of a type the schema does not list, or an application subclass, uses its nearest schema type's list (its own extra properties are reached by name). An index past the list gives GF_STATUS_INVALID_ARGUMENT; otherwise as get and set.
 
    .. cpp:member:: gf_status (*set_at)(gf_object object, uint64_t index, const gf_value* value)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: the index is past the type's properties), unchanged; not_found (code: the control's type is not in the ic: schema), unchanged; wrong_handle_kind (code: the object is a component, not a control or a window), ic: unchanged.
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: the index is past the type's properties), unchanged; not_found (code: the control's type is not in the schema), unchanged; wrong_handle_kind (code: the object is a component, not a control or a window), unchanged.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -5040,38 +7402,46 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::property_grid: generated from include/gui_forms/c/gf_abi_property_grid.ic.toml by ic: tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. ic: Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   GF_TABLE_PROPERTY_GRID: a property grid's selection and its editing operations (PropertyGrid). Its sort is the property_sort property. A name is a property of the selected objects. Another control gives GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*select_objects)(gf_object grid, const gf_object* objects, uint64_t count)
 
-      ic: Fails invalid_argument (code: select_objects takes at most 4096 objects, and objects when count is not zero), ic: unchanged.
+      Shows the properties the count controls share; count 0 clears. The grid keeps them as it keeps a child, without a reference.
 
    .. cpp:member:: gf_status (*refresh)(gf_object grid)
 
+      Reads the selected objects' properties afresh.
+
    .. cpp:member:: gf_status (*try_set_text)(gf_object grid, gf_utf8_view name, gf_utf8_view text, uint32_t* accepted)
 
-      ic: Requires not_null(accepted), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Parses text into the named property as its editor would; accepted receives 0 when the text does not convert or the property refuses it.
 
    .. cpp:member:: gf_status (*reset_property)(gf_object grid, gf_utf8_view name, uint32_t* reset)
 
-      ic: Requires not_null(reset), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Resets the named property; reset receives 0 when it cannot reset.
 
    .. cpp:member:: gf_status (*activate_editor)(gf_object grid, gf_utf8_view name, uint32_t* activated)
 
-      ic: Requires not_null(activated), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Opens the named property's editor; activated 0 when it has none.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_radio_button_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for RadioButton (GF_CLASS_RADIO_BUTTON): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -5085,17 +7455,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   RadioButton's raisers (GF_CLASS_RADIO_BUTTON).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_checked_changed
 
+      RadioButton::on_checked_changed: after a changed write of checked; base raises checked_changed. Since 1.3.
+
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_range_control_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for RangeControl (GF_CLASS_RANGE_CONTROL): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -5109,17 +7485,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   RangeControl's raisers (GF_CLASS_RANGE_CONTROL).
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
 
    .. cpp:member:: gf_hook_entry on_value_changed
 
+      RangeControl::on_value_changed: after a changed write of value; base raises value_changed. Since 1.3.
+
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_raster_canvas_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for RasterCanvas (GF_CLASS_RASTER_CANVAS): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -5131,17 +7513,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   What a request got (since 1.5; C++ RelativePointerGrant). An output record, as gf_abi_version_info. host_relative: the host delivers deltas (0: the window derives them from positions).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_relative_pointer_result result
 
+      granted, or why the request was refused
+
    .. cpp:member:: gf_relative_pointer_mode mode
+
+      the mode granted
 
    .. cpp:member:: uint32_t raw
 
+      1 when samples are raw motion
+
    .. cpp:member:: uint32_t cursor_hidden
 
+      1 when the cursor is hidden for the mode
+
    .. cpp:member:: uint32_t host_relative
+
+      1 when the host delivers deltas, 0 when the window derives them
 
 .. cpp:namespace:: 0
 
@@ -5149,17 +7545,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A relative pointer request (since 1.5; C++ RelativePointerRequest). An input record: struct_size is sizeof(gf_relative_pointer_request) (24). hide_cursor, raw_motion and until_release are 0 or 1.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_relative_pointer_mode mode
 
+      the mode asked for
+
    .. cpp:member:: uint32_t hide_cursor
+
+      0 or 1
 
    .. cpp:member:: uint32_t raw_motion
 
+      0 or 1: ask for unaccelerated motion
+
    .. cpp:member:: uint32_t until_release
 
+      0 or 1: end the mode when the held button is released
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -5167,43 +7577,83 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A window's relative pointer state as seen from one of its controls (since 1.5; C++ RelativePointerSnapshot and RelativePointerSupport). An output record, as gf_abi_version_info. owned: this control holds the mode. The support fields say what the window's host can do.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t owned
 
+      1 when this control holds the mode
+
    .. cpp:member:: uint32_t active
+
+      1 while a mode is in force in the window
 
    .. cpp:member:: uint32_t suspended
 
+      1 while a release region suspends the mode
+
    .. cpp:member:: gf_relative_pointer_mode mode
+
+      the mode in force
 
    .. cpp:member:: uint32_t raw
 
+      1 when samples are raw, unaccelerated motion
+
    .. cpp:member:: uint32_t host_relative
+
+      1 when the host reports motion deltas itself, 0 when they come from positions
 
    .. cpp:member:: gf_relative_pointer_end last_end
 
+      why the last mode ended
+
    .. cpp:member:: uint64_t grants
+
+      modes granted
 
    .. cpp:member:: uint64_t samples
 
+      motion samples raised
+
    .. cpp:member:: uint64_t suspensions
+
+      times a release region suspended the mode
 
    .. cpp:member:: uint64_t resumptions
 
+      times a suspended mode resumed
+
    .. cpp:member:: uint64_t ends
+
+      modes ended
 
    .. cpp:member:: uint32_t support_relative_motion
 
+      1 when the host reports relative motion
+
    .. cpp:member:: uint32_t support_raw_motion
+
+      1 when the host reports raw motion
 
    .. cpp:member:: uint32_t support_lock
 
+      1 when the host can lock the pointer in place
+
    .. cpp:member:: uint32_t support_confine
+
+      1 when the host can confine the pointer to the window
 
    .. cpp:member:: uint32_t support_warp
 
+      1 when the host can move the pointer
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -5211,25 +7661,47 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A rule. The caller sets struct_size to sizeof(gf_rule). trigger is its kind; physical_key names a key trigger's key, source the control of a control trigger or an interaction trigger (any object, for INTERACTION) or the command of COMMAND_EXECUTED, and interaction INTERACTION's schema name. conditions holds condition_count conditions (at most 8) and actions action_count actions (1 to 8), each array stepped by its first element's struct_size; add copies them. A SET action's value is converted to its property's type by add, which refuses one that does not convert (GF_STATUS_INVALID_ARGUMENT). Fields a kind does not read are zero.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_rule_flags flags
 
+      GF_RULE_FLAGS_CONSUME to end the occurrence when the rule fires
+
    .. cpp:member:: gf_rule_trigger_kind trigger
+
+      what fires the rule
 
    .. cpp:member:: uint32_t physical_key
 
+      a key trigger's key
+
    .. cpp:member:: gf_object source
+
+      the control, object or command the trigger watches
 
    .. cpp:member:: gf_utf8_view interaction
 
+      INTERACTION: the interaction's schema name
+
    .. cpp:member:: uint64_t condition_count
+
+      at most 8
 
    .. cpp:member:: const gf_rule_condition* conditions
 
+      all must hold for the rule to fire
+
    .. cpp:member:: uint64_t action_count
 
+      1 to 8
+
    .. cpp:member:: const gf_rule_action* actions
+
+      run in order when the rule fires
 
 .. cpp:namespace:: 0
 
@@ -5237,17 +7709,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An action. The caller sets struct_size to sizeof(gf_rule_action). target is INVOKE's command, SET's and TOGGLE's object and FOCUS's control; property names SET's and TOGGLE's property; value is SET's value (any kind but a collection; its text is copied); callback is CALLBACK's (the library takes it only when add returns GF_STATUS_OK). Fields a kind does not read are zero.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_rule_action_kind kind
 
+      what the action does
+
    .. cpp:member:: gf_object target
+
+      INVOKE's command, SET's and TOGGLE's object, FOCUS's control
 
    .. cpp:member:: gf_utf8_view property
 
+      SET's and TOGGLE's property
+
    .. cpp:member:: const gf_value* value
 
+      SET's value, any kind but a collection
+
    .. cpp:member:: const gf_callback* callback
+
+      CALLBACK's callback
 
 .. cpp:namespace:: 0
 
@@ -5255,19 +7741,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A condition. The caller sets struct_size to sizeof(gf_rule_condition); object is the control the control conditions read, physical_key KEY_DOWN's key (a USB HID usage), modifiers MODIFIERS' set. negated is 1 for a condition that holds when its level does not, else 0. Fields a kind does not read are zero; reserved is zero.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_rule_condition_kind kind
 
+      what the condition tests
+
    .. cpp:member:: gf_object object
+
+      the control a control condition reads
 
    .. cpp:member:: uint32_t physical_key
 
+      KEY_DOWN: the key, a USB HID usage
+
    .. cpp:member:: uint32_t modifiers
+
+      MODIFIERS: the modifier set
 
    .. cpp:member:: uint32_t negated
 
+      1 when the condition holds while its level does not
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -5275,24 +7777,30 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::rules: generated from include/gui_forms/c/gf_abi_rules.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: ic: returns GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::rules: generated from include/gui_forms/c/gf_abi_rules.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*add)(gf_object window, const gf_rule* rule, gf_rule_token* token)
 
-      ic: Fails disposed (GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, ic: object, property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when ic: window is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed ic: window or object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a), unchanged; ic: invalid_argument (GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, ic: object, property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when ic: window is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed ic: window or object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a), unchanged; ic: invalid_state (GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, ic: object, property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when ic: window is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed ic: window or object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a), unchanged; ic: limit_exceeded (GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, ic: object, property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when ic: window is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed ic: window or object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a), unchanged; ic: not_found (GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, object, ic: property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when window ic: is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed window or ic: object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a), unchanged; ic: wrong_handle_kind (GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, ic: object, property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when ic: window is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed ic: window or object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a), unchanged. ic: Returns gf_rule_token, owned by the caller.
+      Arms rule on window (from windows.create; created or running) and writes its token. GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, object, property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when window is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed window or object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a property the target lacks, GF_STATUS_INVALID_STATE when an armed rule has the same trigger and set of conditions, GF_STATUS_LIMIT_EXCEEDED past 8 conditions, 8 actions, 1024 rules on the window or 4096 tokens not freed. A refused add changes nothing and leaves \*token as it was.
 
    .. cpp:member:: gf_status (*remove)(gf_rule_token token)
 
+      Ends token's rule when it is armed and frees the token.
+
    .. cpp:member:: gf_status (*state)(gf_rule_token token, gf_rule_state* state)
 
-      ic: Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      token's rule: GF_RULE_STATE_ARMED or GF_RULE_STATE_STALE.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -5300,25 +7808,47 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   How to run a window. width and height are the client size in logical units; zero keeps the default. ready, closing and closed may each be null; the library calls them with sender the root and releases each once before run returns. Since 1.2 (read when struct_size covers them): minimum_width and minimum_height, the smallest client size the user may resize the window to, in logical units, from 0 to 32768; a side of 0 sets no minimum there beyond the host's own, as Windows Forms' empty MinimumSize. A record of the 1.0 size has no minimum. The client size may not be below the minimum.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_run_flags flags
 
+      GF_RUN_FLAGS_NONE; no flag is defined
+
    .. cpp:member:: gf_utf8_view title
+
+      the window's title
 
    .. cpp:member:: double width
 
+      the client width, logical units; zero keeps the default
+
    .. cpp:member:: double height
+
+      the client height, logical units; zero keeps the default
 
    .. cpp:member:: const gf_callback* ready
 
+      called when the window is ready; may be null
+
    .. cpp:member:: const gf_callback* closing
+
+      called when the window is asked to close; may be null
 
    .. cpp:member:: const gf_callback* closed
 
+      called after the window closed; may be null
+
    .. cpp:member:: double minimum_width
 
+      since 1.2: the smallest client width, 0 to 32768; 0 for none
+
    .. cpp:member:: double minimum_height
+
+      since 1.2: the smallest client height, 0 to 32768; 0 for none
 
 .. cpp:namespace:: 0
 
@@ -5333,43 +7863,51 @@ Types
 
    .. cpp:member:: gf_status (*version)(gf_abi_version_info* info)
 
-      ic: Requires not_null(info), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument ic: (struct_size is below the 1.0 record size), unchanged.
+      Writes the versions into info.
 
    .. cpp:member:: gf_status (*error_detail)(gf_error_detail* detail, char* message_buffer, uint64_t message_capacity, uint64_t* message_required)
 
-      ic: Requires not_null(detail) and not_null(message_required) and (not_null(message_buffer) or message_capacity == ic: 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (When message_capacity is ic: smaller, nothing else is written and the result is GF_STATUS_BUFFER_TOO_SMALL. message_buffer may be null ic: when message_capacity is zero.), unchanged; invalid_argument (struct_size is below the 1.0 record size), ic: unchanged.
+      Copies the calling thread's last failure into detail and its message into message_buffer (not terminated). message_required receives the message size. When message_capacity is smaller, nothing else is written and the result is GF_STATUS_BUFFER_TOO_SMALL. message_buffer may be null when message_capacity is zero.
 
    .. cpp:member:: gf_status (*clear_error)(void)
 
+      Forgets the calling thread's last failure.
+
    .. cpp:member:: gf_status (*splashscreen_show)(const gf_splashscreen_options* options, gf_splashscreen* splashscreen)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a record smaller than the 1.1 size, a null ic: splashscreen, artwork that is not a PNG file or has an extent out of range, a status that is not UTF-8 or too ic: long, or a progress outside [0, 1] with show_progress;), unchanged; invalid_state (GF_STATUS_INVALID_STATE ic: while another splashscreen's handle is open (shown, or handed over and not yet closed);), unchanged; ic: unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY when the host has no splashscreen (no display, a ic: host without GF_TRANSIENT_SURFACE_SPLASHSCREEN) or could not present it.), unchanged. Thread: owner. Returns ic: gf_splashscreen, owned by the caller.
+      Since 1.1. Shows the splashscreen of options and presents its first frame before it returns; splashscreen receives its handle, valid until splashscreen_close. GF_STATUS_INVALID_ARGUMENT for a record smaller than the 1.1 size, a null splashscreen, artwork that is not a PNG file or has an extent out of range, a status that is not UTF-8 or too long, or a progress outside [0, 1] with show_progress; GF_STATUS_INVALID_STATE while another splashscreen's handle is open (shown, or handed over and not yet closed); GF_STATUS_UNSUPPORTED_CAPABILITY when the host has no splashscreen (no display, a host without GF_TRANSIENT_SURFACE_SPLASHSCREEN) or could not present it. Nothing shows after a failure, and the program goes on without one.
 
    .. cpp:member:: gf_status (*splashscreen_set_status)(gf_splashscreen splashscreen, gf_utf8_view status)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT, changing nothing, for text that is not UTF-8 or too ic: long;), unchanged; invalid_state (stated by the code), unchanged; unsupported_capability ic: (GF_STATUS_UNSUPPORTED_CAPABILITY when the frame could not be presented.), unchanged. Thread: owner.
+      Since 1.1. Replaces the status line and presents the frame at once. After the handover it accepts and presents nothing. GF_STATUS_STALE_HANDLE for a handle that is not the current splashscreen's; GF_STATUS_INVALID_ARGUMENT, changing nothing, for text that is not UTF-8 or too long; GF_STATUS_UNSUPPORTED_CAPABILITY when the frame could not be presented.
 
    .. cpp:member:: gf_status (*splashscreen_set_progress)(gf_splashscreen splashscreen, uint32_t show_progress, double progress)
 
-      ic: Fails invalid_argument (struct_size is below the 1.0 record size), unchanged; invalid_state (stated by the ic: code), unchanged; unsupported_capability (stated by the code), unchanged. Thread: owner.
+      Since 1.1. Shows the bar at progress, in [0, 1], or hides it when show_progress is zero (progress is then ignored), and presents the frame at once; as set_status otherwise.
 
    .. cpp:member:: gf_status (*splashscreen_close)(gf_splashscreen splashscreen)
 
-      ic: Thread: owner.
+      Since 1.1. Closes the splashscreen's window if it still shows and ends its handle; another may be shown after. GF_STATUS_STALE_HANDLE for a handle that is not the current splashscreen's.
 
    .. cpp:member:: gf_status (*splashscreen_state)(gf_splashscreen splashscreen, gf_splashscreen_state* state)
 
-      ic: Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: owner.
+      Since 1.7. state receives where splashscreen stands (gf_splashscreen_state). GF_STATUS_STALE_HANDLE for a handle that is not the current splashscreen's; GF_STATUS_INVALID_ARGUMENT without state. On the thread that showed it, as the other splashscreen functions.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_scaled_panel_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ScaledPanel (GF_CLASS_SCALED_PANEL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -5381,13 +7919,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One value an enumeration property may take.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view name
 
+      the choice's name
+
    .. cpp:member:: int64_t value
+
+      the choice's value
 
 .. cpp:namespace:: 0
 
@@ -5395,31 +7943,59 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   Since 1.5, provisional (numbered 1.5 while 1.5 is unreleased, else 1.6). A composite definition the process has loaded (GF_TABLE_CUSTOM_CONTROLS load_composite), as the schema table lists it: composite is the identity of that load, which the composite\_\* slots take; id is the registered (snake case) name, which objects.type_id gives for a control made from it; name is the type's name as the document writes it; version is "major.minor"; slot is the slot's local ID, empty without one. The counts are of its anatomy (parts, states, custom states), its declared properties (the values it registers: neither presentational nor command properties), its events and its commands. Release rules: a load is listed from load_composite until the caller's hold on the definition ends, by releasing its last reference or by disposing the object; the controls made from it keep working, but are no longer listed. Every gf_utf8_view a composite\_\* slot writes lends the definition's storage, valid until that hold ends (not until the process ends, as the rest of the schema's text is). An identity is never reused: once its load is released, every composite\_\* slot given it fails with GF_STATUS_REMOVED and writes nothing, and an identity no load had gives GF_STATUS_INVALID_ARGUMENT. UI thread only.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: uint64_t composite
+
+      the load's identity, which the composite\_\* slots take
 
    .. cpp:member:: gf_utf8_view id
 
+      the registered snake case name, as objects.type_id gives it
+
    .. cpp:member:: gf_utf8_view name
+
+      the type's name as the document writes it
 
    .. cpp:member:: gf_utf8_view version
 
+      "major.minor"
+
    .. cpp:member:: gf_utf8_view slot
+
+      the slot's local ID; empty without one
 
    .. cpp:member:: uint64_t part_count
 
+      its anatomy's parts
+
    .. cpp:member:: uint64_t state_count
+
+      its anatomy's states
 
    .. cpp:member:: uint64_t custom_state_count
 
+      its anatomy's custom states
+
    .. cpp:member:: uint64_t property_count
+
+      its declared properties
 
    .. cpp:member:: uint64_t event_count
 
+      its declared events
+
    .. cpp:member:: uint64_t command_count
+
+      its declared commands
 
 .. cpp:namespace:: 0
 
@@ -5427,31 +8003,59 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An effect program the library registers (since 1.1): its name, as a control's effect property takes it; parent, the schema id of the type that hosts it; the engine version that introduced it; its declared costs in operations (cost_fixed and cost_per_device_pixel a frame, setup_cost once); the most bytes its state may take; its ambient frame rate; and the device-independent outsets its drawing may reach beyond its part.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_schema_effect_time_model time_model
 
+      how the effect advances in time
+
    .. cpp:member:: gf_utf8_view name
+
+      the name a control's effect property takes
 
    .. cpp:member:: gf_utf8_view parent
 
+      the schema id of the type that hosts it
+
    .. cpp:member:: uint32_t engine_version
+
+      the engine version that introduced it
 
    .. cpp:member:: gf_schema_effect_input input
 
+      what the effect reads
+
    .. cpp:member:: uint32_t cost_fixed
+
+      operations a frame, whatever its size
 
    .. cpp:member:: uint32_t cost_per_device_pixel
 
+      operations a frame per device pixel
+
    .. cpp:member:: uint32_t setup_cost
+
+      operations once, at setup
 
    .. cpp:member:: gf_schema_effect_flags flags
 
+      the effect's gf_schema_effect_flags
+
    .. cpp:member:: uint64_t state_budget
+
+      the most bytes its state may take
 
    .. cpp:member:: double frames_per_second
 
+      its ambient frame rate
+
    .. cpp:member:: gf_logical_insets outsets
+
+      how far its drawing may reach beyond its part, device-independent units
 
 .. cpp:namespace:: 0
 
@@ -5459,33 +8063,63 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The theme engine this library implements: its version, the budgets a theme is checked against, and how many primitives it registers.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t version_major
 
+      the engine's major version
+
    .. cpp:member:: uint32_t version_minor
+
+      the engine's minor version
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: uint64_t operations_per_device_pixel
+
+      the most drawing operations a theme may spend per device pixel
 
    .. cpp:member:: uint64_t animated_operations_per_frame
 
+      the most operations a theme's animation may spend per frame
+
    .. cpp:member:: uint64_t expression_maximum_operations
+
+      the most operations in one theme expression
 
    .. cpp:member:: uint64_t expression_maximum_stack
 
+      the deepest stack one theme expression may use
+
    .. cpp:member:: uint64_t published_values_maximum
+
+      the most values a window may publish for themes
 
    .. cpp:member:: uint64_t transition_maximum_states
 
+      the most states a transition may name
+
    .. cpp:member:: uint64_t transition_maximum_per_part
+
+      the most transitions on one part
 
    .. cpp:member:: double ambient_maximum_frames_per_second
 
+      the highest frame rate of ambient effects
+
    .. cpp:member:: double ambient_maximum_window_fraction
 
+      the largest share of a window ambient effects may cover
+
    .. cpp:member:: uint64_t primitive_count
+
+      the number of primitives the engine registers (schema.primitive_at)
 
 .. cpp:namespace:: 0
 
@@ -5493,13 +8127,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An interaction: payload lists the event fields its callback receives (Event fields above), each as "name: kind" with the schema's kind words, separated by ", " ("value: boolean"; "value_1: unsigned_integer, value_2: enumeration"; "cancel: boolean, row_id: text"), " optional" after an OPTIONAL field's kind, and a fixed-size array's kind as its element kind and count ("target: number[3]", since 1.5); empty for none (a notification, or a reference to the sender). Since 1.2 it is in this vocabulary; 1.1 spelled the C++ argument types. manifests/abi/interaction_fields.json maps the C++ spellings to it. mutable_payload is 1 when a handler may change an argument, as a cancellable validation's. The schema table lists a type's in it, and the windows table a window's.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t mutable_payload
 
+      1 when a handler may change an argument
+
    .. cpp:member:: gf_utf8_view name
 
+      the interaction's name
+
    .. cpp:member:: gf_utf8_view payload
+
+      its event fields as "name: kind" text; empty for none
 
 .. cpp:namespace:: 0
 
@@ -5507,17 +8151,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One item system of a type (schema.item_system_at): the repeated items a list, tree or grid publishes, with its name and the counts of its parts, states and custom states.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view name
+
+      the item system's name
 
    .. cpp:member:: uint64_t part_count
 
+      its parts
+
    .. cpp:member:: uint64_t state_count
 
+      its states
+
    .. cpp:member:: uint64_t custom_state_count
+
+      its custom states
 
 .. cpp:namespace:: 0
 
@@ -5525,23 +8183,43 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A primitive's parameter. A NUMBER has minimum, maximum and default_number; a CHOICE has choice_count choices and the default choice's index in default_number; a COLOR has default_color (0xRRGGBBAA). animated is 1 when a transition may animate it.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_schema_parameter_kind kind
 
+      NUMBER, CHOICE or COLOR
+
    .. cpp:member:: gf_utf8_view name
+
+      the parameter's name in a theme
 
    .. cpp:member:: double minimum
 
+      NUMBER: the smallest value
+
    .. cpp:member:: double maximum
+
+      NUMBER: the largest value
 
    .. cpp:member:: double default_number
 
+      NUMBER: the default; CHOICE: the default choice's index
+
    .. cpp:member:: uint32_t default_color
+
+      COLOR: the default, 0xRRGGBBAA
 
    .. cpp:member:: uint32_t animated
 
+      1 when a transition may animate it
+
    .. cpp:member:: uint64_t choice_count
+
+      CHOICE: the number of choices
 
 .. cpp:namespace:: 0
 
@@ -5549,17 +8227,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A part: role names one of GF_SCHEMA_VOCABULARY_PART_ROLES, and composed_from the system the part reuses. state_count counts the states the part takes on its own.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_utf8_view name
+
+      the part's name
 
    .. cpp:member:: gf_utf8_view role
 
+      one of GF_SCHEMA_VOCABULARY_PART_ROLES
+
    .. cpp:member:: gf_utf8_view composed_from
 
+      the system the part reuses; empty for none
+
    .. cpp:member:: uint64_t state_count
+
+      the states the part takes on its own
 
 .. cpp:namespace:: 0
 
@@ -5567,29 +8259,55 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An engine primitive: the version that introduced it, its cost in operations, the device-independent outsets its painting may reach beyond its box, and the sizes of its name lists and parameters.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t introduced_major
 
+      the engine major version that introduced it
+
    .. cpp:member:: uint32_t introduced_minor
+
+      the engine minor version that introduced it
 
    .. cpp:member:: uint32_t cost_per_device_pixel
 
+      operations per device pixel painted
+
    .. cpp:member:: uint32_t cost_fixed
+
+      operations per paint, whatever its size
 
    .. cpp:member:: uint32_t cost_preparation_per_device_pixel
 
+      operations per device pixel to prepare it
+
    .. cpp:member:: gf_utf8_view name
+
+      the primitive's name in a theme
 
    .. cpp:member:: gf_logical_insets outsets
 
+      how far its painting may reach beyond its box, device-independent units
+
    .. cpp:member:: uint64_t role_count
+
+      the part roles it draws (schema.primitive_name_at)
 
    .. cpp:member:: uint64_t state_read_count
 
+      the states it reads
+
    .. cpp:member:: uint64_t input_read_count
 
+      the inputs it reads
+
    .. cpp:member:: uint64_t parameter_count
+
+      its parameters (schema.parameter_at)
 
 .. cpp:namespace:: 0
 
@@ -5597,21 +8315,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A property: kind is a gf_value_kind, and an enumeration names its type and counts its choices.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_value_kind kind
 
+      a gf_value_kind
+
    .. cpp:member:: gf_utf8_view name
+
+      the registered name
 
    .. cpp:member:: gf_utf8_view category
 
+      the property grid's category
+
    .. cpp:member:: gf_utf8_view enumeration
+
+      an enumeration's type name; empty for other kinds
 
    .. cpp:member:: uint64_t choice_count
 
+      an enumeration's choices (schema.choice_at)
+
    .. cpp:member:: gf_schema_property_flags flags
 
+      the property's gf_schema_property_flags
+
    .. cpp:member:: gf_schema_serialization serialization
+
+      whether and how a form writer saves it
 
 .. cpp:namespace:: 0
 
@@ -5619,136 +8355,142 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::schema: generated from include/gui_forms/c/gf_abi_schema.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
+   GF_TABLE_SCHEMA: the control schema (stage T1) and the engine it themes, as manifests/control-schema.json records them. Types are numbered from zero in the registry's order; every other list from zero in its own. An index past the end gives GF_STATUS_INVALID_ARGUMENT. The first call builds the schema from the library's types; it is the same in every later call.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*vocabulary_count)(gf_schema_vocabulary vocabulary, uint64_t* count)
 
-      ic: Fails invalid_argument (code: vocabulary_count needs a known vocabulary and an output), unchanged.
+      Fails invalid_argument (code: vocabulary_count needs a known vocabulary and an output), unchanged.
 
    .. cpp:member:: gf_status (*vocabulary_at)(gf_schema_vocabulary vocabulary, uint64_t index, gf_utf8_view* name)
 
-      ic: Fails invalid_argument (code: vocabulary_at needs a known vocabulary and an output), unchanged.
+      Fails invalid_argument (code: vocabulary_at needs a known vocabulary and an output), unchanged.
 
    .. cpp:member:: gf_status (*type_count)(uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*find_type)(gf_utf8_view name, uint64_t* type)
 
-      ic: Requires not_null(type), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: ic: find_type needs an output), unchanged; not_found (code: the schema has no type of that name), unchanged.
+      The index of a type named in any spelling of its id.
 
    .. cpp:member:: gf_status (*type_at)(uint64_t type, gf_schema_type* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*item_system_at)(uint64_t type, uint64_t system, gf_schema_item_system* record)
 
-      ic: Fails invalid_argument (code: item_system_at needs an item system index), unchanged.
+      Fails invalid_argument (code: item_system_at needs an item system index), unchanged.
 
    .. cpp:member:: gf_status (*part_at)(uint64_t type, uint64_t system, uint64_t part, gf_schema_part* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      A part of the type (system GF_SCHEMA_NONE) or of one item system.
 
    .. cpp:member:: gf_status (*state_at)(uint64_t type, uint64_t system, uint64_t part, uint64_t state, gf_utf8_view* name)
 
-      ic: Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      A state of the type or item system, or (part not GF_SCHEMA_NONE) of one of its parts.
 
    .. cpp:member:: gf_status (*custom_state_at)(uint64_t type, uint64_t system, uint64_t state, gf_utf8_view* name)
 
-      ic: Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*property_at)(uint64_t type, uint64_t property, gf_schema_property* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*choice_at)(uint64_t type, uint64_t property, uint64_t choice, gf_schema_choice* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*interaction_at)(uint64_t type, uint64_t interaction, gf_schema_interaction* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*engine)(gf_schema_engine* record)
 
+      Writes the theme engine this library implements into record (see gf_schema_engine).
+
    .. cpp:member:: gf_status (*primitive_at)(uint64_t primitive, gf_schema_primitive* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*primitive_name_at)(uint64_t primitive, gf_schema_primitive_list list, uint64_t index, gf_utf8_view* name)
 
-      ic: Fails invalid_argument (code: primitive_name_at needs a known list and an output), unchanged.
+      Fails invalid_argument (code: primitive_name_at needs a known list and an output), unchanged.
 
    .. cpp:member:: gf_status (*parameter_at)(uint64_t primitive, uint64_t parameter, gf_schema_parameter* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*parameter_choice_at)(uint64_t primitive, uint64_t parameter, uint64_t choice, gf_utf8_view* name)
 
-      ic: Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*effect_count)(uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The number of effect programs the library registers (since 1.1).
 
    .. cpp:member:: gf_status (*effect_at)(uint64_t effect, gf_schema_effect* record)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT past the end.), unchanged.
+      Effect index (below effect_count), in registration order (since 1.1). GF_STATUS_INVALID_ARGUMENT past the end.
 
    .. cpp:member:: gf_status (*child_property_count)(uint64_t type, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT past the end.), unchanged.
+      The properties a type provides to each of its children, such as a grid panel's cell (since 1.1): how many, one of them (below the count), and one choice of it, as property_at and choice_at give the type's own. GF_STATUS_INVALID_ARGUMENT past the end.
 
    .. cpp:member:: gf_status (*child_property_at)(uint64_t type, uint64_t property, gf_schema_property* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*child_choice_at)(uint64_t type, uint64_t property, uint64_t choice, gf_schema_choice* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*composite_count)(uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The slots below are provisional additions (numbered 1.5 while 1.5 is unreleased, else 1.6); a table whose struct_size ends before one does not have it. They list the composite definitions loaded now (see gf_schema_composite for the release rules), the C counterpart of manifests/control-schema.json's composites. How many loads are listed now, and one of them (index below the count), in load order. Indices move as loads are released; the record's composite does not.
 
    .. cpp:member:: gf_status (*composite_at)(uint64_t index, gf_schema_composite* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged.
 
    .. cpp:member:: gf_status (*composite_part_at)(uint64_t composite, uint64_t part, gf_schema_part* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged; removed (code: the ic: composite's load was released), unchanged.
+      A part of the composite's anatomy: region, focus, then the declared parts in document order.
 
    .. cpp:member:: gf_status (*composite_state_at)(uint64_t composite, uint64_t part, uint64_t state, gf_utf8_view* name)
 
-      ic: Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails removed (code: the ic: composite's load was released), unchanged.
+      A state of the composite, or (part not GF_SCHEMA_NONE) of one of its parts.
 
    .. cpp:member:: gf_status (*composite_custom_state_at)(uint64_t composite, uint64_t state, gf_utf8_view* name)
 
-      ic: Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails removed (code: the ic: composite's load was released), unchanged.
+      Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails removed (code: the composite's load was released), unchanged.
 
    .. cpp:member:: gf_status (*composite_property_at)(uint64_t composite, uint64_t property, gf_schema_property* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged; removed (code: the ic: composite's load was released), unchanged.
+      A declared property, as property_at gives a type's, and one choice of it.
 
    .. cpp:member:: gf_status (*composite_choice_at)(uint64_t composite, uint64_t property, uint64_t choice, gf_schema_choice* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged; removed (code: the ic: composite's load was released), unchanged.
+      Fails invalid_argument (code: the index is past the end of its list), unchanged; removed (code: the composite's load was released), unchanged.
 
    .. cpp:member:: gf_status (*composite_event_at)(uint64_t composite, uint64_t event, gf_schema_interaction* record)
 
-      ic: Fails invalid_argument (code: the index is past the end of its list), unchanged; removed (code: the ic: composite's load was released), unchanged.
+      A declared event: its name as the document writes it, and its payload in the interaction vocabulary (gf_schema_interaction), empty for none; mutable_payload is 0.
 
    .. cpp:member:: gf_status (*composite_command_at)(uint64_t composite, uint64_t command, gf_utf8_view* name)
 
-      ic: Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails removed (code: the ic: composite's load was released), unchanged.
+      A declared command's name, as perform_composite takes it.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -5756,25 +8498,47 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The schema's records are output records: the caller sets struct_size, at least the 1.0 size, and the library writes the 1.0 fields after it. Every gf_utf8_view the schema table writes lends library storage that stays valid and unchanged until the process ends, except the composite\_\* slots', valid while the load they describe is held (gf_schema_composite); these are the one exception to the rule that no library storage is lent. An empty composed_from or enumeration means none.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_schema_kind kind
 
+      control, component, service or defined control
+
    .. cpp:member:: gf_utf8_view id
+
+      the schema type id ("check_box")
 
    .. cpp:member:: gf_utf8_view type_name
 
+      the C++ type's name
+
    .. cpp:member:: uint64_t part_count
+
+      its anatomy's parts (schema.part_at)
 
    .. cpp:member:: uint64_t state_count
 
+      its anatomy's states (schema.state_at)
+
    .. cpp:member:: uint64_t custom_state_count
+
+      its anatomy's custom states
 
    .. cpp:member:: uint64_t item_system_count
 
+      its item systems (schema.item_system_at)
+
    .. cpp:member:: uint64_t property_count
 
+      its properties (schema.property_at)
+
    .. cpp:member:: uint64_t interaction_count
+
+      its interactions (schema.interaction_at)
 
 .. cpp:namespace:: 0
 
@@ -5782,25 +8546,43 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One scroll axis (ScrollProperties): enabled and visible (0 or 1), its range, the changes a page and a line make, and its value. Minimum and the changes are finite and not negative; value lies in the range.
+
    .. cpp:member:: uint32_t enabled
+
+      0 or 1
 
    .. cpp:member:: uint32_t visible
 
+      0 or 1: whether the bar shows
+
    .. cpp:member:: double minimum
+
+      the range's start
 
    .. cpp:member:: double maximum
 
+      the range's end
+
    .. cpp:member:: double large_change
+
+      the distance a page moves
 
    .. cpp:member:: double small_change
 
+      the distance a line moves
+
    .. cpp:member:: double value
+
+      the position, in the range
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_scroll_bar_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ScrollBar (GF_CLASS_SCROLL_BAR): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -5814,39 +8596,71 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A scrollable control's scroll state (ScrollableControl::scroll_snapshot), after layout, and its last scroll: event_revision counts scrolls, event_type and event_orientation are the scroll interaction's type and orientation choices (zero before the first), with its old and new values. An output record, as gf_abi_version_info.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t auto_scroll
 
+      1 when the control scrolls to fit its content
+
    .. cpp:member:: gf_logical_point position
+
+      the scroll position, logical units
 
    .. cpp:member:: gf_logical_size margin
 
+      the auto-scroll margin kept around a control scrolled into view
+
    .. cpp:member:: gf_logical_size minimum_content_size
+
+      the smallest content size the bars allow for
 
    .. cpp:member:: gf_logical_rect display_rectangle
 
+      the scrolled display area, local coordinates
+
    .. cpp:member:: gf_logical_rect viewport_rectangle
+
+      the visible part of the content, local coordinates
 
    .. cpp:member:: gf_scroll_axis horizontal
 
+      the horizontal axis
+
    .. cpp:member:: gf_scroll_axis vertical
+
+      the vertical axis
 
    .. cpp:member:: uint64_t event_revision
 
+      scrolls raised so far
+
    .. cpp:member:: uint32_t event_type
+
+      the last scroll's type choice; zero before the first
 
    .. cpp:member:: gf_scroll_orientation event_orientation
 
+      the last scroll's orientation; zero before the first
+
    .. cpp:member:: double event_old_value
 
+      the last scroll's old value
+
    .. cpp:member:: double event_new_value
+
+      the last scroll's new value
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_scrollable_control_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ScrollableControl (GF_CLASS_SCROLLABLE_CONTROL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -5858,6 +8672,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   The first eight bytes of every segment.
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_class_id class_id
@@ -5868,23 +8684,43 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One shadow frame, an element of a caller's array (a fixed 112-byte stride; it grows only with a new major). Fields its kind does not use are zero. subject and name hold subject_size and name_size bytes of UTF-8, not terminated; the bytes after them are zero.
+
    .. cpp:member:: gf_shadow_frame_kind kind
+
+      what the frame records (gf_shadow_frame_kind)
 
    .. cpp:member:: gf_shadow_frame_flags flags
 
+      set when subject or name was cut to fit
+
    .. cpp:member:: gf_table_id table_id
+
+      LIBRARY_CALL: the function's table
 
    .. cpp:member:: uint32_t slot_index
 
+      LIBRARY_CALL: the function's slot
+
    .. cpp:member:: uint64_t sequence
+
+      LAYOUT_PASS: the first pass's number; PAINT_PASS: the lease's
 
    .. cpp:member:: uint32_t subject_size
 
+      the bytes of subject in use
+
    .. cpp:member:: uint32_t name_size
+
+      the bytes of name in use
 
    .. cpp:member:: uint8_t subject[48]
 
+      GF_SHADOW_FRAME_SUBJECT_CAPACITY bytes.
+
    .. cpp:member:: uint8_t name[32]
+
+      GF_SHADOW_FRAME_NAME_CAPACITY bytes.
 
 .. cpp:namespace:: 0
 
@@ -5892,13 +8728,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The calling thread's shadow stack beside its frames. An output record, as gf_abi_version_info. depth counts the frames open now, recorded or not; pushed and dropped count every frame opened, and every one opened past the capacity, since the thread began.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t depth
 
+      the frames open now, recorded or not
+
    .. cpp:member:: uint64_t pushed
 
+      frames opened since the thread began
+
    .. cpp:member:: uint64_t dropped
+
+      frames opened past the capacity since the thread began
 
 .. cpp:namespace:: 0
 
@@ -5910,15 +8756,27 @@ Types
 
    .. cpp:member:: uint32_t struct_size
 
+      the caller's sizeof this record; the library reads or writes no more
+
    .. cpp:member:: uint32_t show_progress
+
+      non-zero shows a progress bar
 
    .. cpp:member:: const uint8_t* artwork
 
+      a PNG file whose pixel size is the window's size
+
    .. cpp:member:: uint64_t artwork_size
+
+      the PNG's bytes
 
    .. cpp:member:: gf_utf8_view status
 
+      UTF-8, at most GF_SPLASHSCREEN_MAXIMUM_STATUS_BYTES
+
    .. cpp:member:: double progress
+
+      in [0, 1]
 
 .. cpp:namespace:: 0
 
@@ -5926,11 +8784,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A sub-surface's content. The caller sets struct_size to sizeof(gf_subsurface_content). build is invoked once, on the sub-surface's thread, with sender zero and the name "build"; it creates the content's root control there and hands it over with subsurfaces.set_root before it returns. Its release runs on the sub-surface's thread after that invoke, or on the UI thread when the content never started (replaced first, or its host destroyed first). opaque is 1 when the content covers its whole region with opaque pixels (the window then copies its frames instead of blending them), else 0.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t opaque
 
+      1 when the content covers its region with opaque pixels
+
    .. cpp:member:: gf_callback build
+
+      invoked once on the sub-surface's thread to create the root
 
 .. cpp:namespace:: 0
 
@@ -5938,40 +8804,46 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::subsurfaces: generated from include/gui_forms/c/gf_abi_subsurfaces.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::subsurfaces: generated from include/gui_forms/c/gf_abi_subsurfaces.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*set_content)(gf_object host, const gf_subsurface_content* content)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (code: a gf_subsurface_content needs struct_size of at least 40 and opaque 0 or 1), unchanged; ic: wrong_handle_kind (A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged.
+      Gives host content to show; a null content stops the sub-surface and leaves the region empty. A running sub-surface is stopped and its thread joined first. The library takes content->build only when this returns GF_STATUS_OK. A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND. UI thread.
 
    .. cpp:member:: gf_status (*set_root)(gf_object root)
 
-      ic: Fails disposed (code: the object has been disposed), unchanged; invalid_state (Only inside a build callback, ic: elsewhere GF_STATUS_INVALID_STATE; a second call replaces the first.), unchanged.
+      Hands root, a control created on the calling thread, to the sub-surface whose build callback is running there; the sub-surface holds it from then on, and the caller keeps its own reference. Only inside a build callback, elsewhere GF_STATUS_INVALID_STATE; a second call replaces the first.
 
    .. cpp:member:: gf_status (*state)(gf_object host, gf_subsurface_state* state)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(state), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: state_state, then the state ic: refusal. Fails wrong_handle_kind (code: the object is not a sub_surface_host), unchanged.
+      The host's state; GF_SUBSURFACE_STATE_STOPPED while it has no thread. UI thread.
 
    .. cpp:member:: gf_status (*content_epoch)(gf_object host, uint64_t* epoch)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(epoch), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: content_epoch_epoch, then ic: the state refusal. Fails wrong_handle_kind (code: the object is not a sub_surface_host), unchanged.
+      The content epoch of the newest configuration the host sent its sub-surface (each frame the sub-surface shows was produced at one); zero before the first. UI thread.
 
    .. cpp:member:: gf_status (*failure)(gf_object host, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind ic: (code: the object is not a sub_surface_host), unchanged.
+      Why the sub-surface failed (GF_SUBSURFACE_STATE_FAILED), as text; empty in every other state. UI thread.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_sweep_scope_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for SweepScope (GF_CLASS_SWEEP_SCOPE): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -5985,6 +8857,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   A class table for TextBoxBase (GF_CLASS_TEXT_BOX_BASE): header.segment_count is 1.
+
    .. cpp:member:: gf_class_header header
 
    .. cpp:member:: const gf_control_hooks* control
@@ -5995,29 +8869,55 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One styled text run (since 1.2; C++ TextDecoration): UTF-8 byte offsets [start, end) into the text and the look it gives that text. Colours are 0xRRGGBBAA; weight is 1 to 1000; italic is 0 or 1. tag belongs to the caller and comes back unchanged. reserved is 0.
+
    .. cpp:member:: uint64_t start
+
+      the run's first UTF-8 byte offset
 
    .. cpp:member:: uint64_t end
 
+      the offset past the run's last byte
+
    .. cpp:member:: gf_text_decoration_fields fields
+
+      which of the fields below the run sets
 
    .. cpp:member:: gf_text_ink_role ink
 
+      a theme ink for the text
+
    .. cpp:member:: uint32_t foreground
+
+      the text color, 0xRRGGBBAA
 
    .. cpp:member:: uint32_t weight
 
+      1 to 1000
+
    .. cpp:member:: uint32_t italic
+
+      0 or 1
 
    .. cpp:member:: gf_text_underline underline
 
+      the underline's style
+
    .. cpp:member:: uint32_t underline_color
+
+      0xRRGGBBAA
 
    .. cpp:member:: uint32_t background
 
+      the run's background, 0xRRGGBBAA
+
    .. cpp:member:: uint32_t tag
 
+      the caller's, returned unchanged
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
 .. cpp:namespace:: 0
 
@@ -6025,66 +8925,74 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::text_editing: generated from include/gui_forms/c/gf_abi_text_editing.ic.toml by tools/ic_declarations.py; ic: edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   GF_TABLE_TEXT_EDITING: a text box's selection, grapheme navigation, edits and history (TextBox), and its styled text runs (since 1.2). Positions are UTF-8 byte offsets into the text property; a position inside a grapheme cluster or past the text gives GF_STATUS_INVALID_ARGUMENT. Another control gives GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*select)(gf_object object, uint64_t anchor, uint64_t caret)
 
-      ic: Fails invalid_argument (code: a selection lies within the text), unchanged.
+      Selects from anchor to caret; the caret is where typing goes.
 
    .. cpp:member:: gf_status (*selection)(gf_object object, uint64_t* anchor, uint64_t* caret)
 
-      ic: Fails invalid_argument (code: selection needs anchor and caret outputs), unchanged.
+      Fails invalid_argument (code: selection needs anchor and caret outputs), unchanged.
 
    .. cpp:member:: gf_status (*grapheme_boundary)(gf_object object, uint64_t position, int32_t direction, uint64_t* boundary)
 
-      ic: Fails invalid_argument (code: grapheme_boundary needs an output and a direction of 1 or -1), unchanged.
+      The grapheme boundary after (direction 1) or before (-1) position; position itself at either end of the text.
 
    .. cpp:member:: gf_status (*replace_range)(gf_object object, uint64_t start, uint64_t length, gf_utf8_view replacement, uint32_t* changed)
 
-      ic: Requires not_null(changed), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: ic: replace_range needs a changed output), unchanged.
+      Replaces length bytes at start with replacement as one history step, as typing does (filters apply); changed receives 1 when the text changed, 0 when the box refused it (read-only, a filter, the limit).
 
    .. cpp:member:: gf_status (*undo)(gf_object object, uint32_t* changed)
 
-      ic: Requires not_null(changed), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Undoes or redoes one history step; changed 0 when there is none.
 
    .. cpp:member:: gf_status (*redo)(gf_object object, uint32_t* changed)
 
-      ic: Requires not_null(changed), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(changed), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*clear_undo_history)(gf_object object)
 
+      Starts the history afresh without touching the text.
+
    .. cpp:member:: gf_status (*set_decorations)(gf_object object, uint32_t layer, const gf_text_decoration* decorations, uint64_t count)
 
-      ic: Fails invalid_argument (A range past the text, a range ending before it starts, a weight outside 1 to 1000, ic: an underline or ink out of range, an unknown field bit or a nonzero reserved gives GF_STATUS_INVALID_ARGUMENT ic: and changes nothing. decorations may be null when count is 0.), unchanged.
+      Styled text runs (since 1.2; TextBox::set_decorations): decoration layers over the text, composed in ascending layer order, which follow every edit and never change the text. A multiline box draws them. A range past the text, a range ending before it starts, a weight outside 1 to 1000, an underline or ink out of range, an unknown field bit or a nonzero reserved gives GF_STATUS_INVALID_ARGUMENT and changes nothing. decorations may be null when count is 0. Replaces layer's decorations; count 0 clears the layer.
 
    .. cpp:member:: gf_status (*replace_decorations)(gf_object object, uint32_t layer, uint64_t start, uint64_t end, const gf_text_decoration* decorations, uint64_t count)
 
-      ic: Fails invalid_argument (code: the range lies within the text), unchanged.
+      Replaces layer's decorations within [start, end) only, as an incremental highlighter does after an edit: decorations inside go, those crossing the bounds keep their parts outside, and the given ones (each inside the range) come in. Repaints only that range's rows unless a weight or italics changed.
 
    .. cpp:member:: gf_status (*clear_decorations)(gf_object object)
 
+      Clears every layer.
+
    .. cpp:member:: gf_status (*decoration_count)(gf_object object, uint32_t layer, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      The number of decorations in layer, in start order (0 for a layer without any).
 
    .. cpp:member:: gf_status (*decoration_at)(gf_object object, uint32_t layer, uint64_t index, gf_text_decoration* decoration)
 
-      ic: Requires not_null(decoration), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT past the end.), unchanged.
+      Decoration index (below decoration_count) of layer, as it stands after the edits since it was set. GF_STATUS_INVALID_ARGUMENT past the end.
 
    .. cpp:member:: gf_status (*utf8_to_utf16_offset)(gf_object object, uint64_t utf8_offset, uint64_t* utf16_offset)
 
-      ic: Requires not_null(utf16_offset), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument ic: (An offset past the text, inside a UTF-8 sequence or between the halves of a surrogate pair gives ic: GF_STATUS_INVALID_ARGUMENT.), unchanged.
+      Since 1.2. The position in UTF-16 code units of the byte offset utf8_offset in the text, for a caller whose positions are UTF-16 (a Windows Forms SelectionStart), and back: utf16_to_utf8_offset gives the byte offset of a UTF-16 position. An offset past the text, inside a UTF-8 sequence or between the halves of a surrogate pair gives GF_STATUS_INVALID_ARGUMENT. Positions on scalar boundaries convert both ways exactly.
 
    .. cpp:member:: gf_status (*utf16_to_utf8_offset)(gf_object object, uint64_t utf16_offset, uint64_t* utf8_offset)
 
-      ic: Requires not_null(utf8_offset), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument ic: (code: utf16_to_utf8_offset needs an output), unchanged.
+      Requires not_null(utf8_offset), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: utf16_to_utf8_offset needs an output), unchanged.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -6092,13 +9000,23 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One finding. An output record. line and column count from 1; 0 where the finding has no place in a file.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_theme_severity severity
 
+      the finding's severity
+
    .. cpp:member:: uint32_t line
 
+      from 1; 0 without a place in a file
+
    .. cpp:member:: uint32_t column
+
+      from 1; 0 without a place in a file
 
 .. cpp:namespace:: 0
 
@@ -6106,9 +9024,15 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One file of a theme package: its path, as the manifest lists it, and its bytes.
+
    .. cpp:member:: gf_utf8_view path
 
+      the path, as the manifest lists it
+
    .. cpp:member:: gf_bytes_view bytes
+
+      the file's bytes
 
 .. cpp:namespace:: 0
 
@@ -6116,15 +9040,27 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A theme package (stage T3): its theme.json manifest and the files the manifest lists, as bytes; the library reads no file system. An input record: struct_size at least the 1.0 size, reserved zero. Paths are UTF-8; the manifest and the files are checked by the compiler, which reports what it refuses as findings rather than as a failed call.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: gf_bytes_view manifest
+
+      the theme.json manifest's bytes
 
    .. cpp:member:: const gf_theme_file* files
 
+      the files the manifest lists
+
    .. cpp:member:: uint64_t file_count
+
+      the number of files
 
 .. cpp:namespace:: 0
 
@@ -6132,11 +9068,19 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   What a load or an install gave. An output record (as gf_abi_version_info). diagnostic_count counts the findings now held (diagnostic_at).
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_theme_outcome outcome
 
+      the load's or install's outcome
+
    .. cpp:member:: uint64_t diagnostic_count
+
+      the findings now held (diagnostic_at)
 
 .. cpp:namespace:: 0
 
@@ -6144,80 +9088,90 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::themes: generated from include/gui_forms/c/gf_abi_themes.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
+   GF_TABLE_THEMES: the theme engine (stage T2) and its language (T3). The library holds one theme, one image registry and one set of published values for every window it shows, so a theme loaded before a run is the window's from its first frame and one loaded during a run replaces the running window's at once (it remeasures and repaints). UI thread; the first call binds an unbound library, as create does, and the library stays bound.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*load)(const gf_theme_package* package, gf_theme_report* report)
 
-      ic: Fails invalid_argument (code: a theme package needs a record of at least the 1.0 size with reserved zero), ic: unchanged; invalid_state (GF_STATUS_INVALID_STATE when a control's inline style does not compile against the ic: new theme: nothing changes then either.), unchanged; limit_exceeded (code: a theme package holds at most 256 ic: files), unchanged.
+      Compiles package with its @import closure among the installed packages and, when it compiles, makes it the theme (an atomic replace). The compilation admits the names published so far (publish_value): a package listing another is refused (E606). A refused package changes nothing; either way its findings replace the held ones. GF_STATUS_INVALID_STATE when a control's inline style does not compile against the new theme: nothing changes then either.
 
    .. cpp:member:: gf_status (*reset)(void)
 
+      Makes the built-in theme the theme again and clears the findings.
+
    .. cpp:member:: gf_status (*install)(const gf_theme_package* package, gf_theme_report* report)
 
-      ic: Fails invalid_argument (code: a theme package needs a record of at least the 1.0 size with reserved zero), ic: unchanged; limit_exceeded (code: a theme package holds at most 256 files), unchanged.
+      Verifies package whole and installs it for @import, replacing an installed package of its name. A refused package changes nothing; either way its findings replace the held ones. At most 256 packages are installed.
 
    .. cpp:member:: gf_status (*remove)(gf_utf8_view name, uint32_t* removed)
 
-      ic: Requires not_null(removed), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Removes the installed package named name; removed is 1 when there was one, else 0. The theme in use is unchanged.
 
    .. cpp:member:: gf_status (*diagnostic_at)(uint64_t index, gf_theme_diagnostic* record)
 
-      ic: Fails invalid_argument (code: no finding has that index), unchanged.
+      A finding of the last load or install, in the compiler's order.
 
    .. cpp:member:: gf_status (*diagnostic_text)(uint64_t index, gf_theme_diagnostic_text text, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails invalid_argument (code: unknown diagnostic text), unchanged.
+      Fails invalid_argument (code: unknown diagnostic text), unchanged.
 
    .. cpp:member:: gf_status (*theme_id)(char* buffer, uint64_t capacity, uint64_t* required)
 
+      The id of the theme in use (a package's name).
+
    .. cpp:member:: gf_status (*publish_value)(gf_utf8_view name, double value)
 
-      ic: Fails invalid_argument (Publishes a named value for themes to read (var(--name)). name is 1 to 64 lowercase ic: ASCII letters, digits, hyphens and underscores, starting with a letter, and value is finite, else ic: GF_STATUS_INVALID_ARGUMENT.), unchanged; limit_exceeded (A name once published stays admitted to later loads, ic: withdrawn or not; at most GF_THEME_MAXIMUM_PUBLISHED_VALUES names (GF_STATUS_LIMIT_EXCEEDED).), unchanged.
+      Publishes a named value for themes to read (var(--name)). name is 1 to 64 lowercase ASCII letters, digits, hyphens and underscores, starting with a letter, and value is finite, else GF_STATUS_INVALID_ARGUMENT. Every open window (the running one and, since 1.2, each owned one) repaints the parts that read it. A name once published stays admitted to later loads, withdrawn or not; at most GF_THEME_MAXIMUM_PUBLISHED_VALUES names (GF_STATUS_LIMIT_EXCEEDED).
 
    .. cpp:member:: gf_status (*withdraw_value)(gf_utf8_view name)
 
-      ic: Fails invalid_argument (code: a published name is 1 to 64 lowercase letters, digits, hyphens and underscores, ic: ), unchanged.
+      Withdraws the value of name; it then reads as not published, and the reading expression gives its fallback. Withdrawing a name never published changes nothing.
 
    .. cpp:member:: gf_status (*published_value)(gf_utf8_view name, double* value, uint32_t* present)
 
-      ic: Fails invalid_argument (code: value and present are outputs), unchanged.
+      present is 1 and value the value when name is published; else present is 0 and value is left unchanged.
 
    .. cpp:member:: gf_status (*load_image)(const uint8_t* bytes, uint64_t size, uint64_t* image)
 
-      ic: Requires not_null(image) and (not_null(bytes) or size == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails invalid_argument (A file that is not a valid PNG gives GF_STATUS_INVALID_ARGUMENT, one past ic: the registry's limits GF_STATUS_LIMIT_EXCEEDED; nothing is admitted then.), unchanged; limit_exceeded (A file ic: that is not a valid PNG gives GF_STATUS_INVALID_ARGUMENT, one past the registry's limits ic: GF_STATUS_LIMIT_EXCEEDED; nothing is admitted then.), unchanged.
+      Admits an image file (PNG is the only format) of size bytes into the image registry and writes its id, which IMAGE values name. The bytes are read during the call only. A file that is not a valid PNG gives GF_STATUS_INVALID_ARGUMENT, one past the registry's limits GF_STATUS_LIMIT_EXCEEDED; nothing is admitted then.
 
    .. cpp:member:: gf_status (*remove_image)(uint64_t image)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND for an id the registry does not hold.), unchanged.
+      Removes an image; controls showing it show none and repaint. GF_STATUS_NOT_FOUND for an id the registry does not hold.
 
    .. cpp:member:: gf_status (*load_pixels)(const uint8_t* pixels, uint32_t width, uint32_t height, uint64_t row_bytes, uint64_t* image)
 
-      ic: Fails invalid_argument (Fails with GF_STATUS_LIMIT_EXCEEDED past the registry's limits, else ic: GF_STATUS_INVALID_ARGUMENT, leaving image unwritten.), unchanged; limit_exceeded (Fails with ic: GF_STATUS_LIMIT_EXCEEDED past the registry's limits, else GF_STATUS_INVALID_ARGUMENT, leaving image ic: unwritten.), unchanged.
+      Copies width x height pixels of 32-bit premultiplied BGRA (row_bytes apart, at least width \* 4) into the image registry, as load_image does a PNG; image receives the new id. pixels may be null only for an empty image. Fails with GF_STATUS_LIMIT_EXCEEDED past the registry's limits, else GF_STATUS_INVALID_ARGUMENT, leaving image unwritten.
 
    .. cpp:member:: gf_status (*load_sheet)(gf_utf8_view sheet, gf_utf8_view name, gf_theme_report* report)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a view with a size and no data, ic: GF_STATUS_LIMIT_EXCEEDED past the bound.), unchanged; limit_exceeded (GF_STATUS_INVALID_ARGUMENT for a view ic: with a size and no data, GF_STATUS_LIMIT_EXCEEDED past the bound.), unchanged.
+      Loads sheet (since 1.2), the UTF-8 text of one CSS theme sheet (at most GF_THEME_PACKAGE_MAXIMUM_BYTES), as load does a package: the package of that one sheet named name, its manifest made by the library (the sheet's sha256 included). An application's theme kept as a plain file, edited and read again at start-up without a rebuild. A refused sheet changes nothing; its findings name the file sheet.theme.css with their line and column. GF_STATUS_INVALID_ARGUMENT for a view with a size and no data, GF_STATUS_LIMIT_EXCEEDED past the bound.
 
    .. cpp:member:: gf_status (*set_user_theme_policy)(gf_user_theme_policy policy)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for an unknown policy.), unchanged; invalid_state ic: (GF_STATUS_INVALID_STATE once a window shares the resources;), unchanged.
+      Chooses how the library's windows admit user themes and the theme the process was started with (--theme <name\|built-in\|path.css>, or GUI_FORMS_THEME_SHEET), for the resources they will share: the current application's, or the library's own. Resources made later (a new application) start LAYERED. REFUSED ignores the request with a warning. GF_STATUS_INVALID_STATE once a window shares the resources; GF_STATUS_INVALID_ARGUMENT for an unknown policy.
 
    .. cpp:member:: gf_status (*theme_request)(gf_theme_request_outcome* outcome)
 
-      ic: Requires not_null(outcome), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      What the theme the process was started with did on the resources the library's windows share: NONE without one, PENDING until the first window settles it, then its outcome; a request that is not APPLIED or BUILT_IN changed nothing and wrote its findings to stderr.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
 .. cpp:struct:: gf_tool_strip_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for ToolStrip (GF_CLASS_TOOL_STRIP): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -6228,6 +9182,8 @@ Types
 .. cpp:struct:: gf_track_bar_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for TrackBar (GF_CLASS_TRACK_BAR): header.segment_count is 2.
 
    .. cpp:member:: gf_class_header header
 
@@ -6241,6 +9197,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
 
+   A class table for UpDownBase (GF_CLASS_UP_DOWN_BASE): header.segment_count is 1.
+
    .. cpp:member:: gf_class_header header
 
    .. cpp:member:: const gf_control_hooks* control
@@ -6250,6 +9208,8 @@ Types
 .. cpp:struct:: gf_user_control_class
 
    ``#include <gui_forms/c/gf_abi_classes.h>`` (:src:`source <include/gui_forms/c/gf_abi_classes.h>`)
+
+   A class table for UserControl (GF_CLASS_USER_CONTROL): header.segment_count is 1.
 
    .. cpp:member:: gf_class_header header
 
@@ -6265,7 +9225,11 @@ Types
 
    .. cpp:member:: const char* data
 
+      the first byte; may be null only when size is zero
+
    .. cpp:member:: uint64_t size
+
+      the length in bytes
 
 .. cpp:namespace:: 0
 
@@ -6273,35 +9237,67 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A property or event value. kind selects the field that holds it: boolean (0 or 1), signed_integer, unsigned_integer, number, text, point, size, rectangle, insets, or color (0xRRGGBBAA). An ENUMERATION holds its value in signed_integer; a value the library reports also carries the choice's name in text ("top, left" for a combination of flags), and a value the caller passes is read from signed_integer alone. A FONT is in font. An IMAGE is the image's id in unsigned_integer (themes.load_image; zero is no image). A COLLECTION the library reports holds its element count in unsigned_integer, and each element is read on its own (properties.element_at, events.field_element); an event field of a fixed-size array also lends its elements in place (Event fields below); a COLLECTION the caller passes lists its elements in elements and element_count, each a gf_value of the collection's item kind (not itself a COLLECTION), read during the call only, stepped by the first element's struct_size (the array rule above). A COLLECTION the caller passes holds at most 4096 elements (N16; GF_STATUS_LIMIT_EXCEEDED beyond): a larger list belongs in a data grid's rows (GF_TABLE_DATA_GRID) or a bound source (GF_TABLE_BINDINGS), which add rows in calls of their own. An OBJECT is an object's identity in unsigned_integer (event fields); a property of an object value has no gf_value form yet (GF_STATUS_UNSUPPORTED_CAPABILITY), and the schema lists none. Other fields are ignored on input and zero on output. The caller sets struct_size; the record may grow at its tail in a later minor.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_value_kind kind
 
+      which field holds the value (gf_value_kind)
+
    .. cpp:member:: uint32_t boolean
+
+      BOOLEAN: 0 or 1
 
    .. cpp:member:: uint32_t color
 
+      COLOR: 0xRRGGBBAA
+
    .. cpp:member:: int64_t signed_integer
+
+      SIGNED_INTEGER, and an ENUMERATION's value
 
    .. cpp:member:: uint64_t unsigned_integer
 
+      UNSIGNED_INTEGER, an IMAGE's id, a COLLECTION's count or an OBJECT's identity
+
    .. cpp:member:: double number
+
+      NUMBER
 
    .. cpp:member:: gf_utf8_view text
 
+      TEXT, and an ENUMERATION's choice name the library reports
+
    .. cpp:member:: gf_logical_point point
+
+      POINT
 
    .. cpp:member:: gf_logical_size size
 
+      SIZE
+
    .. cpp:member:: gf_logical_rect rectangle
+
+      RECTANGLE
 
    .. cpp:member:: gf_logical_insets insets
 
+      INSETS
+
    .. cpp:member:: gf_font font
+
+      FONT
 
    .. cpp:member:: const struct gf_value* elements
 
+      a COLLECTION the caller passes: its elements, read during the call
+
    .. cpp:member:: uint64_t element_count
+
+      the number of elements, at most 4096
 
 .. cpp:namespace:: 0
 
@@ -6309,17 +9305,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A control's viewport fit (since 1.7; C++ ViewportFit): an input record for set_viewport_fit and an output record for viewport_fit, whose struct_size the caller sets, at least the 1.7 size. minimum_scale and maximum_scale bound the effective scale of CONTAIN and COVER; a CONTAIN whose ratio falls below minimum_scale takes below_minimum (SCROLL or CLIP) at minimum_scale. The default depends on the kind: a plain control CLIP; Windows Forms panels (Panel, UserControl, SplitterPanel) CONTAIN, 0, 1, SCROLL, MIDDLE_CENTER; media (PictureBox, RasterCanvas, SubSurfaceHost) CONTAIN up to 1024; CSS panels SCROLL.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_overflow_answer answer
 
+      what the control does when its content does not fit
+
    .. cpp:member:: double minimum_scale
+
+      the smallest effective scale of CONTAIN and COVER
 
    .. cpp:member:: double maximum_scale
 
+      the largest effective scale of CONTAIN and COVER
+
    .. cpp:member:: gf_overflow_answer below_minimum
 
+      SCROLL or CLIP, taken by a CONTAIN below minimum_scale
+
    .. cpp:member:: gf_content_alignment alignment
+
+      where scaled content sits in the viewport
 
 .. cpp:namespace:: 0
 
@@ -6327,37 +9337,71 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The band's appearance (windows.set_band_appearance). An input record: struct_size at least its 1.5 size, 80; reserved is zero. Colours are 0xRRGGBBAA. frequency is in cycles a second (finite, not negative; 0 holds the band lit), lowered to the limiter's 1.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_window_band_state state
 
+      rest, lit, flash or another gf_window_band_state
+
    .. cpp:member:: gf_window_band_appearance_flags flags
+
+      which of rest_colour and lit_colour are given
 
    .. cpp:member:: gf_window_band_role lit_role
 
+      the theme color the band lights in without lit_colour
+
    .. cpp:member:: uint32_t rest_colour
+
+      0xRRGGBBAA at rest, with GF_WINDOW_BAND_REST_COLOUR
 
    .. cpp:member:: uint32_t lit_colour
 
+      0xRRGGBBAA when lit, with GF_WINDOW_BAND_LIT_COLOUR
+
    .. cpp:member:: double frequency
+
+      cycles a second of a flash or cycle; 0 holds the band lit
 
    .. cpp:member:: gf_window_band_texture texture
 
+      the texture under the band's color: none, procedural or finish
+
    .. cpp:member:: uint32_t texture_kind
+
+      a GF_PROCEDURAL_PATTERN\_\* or GF_FINISH\_
 
    .. cpp:member:: uint32_t texture_seed
 
+      the pattern's seed, or a hatch's GF_HATCH_STYLE\_
+
    .. cpp:member:: uint32_t texture_primary
+
+      0xRRGGBBAA: the ground, or a finish's paint
 
    .. cpp:member:: uint32_t texture_secondary
 
+      0xRRGGBBAA: the figure, or a finish's second color
+
    .. cpp:member:: uint32_t reserved
+
+      zero
 
    .. cpp:member:: double texture_tile
 
+      the tile (2 to 256 units), or a finish's grain (0.5 to 4)
+
    .. cpp:member:: double texture_strength
 
+      the strength (0 to 1), or a finish's relief (0 to 4)
+
    .. cpp:member:: double texture_opacity
+
+      0 to 1
 
 .. cpp:namespace:: 0
 
@@ -6365,17 +9409,31 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A band declaration (windows.declare_band). An input record: struct_size at least its 1.5 size, 56; reserved is zero.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_window_band_flags flags
 
+      GF_WINDOW_BAND_PER_EDGE to read edges instead of width
+
    .. cpp:member:: gf_window_band_full_screen full_screen
+
+      whether the band keeps its reservation in full screen
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: double width
 
+      every side's width; 0 takes the theme's band width
+
    .. cpp:member:: gf_logical_insets edges
+
+      PER_EDGE: each side's width; 0 reserves nothing there
 
 .. cpp:namespace:: 0
 
@@ -6383,21 +9441,39 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   The band's report (windows.band_report). An output record: struct_size at least its 1.5 size, 72. edges are the reserved widths after snapping; drawn_colour is the colour the strips draw now; frequency is the running motion's after the limiter (0 when none runs); flash_changes and cycle_frames count the strip repaints of each motion since the window was made.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_window_band_status status
 
+      DECLARED, RESERVED, FLASHING, CYCLING and TEXTURED flags
+
    .. cpp:member:: gf_logical_insets edges
+
+      the reserved widths after snapping, logical units
 
    .. cpp:member:: uint32_t drawn_colour
 
+      the color the strips draw now, 0xRRGGBBAA
+
    .. cpp:member:: gf_window_band_full_screen full_screen
+
+      whether the band keeps its reservation in full screen
 
    .. cpp:member:: double frequency
 
+      the running motion's cycles a second; 0 when none runs
+
    .. cpp:member:: uint64_t flash_changes
 
+      strip repaints of flashes since the window was made
+
    .. cpp:member:: uint64_t cycle_frames
+
+      strip repaints of cycles since the window was made
 
 .. cpp:namespace:: 0
 
@@ -6405,19 +9481,35 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   A window's shaping report (windows.shaping). An output record: struct_size at least its 1.5 size, 32. corner_shapes is the set of gf_window_corner_shape bits the host may report; corner_shape is the one bit of the window's corners now, 0 when unknown (the band then draws square); corner_radius is in logical units, for ROUNDED only.
+
    .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
 
    .. cpp:member:: gf_window_shaping_flags flags
 
+      HOST_ATTACHED, CORNERS_REPORTED, STATE_REPORTED, NATIVE_BORDER, FULL_SCREEN, COMPLIED
+
    .. cpp:member:: gf_window_corner_preference preference
+
+      the corners the window asks for
 
    .. cpp:member:: uint32_t corner_shapes
 
+      the gf_window_corner_shape bits the host may report
+
    .. cpp:member:: uint32_t corner_shape
+
+      the one bit of the window's corners now; 0 when unknown
 
    .. cpp:member:: uint32_t reserved
 
+      zero
+
    .. cpp:member:: double corner_radius
+
+      ROUNDED: the radius, logical units
 
 .. cpp:namespace:: 0
 
@@ -6425,58 +9517,66 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::windows_paint_endpoint: generated from include/gui_forms/c/gf_abi_windows_paint_endpoint.ic.toml by ic: tools/ic_declarations.py; edit the declaration, not these lines. Thread: ui, unless a call says otherwise. ic: Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::windows_paint_endpoint: generated from include/gui_forms/c/gf_abi_windows_paint_endpoint.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*acquire)(gf_object control, uint32_t width, uint32_t height, gf_paint_endpoint* endpoint, uint64_t* compatibility_handle)
 
-      ic: Fails invalid_argument (code: acquire needs outputs and 1 to 32768 pixels a side, at most 2^28 in all), ic: unchanged; wrong_handle_kind (Makes an endpoint of width by height pixels (1 to ic: GF_PAINT_ENDPOINT_MAXIMUM_SIDE each, at most 2^28 pixels) bound to control, a custom control (else ic: GF_STATUS_WRONG_HANDLE_KIND), and gives its token and compatibility handle.), unchanged. Returns ic: gf_paint_endpoint, owned by the caller.
+      Makes an endpoint of width by height pixels (1 to GF_PAINT_ENDPOINT_MAXIMUM_SIDE each, at most 2^28 pixels) bound to control, a custom control (else GF_STATUS_WRONG_HANDLE_KIND), and gives its token and compatibility handle.
 
    .. cpp:member:: gf_status (*configure)(gf_paint_endpoint endpoint, uint32_t width, uint32_t height)
 
-      ic: Fails invalid_argument (code: configure needs 1 to 32768 pixels a side, at most 2^28 in all), unchanged.
+      Resizes the pixels; the token and handle stay.
 
    .. cpp:member:: gf_status (*touch)(gf_paint_endpoint endpoint, uint32_t explicit_boundary)
 
-      ic: Fails invalid_argument (code: explicit_boundary is 0 or 1), unchanged.
+      Marks the pixels changed; explicit_boundary (0 or 1) ends a frame now rather than at the endpoint's next quiet point.
 
    .. cpp:member:: gf_status (*drain)(gf_paint_endpoint endpoint)
 
+      Publishes what the endpoint holds now.
+
    .. cpp:member:: gf_status (*snapshot)(gf_paint_endpoint endpoint, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, ic: unchanged. Fails buffer_too_small (The endpoint's state as text, for diagnostics; required receives its size, ic: a short buffer gives GF_STATUS_BUFFER_TOO_SMALL.), unchanged.
+      The endpoint's state as text, for diagnostics; required receives its size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL.
 
    .. cpp:member:: gf_status (*submit_bgra)(uint64_t compatibility_handle, uint32_t width, uint32_t height, uint64_t row_bytes, const uint8_t* pixels)
 
-      ic: Fails invalid_argument (code: submit_bgra needs a handle and bounded pixels with rows of at least width \* 4 ic: bytes), unchanged.
+      Publishes width by height premultiplied BGRA pixels, row_bytes apart (at least width \* 4), to the endpoint behind compatibility_handle.
 
    .. cpp:member:: gf_status (*release)(gf_paint_endpoint endpoint)
 
+      Ends the endpoint; its token and handle stop working.
+
    .. cpp:member:: gf_status (*get_dc)(uint64_t compatibility_handle, uint64_t* device_context)
 
-      ic: Fails invalid_argument (code: get_dc needs a handle and an output), unchanged.
+      GetDC and ReleaseDC for the shim: the endpoint's memory DC.
 
    .. cpp:member:: gf_status (*release_dc)(uint64_t compatibility_handle, uint64_t device_context)
 
-      ic: Fails invalid_argument (code: release_dc needs a handle and a device context), unchanged.
+      Fails invalid_argument (code: release_dc needs a handle and a device context), unchanged.
 
    .. cpp:member:: gf_status (*publish_dc)(uint64_t device_context)
 
-      ic: Fails invalid_argument (code: publish_dc needs a device context), unchanged.
+      Publishes what was drawn into device_context.
 
    .. cpp:member:: gf_status (*begin_write)(uint64_t device_context, gf_paint_write_lease* lease)
 
-      ic: Fails invalid_argument (code: begin_write needs a device context and an output), unchanged. Returns ic: gf_paint_write_lease, owned by the caller.
+      A short lease that serializes one write into device_context against resizing and release; end_write publishes (1) or not (0).
 
    .. cpp:member:: gf_status (*end_write)(gf_paint_write_lease lease, uint32_t publish)
 
-      ic: Fails invalid_argument (code: end_write needs a lease and publish 0 or 1), unchanged.
+      Fails invalid_argument (code: end_write needs a lease and publish 0 or 1), unchanged.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: 0
 
@@ -6484,148 +9584,158 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::windows: generated from include/gui_forms/c/gf_abi_windows.ic.toml by tools/ic_declarations.py; edit the ic: declaration, not these lines. States: created (initial), running, ended. Observed by ic: gf_windows_table.lifecycle(): created GF_WINDOW_LIFECYCLE_CREATED, running GF_WINDOW_LIFECYCLE_RUNNING, ended ic: GF_WINDOW_LIFECYCLE_ENDED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::windows: generated from include/gui_forms/c/gf_abi_windows.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: created (initial), running, ended. Observed by gf_windows_table.lifecycle(): created GF_WINDOW_LIFECYCLE_CREATED, running GF_WINDOW_LIFECYCLE_RUNNING, ended GF_WINDOW_LIFECYCLE_ENDED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*run)(gf_object window_or_root, const gf_run_options* options)
 
-      ic: Admitted in created; then ended. In running: returns GF_STATUS_INVALID_STATE, unchanged. In ended: returns ic: GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a window the run ic: refuses, with a message naming the reason (for a client size below the minimum, both sizes).), unchanged; ic: invalid_state (GF_STATUS_INVALID_STATE while another run is under way.), unchanged; unsupported_capability ic: (code: this build has no window host), unchanged; wrong_handle_kind (code: run takes a window or a root ic: control), unchanged.
+      Runs window, a window from create that has not run, or root, a control with no parent that the run makes a window for, and runs the event loop until the window closes. The callbacks' sender is the object given. options.width and height, when not zero, resize the window. GF_STATUS_INVALID_STATE while another run is under way. GF_STATUS_INVALID_ARGUMENT for a window the run refuses, with a message naming the reason (for a client size below the minimum, both sizes). Once admitted, a run ends a window from create whatever its result: after a refusal by the run (INVALID_ARGUMENT, UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a new one to try again. Only the INVALID_STATE refusal leaves it.
 
    .. cpp:member:: gf_status (*request_close)(gf_object window_or_root)
 
-      ic: Admitted in running. In created, ended: returns GF_STATUS_INVALID_STATE, unchanged. Fails invalid_argument ic: (code: the host refused the window's text), unchanged; invalid_state (GF_STATUS_INVALID_STATE when it is not ic: running.), unchanged; limit_exceeded (code: too many modal windows are open), unchanged; ic: unsupported_capability (code: the host cannot open this window during a run), unchanged.
+      Asks the running window, given as the object passed to run, to close; closing may cancel it. GF_STATUS_INVALID_STATE when it is not running.
 
    .. cpp:member:: gf_status (*create)(gf_object root, gf_object* window)
 
-      ic: Fails disposed (code: the root has been disposed), unchanged; invalid_argument (code: create needs a window ic: output), unchanged; invalid_state (GF_STATUS_INVALID_STATE when root has a parent or a window.), unchanged. ic: Returns gf_object, owned by the caller.
+      Makes a window over root, a control with no parent and not in a window, at the host's default size. The window holds root until it is destroyed. GF_STATUS_INVALID_STATE when root has a parent or a window.
 
    .. cpp:member:: gf_status (*interaction_count)(uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
+      The number of interactions a window raises (since 1.1). Needs no window or engine, since every window raises the same ones; any thread.
 
    .. cpp:member:: gf_status (*interaction_at)(uint64_t interaction, gf_schema_interaction* record)
 
-      ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT past the end.), unchanged. Thread: any. Returns a borrow ic: of library, valid until the process ends.
+      Interaction index (below interaction_count) as a schema record, the form schema.interaction_at gives a type's (since 1.1); any thread. The views stay valid while the library is loaded. GF_STATUS_INVALID_ARGUMENT past the end.
 
    .. cpp:member:: gf_status (*request_help)(gf_object window, uint32_t* handled)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: ic: request_help needs a handled output), unchanged; wrong_handle_kind (code: request_help takes a window), ic: unchanged.
+      Raises the window's help request as a message box's Help button does (Window::request_help, not keyboard-initiated): its help_requested handlers run, then its help providers are offered it until one handles it. handled receives 1 when a handler or provider handled it, else 0 (since 1.1). UI thread. GF_STATUS_DISPOSED once the window is gone.
 
    .. cpp:member:: gf_status (*key_state)(gf_object window, uint32_t physical_key, uint32_t* down)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT without down;), unchanged; wrong_handle_kind (code: key_state takes a window), ic: unchanged.
+      down receives 1 when physical_key (a USB HID usage) is down in window now, as the window has seen it (pressed, not released, not released by the window losing activation), else 0 (since 1.2). UI thread. GF_STATUS_INVALID_ARGUMENT without down; GF_STATUS_DISPOSED once the window is gone.
 
    .. cpp:member:: gf_status (*show_modal)(gf_object root, const gf_owned_window_options* options, gf_dialog_result_code* result)
 
-      ic: Fails cancelled (When the run ends during the loop (the running window closed), the loop ends with ic: GF_STATUS_CANCELLED and the window closes with the run.), unchanged; disposed (code: the root has been ic: disposed), unchanged; invalid_argument (code: the host refused the window's text), unchanged; invalid_state ic: (UI thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside ic: the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged; ic: unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;), unchanged.
+      Opens a window over root, a control with no parent and not in a window, owned by options.owner, and runs a nested event loop until it closes (since 1.2): the run's other windows refuse the user's input meanwhile, while posted work, events of other sources, timers and repaint continue in every window. A dialog result other than none set on the window (a button's dialog_result, the window's own) asks it to close; its closing callback may cancel. Returns once the window has closed and its closed callback has run, with result its dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one). When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run. A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop; GF_STATUS_INVALID_STATE when root has a parent or a window or its stable id is taken; result may be null. Nothing is opened on a refusal.
 
    .. cpp:member:: gf_status (*show_owned)(gf_object root, const gf_owned_window_options* options)
 
-      ic: Fails disposed (code: the root has been disposed), unchanged; invalid_argument (code: the host refused the ic: window's text), unchanged; invalid_state (code: the host refused the window (its owner or stable id)), ic: unchanged; limit_exceeded (code: too many modal windows are open), unchanged; unsupported_capability (code: ic: the host cannot open this window during a run), unchanged.
+      Opens a window over root owned by options.owner, as show_modal does, and returns once it is ready, without a nested loop (since 1.2). The window closes through request_close, its close box, its owner closing or the run ending. The same refusals as show_modal, without the depth limit.
 
    .. cpp:member:: gf_status (*window_properties)(gf_object window, gf_window_property_flags* supported, gf_window_property_flags* applied)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind ic: (GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window;), unchanged.
+      The window properties window's host applies (since 1.2): supported receives the GF_WINDOW_PROPERTY\_\* bits of those the host honours, 0 before the window runs; applied the bits of the written properties the host applied when each was last sent. Either output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window; GF_STATUS_DISPOSED once the window is gone.
 
    .. cpp:member:: gf_status (*focused_control)(gf_object window_or_root, gf_object* control)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: ic: focused_control needs a control output), unchanged; invalid_state (GF_STATUS_INVALID_STATE for a control not ic: in a window;), unchanged; wrong_handle_kind (code: focused_control takes a window or a control in one), ic: unchanged. Returns gf_object, owned by the caller.
+      The focused control of a window (since 1.2): window_or_root is a window from create, or a control in a window (a root passed to run, a root of a show_modal or show_owned window, or any control under one). control receives a new reference to the window's focused control, which the caller releases, or zero when none has focus; a composite field whose edit part has the caret is reported, not the edit part (Windows Forms' ActiveControl). When a modal window closes, or a disabled window's root is enabled again, the window's last focused control takes focus back. UI thread. GF_STATUS_INVALID_STATE for a control not in a window; GF_STATUS_DISPOSED for a window that has been disposed or whose run has ended.
 
    .. cpp:member:: gf_status (*declare_band)(gf_object window, const gf_window_band_options* options)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for a null or short record, a width that is not finite from 0 to ic: window_band_maximum_width, an unknown full-screen choice or nonzero reserved, changing nothing.), unchanged; ic: invalid_state (GF_STATUS_INVALID_STATE for a control not in a window;), unchanged; wrong_handle_kind ic: (GF_STATUS_WRONG_HANDLE_KIND for another object;), unchanged.
+      The window outer band and shaping (since 1.5). Each takes window, a window from create (before or during its run), or a control in a window, which names that window. UI thread. GF_STATUS_WRONG_HANDLE_KIND for another object; GF_STATUS_INVALID_STATE for a control not in a window; GF_STATUS_DISPOSED once the window is gone. The band's state is the window's, given only to whoever holds the window or one of its controls; nothing a control draws can reach it. declare_band reserves the band (or re-declares it, laying out again only when a reserved width changes). GF_STATUS_INVALID_ARGUMENT for a null or short record, a width that is not finite from 0 to window_band_maximum_width, an unknown full-screen choice or nonzero reserved, changing nothing.
 
    .. cpp:member:: gf_status (*undeclare_band)(gf_object window)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state (code: the ic: control is not in a window), unchanged; wrong_handle_kind (code: the band takes a window or a control in ic: one), unchanged.
+      Removes the band and its reservation (the window is laid out again); nothing for a window without one.
 
    .. cpp:member:: gf_status (*set_band_appearance)(gf_object window, const gf_window_band_appearance* appearance)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT, changing nothing, for a null or short record, an unknown state, role or texture, ic: a frequency that is not finite or below 0, a texture out of range, or nonzero reserved.), unchanged; ic: invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the band takes a ic: window or a control in one), unchanged.
+      What the band shows: its strips repaint, nothing is laid out. Kept while no band is declared. GF_STATUS_INVALID_ARGUMENT, changing nothing, for a null or short record, an unknown state, role or texture, a frequency that is not finite or below 0, a texture out of range, or nonzero reserved.
 
    .. cpp:member:: gf_status (*band_report)(gf_object window, gf_window_band_report* report)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for a null or short record.), unchanged; invalid_state (code: the control is not ic: in a window), unchanged; wrong_handle_kind (code: the band takes a window or a control in one), unchanged.
+      The band as it stands. GF_STATUS_INVALID_ARGUMENT for a null or short record.
 
    .. cpp:member:: gf_status (*set_corner_preference)(gf_object window, gf_window_corner_preference preference)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for a value outside gf_window_corner_preference, changing nothing.), unchanged; ic: invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the band takes a ic: window or a control in one), unchanged.
+      The corners the window asks its host for, sent at once while a host shows it and when one does. GF_STATUS_INVALID_ARGUMENT for a value outside gf_window_corner_preference, changing nothing.
 
    .. cpp:member:: gf_status (*content_rect)(gf_object window, gf_logical_rect* rect)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for a null output.), unchanged; invalid_state (code: the control is not in a ic: window), unchanged; wrong_handle_kind (code: the band takes a window or a control in one), unchanged.
+      The content rectangle in client coordinates: the client area less the reserved band. GF_STATUS_INVALID_ARGUMENT for a null output.
 
    .. cpp:member:: gf_status (*shaping)(gf_object window, gf_window_shaping* report)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument ic: (GF_STATUS_INVALID_ARGUMENT for a null or short record.), unchanged; invalid_state (code: the control is not ic: in a window), unchanged; wrong_handle_kind (code: the band takes a window or a control in one), unchanged.
+      What the window's host lets its shaping rely on, and its corners now. GF_STATUS_INVALID_ARGUMENT for a null or short record.
 
    .. cpp:member:: gf_status (*pointer_location)(gf_object window_or_control, gf_logical_point* location, gf_logical_point* window_position, uint32_t* inside)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state ic: (GF_STATUS_INVALID_STATE for a control not in a window;), unchanged; wrong_handle_kind ic: (GF_STATUS_WRONG_HANDLE_KIND for an object that is neither;), unchanged.
+      Where the pointer is, as a window last saw it (since 1.5): the position of the last pointer event the window dispatched, which during a callback is the event being dispatched. mouse_enter and mouse_leave carry no fields (Windows Forms' EventArgs), so their handlers read the crossing here: during the move that crosses, the old control's mouse_leave and then the new one's mouse_enter, both at that move's position, before the move's own route. window_or_control is a window from create or a control in a window. location receives the position in the control's coordinates (the window's for a window), window_position in the window's, and inside 1 while the pointer is in the window, else 0; all are zero before the window has seen a pointer event. Any output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is neither; GF_STATUS_INVALID_STATE for a control not in a window; GF_STATUS_DISPOSED for a window that has been disposed or whose run has ended.
 
    .. cpp:member:: gf_status (*show_business_card)(gf_object window_or_root, uint32_t* shown)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state ic: (GF_STATUS_INVALID_STATE for a control not in a window or in a sub-surface;), unchanged; wrong_handle_kind ic: (code: show_business_card takes a window or a control in one), unchanged.
+      Since 1.5. Shows the program's business card in the hand over a window (show_business_card): window_or_root is a window from create, or a control in a window, as for focused_control. shown receives 1 when the card came out, 0 when the window already showed it; it may be null. The card is put away by Escape, its close mark or a press beside it. UI thread. GF_STATUS_INVALID_STATE for a control not in a window or in a sub-surface; GF_STATUS_DISPOSED for a window that has been disposed or whose run has ended.
 
    .. cpp:member:: gf_status (*set_mdi_container)(gf_object window_or_root, uint32_t container)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: ic: a switch is 0 or 1), unchanged; invalid_state (code: the control is not in a window), unchanged; ic: wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged.
+      Since 1.6: the multiple document interface (above). Whether the window is an MDI container (Form.IsMdiContainer): its document area shows its documents as frames rather than tabs. container is 0 or 1.
 
    .. cpp:member:: gf_status (*mdi_container)(gf_object window_or_root, uint32_t* container)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(container), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: mdi_container_container, ic: then the state refusal. Fails invalid_state (code: the control is not in a window), unchanged; ic: wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged.
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(container), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: mdi_container_container, then the state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged.
 
    .. cpp:member:: gf_status (*mdi_child_count)(gf_object window_or_root, uint64_t* count)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(count), else ic: returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: mdi_child_count_count, then the ic: state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind ic: (code: the MDI calls take a window or a control in one), unchanged.
+      Since 1.6. The number of MDI children (Form.MdiChildren), and the id of the child at index, in tree and tab order, into the caller's buffer (required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL; GF_STATUS_NOT_FOUND past the end).
 
    .. cpp:member:: gf_status (*mdi_child_at)(gf_object window_or_root, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails buffer_too_small (the id ic: is longer than capacity: required receives its size, nothing else is written), unchanged; invalid_state ic: (code: the control is not in a window), unchanged; not_found (code: the index is past the window's MDI ic: children), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged.
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails buffer_too_small (the id is longer than capacity: required receives its size, nothing else is written), unchanged; invalid_state (code: the control is not in a window), unchanged; not_found (code: the index is past the window's MDI children), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged.
 
    .. cpp:member:: gf_status (*active_mdi_child)(gf_object window_or_root, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state (code: the ic: control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in ic: one), unchanged.
+      Since 1.6. The active child's id (Form.ActiveMdiChild), as mdi_child_at writes one; empty (required zero) when there is none.
 
    .. cpp:member:: gf_status (*activate_mdi_child)(gf_object window_or_root, gf_utf8_view child, uint32_t* activated)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state (code: the ic: control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in ic: one), unchanged.
+      Since 1.6. Activates a child (Form.ActivateMdiChild): focus moves into it. activated (may be null) receives 1, or 0 for a child the area does not hold.
 
    .. cpp:member:: gf_status (*layout_mdi)(gf_object window_or_root, gf_mdi_layout layout, uint32_t* arranged)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (A ic: value outside gf_mdi_layout gives GF_STATUS_INVALID_ARGUMENT.), unchanged; invalid_state (code: the control ic: is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), ic: unchanged.
+      Since 1.6. Arranges the children's frames (Form.LayoutMdi, gf_mdi_layout). arranged (may be null) receives 0 when there was nothing to arrange. A value outside gf_mdi_layout gives GF_STATUS_INVALID_ARGUMENT.
 
    .. cpp:member:: gf_status (*set_mdi_children_minimized_anchor_bottom)(gf_object window_or_root, uint32_t bottom)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: ic: a switch is 0 or 1), unchanged; invalid_state (code: the control is not in a window), unchanged; ic: wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged.
+      Since 1.6. Whether minimized children line the bottom of the area (1, the default) or its top (0) (Form.MdiChildrenMinimizedAnchorBottom).
 
    .. cpp:member:: gf_status (*mdi_children_minimized_anchor_bottom)(gf_object window_or_root, uint32_t* bottom)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(bottom), ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: ic: mdi_children_minimized_anchor_bottom_bottom, then the state refusal. Fails invalid_state (code: the control ic: is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), ic: unchanged.
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(bottom), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: mdi_children_minimized_anchor_bottom_bottom, then the state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged.
 
    .. cpp:member:: gf_status (*set_main_menu_strip)(gf_object window_or_root, gf_object strip)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state (code: the ic: control is not in a window), unchanged; wrong_handle_kind (A menu_strip object or zero for none; another ic: object gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged.
+      Since 1.6. The window's main menu strip (Form.MainMenuStrip): the strip the active child's menu strip merges into (the docking table's set_panel_menu_strip), and whose end shows a maximized child's caption buttons. A menu_strip object or zero for none; another object gives GF_STATUS_WRONG_HANDLE_KIND. The window holds it weakly: the caller's reference keeps it. main_menu_strip gives a new reference the caller releases, or zero when none is set or it is gone.
 
    .. cpp:member:: gf_status (*main_menu_strip)(gf_object window_or_root, gf_object* strip)
 
-      ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(strip), else ic: returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: main_menu_strip_strip, then the ic: state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind ic: (code: the MDI calls take a window or a control in one), unchanged. Returns gf_object, owned by the caller.
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(strip), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: main_menu_strip_strip, then the state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged. Returns gf_object, owned by the caller.
 
    .. cpp:member:: gf_status (*overflow_records)(gf_object window_or_root, gf_overflow_record* records, uint64_t capacity, uint64_t* required, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
+      Since 1.7. The overflows the window knows of now, as of its last layout (stage VA), in the order they appeared: records is an array of capacity records (the array rule: each repeats the first's struct_size, at least the 1.7 size), text_buffer receives the owners' stable ids one after another and each record's owner points there. required receives the record count and text_required the text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no record. records and text_buffer may be null when their capacity is zero; required and text_required may not.
+
    .. cpp:member:: gf_status (*unanswered_overflow_count)(gf_object window_or_root, uint64_t* count)
+
+      Since 1.7. The number of the window's overflows whose answer is not carried out: zero for a window whose every overflow is answered.
 
    .. cpp:member:: gf_status (*safe_insets)(gf_object window_or_root, gf_logical_insets* insets)
 
+      Since 1.7. The edges of the window's client area the host or the device hides, in logical units, zero until the host reports any. The root slot keeps clear of them.
+
    .. cpp:member:: gf_status (*lifecycle)(gf_object window, gf_window_lifecycle* lifecycle)
 
-      ic: Requires not_null(lifecycle), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind ic: (GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window (a run's root control among them);), ic: unchanged.
+      Since 1.7. lifecycle receives where window, a window from create, stands (gf_window_lifecycle), at any point of its life, disposed included. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window (a run's root control among them); GF_STATUS_INVALID_ARGUMENT without lifecycle. UI thread.
 
    .. cpp:member:: uint32_t struct_size
 
+      the bytes gf_abi_get_table wrote
+
    .. cpp:member:: uint32_t abi_minor
+
+      the library's minor, set by gf_abi_get_table
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -6645,6 +9755,8 @@ Types
 
    .. cpp:function:: const gf_help_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_help_table <gf_help_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -6658,33 +9770,63 @@ Types
 
    .. cpp:function:: gf_status attach(gf_object system, gf_object window) const noexcept
 
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.attach``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status detach(gf_object system, gf_object window) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.detach``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status load_built_in(gf_object system, gf_utf8_view locale_xml) const noexcept
 
+      Fails invalid_argument (code: the language file's help text was refused; nothing was loaded), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.load_built_in``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status show(gf_object system, gf_utf8_view stable_id, uint32_t* shown) const noexcept
+
+      Requires not_null(shown), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.show``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status show_navigator(gf_object system, gf_help_navigator navigator, gf_utf8_view text, uint32_t* shown) const noexcept
 
+      Fails invalid_argument (code: show_navigator needs a known navigator and a shown output), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.show_navigator``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status show_popup(gf_object system, gf_utf8_view stable_id, gf_object anchor, uint32_t* shown) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(shown), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: show_popup_shown, then the state refusal. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.show_popup``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status resolve(gf_object system, gf_object control, char* buffer, uint64_t capacity, uint64_t* required, uint32_t* home) const noexcept
 
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(home), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: resolve_home, then the state refusal. Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.resolve``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status enter_help_mode(gf_object system, gf_object window, uint32_t* entered) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: enter_help_mode needs an entered output), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.enter_help_mode``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status cancel_help_mode(gf_object system) const noexcept
 
+      Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.cancel_help_mode``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status load_translation(gf_object system, gf_utf8_view locale_xml) const noexcept
+
+      Fails invalid_argument (code: the translation was refused; nothing was loaded), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.load_translation``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status load_user_overrides(gf_object system, gf_utf8_view locale_xml) const noexcept
 
+      Fails invalid_argument (code: the user's language file was refused or is for another language; nothing was loaded), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.load_user_overrides``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status clear_user_overrides(gf_object system) const noexcept
+
+      Fails wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.clear_user_overrides``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status use_built_in_language(gf_object system, uint32_t built_in_only) const noexcept
 
+      Fails invalid_argument (code: built_in_only must be 0 or 1), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.use_built_in_language``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status export_template(gf_object system, gf_utf8_view language, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Fails invalid_argument (code: the language is not a language tag), unchanged; limit_exceeded (code: the template passes the locale file's bounds and was not written), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.export_template``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status read_field(gf_object system, gf_utf8_view stable_id, gf_locale_field field, char* buffer, uint64_t capacity, uint64_t* required, gf_locale_origin* origin) const noexcept
+
+      Fails invalid_argument (code: read_field needs a known field and an origin output), unchanged; wrong_handle_kind (code: the object is not a help_book_system), unchanged. Calls ``gf_help_table.read_field``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -6704,6 +9846,8 @@ Types
 
    .. cpp:function:: const gf_host_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_host_table <gf_host_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -6717,17 +9861,31 @@ Types
 
    .. cpp:function:: gf_status capabilities(gf_host_capabilities* record) const noexcept
 
+      Requires not_null(record), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires record_size >= host_capabilities_size_1_0, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: capabilities_record, then capabilities_record_size. Calls ``gf_host_table.capabilities``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status platform_name(char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The host's name, as win32-dib, appkit-macos or linux-x11. Calls ``gf_host_table.platform_name``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status read_clipboard_text(char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The clipboard's text, read at each call; GF_STATUS_NOT_FOUND when it holds none. Calls ``gf_host_table.read_clipboard_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status write_clipboard_text(gf_utf8_view text) const noexcept
+
+      Replaces the clipboard's contents with text (at most 16 MiB). Calls ``gf_host_table.write_clipboard_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status show_dialog(const gf_dialog_request* request, gf_dialog_result* result) const noexcept
 
+      Shows a modal dialog over the running window and returns when it closes; posted callbacks and the window's events run meanwhile. The paths it chose replace the held ones when it returns (K8): read them with dialog_path_at before showing another dialog. A dialog shown from a callback while this one is open stores its own paths when it returns, before this one's, so each caller that reads straight after its own call reads its own paths. Calls ``gf_host_table.show_dialog``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status dialog_path_at(uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      A path the last dialog chose, in the host's order. Calls ``gf_host_table.dialog_path_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_cursor(gf_pointer_cursor cursor) const noexcept
+
+      Shows cursor until the pointer next moves over a control that sets its own. Calls ``gf_host_table.set_cursor``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -6747,6 +9905,8 @@ Types
 
    .. cpp:function:: const gf_list_view_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_list_view_table <gf_list_view_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -6760,47 +9920,91 @@ Types
 
    .. cpp:function:: gf_status column_count(gf_object view, uint64_t* count) const noexcept
 
+      The number of columns. Calls ``gf_list_view_table.column_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status column_at(gf_object view, uint64_t index, gf_list_view_column* column, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      Column index (below the count) into column, an output record of at least the 1.5 size; its stable id and text are copied into text_buffer, one after the other, and the views point there. text_required receives their total size, also with GF_STATUS_BUFFER_TOO_SMALL, which leaves the record unwritten. GF_STATUS_NOT_FOUND past the columns. Calls ``gf_list_view_table.column_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status item_count(gf_object view, uint64_t* count) const noexcept
 
+      The number of items (the source's in virtual mode). Calls ``gf_list_view_table.item_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status item_at(gf_object view, uint64_t index, gf_list_view_item* item, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      Item index (below the count) into item, an output record of at least the 1.5 size; its stable id, text, image key and group are copied into text_buffer one after another, as column_at copies. Calls ``gf_list_view_table.item_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status item_sub_item(gf_object view, uint64_t index, uint64_t sub_item, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Item index's sub-item (below its sub_item_count) as text, into buffer (required receives its size; a short buffer gives GF_STATUS_BUFFER_TOO_SMALL). GF_STATUS_NOT_FOUND past the items or the sub-items. Calls ``gf_list_view_table.item_sub_item``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status index_of(gf_object view, gf_utf8_view item_id, uint64_t* index) const noexcept
+
+      The index of the item with stable id item_id; GF_STATUS_NOT_FOUND when no item has it (and always in virtual mode). Calls ``gf_list_view_table.index_of``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status group_count(gf_object view, uint64_t* count) const noexcept
 
+      The number of groups. Calls ``gf_list_view_table.group_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status group_at(gf_object view, uint64_t index, gf_list_view_group* group, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      Group index (below the count) into group, an output record of at least the 1.5 size; its stable id and header are copied into text_buffer, as column_at copies. Calls ``gf_list_view_table.group_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status selected_items(gf_object view, uint64_t* indices, uint64_t capacity, uint64_t* count) const noexcept
 
+      The selected items' indices in ascending order into indices (capacity elements; null when the capacity is zero). count receives the number selected, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no index. Calls ``gf_list_view_table.selected_items``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status select_all(gf_object view) const noexcept
+
+      Selects every item (with multi_select), raising selection_changed. Calls ``gf_list_view_table.select_all``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status clear_selection(gf_object view) const noexcept
 
+      Deselects every item, raising selection_changed when any was. Calls ``gf_list_view_table.clear_selection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status focused_item(gf_object view, int64_t* index) const noexcept
+
+      The item with the focus cue and the keyboard's position, or -1. Calls ``gf_list_view_table.focused_item``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status ensure_visible(gf_object view, uint64_t index) const noexcept
 
+      Scrolls so item index is fully visible. GF_STATUS_NOT_FOUND past the items. Calls ``gf_list_view_table.ensure_visible``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status sort_items(gf_object view, uint64_t column, gf_list_view_sort_order order) const noexcept
+
+      Stable-sorts the items by column's text (ASCII case folded, then byte order) in order and shows the glyph; the selection and focus follow their items. GF_STATUS_NOT_FOUND past the columns. Calls ``gf_list_view_table.sort_items``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_columns(gf_object view, const gf_list_view_column* columns, uint64_t count) const noexcept
 
+      Replaces the columns with count records (columns may be null when count is zero), all or nothing. Clears the sort glyph when its column is gone. A malformed record, a repeated or empty stable id or a width out of range gives GF_STATUS_INVALID_ARGUMENT, more than GF_LIST_VIEW_MAXIMUM_COLUMNS GF_STATUS_LIMIT_EXCEEDED, changing nothing. Calls ``gf_list_view_table.set_columns``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_column_width(gf_object view, uint64_t column, double width) const noexcept
+
+      Sets column's width (20 to 4096 logical units), raising column_width_changed. GF_STATUS_NOT_FOUND past the columns. Calls ``gf_list_view_table.set_column_width``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_items(gf_object view, const gf_list_view_item* items, uint64_t count) const noexcept
 
+      Replaces the items with count records (items may be null when count is zero), all or nothing; the selection, focus and anchor follow their stable ids. A malformed record or a repeated or empty stable id gives GF_STATUS_INVALID_ARGUMENT, more than GF_LIST_VIEW_MAXIMUM_ITEMS items or GF_LIST_VIEW_MAXIMUM_SUB_ITEMS sub-items GF_STATUS_LIMIT_EXCEEDED, changing nothing. Calls ``gf_list_view_table.set_items``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_item_checked(gf_object view, uint64_t index, uint32_t checked) const noexcept
+
+      Sets item index's checked state (0 or 1), raising item_checked when it changes. GF_STATUS_NOT_FOUND past the items. Calls ``gf_list_view_table.set_item_checked``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_groups(gf_object view, const gf_list_view_group* groups, uint64_t count) const noexcept
 
+      Replaces the groups with count records, all or nothing, as set_columns replaces the columns (at most GF_LIST_VIEW_MAXIMUM_GROUPS). Calls ``gf_list_view_table.set_groups``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_selected(gf_object view, uint64_t index, uint32_t selected) const noexcept
+
+      Selects (1) or deselects (0) item index, keeping the others (without multi_select, selecting one deselects the rest); raises selection_changed when the selection changes. GF_STATUS_NOT_FOUND past the items. Calls ``gf_list_view_table.set_selected``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_focused_item(gf_object view, int64_t index) const noexcept
 
+      Moves the focus cue to item index, or removes it with -1. GF_STATUS_NOT_FOUND past the items. Calls ``gf_list_view_table.set_focused_item``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_sort_indicator(gf_object view, int64_t column, gf_list_view_sort_order order) const noexcept
+
+      Shows the sort glyph order on column, or on no column with -1 (the order is then ignored). The view does not reorder its items for it. GF_STATUS_NOT_FOUND past the columns. Calls ``gf_list_view_table.set_sort_indicator``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -6853,6 +10057,8 @@ Types
 
    .. cpp:function:: const gf_objects_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_objects_table <gf_objects_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -6866,29 +10072,55 @@ Types
 
    .. cpp:function:: gf_status create(gf_utf8_view type_name, gf_utf8_view stable_id, gf_object* object) const noexcept
 
+      Creates an object of the schema type type_name, written in any spelling of its id ("check_box" or "CheckBox"), with a stable_id: one or more '.'-separated segments of lowercase ASCII letters and digits joined by single '-' ("settings.ok-button"; a Windows Forms name such as "textBox1" is spelled "text-box1"), GF_STATUS_INVALID_ARGUMENT with a message stating the rule otherwise. A control is made from its stable id, or a component made from nothing (a command, a file dialog) or from its id (a context menu, a dock workspace). A type that needs another object (a dock site its workspace or a timer its window, say: create_with), and the types neither slot makes (a binding, which GF_TABLE_BINDINGS makes, and live_surface), give GF_STATUS_UNSUPPORTED_CAPABILITY; an unknown one GF_STATUS_NOT_FOUND. The objects table takes components wherever it takes an object, except the tree slots, which take controls (GF_STATUS_WRONG_HANDLE_KIND), and the properties table, which takes controls. A component's stable_id is empty unless its type has one (a context menu, a dock workspace). Calls ``gf_objects_table.create``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status retain(gf_object object) const noexcept
+
+      Adds a reference. Any thread. Calls ``gf_objects_table.retain``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status release(gf_object object) const noexcept
 
+      Gives back a reference. Any thread; see Threads above. Calls ``gf_objects_table.release``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status dispose(gf_object object) const noexcept
+
+      Disposes the object and its subtree. Their subscriptions end (the releases run before dispose returns) and their posted callbacks only release. Calls ``gf_objects_table.dispose``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status state(gf_object object, gf_object_state* state) const noexcept
 
+      Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_objects_table.state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status type_id(gf_object object, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      Copy the schema type id ("check_box"; for an application's own subclass, its nearest schema type's; for a composite control, its definition's type, the document's name with '-' written '_': "kit_card" for kit-card) or the stable id into buffer (not terminated); required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL. Calls ``gf_objects_table.type_id``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status stable_id(gf_object object, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Copies the object's stable id into buffer (not terminated); required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL. Calls ``gf_objects_table.stable_id``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status insert_child(gf_object parent, gf_object child, uint64_t index) const noexcept
+
+      Puts child, which has no parent, under parent at index (at most the child count; the count appends). Children are ordered back to front: the last one paints on top. A child cannot be its own ancestor. A tree nests at most 64 levels, the root counted as one: a child whose subtree would end deeper gives GF_STATUS_LIMIT_EXCEEDED, changing nothing. This is the ABI's one child order (K4), painter order: index 0 is the bottom-most child. A Windows Forms binding, whose Controls collection puts index 0 on top (z-order), reverses the index at its boundary. Calls ``gf_objects_table.insert_child``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status remove_child(gf_object parent, gf_object child) const noexcept
 
+      Takes child from parent; it then ends at its last release. Calls ``gf_objects_table.remove_child``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status child_count(gf_object parent, uint64_t* count) const noexcept
+
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_objects_table.child_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status child_at(gf_object parent, uint64_t index, gf_object* child) const noexcept
 
+      A new reference to the child at index, in the order above. Calls ``gf_objects_table.child_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status parent(gf_object object, gf_object* parent) const noexcept
 
+      A new reference to the parent, or zero when there is none. Calls ``gf_objects_table.parent``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status create_with(gf_utf8_view type_name, gf_utf8_view stable_id, const gf_create_arguments* arguments, gf_object* object) const noexcept
+
+      Creates an object of a type that needs another object, as gf_create_arguments describes. An owner of the wrong type gives GF_STATUS_WRONG_HANDLE_KIND, a stale one GF_STATUS_STALE_HANDLE, a malformed enumeration GF_STATUS_INVALID_ARGUMENT; a type create makes is made as create makes it when arguments asks nothing of it. Calls ``gf_objects_table.create_with``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -6908,6 +10140,8 @@ Types
 
    .. cpp:function:: const gf_overlays_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_overlays_table <gf_overlays_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -6921,21 +10155,39 @@ Types
 
    .. cpp:function:: gf_status open_overlay(gf_object owner, gf_object overlay) const noexcept
 
+      Shows overlay over owner's window. owner must be in a running window (else GF_STATUS_INVALID_STATE); an overlay already open gives GF_STATUS_INVALID_STATE. Calls ``gf_overlays_table.open_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status close_overlay(gf_object overlay) const noexcept
+
+      Closes overlay; one not open gives GF_STATUS_NOT_FOUND. Calls ``gf_overlays_table.close_overlay``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status show_tool_tip(gf_object tool_tip, gf_object target, uint64_t duration_ms) const noexcept
 
+      Shows target's text now, for duration_ms milliseconds (0: until the pointer leaves or hide_tool_tip). Calls ``gf_overlays_table.show_tool_tip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status hide_tool_tip(gf_object tool_tip) const noexcept
+
+      Fails wrong_handle_kind (code: the object is not a tool_tip component), unchanged. Calls ``gf_overlays_table.hide_tool_tip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status open_anchored(gf_object anchor, gf_object content, const gf_anchored_overlay_options* options) const noexcept
 
+      Shows content, a control with no parent and not in a window, beside anchor, a control in a running window (since 1.2). The library holds content while it is open. GF_STATUS_INVALID_STATE when anchor is not in a window or is disabled, or content is already open or has a parent; GF_STATUS_INVALID_ARGUMENT for options smaller than their 1.2 size, unknown flags or a size or gap that is negative or not finite. Nothing is shown on a refusal. Calls ``gf_overlays_table.open_anchored``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status close_anchored(gf_object content) const noexcept
+
+      Closes content's anchored overlay: its "closed" event follows before this returns. GF_STATUS_NOT_FOUND when it is not open (since 1.2). Calls ``gf_overlays_table.close_anchored``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status tool_tips_shown(gf_object window, uint32_t* shown, gf_tool_tips_setting* setting) const noexcept
 
+      Whether a window's tooltips show now (its switch, else the program's), or with window null the program's switch: 1 or 0 in shown, and the window's own setting in setting, which may be null (FOLLOW for the program's) (since 1.2). Calls ``gf_overlays_table.tool_tips_shown``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_tool_tip(gf_object tool_tip, gf_object target, gf_utf8_view text) const noexcept
 
+      The text tool_tip shows for target; empty text removes it. Calls ``gf_overlays_table.set_tool_tip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_tool_tips_shown(gf_object window, gf_tool_tips_setting setting) const noexcept
+
+      Sets a window's tooltip switch, or with window null the program's (the current application's; GF_STATUS_INVALID_STATE without one), where FOLLOW is refused. Turning tooltips off closes one that shows. GF_STATUS_INVALID_ARGUMENT for an unknown setting; GF_STATUS_WRONG_HANDLE_KIND when window is not a window (since 1.2). Calls ``gf_overlays_table.set_tool_tips_shown``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -6955,6 +10207,8 @@ Types
 
    .. cpp:function:: const gf_properties_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_properties_table <gf_properties_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -6968,17 +10222,31 @@ Types
 
    .. cpp:function:: gf_status get(gf_object object, gf_utf8_view name, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
 
+      Reads a property into value (an output record whose struct_size the caller sets, at least the 1.0 size). Text is copied into text_buffer and value->text points there; text_required receives its size (zero for other kinds), also with GF_STATUS_BUFFER_TOO_SMALL. An unknown or unreadable property gives GF_STATUS_NOT_FOUND; a kind gf_value cannot hold yet gives GF_STATUS_UNSUPPORTED_CAPABILITY. Calls ``gf_properties_table.get``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set(gf_object object, gf_utf8_view name, const gf_value* value) const noexcept
+
+      Writes a property. A value that does not convert to the property's kind gives GF_STATUS_INVALID_ARGUMENT, a read-only property GF_STATUS_INVALID_STATE, an unknown one GF_STATUS_NOT_FOUND. Calls ``gf_properties_table.set``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status reset(gf_object object, gf_utf8_view name) const noexcept
 
+      Returns a property to its default. GF_STATUS_UNSUPPORTED_CAPABILITY when it has no reset path. Calls ``gf_properties_table.reset``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status element_at(gf_object object, gf_utf8_view name, uint64_t index, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      The element at index of the COLLECTION property name, as get reports a value (text copied into text_buffer). GF_STATUS_INVALID_ARGUMENT when the property is not a collection, GF_STATUS_NOT_FOUND when index is not below its count. Calls ``gf_properties_table.element_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status read_elements(gf_object object, gf_utf8_view name, uint64_t first, uint64_t count, gf_value* values, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
 
+      Since 1.2. Reads count elements of the COLLECTION property name from position first into values, an array of count records (the array rule above; fields past the 1.0 size are left alone), their text copied into text_buffer one after another, each value's view pointing there. text_required receives the total text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no value. The collection is read once per call, where element_at reads it once per element: read a long list here. A range past the count gives GF_STATUS_NOT_FOUND; more than GF_PROPERTY_MAXIMUM_ELEMENTS_PER_CALL elements GF_STATUS_LIMIT_EXCEEDED; otherwise as element_at. Calls ``gf_properties_table.read_elements``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status get_at(gf_object object, uint64_t index, gf_value* value, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
 
+      Since 1.2 (N19). get and set by the property's position in the object's schema type, as schema.property_at lists it (for a window, the window type's): a binding resolves a name once, then reaches it by index. A control of a type the schema does not list, or an application subclass, uses its nearest schema type's list (its own extra properties are reached by name). An index past the list gives GF_STATUS_INVALID_ARGUMENT; otherwise as get and set. Calls ``gf_properties_table.get_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_at(gf_object object, uint64_t index, const gf_value* value) const noexcept
+
+      Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code: the index is past the type's properties), unchanged; not_found (code: the control's type is not in the schema), unchanged; wrong_handle_kind (code: the object is a component, not a control or a window), unchanged. Calls ``gf_properties_table.set_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -6998,6 +10266,8 @@ Types
 
    .. cpp:function:: const gf_property_grid_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_property_grid_table <gf_property_grid_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7011,13 +10281,23 @@ Types
 
    .. cpp:function:: gf_status select_objects(gf_object grid, const gf_object* objects, uint64_t count) const noexcept
 
+      Shows the properties the count controls share; count 0 clears. The grid keeps them as it keeps a child, without a reference. Calls ``gf_property_grid_table.select_objects``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status refresh(gf_object grid) const noexcept
+
+      Reads the selected objects' properties afresh. Calls ``gf_property_grid_table.refresh``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status try_set_text(gf_object grid, gf_utf8_view name, gf_utf8_view text, uint32_t* accepted) const noexcept
 
+      Parses text into the named property as its editor would; accepted receives 0 when the text does not convert or the property refuses it. Calls ``gf_property_grid_table.try_set_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status reset_property(gf_object grid, gf_utf8_view name, uint32_t* reset) const noexcept
 
+      Resets the named property; reset receives 0 when it cannot reset. Calls ``gf_property_grid_table.reset_property``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status activate_editor(gf_object grid, gf_utf8_view name, uint32_t* activated) const noexcept
+
+      Opens the named property's editor; activated 0 when it has none. Calls ``gf_property_grid_table.activate_editor``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7037,6 +10317,8 @@ Types
 
    .. cpp:function:: const gf_rules_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_rules_table <gf_rules_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7050,9 +10332,15 @@ Types
 
    .. cpp:function:: gf_status add(gf_object window, const gf_rule* rule, gf_rule_token* token) const noexcept
 
+      Arms rule on window (from windows.create; created or running) and writes its token. GF_STATUS_INVALID_ARGUMENT for a malformed record (an unknown kind or flag, a missing key, object, property or callback, a collection value, nonzero reserved fields), GF_STATUS_WRONG_HANDLE_KIND when window is not a window or an object is not of the kind its field names, GF_STATUS_DISPOSED for a disposed window or object, GF_STATUS_NOT_FOUND for an interaction the source's type does not raise or a property the target lacks, GF_STATUS_INVALID_STATE when an armed rule has the same trigger and set of conditions, GF_STATUS_LIMIT_EXCEEDED past 8 conditions, 8 actions, 1024 rules on the window or 4096 tokens not freed. A refused add changes nothing and leaves \*token as it was. Calls ``gf_rules_table.add``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status remove(gf_rule_token token) const noexcept
 
+      Ends token's rule when it is armed and frees the token. Calls ``gf_rules_table.remove``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status state(gf_rule_token token, gf_rule_state* state) const noexcept
+
+      token's rule: GF_RULE_STATE_ARMED or GF_RULE_STATE_STALE. Calls ``gf_rules_table.state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7072,7 +10360,11 @@ Types
 
    .. cpp:function:: const gf_runtime_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_runtime_table <gf_runtime_table>` the methods call.
+
    .. cpp:function:: gf_status clear_error() const noexcept
+
+      Forgets the calling thread's last failure. Calls ``gf_runtime_table.clear_error``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 
    .. rubric:: Methods
@@ -7087,17 +10379,31 @@ Types
 
    .. cpp:function:: gf_status version(gf_abi_version_info* info) const noexcept
 
+      Writes the versions into info. Calls ``gf_runtime_table.version``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status error_detail(gf_error_detail* detail, char* message_buffer, uint64_t message_capacity, uint64_t* message_required) const noexcept
+
+      Copies the calling thread's last failure into detail and its message into message_buffer (not terminated). message_required receives the message size. When message_capacity is smaller, nothing else is written and the result is GF_STATUS_BUFFER_TOO_SMALL. message_buffer may be null when message_capacity is zero. Calls ``gf_runtime_table.error_detail``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status splashscreen_show(const gf_splashscreen_options* options, gf_splashscreen* splashscreen) const noexcept
 
+      Since 1.1. Shows the splashscreen of options and presents its first frame before it returns; splashscreen receives its handle, valid until splashscreen_close. GF_STATUS_INVALID_ARGUMENT for a record smaller than the 1.1 size, a null splashscreen, artwork that is not a PNG file or has an extent out of range, a status that is not UTF-8 or too long, or a progress outside [0, 1] with show_progress; GF_STATUS_INVALID_STATE while another splashscreen's handle is open (shown, or handed over and not yet closed); GF_STATUS_UNSUPPORTED_CAPABILITY when the host has no splashscreen (no display, a host without GF_TRANSIENT_SURFACE_SPLASHSCREEN) or could not present it. Nothing shows after a failure, and the program goes on without one. Calls ``gf_runtime_table.splashscreen_show``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status splashscreen_set_status(gf_splashscreen splashscreen, gf_utf8_view status) const noexcept
+
+      Since 1.1. Replaces the status line and presents the frame at once. After the handover it accepts and presents nothing. GF_STATUS_STALE_HANDLE for a handle that is not the current splashscreen's; GF_STATUS_INVALID_ARGUMENT, changing nothing, for text that is not UTF-8 or too long; GF_STATUS_UNSUPPORTED_CAPABILITY when the frame could not be presented. Calls ``gf_runtime_table.splashscreen_set_status``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status splashscreen_set_progress(gf_splashscreen splashscreen, uint32_t show_progress, double progress) const noexcept
 
+      Since 1.1. Shows the bar at progress, in [0, 1], or hides it when show_progress is zero (progress is then ignored), and presents the frame at once; as set_status otherwise. Calls ``gf_runtime_table.splashscreen_set_progress``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status splashscreen_close(gf_splashscreen splashscreen) const noexcept
 
+      Since 1.1. Closes the splashscreen's window if it still shows and ends its handle; another may be shown after. GF_STATUS_STALE_HANDLE for a handle that is not the current splashscreen's. Calls ``gf_runtime_table.splashscreen_close``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status splashscreen_state(gf_splashscreen splashscreen, gf_splashscreen_state* state) const noexcept
+
+      Since 1.7. state receives where splashscreen stands (gf_splashscreen_state). GF_STATUS_STALE_HANDLE for a handle that is not the current splashscreen's; GF_STATUS_INVALID_ARGUMENT without state. On the thread that showed it, as the other splashscreen functions. Calls ``gf_runtime_table.splashscreen_state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7117,6 +10423,8 @@ Types
 
    .. cpp:function:: const gf_schema_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_schema_table <gf_schema_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7130,65 +10438,127 @@ Types
 
    .. cpp:function:: gf_status vocabulary_count(gf_schema_vocabulary vocabulary, uint64_t* count) const noexcept
 
+      Fails invalid_argument (code: vocabulary_count needs a known vocabulary and an output), unchanged. Calls ``gf_schema_table.vocabulary_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status vocabulary_at(gf_schema_vocabulary vocabulary, uint64_t index, gf_utf8_view* name) const noexcept
+
+      Fails invalid_argument (code: vocabulary_at needs a known vocabulary and an output), unchanged. Calls ``gf_schema_table.vocabulary_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status type_count(uint64_t* count) const noexcept
 
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_schema_table.type_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status find_type(gf_utf8_view name, uint64_t* type) const noexcept
+
+      The index of a type named in any spelling of its id. Calls ``gf_schema_table.find_type``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status type_at(uint64_t type, gf_schema_type* record) const noexcept
 
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.type_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status item_system_at(uint64_t type, uint64_t system, gf_schema_item_system* record) const noexcept
+
+      Fails invalid_argument (code: item_system_at needs an item system index), unchanged. Calls ``gf_schema_table.item_system_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status part_at(uint64_t type, uint64_t system, uint64_t part, gf_schema_part* record) const noexcept
 
+      A part of the type (system GF_SCHEMA_NONE) or of one item system. Calls ``gf_schema_table.part_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status state_at(uint64_t type, uint64_t system, uint64_t part, uint64_t state, gf_utf8_view* name) const noexcept
+
+      A state of the type or item system, or (part not GF_SCHEMA_NONE) of one of its parts. Calls ``gf_schema_table.state_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status custom_state_at(uint64_t type, uint64_t system, uint64_t state, gf_utf8_view* name) const noexcept
 
+      Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_schema_table.custom_state_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status property_at(uint64_t type, uint64_t property, gf_schema_property* record) const noexcept
+
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.property_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status choice_at(uint64_t type, uint64_t property, uint64_t choice, gf_schema_choice* record) const noexcept
 
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.choice_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status interaction_at(uint64_t type, uint64_t interaction, gf_schema_interaction* record) const noexcept
+
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.interaction_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status engine(gf_schema_engine* record) const noexcept
 
+      Writes the theme engine this library implements into record (see gf_schema_engine). Calls ``gf_schema_table.engine``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status primitive_at(uint64_t primitive, gf_schema_primitive* record) const noexcept
+
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.primitive_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status primitive_name_at(uint64_t primitive, gf_schema_primitive_list list, uint64_t index, gf_utf8_view* name) const noexcept
 
+      Fails invalid_argument (code: primitive_name_at needs a known list and an output), unchanged. Calls ``gf_schema_table.primitive_name_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status parameter_at(uint64_t primitive, uint64_t parameter, gf_schema_parameter* record) const noexcept
+
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.parameter_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status parameter_choice_at(uint64_t primitive, uint64_t parameter, uint64_t choice, gf_utf8_view* name) const noexcept
 
+      Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_schema_table.parameter_choice_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status effect_count(uint64_t* count) const noexcept
+
+      The number of effect programs the library registers (since 1.1). Calls ``gf_schema_table.effect_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status effect_at(uint64_t effect, gf_schema_effect* record) const noexcept
 
+      Effect index (below effect_count), in registration order (since 1.1). GF_STATUS_INVALID_ARGUMENT past the end. Calls ``gf_schema_table.effect_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status child_property_count(uint64_t type, uint64_t* count) const noexcept
+
+      The properties a type provides to each of its children, such as a grid panel's cell (since 1.1): how many, one of them (below the count), and one choice of it, as property_at and choice_at give the type's own. GF_STATUS_INVALID_ARGUMENT past the end. Calls ``gf_schema_table.child_property_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status child_property_at(uint64_t type, uint64_t property, gf_schema_property* record) const noexcept
 
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.child_property_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status child_choice_at(uint64_t type, uint64_t property, uint64_t choice, gf_schema_choice* record) const noexcept
+
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.child_choice_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status composite_count(uint64_t* count) const noexcept
 
+      The slots below are provisional additions (numbered 1.5 while 1.5 is unreleased, else 1.6); a table whose struct_size ends before one does not have it. They list the composite definitions loaded now (see gf_schema_composite for the release rules), the C counterpart of manifests/control-schema.json's composites. How many loads are listed now, and one of them (index below the count), in load order. Indices move as loads are released; the record's composite does not. Calls ``gf_schema_table.composite_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status composite_at(uint64_t index, gf_schema_composite* record) const noexcept
+
+      Fails invalid_argument (code: the index is past the end of its list), unchanged. Calls ``gf_schema_table.composite_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status composite_part_at(uint64_t composite, uint64_t part, gf_schema_part* record) const noexcept
 
+      A part of the composite's anatomy: region, focus, then the declared parts in document order. Calls ``gf_schema_table.composite_part_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status composite_state_at(uint64_t composite, uint64_t part, uint64_t state, gf_utf8_view* name) const noexcept
+
+      A state of the composite, or (part not GF_SCHEMA_NONE) of one of its parts. Calls ``gf_schema_table.composite_state_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status composite_custom_state_at(uint64_t composite, uint64_t state, gf_utf8_view* name) const noexcept
 
+      Requires not_null(name), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails removed (code: the composite's load was released), unchanged. Calls ``gf_schema_table.composite_custom_state_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status composite_property_at(uint64_t composite, uint64_t property, gf_schema_property* record) const noexcept
+
+      A declared property, as property_at gives a type's, and one choice of it. Calls ``gf_schema_table.composite_property_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status composite_choice_at(uint64_t composite, uint64_t property, uint64_t choice, gf_schema_choice* record) const noexcept
 
+      Fails invalid_argument (code: the index is past the end of its list), unchanged; removed (code: the composite's load was released), unchanged. Calls ``gf_schema_table.composite_choice_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status composite_event_at(uint64_t composite, uint64_t event, gf_schema_interaction* record) const noexcept
 
+      A declared event: its name as the document writes it, and its payload in the interaction vocabulary (gf_schema_interaction), empty for none; mutable_payload is 0. Calls ``gf_schema_table.composite_event_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status composite_command_at(uint64_t composite, uint64_t command, gf_utf8_view* name) const noexcept
+
+      A declared command's name, as perform_composite takes it. Calls ``gf_schema_table.composite_command_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7237,6 +10607,8 @@ Types
 
    .. cpp:function:: const gf_subsurfaces_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_subsurfaces_table <gf_subsurfaces_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7250,13 +10622,23 @@ Types
 
    .. cpp:function:: gf_status state(gf_object host, gf_subsurface_state* state) const noexcept
 
+      The host's state; GF_SUBSURFACE_STATE_STOPPED while it has no thread. UI thread. Calls ``gf_subsurfaces_table.state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status content_epoch(gf_object host, uint64_t* epoch) const noexcept
+
+      The content epoch of the newest configuration the host sent its sub-surface (each frame the sub-surface shows was produced at one); zero before the first. UI thread. Calls ``gf_subsurfaces_table.content_epoch``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status failure(gf_object host, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Why the sub-surface failed (GF_SUBSURFACE_STATE_FAILED), as text; empty in every other state. UI thread. Calls ``gf_subsurfaces_table.failure``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_content(gf_object host, const gf_subsurface_content* content) const noexcept
 
+      Gives host content to show; a null content stops the sub-surface and leaves the region empty. A running sub-surface is stopped and its thread joined first. The library takes content->build only when this returns GF_STATUS_OK. A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND. UI thread. Calls ``gf_subsurfaces_table.set_content``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_root(gf_object root) const noexcept
+
+      Hands root, a control created on the calling thread, to the sub-surface whose build callback is running there; the sub-surface holds it from then on, and the caller keeps its own reference. Only inside a build callback, elsewhere GF_STATUS_INVALID_STATE; a second call replaces the first. Calls ``gf_subsurfaces_table.set_root``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7276,6 +10658,8 @@ Types
 
    .. cpp:function:: const gf_text_editing_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_text_editing_table <gf_text_editing_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7289,31 +10673,59 @@ Types
 
    .. cpp:function:: gf_status select(gf_object object, uint64_t anchor, uint64_t caret) const noexcept
 
+      Selects from anchor to caret; the caret is where typing goes. Calls ``gf_text_editing_table.select``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status selection(gf_object object, uint64_t* anchor, uint64_t* caret) const noexcept
+
+      Fails invalid_argument (code: selection needs anchor and caret outputs), unchanged. Calls ``gf_text_editing_table.selection``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status grapheme_boundary(gf_object object, uint64_t position, int32_t direction, uint64_t* boundary) const noexcept
 
+      The grapheme boundary after (direction 1) or before (-1) position; position itself at either end of the text. Calls ``gf_text_editing_table.grapheme_boundary``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status replace_range(gf_object object, uint64_t start, uint64_t length, gf_utf8_view replacement, uint32_t* changed) const noexcept
+
+      Replaces length bytes at start with replacement as one history step, as typing does (filters apply); changed receives 1 when the text changed, 0 when the box refused it (read-only, a filter, the limit). Calls ``gf_text_editing_table.replace_range``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status undo(gf_object object, uint32_t* changed) const noexcept
 
+      Undoes or redoes one history step; changed 0 when there is none. Calls ``gf_text_editing_table.undo``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status redo(gf_object object, uint32_t* changed) const noexcept
+
+      Requires not_null(changed), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_text_editing_table.redo``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status clear_undo_history(gf_object object) const noexcept
 
+      Starts the history afresh without touching the text. Calls ``gf_text_editing_table.clear_undo_history``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status replace_decorations(gf_object object, uint32_t layer, uint64_t start, uint64_t end, const gf_text_decoration* decorations, uint64_t count) const noexcept
+
+      Replaces layer's decorations within [start, end) only, as an incremental highlighter does after an edit: decorations inside go, those crossing the bounds keep their parts outside, and the given ones (each inside the range) come in. Repaints only that range's rows unless a weight or italics changed. Calls ``gf_text_editing_table.replace_decorations``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status clear_decorations(gf_object object) const noexcept
 
+      Clears every layer. Calls ``gf_text_editing_table.clear_decorations``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status decoration_count(gf_object object, uint32_t layer, uint64_t* count) const noexcept
+
+      The number of decorations in layer, in start order (0 for a layer without any). Calls ``gf_text_editing_table.decoration_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status decoration_at(gf_object object, uint32_t layer, uint64_t index, gf_text_decoration* decoration) const noexcept
 
+      Decoration index (below decoration_count) of layer, as it stands after the edits since it was set. GF_STATUS_INVALID_ARGUMENT past the end. Calls ``gf_text_editing_table.decoration_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status utf8_to_utf16_offset(gf_object object, uint64_t utf8_offset, uint64_t* utf16_offset) const noexcept
+
+      Since 1.2. The position in UTF-16 code units of the byte offset utf8_offset in the text, for a caller whose positions are UTF-16 (a Windows Forms SelectionStart), and back: utf16_to_utf8_offset gives the byte offset of a UTF-16 position. An offset past the text, inside a UTF-8 sequence or between the halves of a surrogate pair gives GF_STATUS_INVALID_ARGUMENT. Positions on scalar boundaries convert both ways exactly. Calls ``gf_text_editing_table.utf8_to_utf16_offset``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status utf16_to_utf8_offset(gf_object object, uint64_t utf16_offset, uint64_t* utf8_offset) const noexcept
 
+      Requires not_null(utf8_offset), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: utf16_to_utf8_offset needs an output), unchanged. Calls ``gf_text_editing_table.utf16_to_utf8_offset``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_decorations(gf_object object, uint32_t layer, const gf_text_decoration* decorations, uint64_t count) const noexcept
+
+      Styled text runs (since 1.2; TextBox::set_decorations): decoration layers over the text, composed in ascending layer order, which follow every edit and never change the text. A multiline box draws them. A range past the text, a range ending before it starts, a weight outside 1 to 1000, an underline or ink out of range, an unknown field bit or a nonzero reserved gives GF_STATUS_INVALID_ARGUMENT and changes nothing. decorations may be null when count is 0. Replaces layer's decorations; count 0 clears the layer. Calls ``gf_text_editing_table.set_decorations``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7333,6 +10745,8 @@ Types
 
    .. cpp:function:: const gf_themes_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_themes_table <gf_themes_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7346,35 +10760,67 @@ Types
 
    .. cpp:function:: gf_status load(const gf_theme_package* package, gf_theme_report* report) const noexcept
 
+      Compiles package with its @import closure among the installed packages and, when it compiles, makes it the theme (an atomic replace). The compilation admits the names published so far (publish_value): a package listing another is refused (E606). A refused package changes nothing; either way its findings replace the held ones. GF_STATUS_INVALID_STATE when a control's inline style does not compile against the new theme: nothing changes then either. Calls ``gf_themes_table.load``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status reset() const noexcept
+
+      Makes the built-in theme the theme again and clears the findings. Calls ``gf_themes_table.reset``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status install(const gf_theme_package* package, gf_theme_report* report) const noexcept
 
+      Verifies package whole and installs it for @import, replacing an installed package of its name. A refused package changes nothing; either way its findings replace the held ones. At most 256 packages are installed. Calls ``gf_themes_table.install``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status remove(gf_utf8_view name, uint32_t* removed) const noexcept
+
+      Removes the installed package named name; removed is 1 when there was one, else 0. The theme in use is unchanged. Calls ``gf_themes_table.remove``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status diagnostic_at(uint64_t index, gf_theme_diagnostic* record) const noexcept
 
+      A finding of the last load or install, in the compiler's order. Calls ``gf_themes_table.diagnostic_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status diagnostic_text(uint64_t index, gf_theme_diagnostic_text text, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      Fails invalid_argument (code: unknown diagnostic text), unchanged. Calls ``gf_themes_table.diagnostic_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status theme_id(char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The id of the theme in use (a package's name). Calls ``gf_themes_table.theme_id``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status publish_value(gf_utf8_view name, double value) const noexcept
+
+      Publishes a named value for themes to read (var(--name)). name is 1 to 64 lowercase ASCII letters, digits, hyphens and underscores, starting with a letter, and value is finite, else GF_STATUS_INVALID_ARGUMENT. Every open window (the running one and, since 1.2, each owned one) repaints the parts that read it. A name once published stays admitted to later loads, withdrawn or not; at most GF_THEME_MAXIMUM_PUBLISHED_VALUES names (GF_STATUS_LIMIT_EXCEEDED). Calls ``gf_themes_table.publish_value``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status withdraw_value(gf_utf8_view name) const noexcept
 
+      Withdraws the value of name; it then reads as not published, and the reading expression gives its fallback. Withdrawing a name never published changes nothing. Calls ``gf_themes_table.withdraw_value``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status published_value(gf_utf8_view name, double* value, uint32_t* present) const noexcept
+
+      present is 1 and value the value when name is published; else present is 0 and value is left unchanged. Calls ``gf_themes_table.published_value``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status load_image(const uint8_t* bytes, uint64_t size, uint64_t* image) const noexcept
 
+      Admits an image file (PNG is the only format) of size bytes into the image registry and writes its id, which IMAGE values name. The bytes are read during the call only. A file that is not a valid PNG gives GF_STATUS_INVALID_ARGUMENT, one past the registry's limits GF_STATUS_LIMIT_EXCEEDED; nothing is admitted then. Calls ``gf_themes_table.load_image``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status remove_image(uint64_t image) const noexcept
+
+      Removes an image; controls showing it show none and repaint. GF_STATUS_NOT_FOUND for an id the registry does not hold. Calls ``gf_themes_table.remove_image``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status load_pixels(const uint8_t* pixels, uint32_t width, uint32_t height, uint64_t row_bytes, uint64_t* image) const noexcept
 
+      Copies width x height pixels of 32-bit premultiplied BGRA (row_bytes apart, at least width \* 4) into the image registry, as load_image does a PNG; image receives the new id. pixels may be null only for an empty image. Fails with GF_STATUS_LIMIT_EXCEEDED past the registry's limits, else GF_STATUS_INVALID_ARGUMENT, leaving image unwritten. Calls ``gf_themes_table.load_pixels``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status load_sheet(gf_utf8_view sheet, gf_utf8_view name, gf_theme_report* report) const noexcept
+
+      Loads sheet (since 1.2), the UTF-8 text of one CSS theme sheet (at most GF_THEME_PACKAGE_MAXIMUM_BYTES), as load does a package: the package of that one sheet named name, its manifest made by the library (the sheet's sha256 included). An application's theme kept as a plain file, edited and read again at start-up without a rebuild. A refused sheet changes nothing; its findings name the file sheet.theme.css with their line and column. GF_STATUS_INVALID_ARGUMENT for a view with a size and no data, GF_STATUS_LIMIT_EXCEEDED past the bound. Calls ``gf_themes_table.load_sheet``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status theme_request(gf_theme_request_outcome* outcome) const noexcept
 
+      What the theme the process was started with did on the resources the library's windows share: NONE without one, PENDING until the first window settles it, then its outcome; a request that is not APPLIED or BUILT_IN changed nothing and wrote its findings to stderr. Calls ``gf_themes_table.theme_request``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_user_theme_policy(gf_user_theme_policy policy) const noexcept
+
+      Chooses how the library's windows admit user themes and the theme the process was started with (--theme <name\|built-in\|path.css>, or GUI_FORMS_THEME_SHEET), for the resources they will share: the current application's, or the library's own. Resources made later (a new application) start LAYERED. REFUSED ignores the request with a warning. GF_STATUS_INVALID_STATE once a window shares the resources; GF_STATUS_INVALID_ARGUMENT for an unknown policy. Calls ``gf_themes_table.set_user_theme_policy``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7394,6 +10840,8 @@ Types
 
    .. cpp:function:: const gf_windows_paint_endpoint_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_windows_paint_endpoint_table <gf_windows_paint_endpoint_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7407,27 +10855,51 @@ Types
 
    .. cpp:function:: gf_status acquire(gf_object control, uint32_t width, uint32_t height, gf_paint_endpoint* endpoint, uint64_t* compatibility_handle) const noexcept
 
+      Makes an endpoint of width by height pixels (1 to GF_PAINT_ENDPOINT_MAXIMUM_SIDE each, at most 2^28 pixels) bound to control, a custom control (else GF_STATUS_WRONG_HANDLE_KIND), and gives its token and compatibility handle. Calls ``gf_windows_paint_endpoint_table.acquire``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status configure(gf_paint_endpoint endpoint, uint32_t width, uint32_t height) const noexcept
+
+      Resizes the pixels; the token and handle stay. Calls ``gf_windows_paint_endpoint_table.configure``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status touch(gf_paint_endpoint endpoint, uint32_t explicit_boundary) const noexcept
 
+      Marks the pixels changed; explicit_boundary (0 or 1) ends a frame now rather than at the endpoint's next quiet point. Calls ``gf_windows_paint_endpoint_table.touch``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status drain(gf_paint_endpoint endpoint) const noexcept
+
+      Publishes what the endpoint holds now. Calls ``gf_windows_paint_endpoint_table.drain``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status snapshot(gf_paint_endpoint endpoint, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      The endpoint's state as text, for diagnostics; required receives its size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL. Calls ``gf_windows_paint_endpoint_table.snapshot``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status submit_bgra(uint64_t compatibility_handle, uint32_t width, uint32_t height, uint64_t row_bytes, const uint8_t* pixels) const noexcept
+
+      Publishes width by height premultiplied BGRA pixels, row_bytes apart (at least width \* 4), to the endpoint behind compatibility_handle. Calls ``gf_windows_paint_endpoint_table.submit_bgra``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status release(gf_paint_endpoint endpoint) const noexcept
 
+      Ends the endpoint; its token and handle stop working. Calls ``gf_windows_paint_endpoint_table.release``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status get_dc(uint64_t compatibility_handle, uint64_t* device_context) const noexcept
+
+      GetDC and ReleaseDC for the shim: the endpoint's memory DC. Calls ``gf_windows_paint_endpoint_table.get_dc``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status release_dc(uint64_t compatibility_handle, uint64_t device_context) const noexcept
 
+      Fails invalid_argument (code: release_dc needs a handle and a device context), unchanged. Calls ``gf_windows_paint_endpoint_table.release_dc``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status publish_dc(uint64_t device_context) const noexcept
+
+      Publishes what was drawn into device_context. Calls ``gf_windows_paint_endpoint_table.publish_dc``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status begin_write(uint64_t device_context, gf_paint_write_lease* lease) const noexcept
 
+      A short lease that serializes one write into device_context against resizing and release; end_write publishes (1) or not (0). Calls ``gf_windows_paint_endpoint_table.begin_write``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status end_write(gf_paint_write_lease lease, uint32_t publish) const noexcept
+
+      Fails invalid_argument (code: end_write needs a lease and publish 0 or 1), unchanged. Calls ``gf_windows_paint_endpoint_table.end_write``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -7447,6 +10919,8 @@ Types
 
    .. cpp:function:: const gf_windows_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_windows_table <gf_windows_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -7460,70 +10934,140 @@ Types
 
    .. cpp:function:: gf_status run(gf_object window_or_root, const gf_run_options* options) const noexcept
 
+      Runs window, a window from create that has not run, or root, a control with no parent that the run makes a window for, and runs the event loop until the window closes. The callbacks' sender is the object given. options.width and height, when not zero, resize the window. GF_STATUS_INVALID_STATE while another run is under way. GF_STATUS_INVALID_ARGUMENT for a window the run refuses, with a message naming the reason (for a client size below the minimum, both sizes). Once admitted, a run ends a window from create whatever its result: after a refusal by the run (INVALID_ARGUMENT, UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a new one to try again. Only the INVALID_STATE refusal leaves it. Calls ``gf_windows_table.run``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status request_close(gf_object window_or_root) const noexcept
+
+      Asks the running window, given as the object passed to run, to close; closing may cancel it. GF_STATUS_INVALID_STATE when it is not running. Calls ``gf_windows_table.request_close``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status create(gf_object root, gf_object* window) const noexcept
 
+      Makes a window over root, a control with no parent and not in a window, at the host's default size. The window holds root until it is destroyed. GF_STATUS_INVALID_STATE when root has a parent or a window. Calls ``gf_windows_table.create``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status interaction_count(uint64_t* count) const noexcept
+
+      The number of interactions a window raises (since 1.1). Needs no window or engine, since every window raises the same ones; any thread. Calls ``gf_windows_table.interaction_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status interaction_at(uint64_t interaction, gf_schema_interaction* record) const noexcept
 
+      Interaction index (below interaction_count) as a schema record, the form schema.interaction_at gives a type's (since 1.1); any thread. The views stay valid while the library is loaded. GF_STATUS_INVALID_ARGUMENT past the end. Calls ``gf_windows_table.interaction_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status request_help(gf_object window, uint32_t* handled) const noexcept
+
+      Raises the window's help request as a message box's Help button does (Window::request_help, not keyboard-initiated): its help_requested handlers run, then its help providers are offered it until one handles it. handled receives 1 when a handler or provider handled it, else 0 (since 1.1). UI thread. GF_STATUS_DISPOSED once the window is gone. Calls ``gf_windows_table.request_help``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status key_state(gf_object window, uint32_t physical_key, uint32_t* down) const noexcept
 
+      down receives 1 when physical_key (a USB HID usage) is down in window now, as the window has seen it (pressed, not released, not released by the window losing activation), else 0 (since 1.2). UI thread. GF_STATUS_INVALID_ARGUMENT without down; GF_STATUS_DISPOSED once the window is gone. Calls ``gf_windows_table.key_state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status show_modal(gf_object root, const gf_owned_window_options* options, gf_dialog_result_code* result) const noexcept
+
+      Opens a window over root, a control with no parent and not in a window, owned by options.owner, and runs a nested event loop until it closes (since 1.2): the run's other windows refuse the user's input meanwhile, while posted work, events of other sources, timers and repaint continue in every window. A dialog result other than none set on the window (a button's dialog_result, the window's own) asks it to close; its closing callback may cancel. Returns once the window has closed and its closed callback has run, with result its dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one). When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run. A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop; GF_STATUS_INVALID_STATE when root has a parent or a window or its stable id is taken; result may be null. Nothing is opened on a refusal. Calls ``gf_windows_table.show_modal``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status show_owned(gf_object root, const gf_owned_window_options* options) const noexcept
 
+      Opens a window over root owned by options.owner, as show_modal does, and returns once it is ready, without a nested loop (since 1.2). The window closes through request_close, its close box, its owner closing or the run ending. The same refusals as show_modal, without the depth limit. Calls ``gf_windows_table.show_owned``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status window_properties(gf_object window, gf_window_property_flags* supported, gf_window_property_flags* applied) const noexcept
+
+      The window properties window's host applies (since 1.2): supported receives the GF_WINDOW_PROPERTY\_\* bits of those the host honours, 0 before the window runs; applied the bits of the written properties the host applied when each was last sent. Either output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window; GF_STATUS_DISPOSED once the window is gone. Calls ``gf_windows_table.window_properties``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status focused_control(gf_object window_or_root, gf_object* control) const noexcept
 
+      The focused control of a window (since 1.2): window_or_root is a window from create, or a control in a window (a root passed to run, a root of a show_modal or show_owned window, or any control under one). control receives a new reference to the window's focused control, which the caller releases, or zero when none has focus; a composite field whose edit part has the caret is reported, not the edit part (Windows Forms' ActiveControl). When a modal window closes, or a disabled window's root is enabled again, the window's last focused control takes focus back. UI thread. GF_STATUS_INVALID_STATE for a control not in a window; GF_STATUS_DISPOSED for a window that has been disposed or whose run has ended. Calls ``gf_windows_table.focused_control``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status declare_band(gf_object window, const gf_window_band_options* options) const noexcept
+
+      The window outer band and shaping (since 1.5). Each takes window, a window from create (before or during its run), or a control in a window, which names that window. UI thread. GF_STATUS_WRONG_HANDLE_KIND for another object; GF_STATUS_INVALID_STATE for a control not in a window; GF_STATUS_DISPOSED once the window is gone. The band's state is the window's, given only to whoever holds the window or one of its controls; nothing a control draws can reach it. declare_band reserves the band (or re-declares it, laying out again only when a reserved width changes). GF_STATUS_INVALID_ARGUMENT for a null or short record, a width that is not finite from 0 to window_band_maximum_width, an unknown full-screen choice or nonzero reserved, changing nothing. Calls ``gf_windows_table.declare_band``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status undeclare_band(gf_object window) const noexcept
 
+      Removes the band and its reservation (the window is laid out again); nothing for a window without one. Calls ``gf_windows_table.undeclare_band``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status band_report(gf_object window, gf_window_band_report* report) const noexcept
+
+      The band as it stands. GF_STATUS_INVALID_ARGUMENT for a null or short record. Calls ``gf_windows_table.band_report``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status content_rect(gf_object window, gf_logical_rect* rect) const noexcept
 
+      The content rectangle in client coordinates: the client area less the reserved band. GF_STATUS_INVALID_ARGUMENT for a null output. Calls ``gf_windows_table.content_rect``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status shaping(gf_object window, gf_window_shaping* report) const noexcept
+
+      What the window's host lets its shaping rely on, and its corners now. GF_STATUS_INVALID_ARGUMENT for a null or short record. Calls ``gf_windows_table.shaping``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status pointer_location(gf_object window_or_control, gf_logical_point* location, gf_logical_point* window_position, uint32_t* inside) const noexcept
 
+      Where the pointer is, as a window last saw it (since 1.5): the position of the last pointer event the window dispatched, which during a callback is the event being dispatched. mouse_enter and mouse_leave carry no fields (Windows Forms' EventArgs), so their handlers read the crossing here: during the move that crosses, the old control's mouse_leave and then the new one's mouse_enter, both at that move's position, before the move's own route. window_or_control is a window from create or a control in a window. location receives the position in the control's coordinates (the window's for a window), window_position in the window's, and inside 1 while the pointer is in the window, else 0; all are zero before the window has seen a pointer event. Any output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is neither; GF_STATUS_INVALID_STATE for a control not in a window; GF_STATUS_DISPOSED for a window that has been disposed or whose run has ended. Calls ``gf_windows_table.pointer_location``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status show_business_card(gf_object window_or_root, uint32_t* shown) const noexcept
+
+      Since 1.5. Shows the program's business card in the hand over a window (show_business_card): window_or_root is a window from create, or a control in a window, as for focused_control. shown receives 1 when the card came out, 0 when the window already showed it; it may be null. The card is put away by Escape, its close mark or a press beside it. UI thread. GF_STATUS_INVALID_STATE for a control not in a window or in a sub-surface; GF_STATUS_DISPOSED for a window that has been disposed or whose run has ended. Calls ``gf_windows_table.show_business_card``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status mdi_container(gf_object window_or_root, uint32_t* container) const noexcept
 
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(container), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: mdi_container_container, then the state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged. Calls ``gf_windows_table.mdi_container``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status mdi_child_count(gf_object window_or_root, uint64_t* count) const noexcept
+
+      Since 1.6. The number of MDI children (Form.MdiChildren), and the id of the child at index, in tree and tab order, into the caller's buffer (required receives its size, also with GF_STATUS_BUFFER_TOO_SMALL; GF_STATUS_NOT_FOUND past the end). Calls ``gf_windows_table.mdi_child_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status mdi_child_at(gf_object window_or_root, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails buffer_too_small (the id is longer than capacity: required receives its size, nothing else is written), unchanged; invalid_state (code: the control is not in a window), unchanged; not_found (code: the index is past the window's MDI children), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged. Calls ``gf_windows_table.mdi_child_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status active_mdi_child(gf_object window_or_root, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      Since 1.6. The active child's id (Form.ActiveMdiChild), as mdi_child_at writes one; empty (required zero) when there is none. Calls ``gf_windows_table.active_mdi_child``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status activate_mdi_child(gf_object window_or_root, gf_utf8_view child, uint32_t* activated) const noexcept
 
+      Since 1.6. Activates a child (Form.ActivateMdiChild): focus moves into it. activated (may be null) receives 1, or 0 for a child the area does not hold. Calls ``gf_windows_table.activate_mdi_child``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status layout_mdi(gf_object window_or_root, gf_mdi_layout layout, uint32_t* arranged) const noexcept
+
+      Since 1.6. Arranges the children's frames (Form.LayoutMdi, gf_mdi_layout). arranged (may be null) receives 0 when there was nothing to arrange. A value outside gf_mdi_layout gives GF_STATUS_INVALID_ARGUMENT. Calls ``gf_windows_table.layout_mdi``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status mdi_children_minimized_anchor_bottom(gf_object window_or_root, uint32_t* bottom) const noexcept
 
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(bottom), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: mdi_children_minimized_anchor_bottom_bottom, then the state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged. Calls ``gf_windows_table.mdi_children_minimized_anchor_bottom``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status main_menu_strip(gf_object window_or_root, gf_object* strip) const noexcept
+
+      Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(strip), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: main_menu_strip_strip, then the state refusal. Fails invalid_state (code: the control is not in a window), unchanged; wrong_handle_kind (code: the MDI calls take a window or a control in one), unchanged. Returns gf_object, owned by the caller. Calls ``gf_windows_table.main_menu_strip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status overflow_records(gf_object window_or_root, gf_overflow_record* records, uint64_t capacity, uint64_t* required, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
 
+      Since 1.7. The overflows the window knows of now, as of its last layout (stage VA), in the order they appeared: records is an array of capacity records (the array rule: each repeats the first's struct_size, at least the 1.7 size), text_buffer receives the owners' stable ids one after another and each record's owner points there. required receives the record count and text_required the text size, also with GF_STATUS_BUFFER_TOO_SMALL, which writes no record. records and text_buffer may be null when their capacity is zero; required and text_required may not. Calls ``gf_windows_table.overflow_records``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status unanswered_overflow_count(gf_object window_or_root, uint64_t* count) const noexcept
+
+      Since 1.7. The number of the window's overflows whose answer is not carried out: zero for a window whose every overflow is answered. Calls ``gf_windows_table.unanswered_overflow_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status safe_insets(gf_object window_or_root, gf_logical_insets* insets) const noexcept
 
+      Since 1.7. The edges of the window's client area the host or the device hides, in logical units, zero until the host reports any. The root slot keeps clear of them. Calls ``gf_windows_table.safe_insets``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status lifecycle(gf_object window, gf_window_lifecycle* lifecycle) const noexcept
+
+      Since 1.7. lifecycle receives where window, a window from create, stands (gf_window_lifecycle), at any point of its life, disposed included. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window (a run's root control among them); GF_STATUS_INVALID_ARGUMENT without lifecycle. UI thread. Calls ``gf_windows_table.lifecycle``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_band_appearance(gf_object window, const gf_window_band_appearance* appearance) const noexcept
 
+      What the band shows: its strips repaint, nothing is laid out. Kept while no band is declared. GF_STATUS_INVALID_ARGUMENT, changing nothing, for a null or short record, an unknown state, role or texture, a frequency that is not finite or below 0, a texture out of range, or nonzero reserved. Calls ``gf_windows_table.set_band_appearance``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_corner_preference(gf_object window, gf_window_corner_preference preference) const noexcept
+
+      The corners the window asks its host for, sent at once while a host shows it and when one does. GF_STATUS_INVALID_ARGUMENT for a value outside gf_window_corner_preference, changing nothing. Calls ``gf_windows_table.set_corner_preference``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_mdi_container(gf_object window_or_root, uint32_t container) const noexcept
 
+      Since 1.6: the multiple document interface (above). Whether the window is an MDI container (Form.IsMdiContainer): its document area shows its documents as frames rather than tabs. container is 0 or 1. Calls ``gf_windows_table.set_mdi_container``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_mdi_children_minimized_anchor_bottom(gf_object window_or_root, uint32_t bottom) const noexcept
 
+      Since 1.6. Whether minimized children line the bottom of the area (1, the default) or its top (0) (Form.MdiChildrenMinimizedAnchorBottom). Calls ``gf_windows_table.set_mdi_children_minimized_anchor_bottom``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_main_menu_strip(gf_object window_or_root, gf_object strip) const noexcept
+
+      Since 1.6. The window's main menu strip (Form.MainMenuStrip): the strip the active child's menu strip merges into (the docking table's set_panel_menu_strip), and whose end shows a maximized child's caption buttons. A menu_strip object or zero for none; another object gives GF_STATUS_WRONG_HANDLE_KIND. The window holds it weakly: the caller's reference keeps it. main_menu_strip gives a new reference the caller releases, or zero when none is set or it is gone. Calls ``gf_windows_table.set_main_menu_strip``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.

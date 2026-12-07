@@ -201,6 +201,9 @@ These are outside the library by design, not missing work:
 - Nonvisual designer components that are not user interface, such as event
   logs, file watchers, serial ports and processes.
 
+[Windows Forms types and members not in GUI.Forms](../controls/generated/not-covered.md)
+lists every Windows Forms type and member GUI.Forms does not provide, with the reason.
+
 ## Not available on any host
 
 - The host auto-complete sources (file system, history, URLs) report

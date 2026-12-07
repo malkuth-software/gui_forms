@@ -11,6 +11,8 @@ Animation timelines and motion policy, cooperative workers, cancellation and the
    :class: autosummary longtable
    :widths: 35 65
 
+   * - :cpp:class:`AnimationTimeline <gui_forms::AnimationTimeline>`
+     - A clock-free animation timeline: a delay, a duration, a repeat count, a direction and an easing, sampled at frame times.
    * - :cpp:class:`AnimationTimer <gui_forms::AnimationTimer>`
      - A paint-gated UI timer that drives one control's animation.
    * - :cpp:class:`CancellationFlag <gui_forms::CancellationFlag>`
@@ -21,6 +23,7 @@ Animation timelines and motion policy, cooperative workers, cancellation and the
 .. toctree::
    :hidden:
 
+   generated/gui_forms.AnimationTimeline
    generated/gui_forms.AnimationTimer
    generated/gui_forms.CancellationFlag
    generated/gui_forms.Worker
@@ -36,8 +39,6 @@ Related types
      - AnimationSample is one immutable normalized/raw progress, iteration, and completion observation.
    * - :cpp:class:`AnimationSpec <gui_forms::AnimationSpec>`
      - AnimationSpec declares duration, repetition, direction, easing, and reduced-motion behavior for one timeline.
-   * - :cpp:class:`AnimationTimeline <gui_forms::AnimationTimeline>`
-     - AnimationTimeline validates one specification and deterministically transitions stopped, running, and paused time into iteration-aware eased samples.
    * - :cpp:class:`AtomicTask <gui_forms::AtomicTask>`
      -  
    * - :cpp:class:`AtomicThreadPool <gui_forms::AtomicThreadPool>`
@@ -92,47 +93,6 @@ Related types
       Default: ``{AnimationDirection::normal}``.
 
    .. cpp:member:: bool infinite
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: AnimationTimeline final
-
-   ``#include <gui_forms/animation/animation_timeline/animation_timeline.hpp>`` (:src:`source <include/gui_forms/animation/animation_timeline/animation_timeline.hpp>`)
-
-   AnimationTimeline validates one specification and deterministically transitions stopped, running, and paused time into iteration-aware eased samples.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: AnimationTimeline() = default
-
-   .. cpp:function:: explicit AnimationTimeline(AnimationSpec specification)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const AnimationSpec& specification() const noexcept
-
-   .. cpp:function:: void set_specification(AnimationSpec specification)
-
-   .. cpp:function:: bool running() const noexcept
-
-   .. cpp:function:: bool paused() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void start(FrameTime start_time) noexcept
-
-   .. cpp:function:: void pause(FrameTime pause_time) noexcept
-
-      Pause retains the exact sampled timeline position. Resume rebases the origin by the suspended duration, so the first resumed sample advances from that position instead of jumping or catching up.
-
-   .. cpp:function:: void resume(FrameTime resume_time) noexcept
-
-   .. cpp:function:: void stop() noexcept
-
-   .. cpp:function:: AnimationSample sample(FrameTime now) const noexcept
 
 .. cpp:namespace:: gui_forms
 

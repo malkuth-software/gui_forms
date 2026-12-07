@@ -25,6 +25,8 @@ Owner-drawn, live and raster surfaces.
      - A region whose pixels a consumer renders itself, on its own thread, with its own engine and fonts.
    * - :cpp:class:`ContentTextEditor <gui_forms::ContentTextEditor>`
      - Editable text a consumer lays out and renders itself, edited by GUI.Forms.
+   * - :cpp:class:`NodeGraph <gui_forms::NodeGraph>`
+     - The model a :cpp:class:`NodeCanvas <gui_forms::NodeCanvas>` draws and edits: nodes with ports, links from outputs to inputs, an undo log and a text document format.
 
 .. toctree::
    :hidden:
@@ -36,6 +38,7 @@ Owner-drawn, live and raster surfaces.
    generated/gui_forms.SubSurfaceHost
    generated/gui_forms.ContentSurface
    generated/gui_forms.ContentTextEditor
+   generated/gui_forms.NodeGraph
 
 Related types
 -------------
@@ -98,8 +101,6 @@ Related types
      - Raised after an edit ended, the editor already removed.
    * - :cpp:class:`NodeEditRequest <gui_forms::NodeEditRequest>`
      - The canvas's request to edit a node (double-click, F2, or begin_edit).
-   * - :cpp:class:`NodeGraph <gui_forms::NodeGraph>`
-     - Owned by its consumer and borrowed by the canvases that draw it, on one thread (the consumer's UI thread).
    * - :cpp:class:`NodeGraphEdited <gui_forms::NodeGraphEdited>`
      -  
    * - :cpp:class:`NodeId <gui_forms::NodeId>`
@@ -781,147 +782,6 @@ Related types
    .. cpp:member:: Rect bounds
 
    .. cpp:member:: Control::Ptr editor
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: NodeGraph final
-
-   ``#include <gui_forms/controls/node_graph.hpp>`` (:src:`source <include/gui_forms/controls/node_graph.hpp>`)
-
-   Owned by its consumer and borrowed by the canvases that draw it, on one thread (the consumer's UI thread). Not copyable: identities name slots of one graph.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: NodeGraph() = default
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: UndoLimits undo_limits() const noexcept
-
-   .. cpp:function:: void set_undo_limits(UndoLimits limits)
-
-      Discards the redo steps, applies the new bound by dropping the oldest steps, and reserves the step table (at most 2 \* maximum_steps + 1 entries: dropped steps are compacted away once they are half the table).
-
-   .. cpp:function:: std::size_t undo_steps() const noexcept
-
-   .. cpp:function:: std::size_t redo_steps() const noexcept
-
-   .. cpp:function:: std::size_t undo_bytes() const noexcept
-
-   .. cpp:function:: std::span<const NodeRecord> node_slots() const& noexcept
-
-      Every slot, live or free, in slot order (the order the canvas paints and the router routes in); an identity is {index, record.generation}.
-
-   .. cpp:function:: std::span<const LinkRecord> link_slots() const& noexcept
-
-   .. cpp:function:: std::size_t node_count() const noexcept
-
-   .. cpp:function:: std::size_t link_count() const noexcept
-
-   .. cpp:function:: std::uint64_t revision() const noexcept
-
-      Advances on every successful operation except set_port_lamp (and on undo, redo, load and a rollback that reverted something); never zero.
-
-   .. cpp:function:: std::uint64_t lamp_revision() const noexcept
-
-      Advances on every set_port_lamp that changes a lamp; never zero. Lamps also change with the structure (load turns every lamp off; an undo can bring back a node with its lamps), so a painter of lamps watches both counters.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void reserve(std::size_t nodes, std::size_t links)
-
-      Reserves slot storage so that loading ``nodes`` nodes and ``links`` links reallocates nothing (ports and titles are each node's own storage).
-
-   .. cpp:function:: GraphResult add_node(const NodeSpec& spec)
-
-      Every recorded operation below may also throw std::bad_alloc while it makes room in the undo log, after validation and before it changes the graph: the graph is then unchanged, though the redo steps may have been discarded.
-
-   .. cpp:function:: GraphResult remove_node(NodeId node)
-
-      Removes the node and every link to or from it.
-
-   .. cpp:function:: GraphResult move_nodes(std::span<const NodeId> nodes, WorldPoint delta)
-
-      Moves every node in ``nodes`` by ``delta``. All identities are checked first; one stale identity refuses the whole move. A node listed twice moves once. Inside an undo group, a move of the same identities in the same order as the group's previous record joins that record (a drag's frames), so a drag records once and allocates nothing after its first frame.
-
-   .. cpp:function:: GraphResult remove_property(NodeId node, std::string_view name)
-
-   .. cpp:function:: GraphResult connect(PortRef from, PortRef to)
-
-      Links ``from`` (an output) to ``to`` (an input of another node, which has no link yet). The first form names the link "l.<n>" from a counter that only increases (past every "l.<n>" a load read), skipping IDs in use, so no ID is handed out twice in a graph's life; the second takes the caller's ID.
-
-   .. cpp:function:: GraphResult connect(PortRef from, PortRef to, std::string_view key)
-
-   .. cpp:function:: GraphResult disconnect(LinkId link)
-
-   .. cpp:function:: GraphResult undo()
-
-      -- undo --------------------------------------------------------------------- undo reverts the newest applied step and redo reapplies the oldest reverted one; recording a new operation discards every reverted step. Each advances the revision once (never back to an older number, so caches see every change). An identity that undo made stale is live again after redo: undo and redo restore exact identities. Neither allocates: every record keeps the storage its inverse needs.
-
-   .. cpp:function:: GraphResult redo()
-
-   .. cpp:function:: void begin_undo_group() noexcept
-
-      Groups nest; the operations between the outermost begin and its end form one step (an empty group forms none). undo, redo, clear_undo and load are refused while a group is open.
-
-   .. cpp:function:: GraphResult end_undo_group() noexcept
-
-   .. cpp:function:: GraphResult rollback_undo_group() noexcept
-
-      Cancels the open group: reverts every operation recorded since the outermost begin_undo_group, newest first and exactly as undo does (same slots, generations, free lists, IDs and bytes), removes the group's step so neither undo nor redo sees it, and closes every open level, inner ones included (a later end_undo_group returns no_group). Advances the revision once when it reverted anything. The redo steps that existed before the group were discarded by its first operation, as by any new operation, and stay discarded. Lamps are not recorded, so lamp writes inside the group stay. no_group when no group is open; nothing_to_undo when recording is off (maximum_steps 0): the group is closed and its operations stay. Never allocates.
-
-   .. cpp:function:: GraphResult clear_undo() noexcept
-
-      Drops every step.
-
-   .. cpp:function:: GraphSaveResult save(std::span<char> storage) const
-
-      Writes the document into ``storage``. Measures first: storage shorter than the document is refused with storage_too_small and left untouched, and ``required`` is set either way. Never allocates.
-
-   .. cpp:function:: GraphLoadResult load(std::string_view document)
-
-      Replaces the graph's contents with the document's. The whole document is read and checked first (syntax, bounds, keys, links) into work storage bounded by the document; only then is the graph changed, with nothing left that can fail. Nodes take slots 0, 1, ... in document order with a generation newer than any the slot had, so no identity from before the load is live after it. The undo log is emptied: the loaded document is the start. One revision advance. May throw std::bad_alloc while building the work storage, before any change.
-
-   .. cpp:function:: const NodeRecord* node(NodeId node) const noexcept
-
-      The record of a live identity, or null for a stale one. Borrowed until the next operation.
-
-   .. cpp:function:: NodeId find_node(std::string_view key) const noexcept
-
-      The live node with this key, or a stale identity (O(log n)).
-
-   .. cpp:function:: LinkId find_link(std::string_view key) const noexcept
-
-      The live link with this ID, or a stale identity (O(log n)).
-
-   .. cpp:function:: const NodeProperty* property(NodeId node, std::string_view name) const noexcept
-
-      The node's named property, or null. Borrowed until the next operation.
-
-   .. cpp:function:: const LinkRecord* link(LinkId link) const noexcept
-
-   .. cpp:function:: const PortRecord* port(PortRef port) const noexcept
-
-   .. cpp:function:: LinkId link_into(PortRef input) const noexcept
-
-      The link into an input, or a stale identity when it has none.
-
-   .. cpp:function:: GraphResult set_node_bounds(NodeId node, WorldRect bounds)
-
-      Gives the node new bounds (a resize or a placement).
-
-   .. cpp:function:: GraphResult set_title(NodeId node, std::string_view title)
-
-   .. cpp:function:: GraphResult set_property(NodeId node, std::string_view name, std::string_view value)
-
-      Sets the named property's value: in place when the node has it, appended after its other properties otherwise.
-
-   .. cpp:function:: GraphResult set_port_lamp(PortRef port, PortLamp lamp)
-
-      Not recorded for undo and not saved (evaluation state). A change advances lamp_revision, not revision; writing the lamp a port already shows changes neither.
 
 .. cpp:namespace:: gui_forms
 

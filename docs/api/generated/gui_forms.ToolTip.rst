@@ -25,7 +25,7 @@ gui_forms::ToolTip
    :cpp:func:`set_tool_tip <gui_forms::ToolTip::set_tool_tip>` writes the control's text, and the timing and policy
    properties read and change the window's :cpp:class:`ToolTipSettings <gui_forms::ToolTipSettings>`, which every tool
    tip of the window shares: the last value set holds. Text controls (a text
-   box, a combo box's edit field) show their text as light grey hint text in the
+   box, a combo box's edit field) show their text as light gray hint text in the
    empty field instead of a bubble when they receive focus. Data items (list
    rows, tree nodes) have no tooltips; a list reveals cut-off text in place.
    Controls with parts of their own interface (a strip's items, a tab control's
@@ -105,7 +105,7 @@ gui_forms::ToolTip
       * - :cpp:func:`tool_tip <gui_forms::ToolTip::tool_tip>`
         - A control's tooltip text, whoever set it, or an empty string.
       * - :cpp:func:`remove_tool_tip <gui_forms::ToolTip::remove_tool_tip>`
-        - Clears the text this tool tip set on a control, closing its tooltip and cancelling a pending one.
+        - Clears the text this tool tip set on a control, closing its tooltip and canceling a pending one.
       * - :cpp:func:`clear <gui_forms::ToolTip::clear>`
         - Clears the text this tool tip set on every control.
       * - :cpp:func:`show <gui_forms::ToolTip::show>`
@@ -279,7 +279,7 @@ gui_forms::ToolTip
    .. cpp:function:: bool remove_tool_tip(Control& target)
 
       Clears the text this tool tip set on a control, closing its tooltip and
-      cancelling a pending one. Returns false, changing nothing, when this
+      canceling a pending one. Returns false, changing nothing, when this
       tool tip set none there.
 
    .. cpp:function:: void clear()
@@ -326,17 +326,29 @@ gui_forms::ToolTip
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolTip``. Members declared here and by the counterpart: 11 supported, 0 deferred, 0 excluded, 24 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolTip``. Members declared here and by the counterpart: 12 supported, 11 deferred, 5 excluded, 5 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -354,95 +366,95 @@ Counterpart: ``ToolTip``. Members declared here and by the counterpart: 11 suppo
    * - property
      - ``Active``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``AutomaticDelay``
      - none
-     - unclassified (unmatched)
+     - deferred: No single value derives the delays; set \`initial_delay\`, \`reshow_delay\` and \`auto_pop_delay\`.
    * - property
      - ``AutoPopDelay``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``BackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Tooltip colors come from the GUI.Forms theme, which styles the window's one tooltip presenter.
    * - property
      - ``CreateParams``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 window creation parameters; the tooltip is drawn in a window overlay, not a native window.
    * - property
      - ``ForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Tooltip colors come from the GUI.Forms theme, which styles the window's one tooltip presenter.
    * - property
      - ``InitialDelay``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``IsBalloon``
      - none
-     - unclassified (unmatched)
+     - excluded: A Win32 tooltip window style; the GUI.Forms theme shapes the window's tooltip presenter.
    * - property
      - ``OwnerDraw``
      - none
-     - unclassified (unmatched)
+     - deferred: The window's tooltip presenter draws every tooltip; no handler draws one.
    * - property
      - ``ReshowDelay``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowAlways``
      - none
-     - unclassified (unmatched)
+     - unclassified (open)
    * - property
      - ``StripAmpersands``
      - none
-     - unclassified (unmatched)
+     - deferred: The tooltip shows its text as written; no switch removes ampersands.
    * - property
      - ``Tag``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ToolTip\` has no \`tag\` for application metadata.
    * - property
      - ``ToolTipIcon``
      - none
-     - unclassified (unmatched)
+     - deferred: The window's tooltip presenter shows plain text, with no icon.
    * - property
      - ``ToolTipTitle``
      - none
-     - unclassified (unmatched)
+     - deferred: The window's tooltip presenter shows plain text, with no title.
    * - property
      - ``UseAnimation``
      - none
-     - unclassified (unmatched)
+     - deferred: The window's tooltip presenter has no per-\`ToolTip\` animation switch.
    * - property
      - ``UseFading``
      - none
-     - unclassified (unmatched)
+     - deferred: The window's tooltip presenter has no per-\`ToolTip\` fade switch.
    * - event
      - ``Draw``
      - none
-     - unclassified (unmatched)
+     - deferred: The window's tooltip presenter draws every tooltip; no handler draws one.
    * - event
      - ``Popup``
      - none
-     - unclassified (unmatched)
+     - deferred: No event comes before a tooltip shows; \`visibility_changed\` reports it once shown.
    * - method
      - ``CanExtend``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ToolTip\` has no \`can_extend\`; \`set_tool_tip\` refuses a target it cannot take with \`std::invalid_argument\`.
    * - method
      - ``GetToolTip``
-     - none
-     - unclassified (unmatched)
+     - ``tool_tip``
+     - unclassified (untested)
    * - method
      - ``Hide``
      - ``hide``
      - supported
    * - method
      - ``RemoveAll``
-     - none
-     - unclassified (unmatched)
+     - ``clear``
+     - supported
    * - method
      - ``SetToolTip``
      - ``set_tool_tip``
@@ -454,7 +466,7 @@ Counterpart: ``ToolTip``. Members declared here and by the counterpart: 11 suppo
    * - method
      - ``StopTimer``
      - none
-     - unclassified (unmatched)
+     - excluded: The window's one tooltip presenter owns the timers; no \`ToolTip\` runs one.
    * - property
      - GUI.Forms-only
      - ``active_control``
@@ -473,17 +485,9 @@ Counterpart: ``ToolTip``. Members declared here and by the counterpart: 11 suppo
      - supported
    * - method
      - GUI.Forms-only
-     - ``clear``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``read``
      - supported
    * - method
      - GUI.Forms-only
      - ``remove_tool_tip``
      - supported
-   * - method
-     - GUI.Forms-only
-     - ``tool_tip``
-     - unclassified (untested)

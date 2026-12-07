@@ -51,8 +51,8 @@ item_size : default ``{120.0, 30.0}``
     every tab's size. Smaller than 24 by 18, larger than 1024 by 1024, or
     not finite, throws `std::invalid_argument`.
 style
-    Kept for compatibility: the control paints by role from the window's
-    theme and no longer reads it.
+    Accepted and stored; the control paints by role from the window's theme
+    and does not read it.
 image_list : default null
     The images the pages' `image_key` and `image_index` name. A tab shows its
     image before its caption, painted by the strip as the tab's icon part.
@@ -69,6 +69,12 @@ display_bounds
     The area given to the selected page, in the control's coordinates. With
     the default alignment it starts one pixel above the bottom of the tab
     strip.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts; `face`, the
+    band behind the tabs (`header_bounds`); and `display`, the area the
+    pages sit on (`display_bounds`). The tabs are an item system with their
+    own parts.
 
 Events
 ------
@@ -107,7 +113,7 @@ selected
     `Selected`), before `selected_index_changed`. The first page added, and
     the page that replaces a removed selected page, raise only
     `selected_index_changed`. Windows Forms raises `Deselected` before
-    `Selecting`; here both cancellable events come first, so a cancelled
+    `Selecting`; here both cancelable events come first, so a canceled
     change raises nothing after them.
 
 Methods

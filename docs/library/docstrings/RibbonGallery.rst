@@ -1,13 +1,15 @@
 A ribbon gallery: a grid of image items in categories, in the ribbon or as a drop-down.
 
-A ribbon gallery shows choices as pictures: styles, shapes, colours,
+A ribbon gallery shows choices as pictures: styles, shapes, colors,
 layouts. It comes in two forms. In the ribbon it shows a fixed number of rows
 with scroll buttons and a "more" button that opens the full gallery as an overlay
-over the ribbon (owner decision RB-23). As a drop-down it is that full gallery,
+over the ribbon. As a drop-down it is that full gallery,
 grouped by category under captions, shown as the overlay of a drop-down or split
 button. The selection follows a `GalleryCommand`'s value; resting the pointer
-or the keyboard on an item for 300 ms asks the command for a live preview
-(owner decision RB-13), and a click or Enter commits it.
+or the keyboard on an item for 300 ms asks the command for a live preview,
+and a click or Enter commits it. Windows Forms has no counterpart; the
+control follows the galleries of the WPF `Ribbon` (`RibbonGallery`) and of
+Microsoft Office.
 
 Parameters
 ----------
@@ -46,16 +48,16 @@ show_labels : default ``false``
 visible_rows : default ``3``
     In the ribbon: the rows shown, 1 to 8.
 minimum_columns : default ``1``
-    In the ribbon: the least columns. `set_column_range` sets both bounds,
-    within 1 to 32, and keeps the column count inside them.
+    In the ribbon: the least columns. `set_column_range` sets both bounds.
 maximum_columns : default ``8``
     In the ribbon: the most columns.
 columns : default ``8``
     In the ribbon: the current column count, which the ribbon's scaling
-    lowers one column at a time (owner decision RB-8). `set_columns` outside
+    lowers one column at a time. `set_columns` outside
     the range throws `std::out_of_range`.
 drop_down_columns : default ``6``
-    Drop-down: the columns per row. `set_drop_down_size` sets it and the rows.
+    Drop-down: the columns per row. `set_drop_down_size` sets it and the
+    rows.
 drop_down_rows : default ``5``
     Drop-down: the item rows shown before the gallery scrolls.
 first_visible_line
@@ -73,6 +75,23 @@ more_gallery
     In the ribbon: the full gallery the more button opens, made on first use.
 focused_id
     The item keyboard focus is on, or none.
+parts
+    The gallery's own parts, in local coordinates after layout: ``region``
+    and ``well`` (the whole control); ``item_viewport``, the item area
+    inside the well's inset, left of the button column; ``scroll_up`` and
+    ``scroll_down`` with their glyphs, disabled when there is nothing to
+    scroll that way, hot and pressed; ``more_button`` and ``more_glyph``
+    (in the ribbon form the column is split in thirds: up, down and more;
+    in the drop-down form in halves, and the more button is drawn but not
+    published), open while the full gallery is open; and ``focus``.
+realized_items
+    The items in view, in display order, each with its index in `items`,
+    its ID, its ``gallery_item`` parts and its states (hot, pressed,
+    selected, current, disabled, focus_visible).
+realized_categories
+    The category captions in view (the drop-down form only), each with its
+    index in `categories`, its ID and its ``category_caption`` and
+    ``category_divider`` parts.
 
 Events
 ------
@@ -85,6 +104,15 @@ Methods
 -------
 scroll_to_line
     Shows a line first; layout keeps the last page full.
+set_column_range
+    Sets `minimum_columns` and `maximum_columns` for the ribbon form and
+    clamps `columns` into the range. Throws `std::out_of_range`, changing
+    nothing, for a minimum of 0, a maximum over 32, or a minimum above the
+    maximum.
+set_drop_down_size
+    Sets `drop_down_columns` and `drop_down_rows`, each 1 to 32, for this
+    gallery and for the full gallery its more button opens. Throws
+    `std::out_of_range`, changing nothing, outside that range.
 open_overlay
     Drop-down: shows the gallery in an overlay under an anchor (a button, or an
     in-ribbon gallery), with keyboard focus in it. Returns false for the
@@ -133,8 +161,7 @@ current, disabled, focus_visible) and the ``gallery_category`` item system
 (``category_caption``, ``category_divider``). The gallery's own parts are
 ``well``, ``item_viewport``, ``scroll_up`` and ``scroll_down`` with their
 glyphs, ``more_button`` with the ``more`` mark, and ``focus``. Items are flat
-at rest; the dithered button look under the pointer is the theme's (owner
-decision RB-15).
+at rest; the dithered button look under the pointer is the theme's.
 
 The vocabulary has no grid role: the gallery publishes the accessibility role
 `list`, each item a `list_item` with its position in the set and the set's
@@ -142,8 +169,9 @@ size (grouped under a `group` per category in the drop-down form), every item
 published even when not in view, the scroll buttons as buttons and the more
 button as a `menu_button` that has an overlay.
 
-Not supported yet: a resize gripper on the drop-down, menu rows beneath the
-items, and the ribbon's own placement of in-ribbon galleries (phase 1 and 2).
+The drop-down has no resize gripper and no menu rows beneath the items.
+In the ribbon the gallery shows whole rows only: a row the viewport cannot
+hold entirely is not shown, and the first row always shows.
 
 Examples
 --------

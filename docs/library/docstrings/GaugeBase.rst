@@ -6,7 +6,7 @@ marks every `tick_frequency`, the value shown as text with its `units` and
 `decimal_places`, and the alarm limits `low_alarm` and `high_alarm`. A gauge
 whose value is below `low_alarm` or above `high_alarm` is in alarm: its
 reading takes the invalid state, which every stock theme draws in its
-warning colours, and assistive technology hears the alarm with the value.
+warning colors, and assistive technology hears the alarm with the value.
 `LinearGauge` and `RadialGauge` draw it; create one of them. For a value the
 user sets, use a `Dial` or a `TrackBar`.
 
@@ -46,6 +46,9 @@ Methods
 ratio_of
     Where a value lies in the range, from 0 at the minimum to 1 at the
     maximum, clamped; 0 for an empty range.
+gauge_base_property_entries
+    The property table of `GaugeBase`: `RangeControl`'s entries, then its
+    own four. A derived gauge joins its table after it.
 
 See Also
 --------

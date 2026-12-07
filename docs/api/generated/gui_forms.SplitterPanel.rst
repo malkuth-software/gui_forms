@@ -42,6 +42,10 @@ gui_forms::SplitterPanel
          tracks the seam while the user drags it. Changing it only repaints.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts, and ``face``,
+         the client rectangle while :cpp:member:`background <gui_forms::SplitterPanel::background>` is not fully transparent (empty
+         otherwise).
 
    :Inherited:
 
@@ -102,20 +106,31 @@ gui_forms::SplitterPanel
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts, and ``face``,
+      the client rectangle while :cpp:member:`background <gui_forms::SplitterPanel::background>` is not fully transparent (empty
+      otherwise).
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 19 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 supported, 1 deferred, 6 excluded, 12 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -141,7 +156,7 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: SplitterPanel has no border style; a Panel's \`border_style\` draws one.
    * - property
      - ``Dock``
      - ``dock``
@@ -149,7 +164,7 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - property
      - ``DockPadding``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Height``
      - ``height``
@@ -157,7 +172,7 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - property
      - ``Location``
      - none
-     - unclassified (unmatched)
+     - excluded: The SplitContainer places its panels; their position, size, dock and tab order are not set by the program.
    * - property
      - ``MaximumSize``
      - ``maximum_size``
@@ -177,7 +192,7 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - property
      - ``Size``
      - none
-     - unclassified (unmatched)
+     - excluded: The SplitContainer places its panels; their position, size, dock and tab order are not set by the program.
    * - property
      - ``TabIndex``
      - ``tab_index``
@@ -201,19 +216,19 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - event
      - ``DockChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The SplitContainer places its panels; their position, size, dock and tab order are not set by the program.
    * - event
      - ``LocationChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The SplitContainer places its panels; their position, size, dock and tab order are not set by the program.
    * - event
      - ``TabIndexChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The SplitContainer places its panels; their position, size, dock and tab order are not set by the program.
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The SplitContainer places its panels; their position, size, dock and tab order are not set by the program.
    * - event
      - ``VisibleChanged``
      - ``visible_changed``

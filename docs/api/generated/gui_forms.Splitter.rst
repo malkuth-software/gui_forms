@@ -18,11 +18,11 @@ gui_forms::Splitter
    .. gf-preview:: controls/splitter
       :alt: A Splitter as the stock specimen shows it, in the windows-professional theme.
 
-   A splitter is the Windows Forms :cpp:class:`Splitter <gui_forms::Splitter>`, kept as a migration facade over
-   the dock layout (owner decision, 2026-10-25). Dock a control at an edge,
-   dock the splitter at the same edge after it, and dock the rest to fill:
-   dragging the bar resizes the control. New code uses :cpp:class:`SplitContainer <gui_forms::SplitContainer>`, which
-   owns both panes and adds keyboard input, collapse and fixed panes.
+   A splitter is the Windows Forms :cpp:class:`Splitter <gui_forms::Splitter>`, a migration facade over the
+   dock layout. Dock a control at an edge, dock the splitter at the same edge
+   after it, and dock the rest to fill: dragging the bar resizes the control.
+   Code written for GUI.Forms uses :cpp:class:`SplitContainer <gui_forms::SplitContainer>`, which owns both panes and
+   adds keyboard input, collapse and fixed panes.
 
    The splitter's target is found from the layout, as Windows Forms finds it:
    the visible sibling docked at the same edge whose far side touches the
@@ -59,8 +59,13 @@ gui_forms::Splitter
          The control the splitter resizes, or null.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region`` and ``face``, both the whole bar.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled`` and
+         ``disabled``; ``hot`` under the pointer and during a drag; and ``pressed`` and
+         ``captured`` while the user drags the bar.
 
    :Events:
 
@@ -171,7 +176,14 @@ gui_forms::Splitter
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region`` and ``face``, both the whole bar.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled`` and
+      ``disabled``; ``hot`` under the pointer and during a drag; and ``pressed`` and
+      ``captured`` while the user drags the bar.
 
 
    .. rubric:: Events
@@ -211,53 +223,105 @@ gui_forms::Splitter
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: bool begin_keyboard_drag() override
 
+      Overrides ``Control::begin_keyboard_drag``: Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_enter() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_enter``: Windows Forms' ``OnMouseEnter``. The base raises ``mouse_enter``.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 19 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 supported, 3 deferred, 10 excluded, 6 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -275,19 +339,19 @@ Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 suppo
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: Splitter has no border style; its bar is painted by role.
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - property
      - ``MinExtra``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MinSize``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SplitPosition``
      - ``split_position``
@@ -299,27 +363,27 @@ Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 suppo
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``Enter``
      - none
-     - unclassified (unmatched)
+     - excluded: The Splitter takes no focus.
    * - event
      - ``FontChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The Splitter draws no text.
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The Splitter draws no text; its bar is painted by role.
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes; the host owns the input method.
    * - event
      - ``KeyDown``
      - ``key_down``
@@ -335,7 +399,7 @@ Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 suppo
    * - event
      - ``Leave``
      - none
-     - unclassified (unmatched)
+     - excluded: The Splitter takes no focus.
    * - event
      - ``SplitterMoved``
      - ``splitter_moved``
@@ -347,19 +411,19 @@ Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 suppo
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The Splitter takes no focus.
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The Splitter draws no text.
    * - method
      - ``OnSplitterMoved``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`splitter_moved\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSplitterMoving``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`splitter_moving\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - property
      - GUI.Forms-only
      - ``target``

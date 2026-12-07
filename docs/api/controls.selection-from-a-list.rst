@@ -18,7 +18,7 @@ Lists, trees, combo boxes, choice groups and breadcrumbs.
    * - :cpp:class:`ComboBox <gui_forms::ComboBox>`
      - A field that shows one selected item and drops down a list of the others.
    * - :cpp:class:`TreeView <gui_forms::TreeView>`
-     - A hierarchy of labelled items that the user expands, collapses and selects.
+     - A hierarchy of labeled items that the user expands, collapses and selects.
    * - :cpp:class:`ObjectView <gui_forms::ObjectView>`
      - A view of many items, shown as a grid of icons or as rows with details columns.
    * - :cpp:class:`ListView <gui_forms::ListView>`
@@ -41,6 +41,10 @@ Lists, trees, combo boxes, choice groups and breadcrumbs.
      - A drop-down field whose list has a tick box on each item.
    * - :cpp:class:`ListControl <gui_forms::ListControl>`
      - The shared base of the list controls.
+   * - :cpp:class:`DataGridViewRowOrder <gui_forms::DataGridViewRowOrder>`
+     - The order of a virtual DataGridView's rows, held as stable row IDs in one of two modes.
+   * - :cpp:class:`DataGridViewRowsCapability <gui_forms::DataGridViewRowsCapability>`
+     - The ``rows`` collection of a DataGridView: its unbound rows, edited in place.
 
 .. toctree::
    :hidden:
@@ -60,6 +64,8 @@ Lists, trees, combo boxes, choice groups and breadcrumbs.
    generated/gui_forms.PopupContainerBox
    generated/gui_forms.CheckedComboBox
    generated/gui_forms.ListControl
+   generated/gui_forms.DataGridViewRowOrder
+   generated/gui_forms.DataGridViewRowsCapability
 
 Related types
 -------------
@@ -318,8 +324,6 @@ Related types
      - A grid's row heights by presentation position, renderer-free, in logical units at text scale 1 (owner decision of 2026-11-02: real per-row heights for every row source, with no linear walk in scrolling, hit testing or painting).
    * - :cpp:class:`DataGridViewRowId <gui_forms::DataGridViewRowId>`
      - A row's stable identity: not empty, unique among the grid's rows, and kept while the row moves.
-   * - :cpp:class:`DataGridViewRowOrder <gui_forms::DataGridViewRowOrder>`
-     - A virtual grid's row order (owner decision W-5), renderer-free: the IDs in presentation order in one of two modes.
    * - :cpp:class:`DataGridViewRowOrderModeChange <gui_forms::DataGridViewRowOrderModeChange>`
      -  
    * - :cpp:class:`DataGridViewRowOrderPolicyCapability <gui_forms::DataGridViewRowOrderPolicyCapability>`
@@ -340,8 +344,6 @@ Related types
      - Raised once per shown row after a paint drew the rows (Windows Forms' RowPostPaint, as a part hook): a handler appends parts for the grid to paint over the row's cells through the theme engine, cut to the data area.
    * - :cpp:class:`DataGridViewRowPrePaintEvent <gui_forms::DataGridViewRowPrePaintEvent>`
      - Raised once per shown row before a paint draws it (Windows Forms' RowPrePaint, as a part hook: the handler gets no painter).
-   * - :cpp:class:`DataGridViewRowsCapability <gui_forms::DataGridViewRowsCapability>`
-     - A grid's unbound rows edited in place (in-place collections design, owner 2026-11-07; the DataGridView pilot): ``(*grid).rows.read()``, ``rows[i]``, ``rows = {...}``, ``rows.insert(i, row)``, ``rows.append(row)``, ``rows.append(rows)``, ``rows.erase(i, n)``, ``rows.replace(i, row)`` and ``rows.clear()``.
    * - :cpp:class:`DataGridViewRowsChangedEvent <gui_forms::DataGridViewRowsChangedEvent>`
      - Rows added to or removed from the rows before the new row (Windows Forms' RowsAdded and RowsRemoved): the first position, in the rows as they stand after an addition and as they stood before a removal, and how many.
    * - :cpp:class:`DataGridViewRowsDefaultCellStyleCapability <gui_forms::DataGridViewRowsDefaultCellStyleCapability>`
@@ -2326,7 +2328,11 @@ Related types
 
    .. cpp:function:: Control::Ptr build_root() override
 
+      Overrides ``SubSurfaceContent::build_root``: Called once, on the sub-surface's thread, before the first configuration is applied: the root control of the sub-surface's tree, made on that thread. A null root or an exception stops the sub-surface as failed (SubSurfaceState::failed).
+
    .. cpp:function:: void apply_update(SubSurfaceContentUpdate& update) override
+
+      Overrides ``SubSurfaceContent::apply_update``: Called on the sub-surface's thread with the update a configuration carried, after the configuration is applied and before its input, posted work and flush: the frame published at that content epoch shows the update. An exception stops the sub-surface as failed. The base ignores updates.
 
 .. cpp:namespace:: gui_forms
 
@@ -3289,91 +3295,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: DataGridViewRowOrder final
-
-   ``#include <gui_forms/controls/data_grid_view_row_order.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_row_order.hpp>`)
-
-   A virtual grid's row order (owner decision W-5), renderer-free: the IDs in presentation order in one of two modes. Edit mode keeps every ID in chunks of at most 2 \* chunk_capacity IDs, in order, with a Fenwick tree of the chunks' sizes and an ID-to-chunk index. Finding an ID's position or a position's ID costs O(log chunks + chunk_capacity); inserting or removing one row costs O(chunk_capacity + log chunks) (it shifts at most one chunk's IDs), so r rows cost r times that, plus O(chunks) when a chunk splits, merges or empties (at most once per chunk_capacity changes to one chunk); a move is a removal and an insertion. A reset builds everything, O(rows). Window mode holds the row count and the IDs of one window of positions, [window_first, window_first + window size), each with its position; prepare_window fetches a window from the source when the positions asked for are not all held, and any reported change discards it. An ID outside the window is asked of the source, one at a time. The order validates what the program reports in edit mode (IDs not empty, valid UTF-8, unique, and present when removed or moved) and throws std::invalid_argument, changing nothing; in window mode the source is trusted. Single UI thread.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: DataGridViewRowOrder()
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: DataGridViewRowOrderMode mode() const noexcept
-
-   .. cpp:function:: std::size_t count() const noexcept
-
-   .. cpp:function:: const DataGridViewRowOrderStatistics& statistics() const noexcept
-
-   .. cpp:function:: std::size_t window_first() const noexcept
-
-      Window mode: the positions held, [window_first(), window_end()).
-
-   .. cpp:function:: std::size_t window_end() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void reset(std::span<const DataGridViewRowId> order)
-
-      Edit mode with this order. Throws std::invalid_argument, changing nothing, for an empty, repeated or invalid UTF-8 ID.
-
-   .. cpp:function:: void reset_to_window(std::shared_ptr<DataGridViewRowWindowSource> source)
-
-      Window mode over a source (not null; std::invalid_argument).
-
-   .. cpp:function:: bool switch_to_edit()
-
-      Switches to edit mode by asking the source for every ID; false, changing nothing, when the source gives an empty or repeated ID.
-
-   .. cpp:function:: void switch_to_window(std::shared_ptr<DataGridViewRowWindowSource> source)
-
-      Switches to window mode over a source; the held IDs are released.
-
-   .. cpp:function:: void clear() noexcept
-
-   .. cpp:function:: std::string id_at(std::size_t position) const
-
-      The ID at a position, by value; empty (no row's ID) for a position at or past count(). In window mode a position outside the window is asked of the source.
-
-   .. cpp:function:: stxlib::Optional<std::size_t> position_of(std::string_view id) const
-
-      The position of an ID now, or none.
-
-   .. cpp:function:: stxlib::Optional<std::size_t> held_position(std::string_view id) const
-
-      Window mode: the position an ID had in the window held before the last reported change, or none. Edit mode: position_of.
-
-   .. cpp:function:: stxlib::Optional<gui_forms::String> held_id_at(std::size_t position) const
-
-      The ID at a position when it is held without asking the source (always in edit mode; inside the window in window mode), or none.
-
-   .. cpp:function:: bool contains(std::string_view id) const
-
-      Edit mode: whether an ID is in the order. Window mode: false.
-
-   .. cpp:function:: void prepare_window(std::size_t first, std::size_t end, std::size_t margin)
-
-      Window mode: makes the window hold [first, end) widened by ``margin`` rows on each side, asking the source only when it does not already. Edit mode: does nothing.
-
-   .. cpp:function:: void insert(std::size_t position, std::span<const DataGridViewRowId> ids)
-
-      Reported changes. The rows are already in their new places in the application's order. insert: the IDs now stand at [position, position + ids.size()); position is at most count(). move: the ID now stands at ``position``, below count(). Edit mode validates (see above); window mode forgets its window and asks the source for the new count.
-
-   .. cpp:function:: void remove(std::span<const DataGridViewRowId> ids)
-
-   .. cpp:function:: void move(std::string_view id, std::size_t position)
-
-   .. cpp:member:: constexpr std::size_t chunk_capacity
-
-      Default: ``256U``.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: DataGridViewRowOrderModeChange final
 
    ``#include <gui_forms/controls/data_grid_view_row_order.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_row_order.hpp>`)
@@ -3599,54 +3520,6 @@ Related types
    .. cpp:member:: stxlib::Optional<Color> background
 
    .. cpp:member:: bool handled
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: template <typename Declaring> DataGridViewRowsCapability
-
-   ``#include <gui_forms/controls/data_grid_view_rows.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_rows.hpp>`)
-
-   A grid's unbound rows edited in place (in-place collections design, owner 2026-11-07; the DataGridView pilot): ``(*grid).rows.read()``, ``rows[i]``, ``rows = {...}``, ``rows.insert(i, row)``, ``rows.append(row)``, ``rows.append(rows)``, ``rows.erase(i, n)``, ``rows.replace(i, row)`` and ``rows.clear()``. Positions are presentation positions of the unbound rows. A standard-layout struct whose only member is the cell, taken by the declaring class as a base. Each edit runs the declaring class's prepare_edit hook (it may refuse by throwing: nothing changes), the store, then its written hook. The declaring class takes the pending damage at its flush through take_dirty, and writes cell values and reorders through the owner operations.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static void prepare_edit(DataGridViewRowsCapability& capability, const CollectionEdit& edit, std::span<DataGridViewRow> incoming)
-
-   .. cpp:function:: static void written(DataGridViewRowsCapability& capability, const CollectionEdit& edit)
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: static stxlib::Optional<std::size_t> take_dirty(DataGridViewRowsCapability& capability, std::vector<std::uint32_t>& replaced)
-
-      *Protected.*
-
-      CollectionDirty::take, for the declaring class's flush.
-
-   .. cpp:function:: static std::uint64_t rows_revision(const DataGridViewRowsCapability& capability) noexcept
-
-      *Protected.*
-
-      The owner operations (CollectionCell): in-place field writes, marked first, and the store of a reordering.
-
-   .. cpp:function:: static std::span<DataGridViewRow> row_elements(DataGridViewRowsCapability& capability) noexcept
-
-      *Protected.*
-
-   .. cpp:function:: static void mark_row_replaced(DataGridViewRowsCapability& capability, std::size_t index)
-
-      *Protected.*
-
-   .. cpp:function:: static void mark_all_rows(DataGridViewRowsCapability& capability) noexcept
-
-      *Protected.*
-
-   .. cpp:function:: static void store_rows(DataGridViewRowsCapability& capability, std::vector<DataGridViewRow> rows) noexcept
-
-      *Protected.*
-
-   .. cpp:member:: CollectionCell<DataGridViewRow, DataGridViewRowsCapability<Declaring>> rows
 
 .. cpp:namespace:: gui_forms
 

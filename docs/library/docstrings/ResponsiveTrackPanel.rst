@@ -21,7 +21,7 @@ orientation : default ``ResponsiveTrackOrientation::horizontal``
     The axis the tracks run along. Horizontal tracks are columns that fill
     the panel's height; vertical tracks are rows that fill its width.
 track_gap : default ``0.0``
-    Space between neighbouring tracks that are not collapsed. It must be
+    Space between neighboring tracks that are not collapsed. It must be
     finite and between 0 and 256.
 track_specs : default ``{ResponsiveTrackSpec{}}``
     The tracks, in order along the axis, from 1 through 64 of them. Each
@@ -75,6 +75,13 @@ set_track_focus_fallback
     target must be a live descendant of the panel (`std::invalid_argument`).
 clear_track_focus_fallback
     Removes a track's focus fallback.
+track_child_property_entries
+    The child property the panel gives its direct children, as WPF's
+    attached properties do: `child_track`, stored per child, with no change
+    event. `child_property_table` returns this table.
+responsive_track_panel_property_entries
+    The property table of `ResponsiveTrackPanel`: `Control`'s entries, then
+    its own three, `orientation`, `track_gap` and `track_specs`.
 
 See Also
 --------
@@ -105,7 +112,7 @@ Track sizes are resolved in this order:
   desired extent.
 
 Track boundaries are snapped to device pixels at the window's scale, so
-neighbouring tracks never overlap or leave a crack.
+neighboring tracks never overlap or leave a crack.
 
 Visible children are assigned to tracks in child order: a child put in a
 track with `child_track` uses it, and any other child takes the next

@@ -317,6 +317,8 @@ gui_forms::Command
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
 .. rubric:: Windows Forms correspondence
 
 No Windows Forms counterpart. Members declared here and by the counterpart: 15 supported, 0 deferred, 0 excluded, 4 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.

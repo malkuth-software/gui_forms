@@ -73,7 +73,7 @@ gui_forms::ComboBox
          ``std::invalid_argument``. Also available to bindings as ``Text``.
 
       **placeholder_text** : ``std::string``, default ``""``
-         Text shown in a muted colour when nothing is selected; in the
+         Text shown in a muted color when nothing is selected; in the
          ``drop_down`` style, the edit field shows it while empty, and it then
          takes precedence over the field hint. It is also the
          accessible description when the control has none of its own. It must
@@ -122,8 +122,9 @@ gui_forms::ComboBox
 
       **auto_complete_source** : ``AutoCompleteSource``, default ``AutoCompleteSource::none``
          Where the candidates come from: ``list_items`` uses :cpp:member:`items <gui_forms::ComboBox::items>`,
-         ``custom_source`` uses :cpp:member:`auto_complete_custom_source <gui_forms::ComboBox::auto_complete_custom_source>`, and the host
-         sources offer nothing yet, as for :cpp:class:`TextBox <gui_forms::TextBox>`.
+         ``custom_source`` uses :cpp:member:`auto_complete_custom_source <gui_forms::ComboBox::auto_complete_custom_source>`. The other sources
+         are host services that no host supplies: they offer no candidates, as
+         for :cpp:class:`TextBox <gui_forms::TextBox>`.
 
       **auto_complete_custom_source** : ``std::shared_ptr<AutoCompleteStringCollection>``
          The collection the ``custom_source`` source reads; a new combo box owns an
@@ -142,8 +143,19 @@ gui_forms::ComboBox
          empty while the list is closed.
 
       **parts** : ``Parts``, read-only
+         The field's parts and where they lie, in local coordinates after
+         layout, mirrored right to left: ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s
+         parts; ``face`` and ``edge``, :cpp:class:`Panel <gui_forms::Panel>`'s, present only while a background
+         or style override replaces the theme's look; ``well``, the field over
+         the whole control; ``content``, the text area left of the button;
+         ``drop_down``, the button, 24 units wide at the field's end;
+         ``divider``, the one-unit line on the button's inner edge; and
+         ``disclosure``, the button's arrow, which flips while the list is open.
 
       **states** : ``States``, read-only
+         The field's anatomy states, as fields: ``normal``, ``hot``, ``pressed``,
+         ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``, and
+         ``open`` or ``closed`` with the list.
 
       **agrees_with_itself** : ``bool``, read-only
          Whether the drop-down's state agrees with itself (state hunt): open, its overlay is in the window with its list; closed, nothing is lifted into a Popup.
@@ -180,11 +192,11 @@ gui_forms::ComboBox
       :widths: 35 65
 
       * - :cpp:func:`prepare_edit <gui_forms::ComboBox::prepare_edit>`
-        - The items (:cpp:member:`items <gui_forms::ComboBox::items>`, TextItemsCapability) are edited in place: ``(*combo).items = {...}``, ``items.append(x)``, ``items.erase(i, n)``.
+        - The :cpp:member:`items <gui_forms::ComboBox::items>` cell's hook before an edit changes anything: it checks that every incoming item is valid UTF-8 (``std::invalid_argument``, nothing changes) and works out where the selection goes.
       * - :cpp:func:`written <gui_forms::ComboBox::written>`
-        -  
+        - The :cpp:member:`items <gui_forms::ComboBox::items>` cell's hook after an edit is stored: it rebuilds the ``list_items`` completion source and refreshes an open list.
       * - :cpp:func:`combo_box_property_entries <gui_forms::ComboBox::combo_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`ComboBox <gui_forms::ComboBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own six (:cpp:member:`text <gui_forms::ComboBox::text>`, :cpp:member:`placeholder_text <gui_forms::ComboBox::placeholder_text>`, :cpp:member:`drop_down_style <gui_forms::ComboBox::drop_down_style>`, :cpp:member:`drop_down_filter <gui_forms::ComboBox::drop_down_filter>`, :cpp:member:`items <gui_forms::ComboBox::items>` and :cpp:member:`selected_index <gui_forms::ComboBox::selected_index>`).
 
    .. seealso::
 
@@ -196,7 +208,7 @@ gui_forms::ComboBox
 
    .. rubric:: Notes
 
-   In the ``drop_down`` style, the combo box's ``tool_tip_text`` shows as grey
+   In the ``drop_down`` style, the combo box's ``tool_tip_text`` shows as gray
    hint text in the empty edit field while it has focus, in place of a
    tooltip bubble, unless :cpp:member:`placeholder_text <gui_forms::ComboBox::placeholder_text>` is set. Resting the pointer on it still shows the bubble.
 
@@ -364,7 +376,7 @@ gui_forms::ComboBox
 
    .. cpp:member:: std::string placeholder_text
 
-      Text shown in a muted colour when nothing is selected; in the
+      Text shown in a muted color when nothing is selected; in the
       ``drop_down`` style, the edit field shows it while empty, and it then
       takes precedence over the field hint. It is also the
       accessible description when the control has none of its own. It must
@@ -421,8 +433,9 @@ gui_forms::ComboBox
    .. cpp:member:: AutoCompleteSource auto_complete_source
 
       Where the candidates come from: ``list_items`` uses :cpp:member:`items <gui_forms::ComboBox::items>`,
-      ``custom_source`` uses :cpp:member:`auto_complete_custom_source <gui_forms::ComboBox::auto_complete_custom_source>`, and the host
-      sources offer nothing yet, as for :cpp:class:`TextBox <gui_forms::TextBox>`.
+      ``custom_source`` uses :cpp:member:`auto_complete_custom_source <gui_forms::ComboBox::auto_complete_custom_source>`. The other sources
+      are host services that no host supplies: they offer no candidates, as
+      for :cpp:class:`TextBox <gui_forms::TextBox>`.
 
    .. cpp:member:: std::shared_ptr<AutoCompleteStringCollection> auto_complete_custom_source
 
@@ -446,7 +459,20 @@ gui_forms::ComboBox
 
    .. cpp:function:: Parts parts() const
 
+      The field's parts and where they lie, in local coordinates after
+      layout, mirrored right to left: ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s
+      parts; ``face`` and ``edge``, :cpp:class:`Panel <gui_forms::Panel>`'s, present only while a background
+      or style override replaces the theme's look; ``well``, the field over
+      the whole control; ``content``, the text area left of the button;
+      ``drop_down``, the button, 24 units wide at the field's end;
+      ``divider``, the one-unit line on the button's inner edge; and
+      ``disclosure``, the button's arrow, which flips while the list is open.
+
    .. cpp:function:: States states() const
+
+      The field's anatomy states, as fields: ``normal``, ``hot``, ``pressed``,
+      ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``, and
+      ``open`` or ``closed`` with the list.
 
    .. cpp:function:: bool agrees_with_itself() const noexcept
 
@@ -476,11 +502,26 @@ gui_forms::ComboBox
 
    .. cpp:function:: void prepare_edit(const decltype(items)& cell, const CollectionEdit& edit, std::span<std::string> incoming)
 
-      The items (:cpp:member:`items <gui_forms::ComboBox::items>`, TextItemsCapability) are edited in place: ``(*combo).items = {...}``, ``items.append(x)``, ``items.erase(i, n)``. Items must be valid UTF-8 (std::invalid_argument, nothing changes). The selection follows its item through an edit (the editor's text in the drop_down style); erasing the selected item clears it. The TextItemsCapability hooks: validate and remap the selection (prepare_edit), then refresh the list and raise the changes (written).
+      The :cpp:member:`items <gui_forms::ComboBox::items>` cell's hook before an edit changes anything: it checks that
+      every incoming item is valid UTF-8 (``std::invalid_argument``, nothing
+      changes) and works out where the selection goes. The cell calls it; a
+      program edits :cpp:member:`items <gui_forms::ComboBox::items>` instead.
 
    .. cpp:function:: void written(const decltype(items)& cell, const CollectionEdit& edit)
 
+      The :cpp:member:`items <gui_forms::ComboBox::items>` cell's hook after an edit is stored: it rebuilds the
+      ``list_items`` completion source and refreshes an open list. In the
+      drop_down style the selection follows the editor's text; otherwise it
+      follows its item, or clears when the edit removed it. Then it raises
+      ``selected_index_changed`` and :cpp:func:`text_changed <gui_forms::ComboBox::text_changed>` when they changed, and
+      :cpp:func:`items_changed <gui_forms::ComboBox::items_changed>` last. The cell calls it.
+
    .. cpp:function:: static const std::array<PropertyEntry, combo_box_property_count>& combo_box_property_entries() noexcept
+
+      The property table of :cpp:class:`ComboBox <gui_forms::ComboBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own six
+      (:cpp:member:`text <gui_forms::ComboBox::text>`, :cpp:member:`placeholder_text <gui_forms::ComboBox::placeholder_text>`, :cpp:member:`drop_down_style <gui_forms::ComboBox::drop_down_style>`, :cpp:member:`drop_down_filter <gui_forms::ComboBox::drop_down_filter>`,
+      :cpp:member:`items <gui_forms::ComboBox::items>` and :cpp:member:`selected_index <gui_forms::ComboBox::selected_index>`). :cpp:member:`text <gui_forms::ComboBox::text>`, :cpp:member:`items <gui_forms::ComboBox::items>` and :cpp:member:`selected_index <gui_forms::ComboBox::selected_index>`
+      carry their change events, so a binding through the table follows them.
 
 
    .. rubric:: Extension points
@@ -495,6 +536,8 @@ gui_forms::ComboBox
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
       In the drop_down style, sees the editor's keys first and handles F4,
@@ -502,6 +545,9 @@ gui_forms::ComboBox
       window calls it.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
@@ -518,7 +564,11 @@ gui_forms::ComboBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -538,37 +588,64 @@ gui_forms::ComboBox
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``ListControl::append_interactions``: Panel's interactions, then selected_index_changed; ListBox and ComboBox append their own after these.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_selected_index_changed()
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      Called after a changed write of :cpp:member:`selected_index <gui_forms::ComboBox::selected_index>`, as Windows Forms'
+      ``OnSelectedIndexChanged``. It raises ``selected_index_changed``;
+      :cpp:class:`ComboBox <gui_forms::ComboBox>` is final, so no override runs.
 
    .. cpp:function:: void on_text_changed()
 
       *Protected.*
 
+      Called after :cpp:member:`text <gui_forms::ComboBox::text>` changes, as Windows Forms' ``OnTextChanged``. It
+      raises :cpp:func:`text_changed <gui_forms::ComboBox::text_changed>`.
+
    .. cpp:function:: void on_font_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`font <gui_forms::ComboBox::font>`, once the editor and an open
+      list have the new font, as Windows Forms' ``OnFontChanged``. It does
+      nothing.
+
    .. cpp:function:: void on_drop_down_style_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`drop_down_style <gui_forms::ComboBox::drop_down_style>`, once the open list
+      has closed and the editor has been made or removed, as Windows Forms'
+      ``OnDropDownStyleChanged``. It does nothing.
 
    .. cpp:member:: constexpr std::size_t combo_box_property_count
 
@@ -576,7 +653,7 @@ gui_forms::ComboBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supported, 0 deferred, 1 excluded, 54 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supported, 15 deferred, 13 excluded, 17 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -594,27 +671,27 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
    * - property
      - ``AutoCompleteCustomSource``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoCompleteMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoCompleteSource``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DataSource``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - property
      - ``DrawMode``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` has no owner drawing; GUI.Forms offers content-only owner drawing on \`ListView\`, \`TabControl\` and \`DataGridView\`.
    * - property
      - ``DropDownHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: The open list's height follows \`ComboBox::maximum_drop_down_items\` in rows; there is no height in pixels.
    * - property
      - ``DropDownStyle``
      - ``drop_down_style``
@@ -622,23 +699,23 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
    * - property
      - ``DropDownWidth``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DroppedDown``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FlatStyle``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws every control face, so there is no flat or system style.
    * - property
      - ``IntegralHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: The open list is sized in whole rows by \`ComboBox::maximum_drop_down_items\`; there is no switch.
    * - property
      - ``ItemHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` has no row height setting.
    * - property
      - ``Items``
      - ``items``
@@ -646,11 +723,11 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
    * - property
      - ``MaxDropDownItems``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MaxLength``
-     - none
-     - unclassified (unmatched)
+     - ``editor``
+     - supported
    * - property
      - ``Padding``
      - ``padding``
@@ -658,35 +735,35 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
    * - property
      - ``PreferredHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` computes no font-based preferred height; \`Control::get_preferred_size\` returns its requested size.
    * - property
      - ``SelectedItem``
-     - none
-     - unclassified (unmatched)
+     - ``selected_text``
+     - supported
    * - property
      - ``SelectedText``
      - ``selected_text``
      - supported
    * - property
      - ``SelectionLength``
-     - none
-     - unclassified (unmatched)
+     - ``editor``
+     - supported
    * - property
      - ``SelectionStart``
-     - none
-     - unclassified (unmatched)
+     - ``editor``
+     - supported
    * - property
      - ``Sorted``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` does not sort its items.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``DoubleClick``
      - ``double_click``
@@ -694,31 +771,31 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
    * - event
      - ``DrawItem``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` has no owner drawing; GUI.Forms offers content-only owner drawing on \`ListView\`, \`TabControl\` and \`DataGridView\`.
    * - event
      - ``DropDown``
-     - none
-     - unclassified (unmatched)
+     - ``drop_down_changed``
+     - supported
    * - event
      - ``DropDownClosed``
-     - none
-     - unclassified (unmatched)
+     - ``drop_down_changed``
+     - supported
    * - event
      - ``DropDownStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` raises no drop-down style change event.
    * - event
      - ``MeasureItem``
      - none
-     - unclassified (unmatched)
+     - excluded: Per-item measuring is not part of GUI.Forms' content-only owner drawing; every row has the same height.
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``SelectedIndexChanged``
      - ``selected_index_changed``
@@ -726,47 +803,47 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
    * - event
      - ``SelectionChangeCommitted``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` raises \`selected_index_changed\` for every change and does not single out the user's committed choice.
    * - event
      - ``TextUpdate``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` raises \`text_changed\` after each change; there is no event before typed text shows.
    * - method
      - ``AddItemsCore``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - method
      - ``BeginUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``EndUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``FindString``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` has no prefix search over its items.
    * - method
      - ``FindStringExact``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` has no exact-match search over its items.
    * - method
      - ``GetItemHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ComboBox\` has no row height setting.
    * - method
      - ``OnDrawItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDropDown``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDropDownClosed``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDropDownStyleChanged``
      - ``on_drop_down_style_changed``
@@ -774,27 +851,27 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
    * - method
      - ``OnMeasureItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectedItemChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectionChangeCommitted``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnTextUpdate``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``Select``
-     - none
-     - unclassified (unmatched)
+     - ``editor``
+     - supported
    * - method
      - ``SelectAll``
-     - none
-     - unclassified (unmatched)
+     - ``editor``
+     - supported
    * - property
      - GUI.Forms-only
      - ``agrees_with_itself``
@@ -809,19 +886,11 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 12 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``editor``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``placeholder_text``
      - unclassified (untested)
    * - property
      - ``Control.Text``
      - ``text``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``drop_down_changed``
      - supported
    * - event
      - GUI.Forms-only

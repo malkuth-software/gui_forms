@@ -73,6 +73,14 @@ read_only : default ``false``
     Whether the editor refuses typing.
 editor
     The `TextBox` that shows the prompts, literals and assigned characters.
+parts
+    The geometry of the published parts, as fields: `scrollable`, the
+    `ScrollableControl` parts; `face` and `edge`, the panel's; and `field`,
+    the editor's arranged bounds, where the prompts and literals are drawn.
+states
+    The published anatomy states, as fields: `ScrollableControl`'s, plus
+    `read_only` while `read_only` is set, and `invalid` or `pending` from
+    the control's `visual_status`.
 
 Events
 ------
@@ -103,6 +111,20 @@ validate_text
     whether the text is valid.
 initialize_control_tree
     Creates the editor. `make_control` calls it; do not call it yourself.
+clear
+    Unassigns every edit position, as Windows Forms' `Clear`, so the editor
+    shows only prompts and literals, puts the caret on the first edit
+    position and raises `text_changed` if the value changed. Under an empty
+    mask, where the editor's text is the value, it changes nothing.
+masked_text_box_property_entries
+    The property table of `MaskedTextBox`: `Panel`'s entries, then its own
+    two, `mask` and `text`.
+on_mask_changed
+    Called after a changed write of `mask`, as Windows Forms'
+    `OnMaskChanged`. It raises `mask_changed`.
+on_read_only_changed
+    Called after a changed write of `read_only`, as Windows Forms'
+    `OnReadOnlyChanged`. It does nothing; the class is final.
 
 See Also
 --------
@@ -112,7 +134,7 @@ DateTimePicker : A date chosen from a calendar.
 
 Notes
 -----
-Its `tool_tip_text` shows as grey hint text in the edit field when the
+Its `tool_tip_text` shows as gray hint text in the edit field when the
 field is empty and has focus, in place of a tooltip bubble.
 
 The caret passes over literals: after a character is typed it moves to the
@@ -129,7 +151,7 @@ it.
 Letters (``L``, ``?``) and alphanumerics (``A``, ``a``) are ASCII only, and
 case shifts convert ASCII letters only: GUI.Forms has no Unicode
 character-category data. The prompt is not hidden when the box loses focus,
-and there is no password character yet.
+and the box has no password character.
 
 The control publishes the accessibility role `text_box` with the field as
 shown (prompts and literals in place) as its value, the read-only state, and

@@ -35,9 +35,9 @@ resolved_font
     The font in use: `font` when set, or else the theme's font for
     `text_style_role`, before the window's text scale.
 foreground
-    The text colour in use: `Control`'s `fore_color` cell when set, or else
-    the theme's text colour. Writing `std::nullopt` to `fore_color` returns
-    to the theme's colour.
+    The text color in use: `Control`'s `fore_color` cell when set, or else
+    the theme's text color. Writing `std::nullopt` to `fore_color` returns
+    to the theme's color.
 alignment : default ``HorizontalAlignment::start``
     Horizontal position of each line: start (left; right in right to left), center or end.
 vertical_alignment : default ``VerticalAlignment::center``
@@ -59,11 +59,47 @@ maximum_lines : default ``0``
 use_mnemonic : default ``true``
     Whether `&` in `text` marks a mnemonic. When false the ampersand is drawn
     and Alt shortcuts are ignored.
+parts
+    The geometry of the published parts, as fields: `region`, the client
+    area, and `label`, the block the laid-out lines fill. The label's states
+    are `Control`'s.
 
 Events
 ------
 text_changed
     Raised after `text` changes. It carries the new text.
+
+Methods
+-------
+label_property_entries
+    The property table of `Label`: `Control`'s entries with `fore_color`
+    replaced by the resolved color (neither bindable nor nullable; a write
+    or reset goes to `Control`'s cell), then its own six: `text`, `font`,
+    `alignment`, `vertical_alignment`, `text_wrapping` and
+    `maximum_lines`. A derived label joins its table after it.
+display_text
+    The text as drawn: `text` without the mnemonic marker while
+    `use_mnemonic` is set, then upper- or lowercased in ASCII by
+    `text_case_transform`. A derived label overrides it to show other text.
+paint_label_text
+    Paints the given text as the label does: laid out in the arranged
+    bounds by `alignment`, `vertical_alignment`, `text_wrapping` and
+    `maximum_lines`, in `resolved_font`, each line a piece of the ``label``
+    part drawn in `fore_color` when set, else the theme's label color.
+sizes_unrequested_extents_from_content
+    Returns true: a requested width or height of 0 takes the text's
+    extent, the wrapped lines at the arranged width with word wrap and one
+    line otherwise.
+on_text_changed
+    Called after a changed write of `text`, as Windows Forms'
+    `OnTextChanged`. The base raises `text_changed`; an override calls the
+    base.
+on_font_changed
+    Called after a changed write of `font`, as Windows Forms'
+    `OnFontChanged`. The base does nothing.
+on_alignment_changed
+    Called after a changed write of `alignment`, as Windows Forms'
+    `OnTextAlignChanged`. The base does nothing.
 
 See Also
 --------

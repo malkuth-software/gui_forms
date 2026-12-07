@@ -31,7 +31,7 @@ gui_forms::FlexPanel
 
    A child's record can also position it, as CSS's ``position`` does. A
    relative child is offset by its insets after layout without moving its
-   neighbours. An absolute child leaves the flow and is placed by its insets,
+   neighbors. An absolute child leaves the flow and is placed by its insets,
    size and margins in the padding box of its nearest positioned box: this
    panel when its own parent positions it, otherwise a positioned ancestor,
    or the window's client area. When that box is not this panel, the window
@@ -62,7 +62,7 @@ gui_forms::FlexPanel
          ``end``, ``flex_start``, ``flex_end``, ``center``, ``space_between``,
          ``space_around`` or ``space_evenly``. ``normal`` and ``stretch`` behave as
          ``flex_start``. When the items overflow the line, the three
-         distributions start at the start; a lone item is centred by
+         distributions start at the start; a lone item is centered by
          ``space_around`` and ``space_evenly``.
 
       **align_content** : ``LayoutAlignment``, default ``LayoutAlignment::normal``
@@ -114,7 +114,7 @@ gui_forms::FlexPanel
       * - :cpp:func:`item_positioning <gui_forms::FlexPanel::item_positioning>`
         - The child's ``position`` and insets, without copying its whole record; static for a control that is not a live direct child.
       * - :cpp:func:`flex_panel_property_entries <gui_forms::FlexPanel::flex_panel_property_entries>`
-        -  
+        - The property table of :cpp:class:`FlexPanel <gui_forms::FlexPanel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then its own one, ``style``.
       * - :cpp:func:`set_item_layout <gui_forms::FlexPanel::set_item_layout>`
         - ``set_item_layout(child, layout)`` sets a direct child's :cpp:class:`FlexItemLayout <gui_forms::FlexItemLayout>`: its ``flex`` grow and shrink factors, basis and order; ``align_self``; its ``width``, ``height``, minimums and maximums; and which margins are ``auto``.
 
@@ -246,7 +246,7 @@ gui_forms::FlexPanel
       ``end``, ``flex_start``, ``flex_end``, ``center``, ``space_between``,
       ``space_around`` or ``space_evenly``. ``normal`` and ``stretch`` behave as
       ``flex_start``. When the items overflow the line, the three
-      distributions start at the start; a lone item is centred by
+      distributions start at the start; a lone item is centered by
       ``space_around`` and ``space_evenly``.
 
    .. cpp:member:: LayoutAlignment align_content
@@ -299,6 +299,9 @@ gui_forms::FlexPanel
 
    .. cpp:function:: static const std::array<PropertyEntry, flex_panel_property_count>& flex_panel_property_entries() noexcept
 
+      The property table of :cpp:class:`FlexPanel <gui_forms::FlexPanel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then
+      its own one, ``style``.
+
    .. cpp:function:: void set_item_layout(const Control& child, const FlexItemLayout& layout)
 
       ``set_item_layout(child, layout)`` sets a direct child's :cpp:class:`FlexItemLayout <gui_forms::FlexItemLayout>`:
@@ -316,7 +319,15 @@ gui_forms::FlexPanel
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: bool measures_children_in_arrange() const noexcept override
 
@@ -324,11 +335,19 @@ gui_forms::FlexPanel
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 
       *Protected.*
+
+      Overrides ``Control::measure_intrinsic``: Answers one measure_for_layout miss; ``constraint`` is already valid. The default maps the query onto measure(Size) through measure_available_size: a definite or at-most axis passes its extent and a content axis the practical unbounded extent, so a control that cannot rewrap reports its preferred size as both its min-content and its max-content size. A definite axis then reports exactly its extent. Text that wraps (Label) overrides it to answer min-content from its widest unbreakable segment.
 
    .. cpp:function:: Point scrolled_slot_shift(Point position) const noexcept override
 
@@ -337,6 +356,8 @@ gui_forms::FlexPanel
       Slots are published at the exact scroll position (publish_slots).
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t flex_panel_property_count
 

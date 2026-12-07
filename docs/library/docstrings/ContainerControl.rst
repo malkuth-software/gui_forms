@@ -77,7 +77,7 @@ Focus validation runs when focus moves away from a control whose
 `causes_validation` is true towards a control that also causes validation,
 and the policy that applies is the one inherited by the control losing
 focus. A handler cancels by setting ``cancel`` on the `ControlValidationEvent`
-it receives; `validated` is raised only when no handler cancelled. A
+it receives; `validated` is raised only when no handler canceled. A
 validation handler cannot move focus itself: the request is refused.
 
 The container itself does not take focus. It is published to accessibility
@@ -125,7 +125,7 @@ Validate the focused field on demand. A handler that cancels makes
        gf::Window window(form.root, {240.0, 60.0});
        (*form.root).request_active_control(form.name);
 
-       bool valid = (*form.root).validate();   // false: the handler cancelled
+       bool valid = (*form.root).validate();   // false: the handler canceled
        form.accept = true;
        valid = (*form.root).validate();        // true
        static_cast<void>(valid);

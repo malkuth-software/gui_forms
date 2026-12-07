@@ -44,7 +44,7 @@ gui_forms::CommandBar
          caption, prefixed by ``glyph`` and a space when a glyph is given, and its
          ``accessible_name``, or else its label, becomes the accessible name. An item
          whose ``id`` was already present keeps its button, with its state and
-         customisation; buttons of removed items are taken out of the bar.
+         customization; buttons of removed items are taken out of the bar.
          Duplicate ids, text that is not valid UTF-8, or a ``shortcut`` without a
          ``command`` throw ``std::invalid_argument`` before anything changes. Calling
          :cpp:func:`set_items <gui_forms::CommandBar::set_items>` from a callback that runs during a replacement throws
@@ -175,7 +175,7 @@ gui_forms::CommandBar
       caption, prefixed by ``glyph`` and a space when a glyph is given, and its
       ``accessible_name``, or else its label, becomes the accessible name. An item
       whose ``id`` was already present keeps its button, with its state and
-      customisation; buttons of removed items are taken out of the bar.
+      customization; buttons of removed items are taken out of the bar.
       Duplicate ids, text that is not valid UTF-8, or a ``shortcut`` without a
       ``command`` throw ``std::invalid_argument`` before anything changes. Calling
       :cpp:func:`set_items <gui_forms::CommandBar::set_items>` from a callback that runs during a replacement throws
@@ -214,31 +214,56 @@ gui_forms::CommandBar
 
    .. cpp:function:: void arrange(Rect bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
+
+      Overrides ``Control::on_key_bubble``: The bubble phase of the key route: called on each ancestor of the focused
+      control, parent first, after its raiser, while the key is unhandled. The
+      base does nothing.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
 
+      Overrides ``Panel::on_attached_to_window``: A panel paints on the backplane (under the window's controls) while every ancestor below the root does too; under a control that paints on the control plane (a custom control hosting it, as a docking pane hosts its content) it paints on the control plane, so it shows over that ancestor as a WinForms child does. Decided at attach, unless a subclass chose the control plane itself (a field, a list, an up-down: they always paint with the controls).
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supported, 0 deferred, 2 excluded, 71 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 7 supported, 32 deferred, 22 excluded, 17 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -256,15 +281,15 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - property
      - ``AllowClickThrough``
      - none
-     - unclassified (unmatched)
+     - deferred: Strips have no setting that lets a click on an inactive window also click an item.
    * - property
      - ``AllowItemReorder``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` items cannot be reordered by dragging.
    * - property
      - ``AllowMerge``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` does not merge; \`ToolStrip\` merges through \`merge_strips\`.
    * - property
      - ``AutoScrollMargin``
      - ``auto_scroll_margin``
@@ -284,35 +309,35 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - property
      - ``CanOverflow``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no overflow menu; \`ToolStrip\` moves items that do not fit to one.
    * - property
      - ``CausesValidation``
      - ``causes_validation``
      - unclassified (untested)
    * - property
      - ``Controls``
-     - none
-     - unclassified (unmatched)
+     - ``children``
+     - supported
    * - property
      - ``DefaultDock``
      - none
-     - unclassified (unmatched)
+     - excluded: A designer default for subclasses; set \`dock\` on the control.
    * - property
      - ``DefaultDropDownDirection``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` items open no drop-downs.
    * - property
      - ``DefaultGripMargin``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no grip.
    * - property
      - ``DefaultShowItemToolTips``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no switch for item tooltips.
    * - property
      - ``DisplayedItems``
-     - none
-     - unclassified (unmatched)
+     - ``items``
+     - supported
    * - property
      - ``ForeColor``
      - ``fore_color``
@@ -320,23 +345,23 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - property
      - ``GripDisplayStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no grip; \`ToolStrip\` has one.
    * - property
      - ``GripMargin``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no grip; \`ToolStrip\` has one.
    * - property
      - ``GripRectangle``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no grip; \`ToolStrip\` has one.
    * - property
      - ``GripStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no grip; \`ToolStrip\` has one.
    * - property
      - ``HasChildren``
-     - none
-     - unclassified (unmatched)
+     - ``child_count``
+     - unclassified (untested)
    * - property
      - ``HorizontalScroll``
      - ``horizontal_scroll``
@@ -344,19 +369,19 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - property
      - ``ImageList``
      - none
-     - unclassified (unmatched)
+     - excluded: Items name a glyph (\`CommandItem::glyph\`); a command bar holds no image list.
    * - property
      - ``ImageScalingSize``
      - none
-     - unclassified (unmatched)
+     - deferred: The size of \`CommandBar\` item glyphs cannot be set.
    * - property
      - ``IsCurrentlyDragging``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` cannot be dragged; a \`ToolStrip\` in a \`ToolStripContainer\` can.
    * - property
      - ``IsDropDown``
      - none
-     - unclassified (unmatched)
+     - excluded: A command bar is never a drop-down; menus are \`ContextMenu\`.
    * - property
      - ``Items``
      - ``items``
@@ -364,39 +389,39 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - property
      - ``LayoutSettings``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` lays its buttons out in one row; there are no layout settings.
    * - property
      - ``LayoutStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` lays its buttons out in one row; there is no layout style.
    * - property
      - ``MaxItemSize``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no maximum item size.
    * - property
      - ``Orientation``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` is horizontal only; \`ToolStrip\` also runs vertically.
    * - property
      - ``OverflowButton``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no overflow button.
    * - property
      - ``Renderer``
      - none
-     - unclassified (unmatched)
+     - excluded: ToolStripRenderer is replaced by the GUI.Forms theme; there is no renderer object.
    * - property
      - ``RenderMode``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws the bar; there is no render mode or renderer object.
    * - property
      - ``ShowItemToolTips``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no switch for item tooltips.
    * - property
      - ``Stretch``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` cannot join a \`ToolStripPanel\`, where stretching applies.
    * - property
      - ``TabStop``
      - ``tab_stop``
@@ -404,7 +429,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - property
      - ``TextDirection``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` item text has no vertical direction.
    * - property
      - ``VerticalScroll``
      - ``vertical_scroll``
@@ -416,7 +441,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - event
      - ``BeginDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` cannot be dragged.
    * - event
      - ``CausesValidationChanged``
      - ``causes_validation_changed``
@@ -424,27 +449,27 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - event
      - ``ControlAdded``
      - none
-     - unclassified (unmatched)
+     - deferred: No event reports a child added; \`Control::children_revision\` advances on every change of the children.
    * - event
      - ``ControlRemoved``
      - none
-     - unclassified (unmatched)
+     - deferred: No event reports a child removed; \`Control::children_revision\` advances on every change of the children.
    * - event
      - ``CursorChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``EndDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` cannot be dragged.
    * - event
      - ``ForeColorChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``ItemAdded``
      - none
-     - unclassified (unmatched)
+     - excluded: Items change only through \`CommandBar::set_items\`, so the caller already knows.
    * - event
      - ``ItemClicked``
      - on ``ToolStrip``, ``StatusStrip``, ``BindingNavigator``
@@ -452,31 +477,31 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - event
      - ``ItemRemoved``
      - none
-     - unclassified (unmatched)
+     - excluded: Items change only through \`CommandBar::set_items\`, so the caller already knows.
    * - event
      - ``LayoutCompleted``
      - none
-     - unclassified (unmatched)
+     - deferred: No event follows a layout pass; \`Control::on_layout\` raises none.
    * - event
      - ``LayoutStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no layout style.
    * - event
      - ``PaintGrip``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no grip.
    * - event
      - ``RendererChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: ToolStripRenderer is replaced by the GUI.Forms theme; there is no renderer object.
    * - method
      - ``CreateDefaultItem``
      - none
-     - unclassified (unmatched)
+     - excluded: Items are records (\`CommandItem\`); there is no item factory to override.
    * - method
      - ``CreateLayoutSettings``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CommandBar\` has no layout settings.
    * - method
      - ``GetChildAtPoint``
      - ``get_child_at_point``
@@ -484,71 +509,71 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 5 supp
    * - method
      - ``GetItemAt``
      - none
-     - unclassified (unmatched)
+     - deferred: No \`CommandBar\` method finds the item under a point.
    * - method
      - ``GetNextItem``
      - none
-     - unclassified (unmatched)
+     - deferred: No method returns the next item in tab or arrow-key order.
    * - method
      - ``OnBeginDrag``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnEndDrag``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemAdded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemClicked``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemRemoved``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnLayoutCompleted``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnLayoutStyleChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnPaintGrip``
      - none
-     - excluded: the grip is painted by role (T4); no renderer hook (On\* hooks (d) list)
+     - excluded: The grip is painted by role; no renderer hook.
    * - method
      - ``OnRendererChanged``
      - none
-     - excluded: ToolStripRenderer is replaced by the theme engine; there is no renderer object (On\* hooks (d) list)
+     - excluded: ToolStripRenderer is replaced by the theme engine; there is no renderer object.
    * - method
      - ``ResetMinimumSize``
      - none
-     - unclassified (unmatched)
+     - excluded: A designer reset; write \`minimum_size\`.
    * - method
      - ``RestoreFocus``
      - none
-     - unclassified (unmatched)
+     - deferred: No method gives the focus back to the control that had it before the bar.
    * - method
      - ``SetAutoScrollMargin``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetDisplayedItems``
      - none
-     - unclassified (unmatched)
+     - excluded: \`CommandBar\` is final; it lays out its buttons itself and offers no layout override.
    * - method
      - ``SetItemLocation``
      - none
-     - unclassified (unmatched)
+     - excluded: \`CommandBar\` is final; it places its buttons itself and offers no layout override.
    * - method
      - ``SetItemParent``
      - none
-     - unclassified (unmatched)
+     - excluded: Items are records (\`CommandItem\`) with no parent; replace both bars' items to move one.
    * - event
      - GUI.Forms-only
      - ``invoked``

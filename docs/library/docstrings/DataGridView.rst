@@ -5,7 +5,7 @@ optional column of row headers at the left. Each `DataGridViewColumn` is a
 text, check box, combo box, button, image or link column with a name, header text,
 width, read-only flag and cell styles. An image column's cells hold `ImageId`
 values, images of the grid's window, placed by the column's `image_layout`
-(``normal``: at the image's own size, centred and cut at the cell's edges;
+(``normal``: at the image's own size, centered and cut at the cell's edges;
 ``stretch``; ``zoom``: as large as fits, its shape kept), and its
 `image_description` stands for the image as the cell's text. A link column's
 cells show their text as a link, or the column's `link_text` when empty, and
@@ -108,11 +108,12 @@ row_headers_default_cell_style
 inherited_row_header_style
     The style row headers draw with: the row headers', then the grid's.
 enable_headers_visual_styles : default ``true``
-    Whether the theme draws the headers, their styles' colours unused.
+    Whether the theme draws the headers, their styles' colors unused.
 grid_color : default none
-    The grid lines' colour, an authored colour (owner decision T4-1).
+    The grid lines' color, an authored color (see Notes); none draws the
+    theme's.
 background_color : default none
-    The colour where no cell is; the theme's ground stays under the cells.
+    The color where no cell is; the theme's ground stays under the cells.
 border_style : default ``BorderStyle::line``
     The grid's frame; ``none`` publishes no ``edge`` part.
 cell_border_style : default single
@@ -122,7 +123,10 @@ column_headers_border_style : default raised
 row_headers_border_style : default raised
     The lines between row headers.
 draw_mode : default ``ItemDrawMode::normal``
-    ``owner_draw`` raises `draw_item_content` for each data cell.
+    ``owner_draw`` raises `draw_item_content` for each data cell. Under
+    ``normal``, a column whose own ``owner_draw`` is set raises it for its
+    cells alone. A grid with any owner-drawn cells paints them on the UI
+    thread.
 sorted_column : default none
     The column the last sort ordered by, while the rows keep its order.
 sort_order : default ``DataGridViewSortDirection::none``
@@ -141,6 +145,12 @@ first_displayed_row
     rows filling the grid.
 horizontal_scroll_offset
     How far the cells are scrolled left, in logical units at text scale 1.
+    Frozen columns do not scroll.
+first_displayed_scrolling_column_hidden_width
+    How much of the first scrolling column shown is scrolled out of view, in
+    logical units at text scale 1 (Windows Forms'
+    `FirstDisplayedScrollingColumnHiddenWidth`); 0 when that column starts
+    beside the frozen columns or no scrolling column is shown.
 displayed_row_end
     One past the last row shown, partly shown rows included.
 vertical_scroll_bar
@@ -148,9 +158,13 @@ vertical_scroll_bar
 horizontal_scroll_bar
     The child `HScrollBar` that scrolls by logical units.
 selection_mode : default cell_select
-    `DataGridViewSelectionMode::cell_select` selects cells,
-    `full_row_select` whole rows. Changing it selects the current cell (or
-    row) alone.
+    What a click or arrow key selects (Windows Forms' `SelectionMode`):
+    `DataGridViewSelectionMode::cell_select` cells, a row header click
+    selecting its row's cells; `full_row_select` whole rows;
+    `full_column_select` whole columns, a column header click selecting its
+    column instead of sorting; `row_header_select`, as `cell_select`;
+    `column_header_select` cells, a column header click selecting its column
+    instead of sorting. Changing it selects the current cell (or row) alone.
 multi_select : default ``true``
     Whether Ctrl and Shift add to the selection.
 current_cell
@@ -197,6 +211,38 @@ row_order_statistics
     The order's work counters (`DataGridViewRowOrderStatistics`): reported
     changes, index writes, slot moves, chunk-table rebuilds, whole builds,
     window requests, IDs requested, position queries and mode switches.
+parts
+    The grid's parts and where they lie, in local coordinates after layout:
+    ``region``; ``well``, the ground under the cells, filled with
+    `background_color` when set; ``edge``, the frame, absent while
+    `border_style` is ``none``; ``column_header_band``,
+    ``row_header_band`` and ``top_left_header``; the two scroll bars and
+    ``scroll_corner``; ``editor``, where the hosted `TextBox` covers the
+    current cell, present only during a text edit; ``focus``; and
+    ``column_drop_indicator``, the bar where a dragged column header would
+    go, present only during the drag.
+states
+    The grid's anatomy states, as fields: `normal`, `enabled`, `disabled`,
+    `focused`, `focus_visible` and `read_only`.
+realized_rows
+    The visible rows of the ``row`` item system, frozen rows first: each
+    row's position, its stable ID, its parts (``row_header``,
+    ``row_header_label``, ``row_glyph``, ``row_error``, ``row_rule`` and
+    ``row_grip``) and its states (`selected`, `current`, `read_only`,
+    `invalid` and `captured`). ``row_glyph`` is the current row's arrow,
+    the pencil while the row is dirty, or the new row's star; ``row_grip``
+    is present only while the user may resize rows.
+realized_cells
+    The visible cells of the ``cell`` item system, row by row: each cell's
+    address, its stable ID (the row's ID, ``.`` and the column's name), its
+    parts and its states. A part the cell's kind does not show is absent;
+    the parts and states are listed under Notes.
+realized_columns
+    The visible column headers of the ``column`` item system: each column's
+    index, its stable ID, its parts (``column_header``, ``column_label``,
+    ``sort_glyph``, ``column_divider`` and ``column_grip``) and its states
+    (`hot`, `pressed`, `captured`, `sorted_ascending` and
+    `sorted_descending`).
 
 Events
 ------
@@ -247,14 +293,129 @@ cell_parsing
     Raised when an edited text cell stores its text: a handler may give the
     value.
 draw_item_content
-    Raised in ``owner_draw`` for each data cell painted, to draw its content.
+    Raised for each owner-drawn data cell painted (every cell under
+    ``owner_draw``, else the cells of columns with ``owner_draw`` set), to
+    draw its content.
 row_order_mode_changed
     Raised after the virtual rows' order switched mode, with the old and new
     mode, the reason (``row_count``, ``change_rate``, ``policy`` or
     ``source``), the row count and this pass's reported changes.
+row_pre_paint
+    Windows Forms' `RowPrePaint`, as a part hook: raised once for each shown
+    row before a paint draws it, with the row's ID, position, bounds (header
+    and cells, in the grid's coordinates) and whether it is selected or
+    current. The handler gets no painter. It may turn off parts of the row
+    (``background``, ``content``, ``selection``, ``focus``,
+    ``error_glyph``, ``row_header``), give the row's cells an authored
+    background, or set ``handled`` to have the grid paint nothing of the row,
+    its rules included. Handlers may not change the grid.
+row_post_paint
+    Windows Forms' `RowPostPaint`, as a part hook: raised once for each shown
+    row after the rows are painted, with the same row data as
+    `row_pre_paint`. A handler appends ``overlays``, parts the grid then
+    paints over the row's cells through the theme engine, cut to the data
+    area. Handlers may not change the grid.
+rows_added
+    Windows Forms' `RowsAdded`: raised after rows are added before the new
+    row, with the first position (in the rows as they now stand) and the
+    count. The new row appearing raises nothing. A replacement of every row
+    (`clear_rows`, a new data source, virtual rows or order, an assignment
+    to `rows`, a bound reset) raises `rows_removed` for the former rows,
+    then `rows_added` for the new ones; sorting and moving rows raise
+    neither.
+rows_removed
+    Windows Forms' `RowsRemoved`: raised after rows are removed, with the
+    first position they held and the count.
+column_added
+    Windows Forms' `ColumnAdded`: raised after a column is added, with its
+    index and name. `set_columns` raises it for each new column in order,
+    after `column_removed` for each former column.
+column_removed
+    Windows Forms' `ColumnRemoved`: raised after a column is removed, with
+    the index it had and its name. `set_columns` raises it for each former
+    column, last first.
+cell_mouse_enter
+    Windows Forms' `CellMouseEnter`: raised when the pointer moves onto a
+    cell or header, after `cell_mouse_leave` for the one it left and before
+    `cell_mouse_move`. Each `cell_mouse_...` event carries the area (cell,
+    column header, row header or top-left header; a divider counts as its
+    header), the row's ID and position, the column, the pointer relative to
+    the cell's or header's top-left corner, the button, the click count and
+    the modifiers. All are raised for every button, before the grid acts on
+    the pointer event, and none while a column or row is resized or a column
+    is dragged.
+cell_mouse_leave
+    Windows Forms' `CellMouseLeave`: raised when the pointer leaves a cell or
+    header, before `cell_mouse_enter` for the next.
+cell_mouse_move
+    Windows Forms' `CellMouseMove`: raised for each pointer move over a cell
+    or header, after any leave and enter it causes.
+cell_mouse_down
+    Windows Forms' `CellMouseDown`: raised on a press over a cell or header.
+cell_mouse_up
+    Windows Forms' `CellMouseUp`: raised on a release, before
+    `cell_mouse_click`.
+cell_mouse_click
+    Windows Forms' `CellMouseClick`: raised after `cell_mouse_up` when the
+    release is over the cell or header that was pressed.
+cell_mouse_double_click
+    Windows Forms' `CellMouseDoubleClick`: raised after `cell_mouse_click`
+    when the press was a second or later click.
+row_validating
+    Windows Forms' `RowValidating`: raised when the current cell is about to
+    leave its row, after the edit commits, and when focus leaves the grid.
+    Setting ``cancel`` keeps the current row; the move stops. A move that
+    follows a binding source's position is not validated.
+row_validated
+    Windows Forms' `RowValidated`: raised after the current cell left a row
+    that `row_validating` let go, after `row_leave`, and when focus leaves
+    the grid without a cancel.
+cell_enter
+    Windows Forms' `CellEnter`: raised when a cell becomes current, after
+    `default_values_needed` and before `current_cell_changed`.
+cell_leave
+    Windows Forms' `CellLeave`: raised first when the current cell moves,
+    with the cell it leaves.
+row_enter
+    Windows Forms' `RowEnter`: raised when the current cell enters another
+    row, after `row_validated`.
+row_leave
+    Windows Forms' `RowLeave`: raised when the current cell leaves its row,
+    after `cell_leave`.
+default_values_needed
+    Windows Forms' `DefaultValuesNeeded`: raised when the new row becomes
+    current, with one empty value per column for the handler to fill with
+    the values the new row starts with. Extra or missing values are cut or
+    padded to the column count.
+user_added_row
+    Windows Forms' `UserAddedRow`: raised when the first value the user
+    commits to the new row makes it a row (or a record of the source), with
+    the row's ID and position. A new row then appears after it.
+user_deleting_row
+    Windows Forms' `UserDeletingRow`: raised for each selected row before
+    Delete removes it. Setting ``cancel`` keeps that row; the others are
+    still removed.
+user_deleted_row
+    Windows Forms' `UserDeletedRow`: raised after Delete removed a row, with
+    the row's ID and the position it had.
+row_edit_cancelled
+    Raised after `cancel_row_edit`, or Escape, discarded the row the user
+    added.
+cell_error_text_changed
+    Windows Forms' `CellErrorTextChanged`: raised after `set_cell_error_text`
+    changes a cell's error text; setting the text it holds raises nothing.
+row_error_text_changed
+    Windows Forms' `RowErrorTextChanged`: raised after `set_row_error_text`
+    changes a row's error text; setting the text it holds raises nothing.
 
 Methods
 -------
+add_column
+    Appends a column (Windows Forms' `Columns.Add`), last in display order.
+    Rows keep their values and the new column's cells start empty; unlike
+    `set_columns`, the edit, selection and current cell stay. Raises
+    `column_added`. Throws `std::invalid_argument` as `set_columns` does
+    (a repeated name included) and `std::logic_error` while a sort runs.
 column_index
     The position of the column with a name, or none.
 set_column_width
@@ -282,8 +443,41 @@ cell_text
     button column's `button_text` for an empty button cell, an image
     column's `image_description` for an image cell holding an image (empty
     otherwise), and a link column's `link_text` for an empty link cell.
+cell_style
+    A cell's own style (Windows Forms' `Cell.Style`), empty unless
+    `set_cell_style` gave one. Throws `std::out_of_range` past the rows or
+    columns.
 set_cell_style
-    Sets a cell's own style, kept by the row's ID; `cell_style` reads it.
+    Sets a cell's own style, kept by the row's ID for every row source; it
+    ends with its row, when the rows or columns are replaced and when a
+    column is removed. Throws `std::out_of_range` past the rows or columns
+    and `std::invalid_argument` for a negative or non-finite padding, a
+    format that is not a standard numeric format, an alignment outside the
+    enumeration or text that is not valid UTF-8.
+cell_error_text
+    A cell's error text (Windows Forms' `Cell.ErrorText`): the text
+    `set_cell_error_text` gave, or for a bound row with none its record's
+    error for the column's field; in virtual and bound rows a
+    `cell_error_text_needed` handler may replace it. Throws
+    `std::out_of_range` past the rows or columns.
+set_cell_error_text
+    Sets a cell's error text, kept by the row's ID for every row source; an
+    empty text clears it. A cell with error text shows the error glyph at
+    its end (with `show_cell_errors`), publishes the text as its semantic
+    description, and is `invalid`. Raises `cell_error_text_changed` when
+    the text changes. Throws `std::out_of_range` past the rows or columns
+    and `std::invalid_argument` for invalid UTF-8.
+row_error_text
+    A row's error text (Windows Forms' `Row.ErrorText`), read as
+    `cell_error_text` reads a cell's, with `row_error_text_needed` and the
+    record's error for the record as a whole. Throws `std::out_of_range`
+    past the rows.
+set_row_error_text
+    Sets a row's error text, kept by its ID; an empty text clears it. The
+    row header shows the error glyph (with `show_row_errors`) and the row
+    is `invalid`. Raises `row_error_text_changed` when the text changes.
+    Throws `std::out_of_range` past the rows and `std::invalid_argument` for
+    invalid UTF-8.
 set_row_default_cell_style
     Sets a row's style, kept by its ID; `row_default_cell_style` reads it.
 set_column_default_cell_style
@@ -403,7 +597,15 @@ set_cell_selected
     Selects or deselects a cell (its row in full-row mode). Without
     `multi_select`, selecting clears the rest.
 set_row_selected
-    Selects or deselects a row, or all its cells in cell mode.
+    Selects or deselects a row, or all its cells in cell mode. Throws
+    `std::logic_error` in full-column mode, where rows are not selected.
+is_column_selected
+    Whether a whole column is selected (Windows Forms' `Column.Selected`).
+set_column_selected
+    Selects or deselects a whole column; without `multi_select`, selecting
+    clears the rest. Columns are selected only in the ``full_column_select``
+    and ``column_header_select`` modes: in the others it throws
+    `std::logic_error`. Throws `std::out_of_range` for an unknown column.
 clear_selection
     Deselects everything.
 select_all
@@ -412,7 +614,7 @@ begin_edit
     Puts the current text cell in edit, its text selected or the caret at
     its end, or opens the current combo box cell's choices. Returns false
     for no current cell, a read-only cell, a check box or button cell, or a
-    cancelled `cell_begin_edit`.
+    canceled `cell_begin_edit`.
 end_edit
     Commits the edit in progress: `cell_validating`, conversion to the
     column's `value_kind`, then the value. Returns false, leaving the cell in
@@ -421,9 +623,101 @@ cancel_edit
     Discards the edit in progress.
 close_drop_down
     Closes a combo box cell's choices, ending its edit.
+invalidate_row
+    Repaints one row, its header and cells, at the next paint (Windows Forms'
+    `InvalidateRow`), for a program whose `row_pre_paint`, `row_post_paint`
+    or owner drawing changes what it draws between frames. Only the shown
+    part is damaged, cut to its frozen or scrolling pane; with
+    `cells_on_sub_surface` the whole grid is redrawn. Throws
+    `std::out_of_range` past the rows.
+invalidate_cell
+    As `invalidate_row`, for one cell (Windows Forms' `InvalidateCell`).
+    Throws `std::out_of_range` past the rows or columns.
+invalidate_column
+    As `invalidate_row`, for one column's header and cells (Windows Forms'
+    `InvalidateColumn`). Throws `std::out_of_range` for an unknown column.
+data_grid_view_property_entries
+    The property table of `DataGridView`: `Control`'s entries, then its own
+    four (`read_only`, `selection_mode`, `multi_select` and
+    `allow_user_to_add_rows`). `property_table` returns it; `.form` files
+    and property tools read and write those properties by name through it.
 initialize_control_tree
     Creates the editor and the scroll bars. `make_control` calls it; do not
     call it yourself.
+on_auto_size_columns_mode_changed
+    Called after a changed write of `auto_size_columns_mode`, as Windows
+    Forms' `OnAutoSizeColumnsModeChanged`. It does nothing; `DataGridView`
+    is final, so no override runs. Each of the ``on_..._changed`` members
+    below is the same: called after a changed write of its property, once
+    the grid has stored it and marked what it must lay out or repaint, and
+    empty.
+on_auto_size_rows_mode_changed
+    Called after a changed write of `auto_size_rows_mode`, as Windows Forms'
+    `OnAutoSizeRowsModeChanged`. It does nothing.
+on_allow_user_to_delete_rows_changed
+    Called after a changed write of `allow_user_to_delete_rows`, as Windows
+    Forms' `OnAllowUserToDeleteRowsChanged`. It does nothing.
+on_default_cell_style_changed
+    Called after a changed write of `default_cell_style`, as Windows Forms'
+    `OnDefaultCellStyleChanged`. It does nothing.
+on_rows_default_cell_style_changed
+    Called after a changed write of `rows_default_cell_style`, as Windows
+    Forms' `OnRowsDefaultCellStyleChanged`. It does nothing.
+on_alternating_rows_default_cell_style_changed
+    Called after a changed write of `alternating_rows_default_cell_style`, as
+    Windows Forms' `OnAlternatingRowsDefaultCellStyleChanged`. It does
+    nothing.
+on_column_headers_default_cell_style_changed
+    Called after a changed write of `column_headers_default_cell_style`, as
+    Windows Forms' `OnColumnHeadersDefaultCellStyleChanged`. It does nothing.
+on_row_headers_default_cell_style_changed
+    Called after a changed write of `row_headers_default_cell_style`, as
+    Windows Forms' `OnRowHeadersDefaultCellStyleChanged`. It does nothing.
+on_grid_color_changed
+    Called after a changed write of `grid_color`, as Windows Forms'
+    `OnGridColorChanged`. It does nothing.
+on_background_color_changed
+    Called after a changed write of `background_color`, as Windows Forms'
+    `OnBackgroundColorChanged`. It does nothing.
+on_border_style_changed
+    Called after a changed write of `border_style`, as Windows Forms'
+    `OnBorderStyleChanged`. It does nothing.
+on_cell_border_style_changed
+    Called after a changed write of `cell_border_style`, as Windows Forms'
+    `OnCellBorderStyleChanged`. It does nothing.
+on_column_headers_border_style_changed
+    Called after a changed write of `column_headers_border_style`, as Windows
+    Forms' `OnColumnHeadersBorderStyleChanged`. It does nothing.
+on_row_headers_border_style_changed
+    Called after a changed write of `row_headers_border_style`, as Windows
+    Forms' `OnRowHeadersBorderStyleChanged`. It does nothing.
+on_column_headers_height_changed
+    Called after a changed write of `column_headers_height`, as Windows
+    Forms' `OnColumnHeadersHeightChanged`. It does nothing.
+on_row_headers_width_changed
+    Called after a changed write of `row_headers_width`, as Windows Forms'
+    `OnRowHeadersWidthChanged`. It does nothing.
+on_font_changed
+    Called after a changed write of `font`, as Windows Forms'
+    `OnFontChanged`. It does nothing.
+on_read_only_changed
+    Called after a changed write of `read_only`, as Windows Forms'
+    `OnReadOnlyChanged`. It does nothing.
+on_allow_user_to_resize_columns_changed
+    Called after a changed write of `allow_user_to_resize_columns`, as
+    Windows Forms' `OnAllowUserToResizeColumnsChanged`. It does nothing.
+on_allow_user_to_resize_rows_changed
+    Called after a changed write of `allow_user_to_resize_rows`, as Windows
+    Forms' `OnAllowUserToResizeRowsChanged`. It does nothing.
+on_allow_user_to_order_columns_changed
+    Called after a changed write of `allow_user_to_order_columns`, as
+    Windows Forms' `OnAllowUserToOrderColumnsChanged`. It does nothing.
+on_multi_select_changed
+    Called after a changed write of `multi_select`, as Windows Forms'
+    `OnMultiSelectChanged`. It does nothing.
+on_edit_mode_changed
+    Called after a changed write of `edit_mode`, as Windows Forms'
+    `OnEditModeChanged`. It does nothing.
 
 See Also
 --------
@@ -436,20 +730,25 @@ Notes
 -----
 Cells are records, not child controls. Only the rows and columns in view are
 realized: the grid publishes them as three item systems, ``row`` (the row
-header with ``row_header``, ``row_header_label``, ``row_glyph`` and
-``row_rule``), ``cell`` (``cell``, ``cell_selection``, ``cell_content``,
-``cell_image``, ``cell_link``, ``cell_link_underline``, ``cell_check_well``, ``cell_check_indicator``, ``cell_button_face``,
-``cell_button_label``, ``cell_drop_down``, ``cell_drop_down_glyph``,
-``cell_vertical_rule``, ``cell_horizontal_rule`` and ``cell_focus``) and
-``column`` (``column_header``, ``column_label``, ``sort_glyph``,
-``column_divider`` and ``column_grip``), and paints every part through the
-by-role paint path (`paint_part`). Cells take the states selected, current,
-read_only, invalid, checked, pressed, open and focus_visible, and a link
-cell the grid's own ``visited``; rows selected,
-current and read_only; column headers hot, pressed and captured, and the
+header with ``row_header``, ``row_header_label``, ``row_glyph``,
+``row_error``, ``row_rule`` and ``row_grip``), ``cell`` (``cell``,
+``cell_selection``, ``cell_content``, ``cell_image``, ``cell_link``,
+``cell_link_underline``, ``cell_check_well``, ``cell_check_indicator``,
+``cell_button_face``, ``cell_button_label``, ``cell_drop_down``,
+``cell_drop_down_glyph``, ``cell_vertical_rule``, ``cell_horizontal_rule``,
+``cell_focus`` and ``cell_error``) and ``column`` (``column_header``,
+``column_label``, ``sort_glyph``, ``column_divider`` and ``column_grip``),
+and paints every part through the by-role paint path (`paint_part`). Cells
+take the states selected, current, read_only, invalid, checked,
+indeterminate (a three-state check box cell whose value is empty), pressed,
+open and focus_visible, and a link cell the grid's own ``visited``; rows
+selected, current, read_only, invalid and captured (while the user drags
+its height); column headers hot, pressed and captured, and the
 application-defined ``sorted_ascending`` and ``sorted_descending``. The
 column header row and the row header column stay in place while the cells
-scroll beneath them.
+scroll beneath them, and so do the leading `frozen_row_count` rows and the
+frozen columns (Windows Forms' `Frozen`: a frozen column freezes every
+column shown before it).
 
 Rows are identified as in `ObjectView`: by stable ID, with no second
 row-ownership model. A virtual grid holds the application's order of row
@@ -459,7 +758,7 @@ values, sorts and filters them itself, and gives the grid the order in full
 `remove_virtual_rows`, `move_virtual_row`), or on demand through a window
 source.
 
-The order has two modes (owner decision W-5; `DataGridViewRowOrder`). In
+The order has two modes (`DataGridViewRowOrder`). In
 edit mode the grid holds every ID in chunks of at most 512 with a Fenwick
 tree of their sizes and an ID-to-chunk index, so a reported change costs in
 proportion to the change: O(changed rows + 256 + log chunks), plus the
@@ -505,7 +804,7 @@ is a `row` holding its row header (a `row_header` with its row index,
 while row headers are shown; its stable ID is the grid's ID,
 ``.row-header.`` and the row's ID, and `press` clicks it) and then its
 cells: each a `cell` with its row and column index (counting from 1),
-whatever its kind, keeping its kind's behaviour as states and actions (a
+whatever its kind, keeping its kind's behavior as states and actions (a
 check box cell is `checkable` and `checked`). A cell's stable ID is its
 row's ID, ``.`` and its column's name. Cells take
 `SemanticAction::set_value` (text through the same validation and conversion
@@ -522,14 +821,14 @@ empty, is not an `ImageId`, or names an image the window does not hold
 shows nothing. An image cell neither edits nor toggles.
 
 A link cell draws its text through the ``content`` role in the ``link``
-family, or ``visited_link`` once visited (owner decision W-Q5), over the
+family, or ``visited_link`` once visited, over the
 selection plate. Its ``cell_link`` part is the text's extent, placed by the
 column's alignment and cut at the content area; only a click on it follows
 the link, and a click beside it makes the cell current. The pointer is the
 hand over the link. A link cell does not edit. Its ``cell_link_underline``
 part, one unit high just below the text's baseline and as wide as the link,
 is drawn by the ``glyph`` role with the ``underline`` mark in the same
-family, so the underline takes the link's colour.
+family, so the underline takes the link's color.
 
 A commit converts the typed text to the column's value kind and stores it.
 When a value does not reach its cell, ``data_error`` reports why
@@ -550,7 +849,7 @@ the row changes (a handler may keep the row), then ``cell_leave``,
 handlers may not call ``set_current_cell``. When focus leaves the grid and
 its editor (not for a combo box cell's open choices), the edit commits and
 the current row validates: ``row_validating``, then ``row_validated`` unless
-a handler cancelled. Focus is not held on a cancel, where Windows Forms
+a handler canceled. Focus is not held on a cancel, where Windows Forms
 keeps it in the grid: a recorded divergence (``manifests/winforms-divergences.json``,
 listed under Windows Forms divergences in the control guide).
 
@@ -561,15 +860,18 @@ commits to it adds a row (or a record) with the new row's ID, raising
 ``user_added_row``; Escape, or ``cancel_row_edit``, discards it until the
 current cell leaves it. Virtual rows show the new row when their provider's
 ``can_add_rows`` says so: the first committed value asks the provider's
-``add_row`` for the row (owner decision, 2026-11-02), which names it or
+``add_row`` for the row, which names it or
 refuses; the grid inserts the ID in edit mode, and in window mode the
 application reports the insertion as soon as ``add_row`` returns. The C#
 facade can raise Windows Forms' ``NewRowNeeded`` and ``CellValuePushed`` on
-top of it. Each error glyph, the grid's own interface rather than its data,
-shows its error text as a tooltip (owner decision, 2026-11-02); cells carry
-no tooltips of their own, so over them the grid's own ``tool_tip_text``
-shows. With ``allow_user_to_delete_rows``, also on by
-default, Delete removes the selected rows, each after ``user_deleting_row``.
+top of it. Each error glyph shows its error text as a tooltip. With
+``show_cell_tool_tips`` (on by default), a cell shows as its tooltip the
+text a ``cell_tool_tip_text_needed`` handler gives, in every row source,
+and a column header its column's ``tool_tip_text``; where neither gives
+text, the grid's own ``tool_tip_text`` shows. With
+``allow_user_to_delete_rows``, also on by default, Delete removes the
+selected unbound or bound rows (not virtual rows, nor while a cell is in
+edit), each after ``user_deleting_row``.
 The current row's header shows a pencil while the row is dirty
 (``show_editing_icon``).
 
@@ -580,28 +882,30 @@ the row header, published as the semantic description, and makes the cell or
 row ``invalid``. The arrow, pencil, star and error glyphs are glyph marks
 (``pencil``, ``asterisk``, ``error``) whose look belongs to the theme.
 
-Cell styles (`DataGridViewCellStyle`, Windows Forms' DataGridViewCellStyle)
-follow the T4 style mapping. Every property is optional, and one no style
+Cell styles (`DataGridViewCellStyle`, Windows Forms' `DataGridViewCellStyle`)
+map onto the theme. Every property is optional, and one no style
 in a cell's chain sets is the theme's, so an unstyled grid looks like the
 rest of its theme. ``font`` is the content's font; ``alignment`` places it
-across (start, centre, end) and up and down (top, middle, bottom);
-``padding`` replaces the grid's own margins around it; ``format`` formats
-numbers with the invariant fixed formats ``F0`` to ``F12`` (those `Binding`
-accepts); ``null_value`` is shown for an empty value, and typed text equal
+across (start, center, end) and up and down (top, middle, bottom);
+``padding`` replaces the grid's own margins around it (4 units at the start
+and end); ``format`` formats a number value under a standard numeric format
+(``F2``, ``N0``, ``P1``, ``C``, ``E3``, ``G``: those `Binding` accepts), and
+text typed in such a cell converts as the number it shows (``1,234.50``);
+``null_value`` is shown for an empty value, and typed text equal
 to it stores ``data_source_null_value``. Header styles give the header
 labels their font, alignment and padding. Styles are values: the grid keeps
 a copy. ``wrap_mode`` wraps a text cell's text at its width, at the text
 engine's line-break opportunities and at line ends; the lines sit up and
-down as a block and are cut at the cell's bottom (rows do not grow to fit
-them yet). Other kinds and the headers keep one line.
-The colours are authored colours (owner decision T4-1): over the theme's
-ordinary colours, under its important ones, and dropped in high contrast;
-a disabled grid stays greyed. ``back_color`` fills the cell and
+down as a block and are cut at the cell's bottom unless the rows size
+themselves (`auto_size_rows_mode`). Other kinds and the headers keep one
+line. The colors are authored colors: over the theme's
+ordinary colors, under its important ones, and dropped in high contrast;
+a disabled grid stays grayed. ``back_color`` fills the cell and
 ``fore_color`` draws a text, combo box or button cell's text (links keep
-their link colours, check boxes their theme's); while a cell is selected
-the selection colours stand in for them, and an unset one leaves the
+their link colors, check boxes their theme's); while a cell is selected
+the selection colors stand in for them, and an unset one leaves the
 theme's selection look. With `enable_headers_visual_styles` off, the header
-styles' colours paint the headers, their labels and glyphs.
+styles' colors paint the headers, their labels and glyphs.
 Raised and sunken cell and header lines draw as the theme's divider, as
 single ones do, where Windows Forms draws bevels. An edit the user did not
 change stores nothing, so a formatted text need not convert back.
@@ -630,7 +934,7 @@ where Windows Forms moves the weights). The cell modes measure every row's
 formatted cell, so virtual rows ask their provider for each.
 
 Any row may have its own height (Windows Forms' DataGridViewRow.Height), of
-any row source, virtual rows included (owner decision, 2026-11-02): it stays
+any row source, virtual rows included: it stays
 with the row's ID while rows move and ends with the row. Rows without one
 have `row_height`. The grid finds rows by offset through a Fenwick tree of
 the heights' differences from `row_height` (`DataGridViewRowHeights`), so
@@ -662,15 +966,14 @@ column indices and the clipboard's fields. Cell addresses and events keep
 column indices. Setting the columns resets the order; an added column goes
 last.
 
-Not supported yet: wrapped header text, the style
-changed events, per-row header cell styles, Custom (advanced) border
-styles, `RowPrePaint` and `RowPostPaint`, `LinkBehavior` (the
-link is always underlined), an image column's default
-image for empty cells and icon values, frozen rows and columns beyond the headers, the
-clipboard's HTML and CSV formats, automatic sorting of virtual and bound
-rows (the application sorts them), frozen columns,
-header size modes,
-and cell tool tips.
+Limits against Windows Forms: header text does not wrap; the grid raises
+no style-changed events; row headers have no per-row cell style; there are
+no Custom (advanced) border styles; a link is always underlined (no
+`LinkBehavior`); an image column has no default image for empty cells and
+no icon values; the clipboard receives text only, not HTML or CSV; virtual
+and bound rows are not sorted by the grid (the application sorts them); and
+the row header width has no size mode (`column_headers_height_size_mode`
+covers the column headers).
 
 Examples
 --------
@@ -682,7 +985,7 @@ A grid of stations with a check box and a combo box column, sorted by name:
        gf::make_control<gf::DataGridView>(gf::StableId("radio.stations"));
    (*grid).set_columns({
        {.name = "name", .header_text = "Station", .width = 160.0},
-       {.name = "favourite", .header_text = "Favourite", .kind = gf::DataGridViewColumnKind::check_box,
+       {.name = "favorite", .header_text = "Favorite", .kind = gf::DataGridViewColumnKind::check_box,
         .width = 70.0},
        {.name = "mode", .header_text = "Mode", .kind = gf::DataGridViewColumnKind::combo_box,
         .width = 90.0, .items = {"AM", "FM", "USB"}},

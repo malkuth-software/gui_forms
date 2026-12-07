@@ -7,8 +7,23 @@ Drawing
 
 The renderer-neutral drawing vocabulary: bitmaps, brushes, paths, painters, framebuffers and live surfaces.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`HostedClient <gui_forms::HostedClient>`
+     - The child program's end of GUI.Forms hosted content: it receives frame slots and input from the parent window and publishes frames back.
+   * - :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>`
+     - An offscreen drawing target made by the window's renderer, with its own painter and pixels.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.HostedClient
+   generated/gui_forms.PaintFramebuffer
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
@@ -106,8 +121,6 @@ Types
      - A world-aligned grid for GraphicsRecorder::fill_grid_pattern: lines ``spacing`` apart through ``origin`` (the recorder's coordinates), every ``major_every``-th line from the origin in ``major``, the rest in ``minor``, each ``line_width`` wide.
    * - :cpp:class:`HatchBrush <gui_drawing::HatchBrush>`
      - HatchBrush retains one validated hatch vocabulary value plus foreground/background colors.
-   * - :cpp:class:`HostedClient <gui_forms::HostedClient>`
-     -  
    * - :cpp:class:`HostedClientInput <gui_forms::HostedClientInput>`
      - One input event the parent forwarded.
    * - :cpp:class:`HostedConfigureRecord <gui_forms::HostedConfigureRecord>`
@@ -174,8 +187,6 @@ Types
      - Oklch carries perceptual lightness, nonnegative chroma, degree hue, and straight alpha.
    * - :cpp:class:`OklchGamutMapping <gui_drawing::OklchGamutMapping>`
      - OklchGamutMapping preserves requested and deterministic 24-iteration chroma-reduced OKLCH plus its committed sRGB conversion.
-   * - :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>`
-     - Offscreen instance of the host's renderer, made on the UI thread (SurfaceRoot::create_framebuffer).
    * - :cpp:class:`PathElement <gui_drawing::PathElement>`
      - PathElement is the closed storage record for one retained figure/path verb and its relevant points, bounds, and angles.
    * - :cpp:class:`PathFlattening <gui_drawing::PathFlattening>`
@@ -535,6 +546,8 @@ Types
 
    .. cpp:function:: BrushSnapshot snapshot() const override
 
+      Overrides ``Brush::snapshot``: Requires each subtype to return a complete backend-neutral brush recipe.
+
 .. cpp:namespace:: gui_drawing
 
 .. cpp:class:: Color final
@@ -650,6 +663,8 @@ Types
    .. rubric:: Extension points
 
    .. cpp:function:: BrushSnapshot snapshot() const override
+
+      Overrides ``Brush::snapshot``: Requires each subtype to return a complete backend-neutral brush recipe.
 
 .. cpp:namespace:: gui_forms
 
@@ -1882,70 +1897,6 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: HostedClient final
-
-   ``#include <gui_forms/content/hosted/hosted_client.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_client.hpp>`)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::uint32_t slot_count() const noexcept
-
-   .. cpp:function:: std::uint64_t slot_bytes() const noexcept
-
-   .. cpp:function:: HostedConfigureRecord request() const noexcept
-
-      The region's device size and scale as last configured (zero before the first configure).
-
-   .. cpp:function:: bool stop_requested() const noexcept
-
-   .. cpp:function:: bool connected() const noexcept
-
-   .. cpp:function:: std::int32_t channel_descriptor() const noexcept
-
-      The channel's descriptor, for tests that write bytes outside the protocol; -1 once closed, and always on Windows, which has channel_handle() instead. The client's io loop reads and writes it, so a program neither reads it nor waits on it; write() on it goes between the client's own sends.
-
-   .. cpp:function:: std::uintptr_t channel_handle() const noexcept
-
-      Windows: the channel's HANDLE value, for the same use; 0 once closed, and always elsewhere. It is the child end of a named pipe opened with FILE_FLAG_OVERLAPPED and served by the client's io loop through its completion port, so a WriteFile of one's own passes an OVERLAPPED whose hEvent has its low bit set (no completion packet reaches the loop).
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static std::unique_ptr<HostedClient> connect()
-
-      Connects to the parent the environment names, maps the frame region and sends hello. None when the process was not started as hosted content (the variables are missing or name no usable descriptors).
-
-   .. cpp:function:: bool pump(std::chrono::milliseconds timeout)
-
-      Waits up to ``timeout`` for parent messages and handles every one that arrived: configure updates request(), release frees a slot, input (key, text, pointer, focus) is queued for take_input, stop sets stop_requested(). Returns false once a stop was asked for or the channel closed or broke.
-
-   .. cpp:function:: stxlib::Optional<std::uint32_t> acquire_slot(std::chrono::milliseconds timeout)
-
-      A slot the parent has released, pumping up to ``timeout`` for one; none on timeout, stop or a closed channel.
-
-   .. cpp:function:: std::span<std::byte> slot_pixels(std::uint32_t slot) noexcept
-
-      The slot's writable bytes, slot_bytes() long, valid while the client lives. An empty span for a slot that does not exist.
-
-   .. cpp:function:: bool publish(const HostedFrameRecord& record)
-
-      Sends the frame in ``record.slot``; the slot is in use until the parent releases it. False when the slot is not one acquire_slot gave, or the channel is closed.
-
-   .. cpp:function:: bool heartbeat()
-
-   .. cpp:function:: bool publish_semantics(const ContentSemantics& semantics)
-
-   .. cpp:function:: bool goodbye()
-
-      Says the program is about to exit on its own.
-
-   .. cpp:function:: void take_input(std::vector<HostedClientInput>& out)
-
-      Moves the input received so far to the end of ``out``.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: HostedClientInput final
 
    ``#include <gui_forms/content/hosted/hosted_client.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_client.hpp>`)
@@ -2864,31 +2815,6 @@ Types
 
    .. cpp:member:: SrgbConversion srgb
 
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: PaintFramebuffer
-
-   ``#include <gui_forms/paint_framebuffer.hpp>`` (:src:`source <include/gui_forms/paint_framebuffer.hpp>`)
-
-   Offscreen instance of the host's renderer, made on the UI thread (SurfaceRoot::create_framebuffer). One thread uses it at a time: the maker, or the one it hands it to whole, which then alone uses and destroys it (a sub-surface's thread, SubSurfaceConfiguration). Pixels are premultiplied sRGB BGRA8 on every host: blue, green, red and alpha bytes in memory order, the one format of every surface and raster. The buffer survives begin/end; callers may restore cached pixels before drawing damage. A painter and pixel span are borrowed only for this object's lifetime; pixels() is a borrowed view stamped by the framebuffer (an implementation lends it from a detail::BorrowLender it keeps), so the sanitizer tree reports a use after the framebuffer died.
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: virtual bool begin(const ImageRegistry& images, Rect damage) = 0
-
-   .. cpp:function:: virtual void end() = 0
-
-   .. cpp:function:: virtual Painter& painter() noexcept = 0
-
-   .. cpp:function:: virtual BorrowedMutableSpan<std::byte> pixels() noexcept = 0
-
-   .. cpp:function:: virtual std::size_t row_bytes() const noexcept = 0
-
-   .. cpp:function:: virtual std::uint32_t width() const noexcept = 0
-
-   .. cpp:function:: virtual std::uint32_t height() const noexcept = 0
-
 .. cpp:namespace:: gui_drawing
 
 .. cpp:struct:: PathElement final
@@ -3151,6 +3077,8 @@ Types
    .. rubric:: Extension points
 
    .. cpp:function:: BrushSnapshot snapshot() const override
+
+      Overrides ``Brush::snapshot``: Requires each subtype to return a complete backend-neutral brush recipe.
 
 .. cpp:namespace:: gui_drawing
 

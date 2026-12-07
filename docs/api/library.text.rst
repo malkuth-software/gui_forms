@@ -13,14 +13,20 @@ The text store, shaping and typography records, and the development prepared-tex
 
    * - :cpp:class:`MarkdownDocument <gui_forms::MarkdownDocument>`
      - Markdown source parsed for presentation and editing.
+   * - :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>`
+     - A worker thread that shapes and lays out one paragraph of text at a time, away from the UI thread, under a revocable authority.
    * - :cpp:class:`RtfConversionResult <gui_forms::RtfConversionResult>`
      - The result of converting RTF to markdown or markdown to RTF.
+   * - :cpp:class:`TextMaskSession <gui_forms::TextMaskSession>`
+     - A worker thread that turns UTF-8 text into a grayscale or monochrome coverage mask, with a cache, for one executor thread.
 
 .. toctree::
    :hidden:
 
    generated/gui_forms.MarkdownDocument
+   generated/gui_forms.PreparedTextSession
    generated/gui_forms.RtfConversionResult
+   generated/gui_forms.TextMaskSession
 
 Related types
 -------------
@@ -179,8 +185,6 @@ Related types
      -  
    * - :cpp:class:`PreparedTextService <gui_forms::PreparedTextService>`
      -  
-   * - :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>`
-     -  
    * - :cpp:class:`PreparedTextSessionSnapshot <gui_forms::PreparedTextSessionSnapshot>`
      -  
    * - :cpp:class:`PreparedTextWakeTarget <gui_forms::PreparedTextWakeTarget>`
@@ -234,8 +238,6 @@ Related types
    * - :cpp:class:`TextMaskResult <gui_forms::TextMaskResult>`
      -  
    * - :cpp:class:`TextMaskService <gui_forms::TextMaskService>`
-     -  
-   * - :cpp:class:`TextMaskSession <gui_forms::TextMaskSession>`
      -  
    * - :cpp:class:`TextMaskSessionSnapshot <gui_forms::TextMaskSessionSnapshot>`
      -  
@@ -1993,38 +1995,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PreparedTextSession final
-
-   ``#include <gui_forms/prepared_text/service/prepared_text_service.hpp>`` (:src:`source <include/gui_forms/prepared_text/service/prepared_text_service.hpp>`)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: PreparedTextSessionSnapshot inspect_ready() const
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: PreparedTextStatus desire(const PreparedTextKey& key, LayoutAuthority& authority)
-
-      All methods belong to the opening executor. Invalid desire preserves the previous authority; valid desire revokes it even when keys compare equal.
-
-   .. cpp:function:: PreparedTextStatus submit(LayoutAuthority authority, PrepareInput& input)
-
-      Busy/invalid/stale preserves input. Success moves it and empties caller.
-
-   .. cpp:function:: PreparedTextStatus adopt_ready(LayoutAuthority expected, PreparedTextLayout& output)
-
-   .. cpp:function:: PreparedTextStatus discard_ready()
-
-   .. cpp:function:: void cancel()
-
-   .. cpp:function:: void begin_close()
-
-   .. cpp:function:: void join_and_release()
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: PreparedTextSessionSnapshot final
 
    ``#include <gui_forms/prepared_text/types/prepared_text_types.hpp>`` (:src:`source <include/gui_forms/prepared_text/types/prepared_text_types.hpp>`)
@@ -2627,40 +2597,6 @@ Related types
    .. cpp:function:: void begin_close()
 
       Nonblocking revocation. The session's explicit join or service destruction establishes worker/wake quiescence; wake target must survive that join.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: TextMaskSession final
-
-   ``#include <gui_forms/text_mask/service/text_mask_service.hpp>`` (:src:`source <include/gui_forms/text_mask/service/text_mask_service.hpp>`)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: TextMaskSessionSnapshot snapshot() const
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: TextMaskResult lookup(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskLease& output)
-
-      Opening executor only. Failure preserves outputs. A failed completion consumed by take retires its slot while preserving the previous lease.
-
-   .. cpp:function:: TextMaskResult submit(const EncodedFontLease& fonts, const TextMaskRequest& request, TextMaskRequestId& output)
-
-   .. cpp:function:: TextMaskResult take(const TextMaskRequestId id, TextMaskLease& output)
-
-   .. cpp:function:: TextMaskResult discard(const TextMaskRequestId id)
-
-   .. cpp:function:: TextMaskCancellation cancel(const TextMaskRequestId id)
-
-   .. cpp:function:: void clear_cache()
-
-      Void/snapshot controls throw logic_error for a wrong executor.
-
-   .. cpp:function:: void begin_close()
-
-   .. cpp:function:: void join_and_release()
 
 .. cpp:namespace:: gui_forms
 

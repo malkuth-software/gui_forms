@@ -90,13 +90,23 @@ gui_forms::NumericUpDown
          The glow's level now, 0 (none) to 1 (lit), and the level it moves to: 1 while scrubbing, else 0.
 
       **scrub_glow_target** : ``double``, read-only
+         The level the scrub glow moves to: 1 while :cpp:func:`scrubbing <gui_forms::NumericUpDown::scrubbing>`, else 0.
+         :cpp:func:`scrub_glow <gui_forms::NumericUpDown::scrub_glow>` is the level it has reached.
 
       **scrub_glow_effect** : ``EffectInstance``, read-only
          The glow's effect instance, attached at its first paint.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+         them; ``field``, the child text box (which publishes its own well, content
+         and caret); and ``increment_arrow``, ``decrement_arrow``, ``increment_glyph``
+         and ``decrement_glyph``, the halves of the spin column and their marks.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+         plus ``invalid`` or ``pending`` while ``visual_status`` is
+         :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
    :Events:
 
@@ -124,7 +134,7 @@ gui_forms::NumericUpDown
       * - :cpp:func:`initialize_control_tree <gui_forms::NumericUpDown::initialize_control_tree>`
         - Creates the editor and the spin buttons.
       * - :cpp:func:`numeric_up_down_property_entries <gui_forms::NumericUpDown::numeric_up_down_property_entries>`
-        -  
+        - The property table of :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own eight, :cpp:member:`value <gui_forms::NumericUpDown::value>`, :cpp:member:`minimum <gui_forms::NumericUpDown::minimum>`, :cpp:member:`maximum <gui_forms::NumericUpDown::maximum>`, :cpp:member:`increment <gui_forms::NumericUpDown::increment>`, :cpp:member:`decimal_places <gui_forms::NumericUpDown::decimal_places>`, :cpp:member:`scrub <gui_forms::NumericUpDown::scrub>`, :cpp:member:`thousands_separator <gui_forms::NumericUpDown::thousands_separator>` and :cpp:member:`text_alignment <gui_forms::NumericUpDown::text_alignment>`.
       * - :cpp:func:`set_range <gui_forms::NumericUpDown::set_range>`
         - Sets :cpp:member:`minimum <gui_forms::NumericUpDown::minimum>` and :cpp:member:`maximum <gui_forms::NumericUpDown::maximum>` together.
 
@@ -138,7 +148,7 @@ gui_forms::NumericUpDown
 
    .. rubric:: Notes
 
-   Its ``tool_tip_text`` shows as grey hint text in the edit field when the
+   Its ``tool_tip_text`` shows as gray hint text in the edit field when the
    field is empty and has focus, in place of a tooltip bubble.
 
    Typing commits as the user goes: each edit that leaves the editor holding a
@@ -291,13 +301,26 @@ gui_forms::NumericUpDown
 
    .. cpp:function:: double scrub_glow_target() const noexcept
 
+      The level the scrub glow moves to: 1 while :cpp:func:`scrubbing <gui_forms::NumericUpDown::scrubbing>`, else 0.
+      :cpp:func:`scrub_glow <gui_forms::NumericUpDown::scrub_glow>` is the level it has reached.
+
    .. cpp:function:: const EffectInstance& scrub_glow_effect() const noexcept
 
       The glow's effect instance, attached at its first paint.
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+      them; ``field``, the child text box (which publishes its own well, content
+      and caret); and ``increment_arrow``, ``decrement_arrow``, ``increment_glyph``
+      and ``decrement_glyph``, the halves of the spin column and their marks.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+      plus ``invalid`` or ``pending`` while ``visual_status`` is
+      :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
 
    .. rubric:: Events
@@ -318,6 +341,10 @@ gui_forms::NumericUpDown
 
    .. cpp:function:: static const std::array<PropertyEntry, numeric_up_down_property_count>& numeric_up_down_property_entries() noexcept
 
+      The property table of :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      eight, :cpp:member:`value <gui_forms::NumericUpDown::value>`, :cpp:member:`minimum <gui_forms::NumericUpDown::minimum>`, :cpp:member:`maximum <gui_forms::NumericUpDown::maximum>`, :cpp:member:`increment <gui_forms::NumericUpDown::increment>`, :cpp:member:`decimal_places <gui_forms::NumericUpDown::decimal_places>`,
+      :cpp:member:`scrub <gui_forms::NumericUpDown::scrub>`, :cpp:member:`thousands_separator <gui_forms::NumericUpDown::thousands_separator>` and :cpp:member:`text_alignment <gui_forms::NumericUpDown::text_alignment>`.
+
    .. cpp:function:: void set_range(double lowest, double highest)
 
       Sets :cpp:member:`minimum <gui_forms::NumericUpDown::minimum>` and :cpp:member:`maximum <gui_forms::NumericUpDown::maximum>` together. Both must be finite and :cpp:member:`minimum <gui_forms::NumericUpDown::minimum>`
@@ -334,7 +361,15 @@ gui_forms::NumericUpDown
 
    .. cpp:function:: void down_button() override
 
+      Overrides ``UpDownBase::down_button``: Steps the value down once, as a press of the lower spin button does:
+      :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>` subtracts its increment within the range, :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`
+      moves to the next item. Focus does not move. Windows Forms'
+      ``UpDownBase.DownButton``. A derived class implements it with ``up_button``.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: void on_paint_overlay(Painter& painter, Rect local_damage) override
 
@@ -342,29 +377,60 @@ gui_forms::NumericUpDown
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
+
+      Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).
 
    .. cpp:function:: bool begin_keyboard_drag() override
 
+      Overrides ``Control::begin_keyboard_drag``: Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value_text) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_value_changed()
 
@@ -382,7 +448,7 @@ gui_forms::NumericUpDown
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 17 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 10 supported, 2 deferred, 1 excluded, 13 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -400,7 +466,7 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 9 
    * - property
      - ``Accelerations``
      - none
-     - unclassified (unmatched)
+     - deferred: \`NumericUpDown\` has no step accelerations; each step moves by \`increment\`.
    * - property
      - ``DecimalPlaces``
      - ``decimal_places``
@@ -408,7 +474,7 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 9 
    * - property
      - ``Hexadecimal``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Increment``
      - ``increment``
@@ -436,11 +502,11 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 9 
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``TextChanged``
-     - none
-     - unclassified (unmatched)
+     - ``editor``
+     - supported
    * - event
      - ``ValueChanged``
      - ``value_changed``
@@ -460,7 +526,7 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 9 
    * - method
      - ``ParseEditText``
      - none
-     - unclassified (unmatched)
+     - excluded: \`NumericUpDown\` is final and commits its editor's text itself; there is no parsing hook.
    * - property
      - GUI.Forms-only
      - ``scrub``

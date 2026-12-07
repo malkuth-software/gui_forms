@@ -7,6 +7,15 @@ opens a new one is one transaction. Build edits with the named factories;
 each sets the fields its kind reads. The subject of a moving edit is a
 `DockSubject`: one panel (a tab drag) or a whole stack (a caption drag).
 
+`set_frame_bounds`, `set_frame_state` and `set_frame_icon_slot` name a
+document docked in the main site's document area; they are refused with
+``not_placed`` for a document in no stack and ``not_in_main_site`` for one
+elsewhere. They are accepted in either presentation, so a program can place
+frames before showing them, and they give a document a default frame
+(cascaded, in front) when it has none. These three and
+`set_document_presentation` move no panel, so a workspace lock does not
+refuse them.
+
 Methods
 -------
 dock_into
@@ -33,7 +42,7 @@ hide
     Takes a panel out of its stack and keeps its placeholder.
 show
     Places a hidden or never-placed panel: where it was last (its stack and
-    index, else beside the same neighbour; its floating frame; its edge),
+    index, else beside the same neighbor; its floating frame; its edge),
     else at its descriptor's default placement.
 close
     Takes a panel out. A closed document is forgotten; a closed tool panel
@@ -46,6 +55,31 @@ set_ratio
     Sets a split's first child's share, in (0, 1).
 set_floating_frame
     Sets a floating site's frame and monitor, as the window moves.
+set_document_presentation
+    Shows the main site's documents as tabs in document stacks
+    (`DockDocumentPresentation::tabs`) or each in its own overlapping frame
+    inside the document area (`DockDocumentPresentation::frames`, a
+    multiple document interface). The tree of document stacks is the same
+    in both.
+set_frame_bounds
+    Sets a document frame's normal bounds, in the document area's
+    coordinates, as Windows Forms' `Form.Bounds` on an MDI child. The size
+    must be finite and positive, else the edit is refused with
+    ``invalid_frame``. A minimized or maximized frame keeps these bounds for
+    its restore.
+set_frame_state
+    Sets a document frame to `DockFrameState::normal`, ``minimized`` or
+    ``maximized`` (Windows Forms' `FormWindowState` on an MDI child).
+    Minimizing gives the frame the first icon slot that no other minimized
+    frame of the area holds; restoring and maximizing keep the normal
+    bounds.
+set_frame_icon_slot
+    Sets the place a document's frame takes in the row of minimized icons,
+    0 first. The slot is kept while the frame is not minimized, and the
+    edit does not check whether another frame holds it.
+    `DockWorkspace::arrange_frames` with
+    `DockFrameArrangement::arrange_icons` numbers the minimized frames
+    from 0 with these edits.
 
 See Also
 --------

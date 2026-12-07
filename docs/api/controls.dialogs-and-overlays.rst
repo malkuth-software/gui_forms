@@ -5,7 +5,7 @@
 Dialogs and overlays
 ====================
 
-Anchored overlays, tooltips, owned dialogs and the host's file and colour dialogs.
+Anchored overlays, tooltips, owned dialogs and the host's file and color dialogs.
 
 .. list-table::
    :class: autosummary longtable
@@ -37,6 +37,8 @@ Anchored overlays, tooltips, owned dialogs and the host's file and colour dialog
      - The host's dialog for choosing where to save a file.
    * - :cpp:class:`BusinessCard <gui_forms::BusinessCard>`
      - The program's business card: its vendor, product and version, website and copyright, on a card drawn through the theme, lying in a page or held in the hand.
+   * - :cpp:class:`OverlayPresentation <gui_forms::OverlayPresentation>`
+     - The phase of a popup, drop-down or overlay a control shows (closed, opening, open or closing), holding the control's record of it only in the phases that have one.
 
 .. toctree::
    :hidden:
@@ -54,6 +56,7 @@ Anchored overlays, tooltips, owned dialogs and the host's file and colour dialog
    generated/gui_forms.RibbonToolTip
    generated/gui_forms.SaveFileDialog
    generated/gui_forms.BusinessCard
+   generated/gui_forms.OverlayPresentation
 
 Related types
 -------------
@@ -156,8 +159,6 @@ Related types
      - The argument of ModalLayer::closing: the result the layer would close with, and whether a handler refuses the closing.
    * - :cpp:class:`OverlayLease <gui_forms::OverlayLease>`
      - The lease of an overlay a control shows: the token that keeps its layer in the window, the subscription to the lease's revocation, and the focus scope begun for it.
-   * - :cpp:class:`OverlayPresentation <gui_forms::OverlayPresentation>`
-     - Where a popup, drop-down or overlay a control shows stands, with what each phase holds (owner, 2026-11-23: one presentation state instead of a flag beside the pointers and tokens it qualifies): - closed: nothing is held; - opening: ``Held`` is built and its overlay is in the window, and the control is beginning its focus scope, which runs focus and validation handlers; a second open is refused, a close is served; - open: ``Held`` is complete, its scope begun; - closing: ``Held`` is being dismantled; a second open or close is refused until it is closed, so a handler run by the teardown cannot open a second presentation over the first's remains.
    * - :cpp:class:`PresentationLayer <gui_forms::PresentationLayer>`
      - The owner's half of a shown owned dialog or callout (FontDialog, TaskDialog, Callout): the layer in the owner's window that holds the presented control (or, for a native presentation, holds the owner's input while the panel is elsewhere), the overlay lease that keeps the layer in that window, the subscription to the lease's revocation, and the focus scope begun in that window.
    * - :cpp:class:`PresentationPopup <gui_forms::PresentationPopup>`
@@ -1135,85 +1136,6 @@ Related types
    .. cpp:member:: SubscriptionToken overlay_closed
 
    .. cpp:member:: FocusScopeId scope
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: template <typename Held> OverlayPresentation final
-
-   ``#include <gui_forms/controls/overlay_presentation.hpp>`` (:src:`source <include/gui_forms/controls/overlay_presentation.hpp>`)
-
-   Where a popup, drop-down or overlay a control shows stands, with what each phase holds (owner, 2026-11-23: one presentation state instead of a flag beside the pointers and tokens it qualifies): - closed: nothing is held; - opening: ``Held`` is built and its overlay is in the window, and the control is beginning its focus scope, which runs focus and validation handlers; a second open is refused, a close is served; - open: ``Held`` is complete, its scope begun; - closing: ``Held`` is being dismantled; a second open or close is refused until it is closed, so a handler run by the teardown cannot open a second presentation over the first's remains. ``Held`` is the owner's record of one presentation (its layer, content, lease and subscriptions); a contradictory combination of those fields and the phase cannot be represented. Each control states which phases its public queries report as open. UI thread only.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: OverlayPresentation() noexcept
-
-   .. cpp:function:: OverlayPresentation(OverlayPresentation&& other) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool is_closed() const noexcept
-
-      The phase.
-
-   .. cpp:function:: bool is_opening() const noexcept
-
-   .. cpp:function:: bool is_open() const noexcept
-
-   .. cpp:function:: bool is_closing() const noexcept
-
-   .. cpp:function:: bool is_shown() const noexcept
-
-      Opening or open: shown, as the controls' shown and open queries mean it while the scope is being begun.
-
-   .. cpp:function:: const Held* open_state() const noexcept
-
-   .. cpp:function:: const Held* closing_state() const noexcept
-
-   .. cpp:function:: const Held* shown_state() const noexcept
-
-   .. cpp:function:: const Held* held_state() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static OverlayPresentation closed() noexcept
-
-      The named states.
-
-   .. cpp:function:: static OverlayPresentation opening(Held held) noexcept
-
-   .. cpp:function:: static OverlayPresentation open(Held held) noexcept
-
-   .. cpp:function:: Held* opening_state() noexcept
-
-      What the phase holds; null in any other phase.
-
-   .. cpp:function:: Held* open_state() noexcept
-
-   .. cpp:function:: Held* closing_state() noexcept
-
-   .. cpp:function:: Held* shown_state() noexcept
-
-      Opening or open: the record of the presentation that is shown.
-
-   .. cpp:function:: Held* held_state() noexcept
-
-      Any phase but closed: the record, also while it is being dismantled (for the queries that report a closing presentation as still there).
-
-   .. cpp:function:: bool settle_open() noexcept
-
-      Opening becomes open, keeping its record. False, changing nothing, in any other phase (a handler closed the presentation meanwhile).
-
-   .. cpp:function:: bool begin_closing() noexcept
-
-      Opening or open becomes closing, keeping its record for the teardown. False, changing nothing, when closed or closing already.
-
-   .. cpp:function:: void finish_closing() noexcept
-
-      Ends any phase: the record, with whatever leases it still holds, is released (its tokens close and its subscriptions end as they are destroyed).
 
 .. cpp:namespace:: gui_forms
 

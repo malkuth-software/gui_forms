@@ -224,17 +224,29 @@ gui_forms::Timer
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Timer``. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 2 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Timer``. Members declared here and by the counterpart: 7 supported, 1 deferred, 1 excluded, 0 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -260,7 +272,7 @@ Counterpart: ``Timer``. Members declared here and by the counterpart: 7 supporte
    * - property
      - ``Tag``
      - none
-     - unclassified (unmatched)
+     - deferred: \`Timer\` has no \`tag\` for application metadata.
    * - event
      - ``Tick``
      - ``tick``
@@ -268,7 +280,7 @@ Counterpart: ``Timer``. Members declared here and by the counterpart: 7 supporte
    * - method
      - ``OnTick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`tick\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``Start``
      - ``start``

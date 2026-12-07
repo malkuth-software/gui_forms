@@ -121,7 +121,7 @@ gui_forms::SaveFileDialog
       :widths: 35 65
 
       * - :cpp:func:`show_dialog <gui_forms::SaveFileDialog::show_dialog>`
-        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user accepted and no :cpp:func:`file_ok <gui_forms::SaveFileDialog::file_ok>` handler cancelled, ``cancel`` when the user cancelled, ``none`` when the dialog could not be shown.
+        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user accepted and no :cpp:func:`file_ok <gui_forms::SaveFileDialog::file_ok>` handler canceled, ``cancel`` when the user canceled, ``none`` when the dialog could not be shown.
       * - :cpp:func:`reset <gui_forms::SaveFileDialog::reset>`
         - Restores every setting to its default and forgets the chosen path.
 
@@ -283,8 +283,8 @@ gui_forms::SaveFileDialog
    .. cpp:function:: DialogResult show_dialog(Window& owner)
 
       Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the
-      user accepted and no :cpp:func:`file_ok <gui_forms::SaveFileDialog::file_ok>` handler cancelled, ``cancel`` when the
-      user cancelled, ``none`` when the dialog could not be shown. Throws
+      user accepted and no :cpp:func:`file_ok <gui_forms::SaveFileDialog::file_ok>` handler canceled, ``cancel`` when the
+      user canceled, ``none`` when the dialog could not be shown. Throws
       ``std::logic_error`` for a disposed dialog, for one already showing, and
       off the window's UI thread.
 
@@ -299,9 +299,11 @@ gui_forms::SaveFileDialog
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``SaveFileDialog``. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 5 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``SaveFileDialog``. Members declared here and by the counterpart: 9 supported, 1 deferred, 2 excluded, 2 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -319,23 +321,23 @@ Counterpart: ``SaveFileDialog``. Members declared here and by the counterpart: 9
    * - property
      - ``CheckWriteAccess``
      - none
-     - unclassified (unmatched)
+     - deferred: The host save dialog request has no field for a write-access test.
    * - property
      - ``CreatePrompt``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ExpandedMode``
      - none
-     - unclassified (unmatched)
+     - excluded: An option of the Windows \`IFileDialog\` only, with no counterpart in the other hosts' dialogs.
    * - property
      - ``OverwritePrompt``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``OpenFile``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms writes no files for the program; create the chosen file with the program's own file code.
    * - property
      - ``FileDialog.FileNames``
      - ``file_names``

@@ -37,7 +37,7 @@ auto_check : default ``true``
 indicator_style : default ``ChoiceIndicatorStyle::classic``
     The indicator drawn beside the caption. `ChoiceIndicatorStyle::toggle`
     draws a switch instead of the round indicator. `modern` draws the
-    checked indicator in the accent colour, but only for a button given its
+    checked indicator in the accent color, but only for a button given its
     own style with `set_style`; under the theme it looks like `classic`.
     `ChoiceIndicatorStyle::lamp` draws an indicator lamp: the well is a
     lamp's bezel and the mark its lens, dark while the option is not chosen
@@ -45,11 +45,22 @@ indicator_style : default ``ChoiceIndicatorStyle::classic``
     the lamp only shows which option is chosen. A theme styles it through
     the custom state ``lamp`` (``radio-button:checked::part(indicator):state(lamp)``).
 lamp_color : default empty
-    The colour the lamp look's jewel lights in, as sRGB; lamp green when
-    empty. The jewel's light is baked without colour and tinted when it is
-    drawn (`engine_light::lamp_colour_from_srgb`), so any colour serves:
+    The color the lamp look's jewel lights in, as sRGB; lamp green when
+    empty. The jewel's light is baked without color and tinted when it is
+    drawn (`engine_light::lamp_colour_from_srgb`), so any color serves:
     the unchosen jewel shows it as tinted glass, the chosen one glows in
     it. It changes nothing for the other indicator styles.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region` and `focus`, the whole control; `well`, the
+    15-unit disc (a 30-unit track for the toggle, the bezel for the lamp);
+    `indicator`, the dot while checked, the toggle's knob or the lamp's
+    lens (empty for an unchecked classic or modern button); `icon` and
+    `label`, empty without an image or text.
+states
+    The published anatomy states, as fields: those of `ButtonBase`, plus
+    `checked` while the button is checked. The lamp look adds the custom
+    state ``lamp``, which is not a field.
 
 Events
 ------
@@ -68,6 +79,9 @@ semantic_descriptor
     Publishes the role `radio_button`, with the value ``selected`` or
     ``not selected`` and, when checked, the states `checked` and
     `selected`.
+radio_button_property_entries
+    The property table of `RadioButton`: `ButtonBase`'s entries, then its
+    own four (`checked`, `group_name`, `indicator_style` and `lamp_color`).
 
 See Also
 --------
@@ -123,8 +137,8 @@ button with an owned handler:
            gf::StableId("print.portrait"), "&Portrait");
        std::shared_ptr<gf::RadioButton> landscape = gf::make_control<gf::RadioButton>(
            gf::StableId("print.landscape"), "&Landscape");
-       std::shared_ptr<gf::RadioButton> colour = gf::make_control<gf::RadioButton>(
-           gf::StableId("print.colour"), "&Colour");
+       std::shared_ptr<gf::RadioButton> color = gf::make_control<gf::RadioButton>(
+           gf::StableId("print.color"), "&Color");
        std::shared_ptr<gf::RadioButton> mono = gf::make_control<gf::RadioButton>(
            gf::StableId("print.mono"), "&Black and white");
        bool landscape_page = false;
@@ -132,11 +146,11 @@ button with an owned handler:
        PrintOptions() {
            (*portrait).group_name = "orientation";
            (*landscape).group_name = "orientation";
-           (*colour).group_name = "ink";
+           (*color).group_name = "ink";
            (*mono).group_name = "ink";
            (*panel).add_child(portrait);
            (*panel).add_child(landscape);
-           (*panel).add_child(colour);
+           (*panel).add_child(color);
            (*panel).add_child(mono);
            gf::on((*landscape).checked_changed(), *this, &PrintOptions::on_landscape);
        }
@@ -146,6 +160,6 @@ button with an owned handler:
    void example() {
        PrintOptions options;
        (*options.portrait).checked = true;
-       (*options.colour).checked = true;   // another group: portrait stays checked
+       (*options.color).checked = true;   // another group: portrait stays checked
        (*options.landscape).perform_click();  // unchecks portrait; landscape_page is true
    }

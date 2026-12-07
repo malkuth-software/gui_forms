@@ -26,7 +26,8 @@ gui_forms::DockSite
    on the window's edges and slide out in a flyout. The site follows every
    layout change, and the user's seam moves, tab choices, pins and caption
    commands go back to the layout as transactions. Use it as the main area of
-   an application window.
+   an application window. Windows Forms has no docking site; the model is the
+   tool windows and document tabs of Visual Studio.
 
    *Status:* provisional.
 
@@ -113,7 +114,7 @@ gui_forms::DockSite
 
       **drag_targets** : ``std::span<const DockDropTarget>``, read-only
          While dragging, every target the drag offers, in the keyboard's order:
-         each pane's top, left, centre, right and bottom (those the
+         each pane's top, left, center, right and bottom (those the
          restrictions accept), panes in tree order, then the window's top, left,
          right and bottom edges.
 
@@ -122,16 +123,23 @@ gui_forms::DockSite
          the dragged subject's place closed up, or the empty document area.
 
       **drag_target** : ``stxlib::Optional<DockDropTarget>``, default none, read-only
-         The target a drop would use now.
+         The target a drop would use at the pointer's position.
 
       **drop_pulse_effect** : ``EffectInstance*``, read-only
          The drop-cue pulse over the selected target's drop part (the effect program drop_pulse, dock_site_effects.hpp), hosted by the drag layer: its instance, null before the site has a drag layer (attached only once the pulse is first painted), and whether it is enlisted on the motion clock. It is enlisted while a shown target may pulse (ambient motion on, motion not reduced) and leaves the clock at the first frame after the target goes; a still frame draws a steady edge.
 
       **drop_pulse_running** : ``bool``, read-only
+         Whether the drop cue's pulse is enlisted on the window's motion clock.
+         While a drag shows a target, the cue over the area the subject would
+         take breathes once every 1.2 s (``drop_pulse_period_seconds``); it is
+         enlisted while ambient motion is on and motion is not reduced, and
+         leaves the clock at the first frame after the target goes. False while
+         the site is detached or has never painted a cue. With motion reduced or
+         the window occluded, the cue is a steady edge.
 
       **showing_remote_drag** : ``bool``, default ``false``, read-only
          Whether the site shows a drag that runs in another site's window: the
-         pointer is over this window (phase D4).
+         pointer is over this window.
 
       **moving_window** : ``bool``, default ``false``, read-only
          Whether a floating window is being moved by its caption.
@@ -164,6 +172,17 @@ gui_forms::DockSite
          The open flyout's root control, an overlay of the window.
 
       **parts** : ``Parts``, read-only
+         The site's parts, in local coordinates after layout: ``region``;
+         ``document_area``, the document area's rectangle, its well showing
+         while it is empty; ``focus``; while a drag runs or settles,
+         ``drag_stamp``, ``drag_stamp_label``, ``drag_stamp_image`` (the
+         panel's picture, absent where the window cannot take one),
+         ``drop_area`` (the area the subject would take) and ``drop_cue`` (the
+         rejected cue at the pointer, shown only where nothing accepts); and,
+         while a flyout is open, ``flyout_shadow``, ``flyout_face`` and
+         ``flyout_grip``, where the flyout stands in its slide. Parts that do not
+         apply are absent. Seams, stacks and drop tiles are in
+         :cpp:func:`realized_seams <gui_forms::DockSite::realized_seams>`, :cpp:func:`realized_stack_items <gui_forms::DockSite::realized_stack_items>` and :cpp:func:`realized_tiles <gui_forms::DockSite::realized_tiles>`.
 
       **realized_seams** : ``std::vector<Seam>``, read-only
          The seams after the last layout pass, with their parts and states.
@@ -224,7 +243,7 @@ gui_forms::DockSite
       * - :cpp:func:`close_position_menu <gui_forms::DockSite::close_position_menu>`
         - Closes the position menu.
       * - :cpp:func:`position_command_enabled <gui_forms::DockSite::position_command_enabled>`
-        - Whether a position command (Float, Dock, Dock as Tabbed Document, Auto Hide, Hide, Close, Move, Close All Documents, Close Other Documents) is available for a panel now.
+        - Whether a position command (Float, Dock, Dock as Tabbed Document, Auto Hide, Hide, Close, Move, Close All Documents, Close Other Documents) is available for a panel in its current place.
       * - :cpp:func:`run_position_command <gui_forms::DockSite::run_position_command>`
         - Runs a position command as the menu does; false when it is not available.
       * - :cpp:func:`open_navigator <gui_forms::DockSite::open_navigator>`
@@ -232,7 +251,7 @@ gui_forms::DockSite
       * - :cpp:func:`close_navigator <gui_forms::DockSite::close_navigator>`
         - Closes the navigator without choosing.
       * - :cpp:func:`activate_relative_document <gui_forms::DockSite::activate_relative_document>`
-        - Activates a document by most-recently-used order (decision DK-46): the one used before the active document, or with -1 the one used longest ago (documents never active come last, in tab order), wrapping; false when there is no document.
+        - Activates a document by most-recently-used order: the one used before the active document, or with -1 the one used longest ago (documents never active come last, in tab order), wrapping; false when there is no document.
       * - :cpp:func:`begin_keyboard_move <gui_forms::DockSite::begin_keyboard_move>`
         - Starts the keyboard move mode for a docked panel, on the first target; false for any other panel, while a drag runs, or with no target.
       * - :cpp:func:`cancel_drag <gui_forms::DockSite::cancel_drag>`
@@ -268,15 +287,15 @@ gui_forms::DockSite
 
    .. rubric:: Notes
 
-   Captions (owner decision DK-41): a tool stack's caption shows the identity
-   key, the selected panel's title, the position menu button, the pin and
-   close. The pin is shown on root-level items only (decision DK-28): every
+   Captions: a tool stack's caption shows the identity key, the selected
+   panel's title, the position menu button, the pin and close. The pin is
+   shown on root-level items only: every
    docked tool stack carries one, the tabs inside a stack none; it is checked
    while the stack is docked, and pressing it auto-hides the whole stack.
    Close hides the panel (its placeholder stays), or closes one that may not
    be hidden. The caption of the stack holding the active panel is
-   ``current``; the default theme (T4) draws it as a pale tint with a 2-unit
-   accent line on top, and until then today's recipes draw it.
+   ``current``: it takes the panel's selected face and a 2-unit accent line
+   along its top (``caption_accent``).
 
    The position menu lists Float, available while the workspace has windows
    attached and the panel may float (it floats where it floated last, else
@@ -291,10 +310,9 @@ gui_forms::DockSite
    document may close), Close Other Documents (while another may) and Move.
    Close and the two document commands ask before documents close
    (``DockWorkspace::request_close``, ``close_all_documents`` and
-   ``close_other_documents``); a cancelled prompt counts as not run.
+   ``close_other_documents``); a canceled prompt counts as not run.
 
-   Auto-hide (phase D5; decisions DK-27, DK-28, DK-41, DK-42): the pin, or
-   Auto Hide, takes the whole stack (E4-1) out of the tree in one transaction
+   Auto-hide: the pin, or Auto Hide, takes the whole stack out of the tree in one transaction
    onto the window edge nearest it, keeping its extent across that edge. Each
    edge holding auto-hidden panels shows a side strip, a :cpp:class:`PageStrip <gui_forms::PageStrip>` with one
    tab per panel (the stacks in layout order, each stack's panels in its
@@ -302,20 +320,20 @@ gui_forms::DockSite
    and top to bottom on the right. The strips' bands come off the site's edges
    (left and right the full height, top and bottom between them) and the tree
    is laid out in what is left. A side tab opens its panel's flyout: an
-   overlay of the window (E3-1) that slides out from the strip over the tree
-   in 180 ms (``flyout_slide_duration``; plain interpolation until the motion
-   of stage T2, and at once under reduced motion), casts the overlay shadow,
+   overlay of the window that slides out from the strip over the tree in
+   180 ms (``flyout_slide_duration``; linear, on the window's motion clock, and
+   at once under reduced motion or in an occluded window), casts the overlay shadow,
    and holds the stack's caption with an unchecked pin, the panel, and a grip
    on its inner edge. The pointer resting on a tab opens it after 400 ms
    (``flyout_hover_delay``), unless the workspace's ``flyout_opening`` is
-   ``click`` (E1-1); a click opens it at once; Enter or Space opens the
+   ``click``; a click opens it at once; Enter or Space opens the
    focused tab's (each strip is a focus region, and its arrows move without
    opening). Opened by click, keyboard or program, focus moves into the panel;
    opened by hover, focus stays where it was until the user clicks inside. A
    flyout without focus closes 500 ms (``flyout_leave_delay``) after the
    pointer leaves it and its tab; one with focus stays until focus leaves it
    (focus on a side strip keeps it). A press outside the flyout and the strips
-   closes it and goes on to what was pressed (E2-1). Escape inside closes it
+   closes it and goes on to what was pressed. Escape inside closes it
    and returns focus to where it was before (never a side strip), else to the
    active document; Shift+Escape hides its panel. Another tab swaps the
    flyout. The grip resizes it within the tree's extent for the session; the
@@ -325,12 +343,12 @@ gui_forms::DockSite
    (``DockEdit::unpin``); a pin and an unpin with nothing between leave the
    saved layout byte for byte as it was.
 
-   Seams are 3 units with a grip of dots (decision DK-41). Dragging one, or
+   Seams are 3 units with a grip of dots. Dragging one, or
    moving it with the arrow keys along its split while the site has focus,
    changes the split's ratio within both sides' minimums. Tab and Shift+Tab
    step between seams and leave the site past either end.
 
-   Shrinking (decision DK-23): when the site is smaller than its minimum, tool
+   Shrinking: when the site is smaller than its minimum, tool
    stacks collapse in increasing collapse priority (a stack's priority is its
    panels' largest; on equal priority the later stack in tree order goes
    first), each only if its collapse reduces the shortfall, until the rest
@@ -344,13 +362,13 @@ gui_forms::DockSite
    on a further edge is planned again with that band. The maximized document
    area hides every tool stack in place, without side tabs.
 
-   Keyboard (decision DK-30), while focus is in the site: F6 and Shift+F6 move
+   Keyboard, while focus is in the site: F6 and Shift+F6 move
    between the stacks and then the side strips, which are the window's focus
    regions in that order (the program's other regions keep their places); Ctrl+Tab and
    Ctrl+Shift+Tab open the navigator on the documents and Alt+F7 and
    Alt+Shift+F7 on the tool panels, and releasing Ctrl or Alt activates the
    current row; Ctrl+F6 and Ctrl+Shift+F6 step through the documents in
-   most-recently-used order (decision DK-46): the first press takes the order
+   most-recently-used order: the first press takes the order
    as it stands, each further press with Ctrl still held steps on along it,
    and releasing Ctrl (or any other key, or a press) ends the run; Escape in a
    tool panel, when its content leaves it unhandled,
@@ -372,7 +390,7 @@ gui_forms::DockSite
    focus is hidden, closed, moved or collapsed, focus goes to the active panel,
    else the active document.
 
-   Dragging (phase D3, decisions DK-24 to DK-26): a press on a caption that
+   Dragging: a press on a caption that
    moves 4 units drags the whole stack; a tool tab dragged drags one panel at
    once; a document tab first slides along its strip (reordering) and tears
    off when the pointer leaves the strip's band. At the start the subject
@@ -385,7 +403,7 @@ gui_forms::DockSite
    panel's new place, or back into its old one. Over the pane under the
    pointer, and only that pane, a cross of five tiles appears (fading in over
    100 ms); where the pointer is in the pane, or the tile under it, selects
-   top, left, right or bottom (split the pane) or the centre (tab into it),
+   top, left, right or bottom (split the pane) or the center (tab into it),
    and that tile is lit; the area the subject would take is tinted. A tool
    panel over a document stack's side docks beside the whole document area.
    The window's edges are global targets throughout, with a tile at each
@@ -394,40 +412,38 @@ gui_forms::DockSite
    held suppresses docking. A release on a target applies one transaction
    and activates the moved panel; a release where nothing accepts floats the
    subject into a new floating window at the pointer, at the panel's size,
-   when it may float (D4-1), and snaps it back otherwise, with a rejected cue
+   when it may float (``DockWorkspace::can_float``), and snaps it back otherwise, with a rejected cue
    under the pointer shown only then. Escape, losing the pointer capture, the
    window deactivating and a layout change by the program end a drag with the
    layout unchanged.
 
-   Floating windows (phase D4; decisions DK-1, DK-6 to DK-12, DK-41): while
-   the workspace has windows attached, a drag follows the desktop pointer and
-   the topmost site under it shows the tiles, the tint and the stamp, over its
-   hovered pane only (decision 41, T8-3); the other sites show none. A
+   Floating windows: while the workspace has windows attached, a drag follows
+   the desktop pointer and the topmost site under it shows the tiles, the tint
+   and the stamp, over its hovered pane only; the other sites show none. A
    floating site has no document area, side strips, collapsing or window-edge
    targets. Its tool stacks keep their drawn captions; the host's title bar
-   stays as well, since no host offers a frameless owned window yet. A
+   stays as well, because no host offers a frameless owned window. A
    double-click on a floating caption docks the stack back. In a floating
    window holding one tool stack, dragging the caption moves the window itself
-   with the framework's capture drag (:cpp:class:`WindowFrameDrag <gui_forms::WindowFrameDrag>`, decision 12; elsewhere
-   the caption drags the stack), while the window under the pointer shows its
+   with the framework's capture drag (:cpp:class:`WindowFrameDrag <gui_forms::WindowFrameDrag>`, where the host
+   supports it; elsewhere the caption drags the stack), while the window under the pointer shows its
    targets; a release on one docks the stack there and the floating window
    closes after the panel has appeared. Keys a floating window does not use go
    to the main window's accelerators.
 
    The keyboard move mode (Move in the position menu, or the ``move_panel``
    key command, Ctrl+Alt+Shift+M): the arrows step through the current
-   pane's tiles, Left and Right along left, centre and right, Up and Down
-   along top, centre and bottom; Tab and Shift+Tab move to the next and
+   pane's tiles, Left and Right along left, center and right, Up and Down
+   along top, center and bottom; Tab and Shift+Tab move to the next and
    previous pane and then the window's edges, over exactly the targets the
    pointer reaches. Enter drops; Escape cancels.
 
-   Not yet: a drawn caption in place of the host's title bar for a one-stack
-   floating window (no host offers frameless owned windows); a stamp outside
-   every window of the run (no drag image host service); a
-   flyout closes at once rather than sliding back; the grip's extent is not
-   saved with the layout; the strips leave no gap between groups; document tab
-   close glyphs and the overflow list arrive with the page view's document
-   preset.
+   Limits: a one-stack floating window shows the host's title bar above its
+   drawn caption; the stamp shows only inside the workspace's windows, because
+   hosts offer no drag image service; a flyout closes at once, without sliding
+   back; the extent set with a flyout's grip is not saved with the layout; the
+   side strips leave no gap between groups; and document tabs show no close
+   glyph and no overflow list.
 
    To accessibility the site is a group named "Docking workspace" (or its
    accessible name). Each stack is a ``pane`` named by its selected panel, or
@@ -452,7 +468,7 @@ gui_forms::DockSite
    ``caption``, ``caption_accent`` (present while current), ``caption_key``,
    ``caption_label``, ``caption_grip`` (the ``grip_dots`` mark in the muted
    ink, between the title and the buttons, drawn in every theme; a sheet
-   recolours it with ``dock-site::part(caption-grip) { muted-color: ... }`` and
+   recolors it with ``dock-site::part(caption-grip) { muted-color: ... }`` and
    hides it with ``muted-color: transparent`` (which warns W201, as any literal
    text ink does)), ``caption_menu`` and ``caption_menu_glyph`` (a
    ``chevron_down``), ``caption_pin`` and ``caption_pin_glyph`` (the ``pin``
@@ -617,7 +633,7 @@ gui_forms::DockSite
    .. cpp:function:: std::span<const DockDropTarget> drag_targets() const noexcept
 
       While dragging, every target the drag offers, in the keyboard's order:
-      each pane's top, left, centre, right and bottom (those the
+      each pane's top, left, center, right and bottom (those the
       restrictions accept), panes in tree order, then the window's top, left,
       right and bottom edges.
 
@@ -628,7 +644,7 @@ gui_forms::DockSite
 
    .. cpp:function:: stxlib::Optional<DockDropTarget> drag_target() const
 
-      The target a drop would use now.
+      The target a drop would use at the pointer's position.
 
    .. cpp:function:: const EffectInstance* drop_pulse_effect() const noexcept
 
@@ -636,10 +652,18 @@ gui_forms::DockSite
 
    .. cpp:function:: bool drop_pulse_running() const noexcept
 
+      Whether the drop cue's pulse is enlisted on the window's motion clock.
+      While a drag shows a target, the cue over the area the subject would
+      take breathes once every 1.2 s (``drop_pulse_period_seconds``); it is
+      enlisted while ambient motion is on and motion is not reduced, and
+      leaves the clock at the first frame after the target goes. False while
+      the site is detached or has never painted a cue. With motion reduced or
+      the window occluded, the cue is a steady edge.
+
    .. cpp:function:: bool showing_remote_drag() const noexcept
 
       Whether the site shows a drag that runs in another site's window: the
-      pointer is over this window (phase D4).
+      pointer is over this window.
 
    .. cpp:function:: bool moving_window() const noexcept
 
@@ -681,6 +705,18 @@ gui_forms::DockSite
       The open flyout's root control, an overlay of the window.
 
    .. cpp:function:: Parts parts() const
+
+      The site's parts, in local coordinates after layout: ``region``;
+      ``document_area``, the document area's rectangle, its well showing
+      while it is empty; ``focus``; while a drag runs or settles,
+      ``drag_stamp``, ``drag_stamp_label``, ``drag_stamp_image`` (the
+      panel's picture, absent where the window cannot take one),
+      ``drop_area`` (the area the subject would take) and ``drop_cue`` (the
+      rejected cue at the pointer, shown only where nothing accepts); and,
+      while a flyout is open, ``flyout_shadow``, ``flyout_face`` and
+      ``flyout_grip``, where the flyout stands in its slide. Parts that do not
+      apply are absent. Seams, stacks and drop tiles are in
+      :cpp:func:`realized_seams <gui_forms::DockSite::realized_seams>`, :cpp:func:`realized_stack_items <gui_forms::DockSite::realized_stack_items>` and :cpp:func:`realized_tiles <gui_forms::DockSite::realized_tiles>`.
 
    .. cpp:function:: std::vector<Seam> realized_seams() const
 
@@ -766,7 +802,7 @@ gui_forms::DockSite
 
       Whether a position command (Float, Dock, Dock as Tabbed Document, Auto
       Hide, Hide, Close, Move, Close All Documents, Close Other Documents) is
-      available for a panel now.
+      available for a panel in its current place.
 
    .. cpp:function:: bool run_position_command(const DockPanelId& panel, DockPositionCommand command)
 
@@ -786,7 +822,7 @@ gui_forms::DockSite
 
    .. cpp:function:: bool activate_relative_document(std::int32_t direction)
 
-      Activates a document by most-recently-used order (decision DK-46): the
+      Activates a document by most-recently-used order: the
       one used before the active document, or with -1 the one used longest
       ago (documents never active come last, in tab order), wrapping; false
       when there is no document.
@@ -840,89 +876,189 @@ gui_forms::DockSite
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
+
+      Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: void on_context_menu_requested(ContextMenuRequest& request) override
+
+      Overrides ``Control::on_context_menu_requested``: A context menu was asked for on this control (ContextMenuRequest), before the control's ContextMenuRequested subscribers. A control that shows its own menu sets ``request.handled``, which also stops the request reaching its ancestors. The base does nothing.
 
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
 
+      Overrides ``Control::on_key_bubble``: The bubble phase of the key route: called on each ancestor of the focused
+      control, parent first, after its raiser, while the key is unhandled. The
+      base does nothing.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_attachment_committed() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_attachment_committed``: Called after the whole attachment of the control to a window has been
+      committed, when nothing can undo it any more. It must not throw. The
+      base does nothing.
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

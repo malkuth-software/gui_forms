@@ -30,7 +30,7 @@ text : default ``""``
     UTF-8 throws `std::invalid_argument`, and more than 16 MiB throws
     `std::length_error`.
 placeholder_text : default ``""``
-    Hint drawn in a muted colour while the box is empty, and used as the
+    Hint drawn in a muted color while the box is empty, and used as the
     accessible description when none is set. It must be valid UTF-8.
 read_only : default ``false``
     Whether the user may only select and copy. Typing, deleting, pasting,
@@ -96,8 +96,8 @@ auto_complete_mode : default ``AutoCompleteMode::none``
 auto_complete_source : default ``AutoCompleteSource::none``
     Where the candidates come from. `custom_source` uses
     `auto_complete_custom_source`. The host sources (`file_system` to
-    `all_system_sources`) ask the window's host services, and no host
-    supplies them yet: they offer nothing. `list_items` throws
+    `all_system_sources`) ask the window's host services; no host GUI.Forms
+    ships supplies them, so they offer nothing. `list_items` throws
     `std::invalid_argument`, since a box has no list; an editable `ComboBox`
     offers its items through its own setting.
 auto_complete_custom_source
@@ -116,6 +116,28 @@ auto_complete_suggestions
     the list is closed.
 auto_complete_highlighted
     The highlighted suggestion's index, or none.
+scroll_offset
+    How far the text is scrolled, in logical units: the inherited
+    `scroll_position` for a multiline box with `auto_scroll`, else the box's
+    own horizontal and vertical text offsets.
+decorations
+    The decoration layers over the text (`TextDecorations`), as set by
+    `set_decorations` and `replace_decorations`. They follow every edit,
+    undo, redo and assignment of the text.
+parts
+    The geometry of the published parts, as fields: `scrollable`, the
+    `ScrollableControl` parts, whose `focus` ring is drawn inset by 1;
+    `face` and `edge`, present only when a background or style override
+    replaces the theme's field; `well`, the whole control; `content`, the
+    text viewport (inset 6 units at the left in a single-line box); `caret`,
+    the 1-unit bar at the caret, clipped to the viewport; and `selection`,
+    the union of the highlighted rows, clipped to the viewport and drawn in
+    the selected and focused states.
+states
+    The published anatomy states, as fields: `ScrollableControl`'s
+    (`normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`,
+    `focus_visible`), plus `read_only` while the box refuses edits, and
+    `invalid` or `pending` from the control's `visual_status`.
 
 Events
 ------
@@ -172,8 +194,8 @@ set_edit_filter
 auto_complete_source_status
     Whether `auto_complete_source` can offer candidates. It is accepted for
     `none` and `custom_source`. For a host source it is the answer of the
-    window's host services, which is `HostServiceError::unsupported` from
-    every host today, and also without a host.
+    window's host services. No host GUI.Forms ships offers host sources, so
+    it is `HostServiceError::unsupported` from every host and without one.
 set_auto_complete_anchor
     Sets the control the suggestion list opens under and is as wide as: by
     default the box itself. It must contain the box; the box observes it
@@ -188,6 +210,37 @@ visual_line_count
 validate_multiline_text
     Checks text against the multi-line limits without changing anything,
     returning the first problem found.
+utf8_offset
+    The byte offset of a UTF-16 position in the text, the inverse of
+    `utf16_offset`, for code that holds Windows Forms selections (which
+    count UTF-16 units). Throws `std::out_of_range` past the text and
+    `std::invalid_argument` between the halves of a surrogate pair.
+clear_decorations
+    Removes every decoration of one `TextDecorationLayer`. The text does not
+    change. A change of colors, underlines or grounds repaints only the
+    rows it touched; a change of weight or italics lays the text out again.
+clear_all_decorations
+    Removes the decorations of every layer, as `clear_decorations` does for
+    one.
+text_box_property_entries
+    The property table of `TextBox`: `Panel`'s entries, then its own four
+    (`text`, `placeholder_text`, `read_only` and `multiline`). The
+    `read_only` entry carries the box's read-only change notification.
+on_text_changed
+    Called after a changed write of `text`. It raises `text_changed`.
+on_read_only_changed
+    Called after a changed write of `read_only`, as Windows Forms'
+    `OnReadOnlyChanged`. It raises the read-only change notification that
+    the property table's `read_only` entry connects to.
+on_multiline_changed
+    Called after a changed write of `multiline`, as Windows Forms'
+    `OnMultilineChanged`. It does nothing; the class is final.
+on_accepts_tab_changed
+    Called after a changed write of `accepts_tab`, as Windows Forms'
+    `OnAcceptsTabChanged`. It does nothing; the class is final.
+on_font_changed
+    Called after a changed write of `font`, as Windows Forms'
+    `OnFontChanged`. It does nothing; the class is final.
 
 See Also
 --------
@@ -197,7 +250,7 @@ NumericUpDown : A field for a number with step buttons.
 
 Notes
 -----
-Its `tool_tip_text` shows as grey hint text in the empty box while it has
+Its `tool_tip_text` shows as gray hint text in the empty box while it has
 focus, in place of a tooltip bubble; a placeholder takes precedence.
 Resting the pointer on the box still shows the bubble.
 

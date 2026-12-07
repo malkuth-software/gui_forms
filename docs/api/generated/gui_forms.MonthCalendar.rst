@@ -47,7 +47,9 @@ gui_forms::MonthCalendar
          holds 1 January, and weeks start on :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>`.
 
       **first_day_of_week** : ``CalendarWeekday``, default ``CalendarWeekday::sunday``
-         The weekday each row starts on.
+         The weekday each row starts on once written with a change; until then
+         the calendar follows the window's locale
+         (:cpp:func:`effective_first_day_of_week <gui_forms::MonthCalendar::effective_first_day_of_week>`).
 
       **calendar_dimensions** : ``CalendarDimensions``, default 1 by 1
          How many months are shown, as columns by rows. A zero dimension or more
@@ -62,7 +64,9 @@ gui_forms::MonthCalendar
          shown. More than 20000 throws ``std::out_of_range``.
 
       **format_provider** : ``DateTimeFormatProvider``
-         The month and day names and the date pattern of the "Today:" line.
+         The month and day names and the date pattern of the "Today:" line, once
+         written with a change; until then the calendar follows the window's
+         locale (:cpp:func:`effective_format_provider <gui_forms::MonthCalendar::effective_format_provider>`).
 
       **font** : ``FontSpec``
          The font of the titles, names and days.
@@ -113,10 +117,26 @@ gui_forms::MonthCalendar
          The provider and the first day of the week the calendar shows: its window's locale's (Control::effective_locale) while each follows the host locale, else the format_provider and first_day_of_week properties (exhibit gap E11). Each follows from construction until its property is written with a change; follow_host_locale() returns both to following. The provider reference stays valid until the next call on the calendar.
 
       **effective_first_day_of_week** : ``CalendarWeekday``, read-only
+         The weekday each row starts on as shown: the window's locale's first day
+         while the calendar follows the host locale, else :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>`. A
+         changed write of :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>` stops following;
+         :cpp:func:`follow_host_locale <gui_forms::MonthCalendar::follow_host_locale>` resumes it.
 
       **follows_host_locale** : ``bool``, read-only
+         Whether both the format provider and the first day of the week follow
+         the window's locale (``Control::effective_locale``). True from
+         construction until :cpp:member:`format_provider <gui_forms::MonthCalendar::format_provider>` or :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>` is written
+         with a change.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, ``face`` and ``focus``, the client rectangle;
+         ``previous_arrow`` and ``previous_glyph`` in the first month's title,
+         ``next_arrow`` and ``next_glyph`` in the last month's, each hot or pressed
+         under the pointer and disabled where the range allows no scrolling; and
+         ``today_label``, the "Today:" line below the months, empty while
+         :cpp:member:`show_today <gui_forms::MonthCalendar::show_today>` is false. The days are an item system with their own parts
+         (:cpp:func:`realized_days <gui_forms::MonthCalendar::realized_days>`).
 
       **realized_days** : ``std::vector<Day>``, read-only
          The days shown, with their parts and states.
@@ -144,27 +164,27 @@ gui_forms::MonthCalendar
       * - :cpp:func:`scroll_months <gui_forms::MonthCalendar::scroll_months>`
         - Scrolls the months shown forward or (negative) back, within :cpp:func:`min_date <gui_forms::MonthCalendar::min_date>` and :cpp:func:`max_date <gui_forms::MonthCalendar::max_date>`, and returns whether they changed.
       * - :cpp:func:`add_bolded_date <gui_forms::MonthCalendar::add_bolded_date>`
-        -  
+        - Adds one date to :cpp:func:`bolded_dates <gui_forms::MonthCalendar::bolded_dates>`, as Windows Forms' ``AddBoldedDate``.
       * - :cpp:func:`remove_bolded_date <gui_forms::MonthCalendar::remove_bolded_date>`
-        -  
+        - Removes every entry of :cpp:func:`bolded_dates <gui_forms::MonthCalendar::bolded_dates>` on the same day as the date, as Windows Forms' ``RemoveBoldedDate``.
       * - :cpp:func:`remove_all_bolded_dates <gui_forms::MonthCalendar::remove_all_bolded_dates>`
-        -  
+        - Empties :cpp:func:`bolded_dates <gui_forms::MonthCalendar::bolded_dates>`, as Windows Forms' ``RemoveAllBoldedDates``.
       * - :cpp:func:`add_annually_bolded_date <gui_forms::MonthCalendar::add_annually_bolded_date>`
-        -  
+        - Adds a date to :cpp:func:`annually_bolded_dates <gui_forms::MonthCalendar::annually_bolded_dates>`, as Windows Forms' ``AddAnnuallyBoldedDate``; only its month and day count.
       * - :cpp:func:`remove_annually_bolded_date <gui_forms::MonthCalendar::remove_annually_bolded_date>`
-        -  
+        - Removes every entry of :cpp:func:`annually_bolded_dates <gui_forms::MonthCalendar::annually_bolded_dates>` with the date's month and day, as Windows Forms' ``RemoveAnnuallyBoldedDate``.
       * - :cpp:func:`remove_all_annually_bolded_dates <gui_forms::MonthCalendar::remove_all_annually_bolded_dates>`
-        -  
+        - Empties :cpp:func:`annually_bolded_dates <gui_forms::MonthCalendar::annually_bolded_dates>`, as Windows Forms' ``RemoveAllAnnuallyBoldedDates``.
       * - :cpp:func:`add_monthly_bolded_date <gui_forms::MonthCalendar::add_monthly_bolded_date>`
-        -  
+        - Adds a date to :cpp:func:`monthly_bolded_dates <gui_forms::MonthCalendar::monthly_bolded_dates>`, as Windows Forms' ``AddMonthlyBoldedDate``; only its day counts.
       * - :cpp:func:`remove_monthly_bolded_date <gui_forms::MonthCalendar::remove_monthly_bolded_date>`
-        -  
+        - Removes every entry of :cpp:func:`monthly_bolded_dates <gui_forms::MonthCalendar::monthly_bolded_dates>` with the date's day, as Windows Forms' ``RemoveMonthlyBoldedDate``.
       * - :cpp:func:`remove_all_monthly_bolded_dates <gui_forms::MonthCalendar::remove_all_monthly_bolded_dates>`
-        -  
+        - Empties :cpp:func:`monthly_bolded_dates <gui_forms::MonthCalendar::monthly_bolded_dates>`, as Windows Forms' ``RemoveAllMonthlyBoldedDates``.
       * - :cpp:func:`bolded <gui_forms::MonthCalendar::bolded>`
         - Whether a day is shown in bold.
       * - :cpp:func:`follow_host_locale <gui_forms::MonthCalendar::follow_host_locale>`
-        -  
+        - Makes the format provider and the first day of the week follow the window's locale again, after a write of :cpp:member:`format_provider <gui_forms::MonthCalendar::format_provider>` or :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>` stopped them.
       * - :cpp:func:`set_date <gui_forms::MonthCalendar::set_date>`
         - Selects one day.
       * - :cpp:func:`set_range <gui_forms::MonthCalendar::set_range>`
@@ -178,7 +198,7 @@ gui_forms::MonthCalendar
    .. rubric:: Notes
 
    Dates are civil days: the time of day of a date the calendar takes is
-   dropped. Days of the neighbouring months are not shown.
+   dropped. Days of the neighboring months are not shown.
 
    Keys: the arrows move a day or a week, Page Up and Page Down a month, Home
    and End to the first and last day of the month; with Shift they extend the
@@ -236,7 +256,9 @@ gui_forms::MonthCalendar
 
    .. cpp:member:: CalendarWeekday first_day_of_week
 
-      The weekday each row starts on.
+      The weekday each row starts on once written with a change; until then
+      the calendar follows the window's locale
+      (:cpp:func:`effective_first_day_of_week <gui_forms::MonthCalendar::effective_first_day_of_week>`).
 
    .. cpp:member:: CalendarDimensions calendar_dimensions
 
@@ -255,7 +277,9 @@ gui_forms::MonthCalendar
 
    .. cpp:member:: DateTimeFormatProvider format_provider
 
-      The month and day names and the date pattern of the "Today:" line.
+      The month and day names and the date pattern of the "Today:" line, once
+      written with a change; until then the calendar follows the window's
+      locale (:cpp:func:`effective_format_provider <gui_forms::MonthCalendar::effective_format_provider>`).
 
    .. cpp:member:: FontSpec font
 
@@ -340,9 +364,28 @@ gui_forms::MonthCalendar
 
    .. cpp:function:: CalendarWeekday effective_first_day_of_week() const noexcept
 
+      The weekday each row starts on as shown: the window's locale's first day
+      while the calendar follows the host locale, else :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>`. A
+      changed write of :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>` stops following;
+      :cpp:func:`follow_host_locale <gui_forms::MonthCalendar::follow_host_locale>` resumes it.
+
    .. cpp:function:: bool follows_host_locale() const noexcept
 
+      Whether both the format provider and the first day of the week follow
+      the window's locale (``Control::effective_locale``). True from
+      construction until :cpp:member:`format_provider <gui_forms::MonthCalendar::format_provider>` or :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>` is written
+      with a change.
+
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, ``face`` and ``focus``, the client rectangle;
+      ``previous_arrow`` and ``previous_glyph`` in the first month's title,
+      ``next_arrow`` and ``next_glyph`` in the last month's, each hot or pressed
+      under the pointer and disabled where the range allows no scrolling; and
+      ``today_label``, the "Today:" line below the months, empty while
+      :cpp:member:`show_today <gui_forms::MonthCalendar::show_today>` is false. The days are an item system with their own parts
+      (:cpp:func:`realized_days <gui_forms::MonthCalendar::realized_days>`).
 
    .. cpp:function:: std::vector<Day> realized_days() const
 
@@ -371,27 +414,60 @@ gui_forms::MonthCalendar
 
    .. cpp:function:: void add_bolded_date(DateTimeValue date)
 
+      Adds one date to :cpp:func:`bolded_dates <gui_forms::MonthCalendar::bolded_dates>`, as Windows Forms' ``AddBoldedDate``. An
+      invalid date throws ``std::invalid_argument``.
+
    .. cpp:function:: void remove_bolded_date(DateTimeValue date)
+
+      Removes every entry of :cpp:func:`bolded_dates <gui_forms::MonthCalendar::bolded_dates>` on the same day as the date, as
+      Windows Forms' ``RemoveBoldedDate``. A date not in the list changes
+      nothing.
 
    .. cpp:function:: void remove_all_bolded_dates()
 
+      Empties :cpp:func:`bolded_dates <gui_forms::MonthCalendar::bolded_dates>`, as Windows Forms' ``RemoveAllBoldedDates``.
+
    .. cpp:function:: void add_annually_bolded_date(DateTimeValue date)
+
+      Adds a date to :cpp:func:`annually_bolded_dates <gui_forms::MonthCalendar::annually_bolded_dates>`, as Windows Forms'
+      ``AddAnnuallyBoldedDate``; only its month and day count. An invalid date
+      throws ``std::invalid_argument``.
 
    .. cpp:function:: void remove_annually_bolded_date(DateTimeValue date)
 
+      Removes every entry of :cpp:func:`annually_bolded_dates <gui_forms::MonthCalendar::annually_bolded_dates>` with the date's month and
+      day, as Windows Forms' ``RemoveAnnuallyBoldedDate``.
+
    .. cpp:function:: void remove_all_annually_bolded_dates()
+
+      Empties :cpp:func:`annually_bolded_dates <gui_forms::MonthCalendar::annually_bolded_dates>`, as Windows Forms'
+      ``RemoveAllAnnuallyBoldedDates``.
 
    .. cpp:function:: void add_monthly_bolded_date(DateTimeValue date)
 
+      Adds a date to :cpp:func:`monthly_bolded_dates <gui_forms::MonthCalendar::monthly_bolded_dates>`, as Windows Forms'
+      ``AddMonthlyBoldedDate``; only its day counts. An invalid date throws
+      ``std::invalid_argument``.
+
    .. cpp:function:: void remove_monthly_bolded_date(DateTimeValue date)
 
+      Removes every entry of :cpp:func:`monthly_bolded_dates <gui_forms::MonthCalendar::monthly_bolded_dates>` with the date's day, as
+      Windows Forms' ``RemoveMonthlyBoldedDate``.
+
    .. cpp:function:: void remove_all_monthly_bolded_dates()
+
+      Empties :cpp:func:`monthly_bolded_dates <gui_forms::MonthCalendar::monthly_bolded_dates>`, as Windows Forms'
+      ``RemoveAllMonthlyBoldedDates``.
 
    .. cpp:function:: bool bolded(DateTimeValue date) const noexcept
 
       Whether a day is shown in bold.
 
    .. cpp:function:: void follow_host_locale()
+
+      Makes the format provider and the first day of the week follow the
+      window's locale again, after a write of :cpp:member:`format_provider <gui_forms::MonthCalendar::format_provider>` or
+      :cpp:member:`first_day_of_week <gui_forms::MonthCalendar::first_day_of_week>` stopped them. Does nothing while both follow.
 
    .. cpp:function:: void set_date(DateTimeValue date)
 
@@ -406,45 +482,107 @@ gui_forms::MonthCalendar
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_mouse_capture_changed() override
 
@@ -456,21 +594,35 @@ gui_forms::MonthCalendar
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: void on_font_changed()
 
@@ -480,7 +632,7 @@ gui_forms::MonthCalendar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21 supported, 0 deferred, 1 excluded, 45 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 23 supported, 3 deferred, 13 excluded, 26 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -506,15 +658,15 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - property
      - ``CalendarDimensions``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FirstDayOfWeek``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - property
      - ``MaxDate``
      - ``max_date``
@@ -522,7 +674,7 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - property
      - ``MaxSelectionCount``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MinDate``
      - ``min_date``
@@ -537,12 +689,12 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
      - unclassified (untested)
    * - property
      - ``RightToLeftLayout``
-     - none
-     - unclassified (unmatched)
+     - ``layout_direction``
+     - unclassified (untested)
    * - property
      - ``ScrollChange``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SelectionEnd``
      - ``selection_end``
@@ -558,31 +710,31 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - property
      - ``ShowToday``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowTodayCircle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowWeekNumbers``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SingleMonthSize``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MonthCalendar\` reports no single-month size; \`MonthCalendar::measure\` gives the size of all its months.
    * - property
      - ``Size``
      - none
-     - unclassified (unmatched)
+     - deferred: The bounds do not change how many months show; \`calendar_dimensions\` sets that and \`MonthCalendar::measure\` gives their size.
    * - property
      - ``TitleBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors the month titles.
    * - property
      - ``TitleForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors the month titles.
    * - property
      - ``TodayDate``
      - ``today_date``
@@ -594,15 +746,15 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - property
      - ``TrailingForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: \`MonthCalendar\` does not show the days of neighboring months.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``Click``
      - ``click``
@@ -622,7 +774,7 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - event
      - ``MouseClick``
      - ``mouse_click``
@@ -634,19 +786,19 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`MonthCalendar\` has no text of its own; Windows Forms hides this event too.
    * - method
      - ``AddAnnuallyBoldedDate``
      - ``add_annually_bolded_date``
@@ -661,24 +813,24 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
      - supported
    * - method
      - ``GetDisplayRange``
-     - none
-     - unclassified (unmatched)
+     - ``first_displayed_month``
+     - supported
    * - method
      - ``HitTest``
-     - none
-     - unclassified (unmatched)
+     - ``realized_days``
+     - supported
    * - method
      - ``OnDateChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`date_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDateSelected``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`date_selected\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``RemoveAllAnnuallyBoldedDates``
      - ``remove_all_annually_bolded_dates``
@@ -706,7 +858,7 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - method
      - ``SetCalendarDimensions``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetDate``
      - ``set_date``
@@ -714,11 +866,11 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
    * - method
      - ``SetSelectionRange``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``UpdateBoldedDates``
      - none
-     - unclassified (unmatched)
+     - excluded: Bolded-date edits repaint at the next frame on their own, as every retained change does; there is no update call.
    * - property
      - GUI.Forms-only
      - ``effective_first_day_of_week``
@@ -729,15 +881,7 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 21
      - unclassified (untested)
    * - property
      - GUI.Forms-only
-     - ``first_displayed_month``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``follows_host_locale``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``realized_days``
      - supported
    * - method
      - GUI.Forms-only

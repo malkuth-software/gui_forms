@@ -35,9 +35,9 @@ resolved_font
     The font in use: `font` when set, or else the theme's field typography,
     before the window's text scale.
 foreground
-    The text colour in use: `Control`'s `fore_color` cell when set, or else
-    the theme's text colour. Writing `std::nullopt` to `fore_color` returns
-    to the theme's colour.
+    The text color in use: `Control`'s `fore_color` cell when set, or else
+    the theme's text color. Writing `std::nullopt` to `fore_color` returns
+    to the theme's color.
 text_align : default ``TextAlignment::start``
     How each line sits across the block, as CSS's `text-align`: `start`,
     `end`, `left`, `right` or `center`. `start` and `end` follow the
@@ -51,6 +51,11 @@ line_height : default none
     above the text, rounded down, and the rest below. A value that is not
     finite and positive throws `std::invalid_argument`; writing
     `std::nullopt` returns to normal.
+parts
+    The geometry of the published parts, as fields: `region`, the client
+    area, and `text`, the box the lines fill: the content box's width by
+    the lines' height, empty when there is no text. The block's states are
+    `Control`'s.
 
 Events
 ------
@@ -65,6 +70,17 @@ first_baseline
 last_baseline
     The baseline of the last line when the block is laid out at the given
     width, or none when the block has no text.
+text_block_property_entries
+    The property table of `TextBlock`: `Control`'s entries with
+    `fore_color` replaced by the resolved color (neither bindable nor
+    nullable; a write or reset goes to `Control`'s cell), then its own four:
+    `text`, `font`, `text_align` and `line_height` (where zero reads and
+    writes as normal).
+on_text_changed
+    Called after a changed write of `text`. It raises `text_changed`.
+on_font_changed
+    Called after a changed write of `font`, as Windows Forms'
+    `OnFontChanged`. It does nothing; the class is final.
 
 See Also
 --------
@@ -81,7 +97,7 @@ wrapped at that width.
 
 Without the bundled text engine (a window with no text metrics provider,
 or a provider that does not report break opportunities) lines break at
-white space only. That answer is labelled estimated, as other text
+white space only. That answer is labeled estimated, as other text
 measurements without the engine are.
 
 The block does not take focus or pointer input. It publishes the

@@ -61,6 +61,15 @@ overflow_stable_id
     The ID of the overflow item, ``<stable_id>.overflow``.
 edit_stable_id
     The ID of the edit button, ``<stable_id>.edit``.
+parts
+    The trail's parts and where they lie, in local coordinates after
+    layout: ``scrollable``, `ScrollableControl`'s parts, and ``face`` and
+    ``edge``, `Panel`'s (the edge only while a border style is set).
+realized_items
+    The segments the trail shows, in paint order, and none while editing:
+    each segment's index, its stable ID, its parts (``segment``,
+    ``segment_label``, ``segment_cap`` and ``segment_focus``) and its states
+    (`hot`, `current` and `disabled`).
 
 Events
 ------

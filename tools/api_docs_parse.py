@@ -2,8 +2,11 @@
 
 The parser is deliberately conservative: it reads ``class``, ``struct`` and
 ``enum class`` declarations, their member functions and public data members,
-namespace-scope functions, constants and aliases, and the ``//`` comment block
-directly above each declaration. It never infers behaviour from a signature.
+namespace-scope functions, constants and aliases, and the comment block
+directly above each declaration: ``//`` lines and ``/* ... */`` blocks (the C
+ABI headers' style). The ``// ic:`` lines tools/ic_declarations.py writes are
+used only when a declaration has no other comment. It never infers behaviour
+from a signature.
 """
 from __future__ import annotations
 
@@ -176,6 +179,12 @@ def method_name(signature: str, owner: str) -> str | None:
         r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)", signature)
     if function_pointer:
         return function_pointer.group(1)
+    # A conversion operator may follow a requires-clause whose own parentheses
+    # come first (requires is_convertible_v<T (*)[], U (*)[]> operator span<U>()),
+    # so it is named before the text up to the first parenthesis is read.
+    conversion = re.search(r"\boperator\s+([A-Za-z_:][^()]*?)\s*\(\s*\)", signature)
+    if conversion and not re.match(r"(new|delete)\b", conversion.group(1)):
+        return ("operator" + conversion.group(1)).replace(" ", "")
     prefix = signature.split("(", 1)[0].strip()
     if not prefix or prefix.startswith(("if ", "for ", "while ", "switch ")):
         return None
@@ -242,6 +251,32 @@ def comment_text(lines: list[str]) -> str:
     return "" if re.fullmatch(r"[-=*#\s]*", text) else text
 
 
+IC_PREFIX = "// ic:"
+
+
+def block_comment_line(line: str) -> str:
+    """One line of a ``/* ... */`` block as plain text: the opening ``/*``,
+    the closing ``*/`` and a leading ``*`` removed."""
+    text = line.strip()
+    if text.startswith("/*"):
+        text = text[2:].lstrip("*!")
+    if text.endswith("*/"):
+        text = text[:-2]
+    text = text.strip()
+    if text.startswith("*"):
+        text = text[1:]
+    return text.strip()
+
+
+def chosen_comment(prose: list[str], generated: list[str]) -> str:
+    """The comment kept for a declaration: its own lines, else its ``// ic:``
+    lines without their prefix."""
+    own = comment_text(prose)
+    if own:
+        return own
+    return comment_text([line.strip()[len(IC_PREFIX):] for line in generated])
+
+
 def split_trailing_comment(line: str) -> tuple[str, str]:
     """Split ``code // comment`` outside string and character literals."""
     quote = ""
@@ -260,6 +295,10 @@ def split_trailing_comment(line: str) -> tuple[str, str]:
             quote = character
         elif line.startswith("//", index):
             return line[:index].rstrip(), comment_text([line[index:]])
+        elif line.startswith("/*", index):
+            close = line.find("*/", index + 2)
+            inner = line[index + 2:close if close >= 0 else len(line)]
+            return line[:index].rstrip(), comment_text([inner.strip(" *!")])
         index += 1
     return line.rstrip(), ""
 
@@ -330,8 +369,10 @@ def declared_members(body: str, kind: str, first_line: int = 1) -> tuple[list[Me
     ``first_line`` is the header line the body's first line is on; each
     method and declaration records the line its text starts on.
 
-    A contiguous ``//`` comment block immediately above a declaration, or a
-    ``//`` comment at the end of its last line, is kept as its comment.
+    A contiguous comment block immediately above a declaration (``//`` lines
+    and ``/* ... */`` blocks; ``// ic:`` lines only when there is nothing
+    else), or a ``//`` or ``/* */`` comment at the end of its last line, is
+    kept as its comment.
     Friend declarations only grant access: they are recorded with access
     ``friend`` and never published, since the befriended function is declared
     at namespace scope.
@@ -342,6 +383,8 @@ def declared_members(body: str, kind: str, first_line: int = 1) -> tuple[list[Me
     buffer: list[str] = []
     clean_buffer: list[str] = []
     comment: list[str] = []
+    generated_comment: list[str] = []
+    in_block_comment = False
     pending_comment = ""
     # True while a brace initializer begun at depth zero continues on later
     # lines; its lines join the declaration until the closing ``;``.
@@ -374,17 +417,25 @@ def declared_members(body: str, kind: str, first_line: int = 1) -> tuple[list[Me
             buffer.clear()
             clean_buffer.clear()
             comment.clear()
+            generated_comment.clear()
             continue
         if depth == 0 and not stripped:
-            if original.startswith("//") and not buffer:
+            if in_block_comment or (original.startswith("/*") and not buffer):
+                comment.append("// " + block_comment_line(original))
+                in_block_comment = not original.endswith("*/") or original == "/*"
+            elif original.startswith(IC_PREFIX) and not buffer:
+                generated_comment.append(original)
+            elif original.startswith("//") and not buffer:
                 comment.append(original)
             elif not original:
                 comment.clear()
+                generated_comment.clear()
             continue
         if depth == 0:
             if not buffer:
-                pending_comment = comment_text(comment)
+                pending_comment = chosen_comment(comment, generated_comment)
                 comment.clear()
+                generated_comment.clear()
                 start_line = first_line + offset
             code, trailing = split_trailing_comment(original_line)
             buffer.append(code.strip())
@@ -503,7 +554,9 @@ def nested_access(clean: str, position: int, ranges: list[tuple[int, int, str, s
 
 
 def preceding_comment(lines: list[str], line_index: int) -> str:
-    """The contiguous ``//`` block directly above ``lines[line_index]``.
+    """The contiguous comment directly above ``lines[line_index]``: ``//``
+    lines and ``/* ... */`` blocks, with ``// ic:`` lines used only when there
+    is nothing else (chosen_comment).
 
     A ``template <...>`` line between the comment and the declaration is
     skipped.
@@ -512,10 +565,27 @@ def preceding_comment(lines: list[str], line_index: int) -> str:
     while index >= 0 and lines[index].strip().startswith("template"):
         index -= 1
     block: list[str] = []
-    while index >= 0 and lines[index].strip().startswith("//"):
-        block.insert(0, lines[index])
-        index -= 1
-    return comment_text(block)
+    generated: list[str] = []
+    while index >= 0:
+        text = lines[index].strip()
+        if text.startswith(IC_PREFIX):
+            generated.insert(0, text)
+            index -= 1
+        elif text.startswith("//"):
+            block.insert(0, text)
+            index -= 1
+        elif text.endswith("*/"):
+            # A /* ... */ block: back to the line that opens it.
+            opened = index
+            while opened >= 0 and "/*" not in lines[opened]:
+                opened -= 1
+            if opened < 0 or not lines[opened].strip().startswith("/*"):
+                break
+            block[0:0] = ["// " + block_comment_line(line) for line in lines[opened:index + 1]]
+            index = opened - 1
+        else:
+            break
+    return chosen_comment(block, generated)
 
 
 def template_prefix(clean: str, start: int) -> str:

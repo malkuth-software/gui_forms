@@ -28,6 +28,13 @@ state_text
 thumb_position
     Where the thumb stands, from 0 at the track's start (off) to 1 at its
     end (on); between while it travels.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region` and `focus`, the whole control; `track`, the pill
+    at the start; `thumb`, at its place along the track as `thumb_position`
+    gives it; `label`, the text after the track (empty without text); and
+    `state`, the state text after the label (empty while `state_text` is).
+    Under right-to-left layout every part is mirrored.
 
 Events
 ------
@@ -35,6 +42,12 @@ checked_changed
     Raised after `checked` changes, with its new value. Activation (a
     click, Space or the press action) turns the switch over first, so
     `checked_changed` comes before `clicked`.
+
+Methods
+-------
+toggle_switch_property_entries
+    The property table of `ToggleSwitch`: `ButtonBase`'s entries, then its
+    own three, `checked`, `on_text` and `off_text`.
 
 See Also
 --------

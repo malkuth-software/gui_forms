@@ -26,6 +26,13 @@ busy : default false
     Whether a search is running; the application sets and clears it.
 editor
     The inner TextBox, owned as the field's only child.
+parts
+    The geometry of the published parts, as fields: `region`, the client
+    area; `well`, the field's ground; `icon`, the search mark; `content`,
+    the inner editor's slot; `actuator`, the clear mark (empty while the
+    field is empty, and hot or pressed as the pointer is); `activity`, the
+    busy strip (empty unless `busy`); and `focus`, the cue over the well,
+    shown while the editor has the keyboard focus.
 
 Events
 ------
@@ -40,6 +47,9 @@ cleared
 
 Methods
 -------
+search_field_property_entries
+    The property table of `SearchField`: `Control`'s entries, then its own
+    three (`text`, `placeholder_text` and `busy`).
 search_now
     Raises `search_requested` with the query now, dropping a pending one.
 clear

@@ -61,7 +61,7 @@ gui_forms::RadioButton
       **indicator_style** : ``ChoiceIndicatorStyle``, default ``ChoiceIndicatorStyle::classic``
          The indicator drawn beside the caption. :cpp:enumerator:`ChoiceIndicatorStyle::toggle <gui_forms::ChoiceIndicatorStyle::toggle>`
          draws a switch instead of the round indicator. ``modern`` draws the
-         checked indicator in the accent colour, but only for a button given its
+         checked indicator in the accent color, but only for a button given its
          own style with ``set_style``; under the theme it looks like ``classic``.
          :cpp:enumerator:`ChoiceIndicatorStyle::lamp <gui_forms::ChoiceIndicatorStyle::lamp>` draws an indicator lamp: the well is a
          lamp's bezel and the mark its lens, dark while the option is not chosen
@@ -70,15 +70,24 @@ gui_forms::RadioButton
          the custom state ``lamp`` (``radio-button:checked::part(indicator):state(lamp)``).
 
       **lamp_color** : ``stxlib::Optional<Color>``, default empty
-         The colour the lamp look's jewel lights in, as sRGB; lamp green when
-         empty. The jewel's light is baked without colour and tinted when it is
-         drawn (``engine_light::lamp_colour_from_srgb``), so any colour serves:
+         The color the lamp look's jewel lights in, as sRGB; lamp green when
+         empty. The jewel's light is baked without color and tinted when it is
+         drawn (``engine_light::lamp_colour_from_srgb``), so any color serves:
          the unchosen jewel shows it as tinted glass, the chosen one glows in
          it. It changes nothing for the other indicator styles.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region`` and ``focus``, the whole control; ``well``, the
+         15-unit disc (a 30-unit track for the toggle, the bezel for the lamp);
+         ``indicator``, the dot while checked, the toggle's knob or the lamp's
+         lens (empty for an unchecked classic or modern button); ``icon`` and
+         ``label``, empty without an image or text.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`, plus
+         :cpp:member:`checked <gui_forms::RadioButton::checked>` while the button is checked. The lamp look adds the custom
+         state ``lamp``, which is not a field.
 
    :Events:
 
@@ -100,7 +109,7 @@ gui_forms::RadioButton
       :widths: 35 65
 
       * - :cpp:func:`radio_button_property_entries <gui_forms::RadioButton::radio_button_property_entries>`
-        -  
+        - The property table of :cpp:class:`RadioButton <gui_forms::RadioButton>`: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s entries, then its own four (:cpp:member:`checked <gui_forms::RadioButton::checked>`, :cpp:member:`group_name <gui_forms::RadioButton::group_name>`, :cpp:member:`indicator_style <gui_forms::RadioButton::indicator_style>` and :cpp:member:`lamp_color <gui_forms::RadioButton::lamp_color>`).
 
    .. seealso::
 
@@ -161,8 +170,8 @@ gui_forms::RadioButton
               gf::StableId("print.portrait"), "&Portrait");
           std::shared_ptr<gf::RadioButton> landscape = gf::make_control<gf::RadioButton>(
               gf::StableId("print.landscape"), "&Landscape");
-          std::shared_ptr<gf::RadioButton> colour = gf::make_control<gf::RadioButton>(
-              gf::StableId("print.colour"), "&Colour");
+          std::shared_ptr<gf::RadioButton> color = gf::make_control<gf::RadioButton>(
+              gf::StableId("print.color"), "&Color");
           std::shared_ptr<gf::RadioButton> mono = gf::make_control<gf::RadioButton>(
               gf::StableId("print.mono"), "&Black and white");
           bool landscape_page = false;
@@ -170,11 +179,11 @@ gui_forms::RadioButton
           PrintOptions() {
               (*portrait).group_name = "orientation";
               (*landscape).group_name = "orientation";
-              (*colour).group_name = "ink";
+              (*color).group_name = "ink";
               (*mono).group_name = "ink";
               (*panel).add_child(portrait);
               (*panel).add_child(landscape);
-              (*panel).add_child(colour);
+              (*panel).add_child(color);
               (*panel).add_child(mono);
               gf::on((*landscape).checked_changed(), *this, &PrintOptions::on_landscape);
           }
@@ -184,7 +193,7 @@ gui_forms::RadioButton
       void example() {
           PrintOptions options;
           (*options.portrait).checked = true;
-          (*options.colour).checked = true;   // another group: portrait stays checked
+          (*options.color).checked = true;   // another group: portrait stays checked
           (*options.landscape).perform_click();  // unchecks portrait; landscape_page is true
       }
 
@@ -219,7 +228,7 @@ gui_forms::RadioButton
 
       The indicator drawn beside the caption. :cpp:enumerator:`ChoiceIndicatorStyle::toggle <gui_forms::ChoiceIndicatorStyle::toggle>`
       draws a switch instead of the round indicator. ``modern`` draws the
-      checked indicator in the accent colour, but only for a button given its
+      checked indicator in the accent color, but only for a button given its
       own style with ``set_style``; under the theme it looks like ``classic``.
       :cpp:enumerator:`ChoiceIndicatorStyle::lamp <gui_forms::ChoiceIndicatorStyle::lamp>` draws an indicator lamp: the well is a
       lamp's bezel and the mark its lens, dark while the option is not chosen
@@ -229,15 +238,26 @@ gui_forms::RadioButton
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lamp look's jewel lights in, as sRGB; lamp green when
-      empty. The jewel's light is baked without colour and tinted when it is
-      drawn (``engine_light::lamp_colour_from_srgb``), so any colour serves:
+      The color the lamp look's jewel lights in, as sRGB; lamp green when
+      empty. The jewel's light is baked without color and tinted when it is
+      drawn (``engine_light::lamp_colour_from_srgb``), so any color serves:
       the unchosen jewel shows it as tinted glass, the chosen one glows in
       it. It changes nothing for the other indicator styles.
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region`` and ``focus``, the whole control; ``well``, the
+      15-unit disc (a 30-unit track for the toggle, the bezel for the lamp);
+      ``indicator``, the dot while checked, the toggle's knob or the lamp's
+      lens (empty for an unchecked classic or modern button); ``icon`` and
+      ``label``, empty without an image or text.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`, plus
+      :cpp:member:`checked <gui_forms::RadioButton::checked>` while the button is checked. The lamp look adds the custom
+      state ``lamp``, which is not a field.
 
 
    .. rubric:: Events
@@ -253,12 +273,22 @@ gui_forms::RadioButton
 
    .. cpp:function:: static const std::array<PropertyEntry, radio_button_property_count>& radio_button_property_entries() noexcept
 
+      The property table of :cpp:class:`RadioButton <gui_forms::RadioButton>`: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s entries, then its
+      own four (:cpp:member:`checked <gui_forms::RadioButton::checked>`, :cpp:member:`group_name <gui_forms::RadioButton::group_name>`, :cpp:member:`indicator_style <gui_forms::RadioButton::indicator_style>` and :cpp:member:`lamp_color <gui_forms::RadioButton::lamp_color>`).
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: void on_activate() override
 
@@ -274,17 +304,27 @@ gui_forms::RadioButton
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual void on_checked_changed()
 
@@ -298,7 +338,7 @@ gui_forms::RadioButton
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``RadioButton``. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 12 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``RadioButton``. Members declared here and by the counterpart: 4 supported, 3 deferred, 0 excluded, 9 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -316,15 +356,15 @@ Counterpart: ``RadioButton``. Members declared here and by the counterpart: 4 su
    * - property
      - ``Appearance``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RadioButton\` has no button appearance; \`RadioButton::indicator_style\` chooses among classic, modern, toggle and lamp marks.
    * - property
      - ``AutoCheck``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CheckAlign``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RadioButton\` has no setting for where its mark sits.
    * - property
      - ``Checked``
      - ``checked``
@@ -336,7 +376,7 @@ Counterpart: ``RadioButton``. Members declared here and by the counterpart: 4 su
    * - event
      - ``AppearanceChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RadioButton\` has no appearance property, so it raises no appearance change event.
    * - event
      - ``CheckedChanged``
      - ``checked_changed``

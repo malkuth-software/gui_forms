@@ -27,6 +27,13 @@ font : default ``{FontRole::control, 12.0, 600, false, 0.24}``
 use_mnemonic : default ``true``
     Whether `&` in `text` marks a mnemonic. When false the caption is drawn
     exactly as written and Alt+key does nothing.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts; `face`, the
+    whole box (drawn below the frame's top rule); `edge`, the frame, from
+    the top rule, which runs through the caption's middle, to the bottom;
+    and `caption`, the gap in the rule that holds the caption, 9 units from
+    the left (from the right under right-to-left layout).
 
 Events
 ------
@@ -36,10 +43,19 @@ text_changed
 Methods
 -------
 on_paint
-    Fills the box with `background`, draws the frame in the border colour of
+    Fills the box with `background`, draws the frame in the border color of
     `style` with its top edge running behind the caption, and draws the
-    caption in the text colour of `style`, or in its disabled text colour
+    caption in the text color of `style`, or in its disabled text color
     when the box or one of its parents is disabled.
+group_box_property_entries
+    The property table of `GroupBox`: `Panel`'s entries, then its own two,
+    `text` and `font`. A derived type joins its table after it.
+caption_text
+    For subclasses. The caption as drawn: `text` with its mnemonic marker
+    removed while `use_mnemonic` is set, else `text` unchanged.
+on_font_changed
+    Called after a changed write of `font`, as Windows Forms'
+    `OnFontChanged`. The base does nothing.
 
 See Also
 --------

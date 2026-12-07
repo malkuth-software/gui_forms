@@ -71,11 +71,16 @@ gui_forms::RangeControl
          :cpp:member:`maximum <gui_forms::RangeControl::maximum>`.
 
       **style** : ``BasicControlStyle``
-         The colours the derived control draws with.
+         The colors the derived control draws with.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region`` and ``focus``,
+         both the client rectangle, in local coordinates after layout. Each
+         derived control publishes its own record.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``.
 
    :Events:
 
@@ -113,7 +118,7 @@ gui_forms::RangeControl
       * - :cpp:func:`increment <gui_forms::RangeControl::increment>`
         - Adds a positive or negative amount to :cpp:member:`value <gui_forms::RangeControl::value>`, clamped to the range.
       * - :cpp:func:`range_control_property_entries <gui_forms::RangeControl::range_control_property_entries>`
-        -  
+        - The property table of :cpp:class:`RangeControl <gui_forms::RangeControl>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`value <gui_forms::RangeControl::value>`, :cpp:member:`minimum <gui_forms::RangeControl::minimum>` and :cpp:member:`maximum <gui_forms::RangeControl::maximum>`.
       * - :cpp:func:`set_range <gui_forms::RangeControl::set_range>`
         - Sets :cpp:member:`minimum <gui_forms::RangeControl::minimum>` and :cpp:member:`maximum <gui_forms::RangeControl::maximum>` together.
 
@@ -231,7 +236,7 @@ gui_forms::RangeControl
 
    .. cpp:function:: const BasicControlStyle& style() const noexcept
 
-      The colours the derived control draws with.
+      The colors the derived control draws with.
 
    .. cpp:function:: void set_style(BasicControlStyle style)
 
@@ -239,7 +244,14 @@ gui_forms::RangeControl
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region`` and ``focus``,
+      both the client rectangle, in local coordinates after layout. Each
+      derived control publishes its own record.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``.
 
 
    .. rubric:: Events
@@ -290,6 +302,10 @@ gui_forms::RangeControl
 
    .. cpp:function:: static const std::array<PropertyEntry, range_control_property_count>& range_control_property_entries() noexcept
 
+      The property table of :cpp:class:`RangeControl <gui_forms::RangeControl>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      three, :cpp:member:`value <gui_forms::RangeControl::value>`, :cpp:member:`minimum <gui_forms::RangeControl::minimum>` and :cpp:member:`maximum <gui_forms::RangeControl::maximum>`. A derived type joins its table
+      after it.
+
    .. cpp:function:: void set_range(double minimum_value, double maximum_value)
 
       Sets :cpp:member:`minimum <gui_forms::RangeControl::minimum>` and :cpp:member:`maximum <gui_forms::RangeControl::maximum>` together. Both must be finite and :cpp:member:`minimum <gui_forms::RangeControl::minimum>`
@@ -302,13 +318,20 @@ gui_forms::RangeControl
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Rect local_bounds() const noexcept
 
       *Protected.*
+
+      For derived controls. The committed arranged bounds moved to the origin:
+      the rectangle a derived control lays out and paints its track in.
 
    .. cpp:function:: bool mirrored_axis() const noexcept
 
@@ -320,11 +343,22 @@ gui_forms::RangeControl
 
       *Protected.*
 
+      For derived controls: the path of a user's change. Clamps ``requested``
+      into the range and, when that changes the value and a bound :cpp:class:`Value <gui_forms::Value>`
+      accepts it, stores it, raises :cpp:func:`scroll <gui_forms::RangeControl::scroll>` with a :cpp:class:`RangeScrollEvent <gui_forms::RangeScrollEvent>`
+      carrying ``action``, and then :cpp:func:`value_changed <gui_forms::RangeControl::value_changed>`. Returns false, changing
+      nothing, when the clamped value equals the current one or the binding
+      refuses it. A value that is not finite throws ``std::invalid_argument``.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual void on_value_changed()
 

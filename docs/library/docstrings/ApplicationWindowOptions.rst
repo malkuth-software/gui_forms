@@ -1,4 +1,4 @@
-The title, sizes, behaviour and callbacks of one native application window.
+The title, sizes, behavior and callbacks of one native application window.
 
 Pass an `ApplicationWindowOptions` to `Application::run`, or set one in each
 `ApplicationWindow` of a multi-window run. It is a plain struct: set the

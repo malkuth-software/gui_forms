@@ -13,17 +13,17 @@ gui_forms::ColorValueEditor
 
    ``#include <gui_forms/controls/color_value_editor.hpp>`` (:src:`source <include/gui_forms/controls/color_value_editor.hpp>`)
 
-   A colour field: a swatch beside a text box that edits the colour as hexadecimal text.
+   A color field: a swatch beside a text box that edits the color as hexadecimal text.
 
    .. gf-preview:: controls/color_value_editor
       :alt: A ColorValueEditor as the stock specimen shows it, in the windows-professional theme.
 
-   A colour value editor shows its :cpp:member:`value <gui_forms::ColorValueEditor::value>` as a swatch, drawn over a
+   A color value editor shows its :cpp:member:`value <gui_forms::ColorValueEditor::value>` as a swatch, drawn over a
    checkerboard so that transparency shows, and as ``#RRGGBBAA`` text in an
-   :cpp:func:`editor <gui_forms::ColorValueEditor::editor>` text box. The user types a colour and presses Enter to commit it,
-   or Escape to put the current colour back. :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>` uses it for
-   colour properties, and an application can place it anywhere a colour is
-   edited. There is no colour picker: the colour is edited only as text.
+   :cpp:func:`editor <gui_forms::ColorValueEditor::editor>` text box. The user types a color and presses Enter to commit it,
+   or Escape to put the current color back. :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>` uses it for
+   color properties, and an application can place it anywhere a color is
+   edited. There is no color picker: the color is edited only as text.
 
    *Status:* stable.
 
@@ -35,13 +35,13 @@ gui_forms::ColorValueEditor
          as ``<stable_id>.text``.
 
       **initial_value** : ``Color``, default ``{}``
-         The starting colour, which becomes :cpp:member:`value <gui_forms::ColorValueEditor::value>`. The default, :cpp:class:`Color <gui_forms::Color>` with no
+         The starting color, which becomes :cpp:member:`value <gui_forms::ColorValueEditor::value>`. The default, :cpp:class:`Color <gui_forms::Color>` with no
          arguments, is opaque black.
 
    :Properties:
 
       **value** : ``Color``
-         The current colour. A write shows the new colour in the swatch and
+         The current color. A write shows the new color in the swatch and
          the text box and clears an invalid state left by a rejected edit; it
          does not raise :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>`.
 
@@ -54,22 +54,31 @@ gui_forms::ColorValueEditor
          The :cpp:class:`TextBox <gui_forms::TextBox>` the user types into. It uses a monospace font.
 
       **picker_open** : ``bool``, read-only
+         Whether the drop-down color picker is shown. It opens from a click on
+         the swatch, Alt+Down or F4 while the editor has focus, or :cpp:func:`open_picker <gui_forms::ColorValueEditor::open_picker>`.
 
       **picker** : ``std::shared_ptr<ColorPicker>``, read-only
          The picker, made on first opening (null before).
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``swatch``, the
+         color well at the left, inset 2 units and 5 units narrower than
+         :cpp:member:`swatch_width <gui_forms::ColorValueEditor::swatch_width>`; and ``field``, the child text box.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+         plus ``invalid`` or ``pending`` while ``visual_status`` is
+         :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
    :Events:
 
       **value_changed** : ``Event<Color>``
-         Raised when the user commits text that names a different colour. It
-         carries the new colour. It is not raised by a write to :cpp:member:`value <gui_forms::ColorValueEditor::value>`.
+         Raised when the user commits text that names a different color. It
+         carries the new color. It is not raised by a write to :cpp:member:`value <gui_forms::ColorValueEditor::value>`.
 
       **edit_failed** : ``Event<const PropertyEditorInputError&>``
-         Raised when the user commits text that is not a colour. It carries a
+         Raised when the user commits text that is not a color. It carries a
          :cpp:class:`PropertyEditorInputError <gui_forms::PropertyEditorInputError>` with the text as typed and the message
          "Color must be #RRGGBB or #RRGGBBAA". The value does not change.
 
@@ -92,16 +101,16 @@ gui_forms::ColorValueEditor
       * - :cpp:func:`open_picker <gui_forms::ColorValueEditor::open_picker>`
         - The text form keeps alpha: format_value writes #RRGGBBAA, and parse_value takes #RRGGBBAA or #RRGGBB (alpha 255), hex digits of either case between optional surrounding white space.
       * - :cpp:func:`close_picker <gui_forms::ColorValueEditor::close_picker>`
-        -  
+        - Closes the picker and ends its focus scope, so focus goes back where it was.
       * - :cpp:func:`format_value <gui_forms::ColorValueEditor::format_value>`
-        - Returns the canonical text for a colour: ``#`` followed by red, green, blue and alpha as two upper-case hexadecimal digits each, for example ``#2774B8FF``.
+        - Returns the canonical text for a color: ``#`` followed by red, green, blue and alpha as two upper-case hexadecimal digits each, for example ``#2774B8FF``.
       * - :cpp:func:`parse_value <gui_forms::ColorValueEditor::parse_value>`
         - Reads ``#RRGGBB`` or ``#RRGGBBAA`` text, with digits in either case and surrounding white space ignored.
 
    .. seealso::
 
       :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>`
-         Edits the properties of a control, using this editor for colours.
+         Edits the properties of a control, using this editor for colors.
 
       :cpp:class:`FlagsValueEditor <gui_forms::FlagsValueEditor>`
          The editor :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>` uses for flags enumerations.
@@ -112,16 +121,16 @@ gui_forms::ColorValueEditor
    .. rubric:: Notes
 
    :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>` is raised only when the user commits an edit, never when
-   Writing :cpp:member:`value <gui_forms::ColorValueEditor::value>` changes it. An application that changes the colour
-   itself already knows the new colour; observe :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>` to learn what
+   Writing :cpp:member:`value <gui_forms::ColorValueEditor::value>` changes it. An application that changes the color
+   itself already knows the new color; observe :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>` to learn what
    the user chose.
 
    A commit happens when the user presses Enter in the text box. Valid text
    becomes the value, the text is rewritten in canonical form, and
-   :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>` is raised if the colour differs; committing the current
-   colour again only rewrites the text. Invalid text marks the editor and its
+   :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>` is raised if the color differs; committing the current
+   color again only rewrites the text. Invalid text marks the editor and its
    text box invalid, raises :cpp:func:`edit_failed <gui_forms::ColorValueEditor::edit_failed>`, and stays in the text box for the
-   user to correct. Escape restores the text of the current colour and clears
+   user to correct. Escape restores the text of the current color and clears
    the invalid state without raising an event. Moving focus away commits
    nothing, so typed text stays until the user presses Enter or Escape.
 
@@ -129,13 +138,13 @@ gui_forms::ColorValueEditor
    the window's text scale.
 
    The control publishes the accessibility role ``group``, with the canonical
-   colour text as its value and the state :cpp:enumerator:`SemanticState::invalid <gui_forms::SemanticState::invalid>` after a
+   color text as its value and the state :cpp:enumerator:`SemanticState::invalid <gui_forms::SemanticState::invalid>` after a
    rejected edit. The text box is published inside it as an ordinary text
    field.
 
    .. rubric:: Examples
 
-   Parse colour text from a settings file, show it in an editor, and label it
+   Parse color text from a settings file, show it in an editor, and label it
    with the canonical text. :cpp:func:`parse_value <gui_forms::ColorValueEditor::parse_value>` returns no value for text such as
    ``teal``:
 
@@ -150,7 +159,7 @@ gui_forms::ColorValueEditor
           gf::StableId("lamp.caption"),
           gf::ColorValueEditor::format_value((*tint).value.read()));   // "#2A6FB4FF"
 
-   React to colours the user commits. A write to :cpp:member:`value <gui_forms::ColorValueEditor::value>` does not raise
+   React to colors the user commits. A write to :cpp:member:`value <gui_forms::ColorValueEditor::value>` does not raise
    :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>`, so the handler sees only the user's choices:
 
    .. code-block:: cpp
@@ -195,7 +204,7 @@ gui_forms::ColorValueEditor
 
    .. cpp:member:: Color value
 
-      The current colour. A write shows the new colour in the swatch and
+      The current color. A write shows the new color in the swatch and
       the text box and clears an invalid state left by a rejected edit; it
       does not raise :cpp:func:`value_changed <gui_forms::ColorValueEditor::value_changed>`.
 
@@ -211,25 +220,37 @@ gui_forms::ColorValueEditor
 
    .. cpp:function:: bool picker_open() const noexcept
 
+      Whether the drop-down color picker is shown. It opens from a click on
+      the swatch, Alt+Down or F4 while the editor has focus, or :cpp:func:`open_picker <gui_forms::ColorValueEditor::open_picker>`.
+
    .. cpp:function:: std::shared_ptr<ColorPicker> picker() const noexcept
 
       The picker, made on first opening (null before).
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``swatch``, the
+      color well at the left, inset 2 units and 5 units narrower than
+      :cpp:member:`swatch_width <gui_forms::ColorValueEditor::swatch_width>`; and ``field``, the child text box.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+      plus ``invalid`` or ``pending`` while ``visual_status`` is
+      :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
 
    .. rubric:: Events
 
    .. cpp:function:: Event<Color>& value_changed() noexcept
 
-      Raised when the user commits text that names a different colour. It
-      carries the new colour. It is not raised by a write to :cpp:member:`value <gui_forms::ColorValueEditor::value>`.
+      Raised when the user commits text that names a different color. It
+      carries the new color. It is not raised by a write to :cpp:member:`value <gui_forms::ColorValueEditor::value>`.
 
    .. cpp:function:: Event<const PropertyEditorInputError&>& edit_failed() noexcept
 
-      Raised when the user commits text that is not a colour. It carries a
+      Raised when the user commits text that is not a color. It carries a
       :cpp:class:`PropertyEditorInputError <gui_forms::PropertyEditorInputError>` with the text as typed and the message
       "Color must be #RRGGBB or #RRGGBBAA". The value does not change.
 
@@ -247,53 +268,89 @@ gui_forms::ColorValueEditor
 
    .. cpp:function:: void close_picker() noexcept
 
+      Closes the picker and ends its focus scope, so focus goes back where it
+      was. Does nothing while the picker is closed or already closing. A click
+      away and Escape close it the same way.
+
    .. cpp:function:: static std::string format_value(Color colour)
 
-      Returns the canonical text for a colour: ``#`` followed by red, green,
+      Returns the canonical text for a color: ``#`` followed by red, green,
       blue and alpha as two upper-case hexadecimal digits each, for example
       ``#2774B8FF``.
 
    .. cpp:function:: static stxlib::Optional<Color> parse_value(std::string_view text)
 
       Reads ``#RRGGBB`` or ``#RRGGBBAA`` text, with digits in either case and
-      surrounding white space ignored. ``#RRGGBB`` gives an opaque colour. It
+      surrounding white space ignored. ``#RRGGBB`` gives an opaque color. It
       returns no value for any other text; for example, ``#RGB`` short forms
-      and colour names are not accepted.
+      and color names are not accepted.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

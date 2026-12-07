@@ -41,7 +41,7 @@ presentation : default ``ValueBarStyle::fill``
     arrows at both ends while hovered).
 label : default empty
     The name shown at the bar's start, with the value at its end; empty
-    centres the value. It is localizable.
+    centers the value. It is localizable.
 scrub_rate : default none
     Value units per logical unit of scrub travel, or none for the soft range
     over the bar's width. A value that is not positive and finite throws
@@ -73,6 +73,26 @@ track_bounds
     open, `decrement_bounds` and `increment_bounds` the arrows (empty in the
     fill style), and `overrange_bounds` the overrange marker (empty within
     the soft range).
+effective_soft_maximum
+    The soft range's high end in force: `soft_maximum`, else `maximum`, held
+    within the hard range and never below `effective_soft_minimum`.
+increment_bounds
+    The increment arrow at the maximum's end of the track, at most 14 units
+    wide and at most half the track; at the left under right-to-left layout.
+    Empty in the fill style.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole control; `track`; `fill` (empty in the
+    field style); `label` (only when `label` is set) and `value`, both the
+    content area; `decrement_arrow` and `increment_arrow`, with their
+    `decrement_glyph` and `increment_glyph` in the same rectangles (empty in
+    the fill style); `overrange`, the marker; `validation`, the track while
+    a typed text is refused; and `focus`, the track.
+states
+    The published anatomy states, as fields: `normal`, `hot` (under the
+    pointer), `enabled`, `disabled`, `focused` and `focus_visible`;
+    `pressed` and `captured` while the user scrubs (which clears `normal`);
+    and `invalid` while `edit_defect` is not none.
 
 Events
 ------
@@ -108,6 +128,20 @@ negate
 copy_value
     Copies the value as text to the clipboard; false without the window's
     host services. `paste_value` pastes it back as typed text.
+initialize_control_tree
+    Creates the hidden inline editor, a borderless `TextBox`, and commits
+    its text when focus leaves it. `make_control` calls it; do not call it
+    yourself.
+paste_value
+    Reads the clipboard's text and applies it as typed (`apply_text`),
+    clamped to the hard range; `value_committed` follows when the value
+    changes. Returns true when the text parsed in `unit`; false, changing
+    nothing, without the window's host services, without text on the
+    clipboard, or when the text does not parse.
+value_bar_property_entries
+    The property table of `ValueBar`: `RangeControl`'s entries, then its own
+    nine, `soft_minimum`, `soft_maximum`, `snap_step`, `precision`, `unit`,
+    `default_value`, `presentation`, `label` and `scrub_rate`.
 
 See Also
 --------
@@ -143,6 +177,6 @@ spin button, each with its range and `formatted_value` as its value text;
 the inline editor is an edit while it is open. The parts are ``track``,
 ``fill``, ``label``, ``value``, the arrows and their glyphs, ``overrange``,
 ``validation`` and ``focus``. The label and value are painted twice,
-clipped: over the track in their own colour and over the fill in the label
+clipped: over the track in their own color and over the fill in the label
 part's ``fill-text-color``, so the text stays readable where the fill
 crosses it.

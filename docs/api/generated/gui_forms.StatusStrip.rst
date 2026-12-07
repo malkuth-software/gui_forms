@@ -35,6 +35,11 @@ gui_forms::StatusStrip
    :Properties:
 
       **parts** : ``Parts``, read-only
+         The strip's parts and where they lie, in local coordinates after
+         layout: ``region``, the whole strip; ``face``, its painted ground;
+         ``sizing_grip``, the 12 px square (at 100% scale) in the bottom right
+         corner, empty while ``sizing_grip_visible`` is false; and ``focus``. The
+         items are ToolStrip's ``item`` item system.
 
    :Inherited:
 
@@ -56,8 +61,8 @@ gui_forms::StatusStrip
 
    The status strip publishes ``region``, ``face``, ``sizing_grip`` and
    ``focus``. The sizing grip is drawn and published but does not resize the
-   window yet, because a control has no native window request; an application
-   can call ``ApplicationWindowHandle::request_client_size``.
+   window, because a control has no native window request; an application
+   resizes its window with ``ApplicationWindowHandle::request_client_size``.
 
    The strip is published to accessibility with the role ``status_bar`` (named
    "Status" unless it has an accessible name), with a child per item.
@@ -86,20 +91,34 @@ gui_forms::StatusStrip
 
    .. cpp:function:: Parts parts() const
 
+      The strip's parts and where they lie, in local coordinates after
+      layout: ``region``, the whole strip; ``face``, its painted ground;
+      ``sizing_grip``, the 12 px square (at 100% scale) in the bottom right
+      corner, empty while ``sizing_grip_visible`` is false; and ``focus``. The
+      items are ToolStrip's ``item`` item system.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 1 supported, 0 deferred, 1 excluded, 9 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 2 supported, 2 deferred, 3 excluded, 4 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -117,15 +136,15 @@ Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 1 su
    * - property
      - ``CanOverflow``
      - none
-     - unclassified (unmatched)
+     - excluded: \`StatusStrip\` items never overflow; spring labels share the free width.
    * - property
      - ``GripStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``LayoutStyle``
      - none
-     - unclassified (unmatched)
+     - excluded: \`StatusStrip\` is always horizontal (a vertical \`orientation\` throws), with spring labels sharing the free width.
    * - property
      - ``Padding``
      - ``padding``
@@ -133,24 +152,24 @@ Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 1 su
    * - property
      - ``ShowItemToolTips``
      - none
-     - unclassified (unmatched)
+     - deferred: Each item shows its \`tool_tip_text\` when set; there is no strip-wide switch.
    * - property
      - ``SizeGripBounds``
-     - none
-     - unclassified (unmatched)
+     - ``parts``
+     - supported
    * - property
      - ``SizingGrip``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Stretch``
      - none
-     - unclassified (unmatched)
+     - deferred: In a \`ToolStripPanel\` the last strip of a row takes the rest of the row; no strip setting changes that.
    * - event
      - ``PaddingChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - method
      - ``OnSpringTableLayoutCore``
      - none
-     - excluded: StatusStrip layout internals; not a public extension point here (On\* hooks (d) list)
+     - excluded: StatusStrip layout internals; not a public extension point here.

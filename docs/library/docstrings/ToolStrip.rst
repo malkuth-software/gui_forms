@@ -7,7 +7,12 @@ combo boxes, text boxes and progress bars. Items that do not
 fit move to an overflow menu opened from a button at the strip's end. Give an
 item a shared `Command` and the strip shows the command's text, enabled,
 visible and checked state, and executes it on a click; the same command can sit
-in a `MenuStrip`, a `ContextMenu` and a `CommandBar`.
+in a `MenuStrip`, a `ContextMenu` and a `CommandBar`. It corresponds to
+Windows Forms' `ToolStrip`; the item kinds correspond to `ToolStripButton`,
+`ToolStripLabel`, `ToolStripSeparator`, `ToolStripDropDownButton`,
+`ToolStripSplitButton`, `ToolStripComboBox`, `ToolStripTextBox` and
+`ToolStripProgressBar`, which in Windows Forms are objects in an `Items`
+collection.
 
 Parameters
 ----------
@@ -46,6 +51,13 @@ overflow_item_ids
     The items currently in the overflow menu, in strip order.
 drop_down_open
     Whether a drop-down, split or overflow menu is open.
+parts
+    The strip's own parts, in local coordinates after layout: ``region`` and
+    ``face`` (the whole strip; ``face`` records the states it was drawn
+    in); ``grip`` at the start, empty while `grip_visible` is false or on a
+    `StatusStrip`; ``overflow_button`` at the end and ``overflow_glyph``
+    centered in it, empty while nothing overflows, with the states ``hot``
+    and ``open``; and ``focus``. `realized_items` gives each item's parts.
 
 Events
 ------
@@ -57,20 +69,39 @@ drop_down_item_invoked
     Raised when the user chooses from a drop-down or split button's menu, or
     from the overflow menu's copy of one. It names the item whose menu it was
     and carries the `MenuItemInvocation`.
+item_focus_changed
+    Raised while the strip has focus when the item the keyboard is on
+    changes: when the strip takes focus, when an arrow key moves to another
+    item, or when an accessibility focus action names one. It carries a
+    `ToolStripItemFocus` with the strip's and the item's IDs. Pointer hover
+    does not raise it.
 
 Methods
 -------
 item_checked
     The checked state an item shows: its command's when it has one. An
-    unknown ID throws `std::out_of_range`, as does `set_item_checked`.
+    unknown ID throws `std::out_of_range`.
+set_item_checked
+    Sets the checked state an item shows. For an item with a command it sets
+    the command's checked state, which every item and menu row bound to that
+    command shows; otherwise it sets the strip's own state for the item and
+    repaints. Throws `std::out_of_range` for an unknown ID. Raises no
+    `item_clicked`.
 set_item_text
     Replaces one item's text (a hosted item's accessible name). Throws
     `std::out_of_range` for an unknown ID and `std::invalid_argument` for
     invalid UTF-8.
 combo_box
-    The `ComboBox` a combo box item holds. `text_box` and `progress_bar`
-    return a text box or progress bar item's control. Each throws
-    `std::out_of_range` for an ID that names no item of that kind.
+    The `ComboBox` a combo box item holds, named ``<stable_id>.<item id>``.
+    Throws `std::out_of_range` for an ID that names no combo box item.
+text_box
+    The `TextBox` a text box item holds (Windows Forms'
+    `ToolStripTextBox.TextBox`). Throws `std::out_of_range` for an ID that
+    names no text box item.
+progress_bar
+    The `ProgressBar` a progress bar item holds (Windows Forms'
+    `ToolStripProgressBar.ProgressBar`); set its value through it. Throws
+    `std::out_of_range` for an ID that names no progress bar item.
 show_drop_down
     Opens a drop-down or split button's menu below it. Returns false for an
     item that has no menu, is disabled or is in the overflow menu.
@@ -78,6 +109,28 @@ show_overflow
     Opens the overflow menu. Returns false when nothing overflows.
 close_drop_down
     Closes any open menu.
+strip_pointer_left
+    ToolStrip's handling of the pointer leaving the strip, which
+    `on_mouse_leave` runs before raising the event: no item and not the
+    overflow button stays hot. A derived strip that handles the leave first
+    calls it from its own override.
+strip_key_down
+    ToolStrip's key handling, which `on_key_down` runs when the event was
+    not handled: the arrows along the strip move between enabled items
+    (reversed on a right-to-left horizontal strip), Enter and Space click or
+    open a drop-down button's menu, the arrow away from the strip opens a
+    menu, and Escape closes it. It acts only while the strip has focus and
+    marks the arguments handled for a key it used.
+layout_for
+    Where each item, the grip, the overflow button, the sizing grip and the
+    end reserve sit for a given client rectangle, computed afresh. Items
+    hidden or moved to the overflow menu get empty rectangles.
+    `layout` returns the same for the current size, kept until the layout
+    key changes.
+status_layout
+    Whether the strip was made with the status layout (true for
+    `StatusStrip`): its items never overflow, spring labels share the free
+    width, it has no grip and it may show a sizing grip.
 
 See Also
 --------
@@ -128,8 +181,10 @@ menu, whatever their `overflow` setting: a menu row cannot hold a control
 (Windows Forms shows them inside its overflow drop-down). Arrow keys skip
 them; Tab reaches them.
 
-Not supported yet: hosted controls in the overflow menu, tool tips on items,
-and dragging the grip.
+An item's `tool_tip_text` shows over the item while the pointer rests on
+it, and below the item while the keyboard is on it; a hosted item passes
+it to its control. The grip drags the strip only inside a
+`ToolStripContainer`, which moves strips between its panels.
 
 Examples
 --------

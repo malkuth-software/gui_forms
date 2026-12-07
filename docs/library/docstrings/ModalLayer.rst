@@ -2,7 +2,7 @@ An in-window modal layer: any control shown as a modal panel inside its
 owner's window, without a native window.
 
 The layer fills the client area over everything else, dims it with a scrim
-and centres the content at its measured size within a 16-unit margin. It
+and centers the content at its measured size within a 16-unit margin. It
 takes every press, release and wheel turn outside the content, so the rest
 of the window cannot be used until it closes, and it holds keyboard focus
 inside the content (Tab cycles within it). Layers opened over one another
@@ -31,6 +31,12 @@ content
     The content while shown, else null.
 result
     The result of the last closing, or none before the first.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole layer; `scrim`, the whole layer while
+    content is shown; and `shadow`, the content's slot, centered in the
+    layer at the content's measured size within the window margin (empty
+    while nothing is shown).
 
 Events
 ------
@@ -56,6 +62,9 @@ close
     refuse; the content then leaves the layer (it is not disposed, and may
     be shown again) and `closed` is raised. False when the layer is not
     shown or a handler refused.
+modal_layer_property_entries
+    The property table of `ModalLayer`: `Control`'s entries, then its own
+    one, `close_on_escape`.
 
 See Also
 --------
@@ -70,6 +79,6 @@ closes as ``cancel`` without raising `closing`.
 
 To assistive technology the layer is a modal dialog named by its accessible
 name. A theme draws the ``scrim`` over the whole client (window family; the
-theme sets its colour and opacity with ``scrim-color``, and high contrast
+theme sets its color and opacity with ``scrim-color``, and high contrast
 covers it opaque), and the content casts the overlay ``shadow`` (tool-tip
 family) over the scrim.

@@ -56,6 +56,11 @@ gui_forms::ButtonTextBox
          staying.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``, the client
+         area; ``well``, the field's ground; ``content``, the inner editor's slot;
+         and ``focus``, the cue over the well, shown while the editor has the
+         keyboard focus. The buttons are published as items of the ``button``
+         item system, not as fields.
 
       **realized_buttons** : ``std::vector<RealizedButton>``, read-only
          Every visible button, leading ones first.
@@ -89,7 +94,7 @@ gui_forms::ButtonTextBox
       * - :cpp:func:`perform_button_click <gui_forms::ButtonTextBox::perform_button_click>`
         - Raises :cpp:func:`button_clicked <gui_forms::ButtonTextBox::button_clicked>` for a button as a click would (Windows Forms' PerformClick).
       * - :cpp:func:`button_text_box_property_entries <gui_forms::ButtonTextBox::button_text_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`ButtonTextBox <gui_forms::ButtonTextBox>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three (:cpp:member:`text <gui_forms::ButtonTextBox::text>`, :cpp:member:`placeholder_text <gui_forms::ButtonTextBox::placeholder_text>` and :cpp:member:`read_only <gui_forms::ButtonTextBox::read_only>`).
       * - :cpp:func:`set_button_enabled <gui_forms::ButtonTextBox::set_button_enabled>`
         - Enables or disables one button.
       * - :cpp:func:`set_button_visible <gui_forms::ButtonTextBox::set_button_visible>`
@@ -173,6 +178,12 @@ gui_forms::ButtonTextBox
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``, the client
+      area; ``well``, the field's ground; ``content``, the inner editor's slot;
+      and ``focus``, the cue over the well, shown while the editor has the
+      keyboard focus. The buttons are published as items of the ``button``
+      item system, not as fields.
+
    .. cpp:function:: std::vector<RealizedButton> realized_buttons() const
 
       Every visible button, leading ones first.
@@ -213,6 +224,9 @@ gui_forms::ButtonTextBox
 
    .. cpp:function:: static const std::array<PropertyEntry, button_text_box_property_count>& button_text_box_property_entries() noexcept
 
+      The property table of :cpp:class:`ButtonTextBox <gui_forms::ButtonTextBox>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      three (:cpp:member:`text <gui_forms::ButtonTextBox::text>`, :cpp:member:`placeholder_text <gui_forms::ButtonTextBox::placeholder_text>` and :cpp:member:`read_only <gui_forms::ButtonTextBox::read_only>`).
+
    .. cpp:function:: void set_button_enabled(std::string_view button_id, bool enabled)
 
       Enables or disables one button. Throws ``std::out_of_range`` for an
@@ -232,47 +246,114 @@ gui_forms::ButtonTextBox
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override
+
+      Overrides ``Control::on_semantic_text_layout``: Editable text for hosts (owner decision A-T1, 12.13), reached only through Window::semantic_text_layout and Window::set_semantic_text_selection, which have already refused stale identities and calls during paint. A control whose own node publishes editable text fills ``layout`` (empty on entry) with offsets into the value its descriptor publishes and returns done. It may build the stale layout its next paint would build (such as a multiline box's rows and scroll bars) but changes no text, selection or scroll position. The base returns no_text.
 
    .. cpp:function:: SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override
 
+      Overrides ``Control::on_set_semantic_text_selection``: Moves the selection of the published text to ``selection`` without moving focus, as the user's own selection would (selection_changed is raised; the text is unchanged). Refuses an offset off a grapheme boundary with off_boundary and changes nothing then. The base returns no_text.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_mouse_capture_changed() override
 
@@ -290,23 +371,36 @@ gui_forms::ButtonTextBox
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_text_changed()
 

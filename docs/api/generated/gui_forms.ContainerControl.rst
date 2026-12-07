@@ -98,7 +98,7 @@ gui_forms::ContainerControl
    ``causes_validation`` is true towards a control that also causes validation,
    and the policy that applies is the one inherited by the control losing
    focus. A handler cancels by setting ``cancel`` on the :cpp:class:`ControlValidationEvent <gui_forms::ControlValidationEvent>`
-   it receives; ``validated`` is raised only when no handler cancelled. A
+   it receives; ``validated`` is raised only when no handler canceled. A
    validation handler cannot move focus itself: the request is refused.
 
    The container itself does not take focus. It is published to accessibility
@@ -146,7 +146,7 @@ gui_forms::ContainerControl
           gf::Window window(form.root, {240.0, 60.0});
           (*form.root).request_active_control(form.name);
 
-          bool valid = (*form.root).validate();   // false: the handler cancelled
+          bool valid = (*form.root).validate();   // false: the handler canceled
           form.accept = true;
           valid = (*form.root).validate();        // true
           static_cast<void>(valid);
@@ -232,15 +232,23 @@ gui_forms::ContainerControl
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ContainerControl``. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 11 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ContainerControl``. Members declared here and by the counterpart: 11 supported, 0 deferred, 8 excluded, 1 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -262,27 +270,27 @@ Counterpart: ``ContainerControl``. Members declared here and by the counterpart:
    * - property
      - ``AutoScaleDimensions``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); containers rescale nothing.
    * - property
      - ``AutoScaleFactor``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); containers rescale nothing.
    * - property
      - ``AutoScaleMode``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); containers rescale nothing.
    * - property
      - ``AutoValidate``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CurrentAutoScaleDimensions``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); containers rescale nothing.
    * - property
      - ``ParentForm``
-     - none
-     - unclassified (unmatched)
+     - ``attached_window``
+     - supported
    * - event
      - ``AutoValidateChanged``
      - ``auto_validate_changed``
@@ -290,23 +298,23 @@ Counterpart: ``ContainerControl``. Members declared here and by the counterpart:
    * - method
      - ``OnAutoValidateChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`auto_validate_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``PerformAutoScale``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); containers rescale nothing.
    * - method
      - ``ProcessTabKey``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``ScaleMinMaxSize``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); containers rescale nothing.
    * - method
      - ``UpdateDefaultButton``
      - none
-     - unclassified (unmatched)
+     - excluded: The window moves the default-button cue itself from \`SurfaceRoot::accept_button\` and focus; containers have no hook.
    * - method
      - ``Validate``
      - ``validate``

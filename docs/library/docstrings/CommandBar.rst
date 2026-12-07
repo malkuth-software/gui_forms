@@ -24,7 +24,7 @@ items
     caption, prefixed by `glyph` and a space when a glyph is given, and its
     `accessible_name`, or else its label, becomes the accessible name. An item
     whose `id` was already present keeps its button, with its state and
-    customisation; buttons of removed items are taken out of the bar.
+    customization; buttons of removed items are taken out of the bar.
     Duplicate ids, text that is not valid UTF-8, or a `shortcut` without a
     `command` throw `std::invalid_argument` before anything changes. Calling
     `set_items` from a callback that runs during a replacement throws

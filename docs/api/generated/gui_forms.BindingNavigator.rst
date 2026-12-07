@@ -23,6 +23,8 @@ gui_forms::BindingNavigator
    delete. Each action is a shared :cpp:class:`Command <gui_forms::Command>`, so the same action can also sit
    in a :cpp:class:`MenuStrip <gui_forms::MenuStrip>` or a :cpp:class:`CommandBar <gui_forms::CommandBar>`; the navigator enables each command only
    while it can act on the source's current position, count and permissions.
+   It corresponds to Windows Forms' :cpp:class:`BindingNavigator <gui_forms::BindingNavigator>`, whose ``MoveFirstItem``,
+   ``MovePreviousItem`` and the other item properties become the commands here.
 
    *Status:* stable. *Windows Forms counterpart:* ``BindingNavigator``.
 
@@ -41,16 +43,20 @@ gui_forms::BindingNavigator
          disposed the navigator lets it go and disables every action.
 
       **move_first_command** : ``std::shared_ptr<Command>``, read-only
-         The command that moves to the first record, enabled after the first.
-         :cpp:func:`move_previous_command <gui_forms::BindingNavigator::move_previous_command>` is enabled under the same rule.
+         The command that moves to the first record (labeled First), enabled
+         while the position is after the first record.
 
       **move_previous_command** : ``std::shared_ptr<Command>``, read-only
+         The command that moves to the previous record (labeled Previous),
+         enabled while the position is after the first record.
 
       **move_next_command** : ``std::shared_ptr<Command>``, read-only
-         The command that moves to the next record, enabled before the last.
-         :cpp:func:`move_last_command <gui_forms::BindingNavigator::move_last_command>` is enabled under the same rule.
+         The command that moves to the next record (labeled Next), enabled while
+         the position is before the last record.
 
       **move_last_command** : ``std::shared_ptr<Command>``, read-only
+         The command that moves to the last record (labeled Last), enabled while
+         the position is before the last record.
 
       **add_new_command** : ``std::shared_ptr<Command>``, read-only
          The command that adds a record, enabled while the source allows
@@ -83,7 +89,7 @@ gui_forms::BindingNavigator
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::BindingNavigator::initialize_control_tree>`
-        -  
+        - Sets the standard items and connects the commands to the source.
 
    .. seealso::
 
@@ -98,10 +104,12 @@ gui_forms::BindingNavigator
 
    .. rubric:: Notes
 
-   The standard items have the IDs ``move_first``, ``move_previous``,
-   ``position`` (a hosted :cpp:class:`TextBox <gui_forms::TextBox>`), ``count`` (a label reading "of n"),
-   ``move_next``, ``move_last``, ``add_new`` and ``delete``, with separators
-   between the groups. The buttons show words (First, Previous, Next, Last,
+   The standard items have the IDs ``move-first``, ``move-previous``,
+   ``position`` (a hosted :cpp:class:`TextBox <gui_forms::TextBox>` named ``<stable_id>.position``, at
+   least 50 units wide and widened to fit the count's digits), ``count`` (a label reading "of n"),
+   ``move-next``, ``move-last``, ``add-new`` and ``delete``, with the
+   separators ``separator-position``, ``separator-move`` and
+   ``separator-edit`` between the groups. The buttons show words (First, Previous, Next, Last,
    Add, Delete): GUI.Forms ships no stock arrow images. The position box shows
    the one-based position, or 0 without records. Typing a position and
    pressing Enter moves there; a number outside 1 to the count, or text that
@@ -140,17 +148,23 @@ gui_forms::BindingNavigator
 
    .. cpp:function:: const std::shared_ptr<Command>& move_first_command() const noexcept
 
-      The command that moves to the first record, enabled after the first.
-      :cpp:func:`move_previous_command <gui_forms::BindingNavigator::move_previous_command>` is enabled under the same rule.
+      The command that moves to the first record (labeled First), enabled
+      while the position is after the first record.
 
    .. cpp:function:: const std::shared_ptr<Command>& move_previous_command() const noexcept
 
+      The command that moves to the previous record (labeled Previous),
+      enabled while the position is after the first record.
+
    .. cpp:function:: const std::shared_ptr<Command>& move_next_command() const noexcept
 
-      The command that moves to the next record, enabled before the last.
-      :cpp:func:`move_last_command <gui_forms::BindingNavigator::move_last_command>` is enabled under the same rule.
+      The command that moves to the next record (labeled Next), enabled while
+      the position is before the last record.
 
    .. cpp:function:: const std::shared_ptr<Command>& move_last_command() const noexcept
+
+      The command that moves to the last record (labeled Last), enabled while
+      the position is before the last record.
 
    .. cpp:function:: const std::shared_ptr<Command>& add_new_command() const noexcept
 
@@ -179,18 +193,33 @@ gui_forms::BindingNavigator
 
    .. cpp:function:: void initialize_control_tree()
 
+      Sets the standard items and connects the commands to the source.
+      ``make_control`` calls it; do not call it yourself.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -198,7 +227,7 @@ gui_forms::BindingNavigator
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``BindingNavigator``. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 18 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``BindingNavigator``. Members declared here and by the counterpart: 10 supported, 2 deferred, 2 excluded, 5 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -215,52 +244,52 @@ Counterpart: ``BindingNavigator``. Members declared here and by the counterpart:
      - supported
    * - property
      - ``AddNewItem``
-     - none
-     - unclassified (unmatched)
+     - ``add_new_command``
+     - supported
    * - property
      - ``BindingSource``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CountItem``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``CountItemFormat``
      - none
-     - unclassified (unmatched)
+     - deferred: The count label always reads \`of n\`; no format string changes it.
    * - property
      - ``DeleteItem``
-     - none
-     - unclassified (unmatched)
+     - ``delete_command``
+     - supported
    * - property
      - ``MoveFirstItem``
-     - none
-     - unclassified (unmatched)
+     - ``move_first_command``
+     - supported
    * - property
      - ``MoveLastItem``
-     - none
-     - unclassified (unmatched)
+     - ``move_last_command``
+     - supported
    * - property
      - ``MoveNextItem``
-     - none
-     - unclassified (unmatched)
+     - ``move_next_command``
+     - supported
    * - property
      - ``MovePreviousItem``
-     - none
-     - unclassified (unmatched)
+     - ``move_previous_command``
+     - supported
    * - property
      - ``PositionItem``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``RefreshItems``
      - none
-     - unclassified (unmatched)
+     - deferred: No event reports the navigator's refresh of its items; the commands' enabled state follows the source.
    * - method
      - ``AddStandardItems``
-     - none
-     - unclassified (unmatched)
+     - ``initialize_control_tree``
+     - unclassified (untested)
    * - method
      - ``BeginInit``
      - ``begin_init``
@@ -272,44 +301,16 @@ Counterpart: ``BindingNavigator``. Members declared here and by the counterpart:
    * - method
      - ``OnRefreshItems``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``RefreshItemsCore``
      - none
-     - unclassified (unmatched)
+     - excluded: \`BindingNavigator\` is final, so its item refresh is private and has no override point.
    * - method
      - ``Validate``
      - none
-     - unclassified (unmatched)
-   * - property
-     - GUI.Forms-only
-     - ``add_new_command``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``delete_command``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``move_first_command``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``move_last_command``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``move_next_command``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``move_previous_command``
-     - supported
+     - unclassified (untested-mapped)
    * - event
      - GUI.Forms-only
      - ``adding_new``
      - supported
-   * - method
-     - GUI.Forms-only
-     - ``initialize_control_tree``
-     - unclassified (untested)

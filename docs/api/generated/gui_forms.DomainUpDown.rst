@@ -73,8 +73,17 @@ gui_forms::DomainUpDown
          throws ``std::out_of_range``.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+         them; ``field``, the child text box; and ``up_arrow``, ``down_arrow``,
+         ``up_glyph`` and ``down_glyph``, the halves of the spin column and their
+         marks.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+         plus :cpp:member:`read_only <gui_forms::DomainUpDown::read_only>` while :cpp:member:`read_only <gui_forms::DomainUpDown::read_only>` is set, and ``invalid`` or ``pending``
+         while ``visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or
+         :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
    :Events:
 
@@ -103,9 +112,9 @@ gui_forms::DomainUpDown
       * - :cpp:func:`prepare_edit <gui_forms::DomainUpDown::prepare_edit>`
         - The items in display order (:cpp:member:`items <gui_forms::DomainUpDown::items>`, TextItemsCapability, edited in place): while sorted is true, every edit is followed by sorting (ASCII case folded, then byte order), as Windows Forms' sorted DomainUpDown, so an inserted item need not stay at its position.
       * - :cpp:func:`written <gui_forms::DomainUpDown::written>`
-        -  
+        - The :cpp:member:`items <gui_forms::DomainUpDown::items>` cell's hook after each edit: while :cpp:member:`sorted <gui_forms::DomainUpDown::sorted>` is set it sorts the items (ASCII case folded, then byte order), as Windows Forms' sorted :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`; then it keeps the text and re-matches the selection to it, so erasing the selected item clears the selection unless another item equals the text.
       * - :cpp:func:`domain_up_down_property_entries <gui_forms::DomainUpDown::domain_up_down_property_entries>`
-        -  
+        - The property table of :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own one, :cpp:member:`items <gui_forms::DomainUpDown::items>`.
 
    .. seealso::
 
@@ -117,7 +126,7 @@ gui_forms::DomainUpDown
 
    .. rubric:: Notes
 
-   Its ``tool_tip_text`` shows as grey hint text in the edit field when the
+   Its ``tool_tip_text`` shows as gray hint text in the edit field when the
    field is empty and has focus, in place of a tooltip bubble.
 
    The selection follows the text. Text typed into the editor selects the item
@@ -208,7 +217,18 @@ gui_forms::DomainUpDown
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+      them; ``field``, the child text box; and ``up_arrow``, ``down_arrow``,
+      ``up_glyph`` and ``down_glyph``, the halves of the spin column and their
+      marks.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+      plus :cpp:member:`read_only <gui_forms::DomainUpDown::read_only>` while :cpp:member:`read_only <gui_forms::DomainUpDown::read_only>` is set, and ``invalid`` or ``pending``
+      while ``visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or
+      :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
 
    .. rubric:: Events
@@ -232,7 +252,16 @@ gui_forms::DomainUpDown
 
    .. cpp:function:: void written(const decltype(items)& cell, const CollectionEdit& edit)
 
+      The :cpp:member:`items <gui_forms::DomainUpDown::items>` cell's hook after each edit: while :cpp:member:`sorted <gui_forms::DomainUpDown::sorted>` is set it sorts
+      the items (ASCII case folded, then byte order), as Windows Forms' sorted
+      :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`; then it keeps the text and re-matches the selection to
+      it, so erasing the selected item clears the selection unless another
+      item equals the text. The cell calls it; do not call it yourself.
+
    .. cpp:function:: static const std::array<PropertyEntry, domain_up_down_property_count>& domain_up_down_property_entries() noexcept
+
+      The property table of :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      one, :cpp:member:`items <gui_forms::DomainUpDown::items>`.
 
 
    .. rubric:: Extension points
@@ -247,31 +276,60 @@ gui_forms::DomainUpDown
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: void on_paint_overlay(Painter& painter, Rect local_damage) override
 
       The scroll bars, then the spin column's halves as this control's arrow and glyph parts.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
+
+      Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_text_changed()
 
@@ -289,7 +347,7 @@ gui_forms::DomainUpDown
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 3 supported, 0 deferred, 0 excluded, 13 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 5 supported, 1 deferred, 1 excluded, 8 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -315,35 +373,31 @@ Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 3 s
    * - property
      - ``SelectedIndex``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``SelectedItem``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Sorted``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Wrap``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``SelectedItemChanged``
-     - none
-     - unclassified (unmatched)
+     - ``selected_index_changed``
+     - supported
    * - method
      - ``OnSelectedItemChanged``
      - none
-     - unclassified (hook)
-   * - event
-     - GUI.Forms-only
-     - ``selected_index_changed``
-     - supported
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - GUI.Forms-only
      - ``domain_up_down_property_entries``

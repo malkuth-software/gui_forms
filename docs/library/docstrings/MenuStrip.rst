@@ -7,7 +7,8 @@ of the item the user picks. While a menu is open, moving the pointer over
 another top-level item or pressing Left or Right switches to that menu. Dock
 the strip to the top of the window's root container. Use a `ContextMenu` on
 its own for a menu that opens at a point, and a `CommandBar` for a row of
-command buttons.
+command buttons. It corresponds to Windows Forms' `MenuStrip`, with each
+top-level `ToolStripMenuItem` described by a `MenuStripItemSpec` record.
 
 Parameters
 ----------
@@ -47,6 +48,19 @@ selected_item_id : default ``""``
     clears the selection.
 is_open : default ``false``
     Whether one of the strip's menus is open.
+document_frame_buttons : default ``false``
+    Whether the strip shows a maximized MDI child's minimize, restore and
+    close buttons at its end, as Windows Forms shows them on the main menu
+    strip. `DockSite` turns them on with `set_document_frame_buttons` while a
+    document frame is maximized and this strip is its window's main menu
+    strip, and listens to `frame_button_pressed`.
+parts
+    The strip's parts, in local coordinates after layout: ``region``,
+    ``face`` (both the whole strip; ``face`` records the states it was drawn
+    in), ``divider`` (the one-unit rule along the bottom edge) and
+    ``focus``. ``gutter``, the icon band of the menus the strip opens, is
+    always empty here: the drop-down panels paint it. Each top-level item's
+    parts are in `realized_items`.
 
 Events
 ------
@@ -92,7 +106,7 @@ items, or switch menus when one is open; Down, Enter and Space open the
 current item's menu; and Escape closes it. Alt with an item's mnemonic focuses
 the strip and opens that menu; pressing it again cycles through the items that
 share the mnemonic. Inside an open menu, Left and Right at the top level
-switch to the neighbouring menu (Right on a submenu item opens the submenu
+switch to the neighboring menu (Right on a submenu item opens the submenu
 instead), and all other keys behave as in a `ContextMenu`. After an item is
 picked or the menu is closed, focus returns to where it was before the menu
 opened.

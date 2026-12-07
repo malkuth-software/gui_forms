@@ -5,10 +5,40 @@
 Geometry and appearance
 =======================
 
-Geometry, colour and font value types, theme recipes, the theme engine's primitives and deterministic kernels, surface materials and connected-control geometry.
+Geometry, color and font value types, theme recipes, the theme engine's primitives and deterministic kernels, surface materials and connected-control geometry.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`CursorImages <gui_forms::CursorImages>`
+     - An immutable custom mouse cursor: one logical cursor drawn at up to eight device scales, with its hotspot.
+   * - :cpp:class:`DamageRegion <gui_forms::DamageRegion>`
+     - A bounded set of rectangles to repaint, merged as they are added.
+   * - :cpp:class:`EnginePartTable <gui_forms::EnginePartTable>`
+     - One window's memory of the theme parts the GUI.Forms theme engine has painted: a record per keyed part, with its cached raster, and the window's idle-time bakes.
+   * - :cpp:class:`MaterialColourMatrix <gui_forms::MaterialColourMatrix>`
+     - A color filter as a 4 by 5 matrix on straight color, made from the CSS filter functions or the GUI.Forms theme language's color stages.
+   * - :cpp:class:`Painter <gui_forms::Painter>`
+     - The drawing interface a control paints through: transforms, clips, fills, strokes, gradients, shadows, text, images, part rasters, live surfaces and patterns, in logical units.
+   * - :cpp:class:`PaintPath <gui_forms::PaintPath>`
+     - An owned curved path built verb by verb: lines, quadratic and cubic Bezier curves and elliptical arcs, in open or closed contours.
+   * - :cpp:class:`Rect <gui_forms::Rect>`
+     - A rectangle in logical units: an origin, a width and a height, as doubles.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.CursorImages
+   generated/gui_forms.DamageRegion
+   generated/gui_forms.EnginePartTable
+   generated/gui_forms.MaterialColourMatrix
+   generated/gui_forms.Painter
+   generated/gui_forms.PaintPath
+   generated/gui_forms.Rect
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
@@ -120,10 +150,6 @@ Types
      - ControlVisualRecipe combines a layered material with text/glyph colors, focus/default rings, and pressed content displacement.
    * - :cpp:class:`CursorImage <gui_forms::CursorImage>`
      - Top-down, straight-alpha sRGB.
-   * - :cpp:class:`CursorImages <gui_forms::CursorImages>`
-     - Immutable owned representations of one logical cursor.
-   * - :cpp:class:`DamageRegion <gui_forms::DamageRegion>`
-     - DamageRegion incrementally merges exact rectangular unions, preserves disjoint damage up to 64 rectangles, then collapses to one bound with explicit compaction/collapse telemetry.
    * - :cpp:class:`DepthPlate <gui_forms::DepthPlate>`
      - One plate: its ground and the text drawn on it.
    * - :cpp:class:`DeviceExtent <gui_forms::DeviceExtent>`
@@ -176,8 +202,6 @@ Types
      - A compiled program: immutable, a fixed-size value with no allocation, so it can be copied into a rule table and evaluated from any number of parts on the UI thread.
    * - :cpp:class:`EnginePartRecord <gui_forms::EnginePartRecord>`
      - One painted part's record.
-   * - :cpp:class:`EnginePartTable <gui_forms::EnginePartTable>`
-     - The table.
    * - :cpp:class:`EnginePartTable::WindowBackplane <gui_forms::EnginePartTable::WindowBackplane>`
      - The window's backplane image (SurfaceRoot::make_window_backplane): made by the settle, once per backplane generation, extent and scale, and lent to every reader at its own place; null when none is held.
    * - :cpp:class:`EnginePrimitive <gui_forms::EnginePrimitive>`
@@ -324,8 +348,6 @@ Types
      - A clip path point in the box: x = box.x + x_units + x_fraction \* box.width, and y likewise (a CSS length or percentage of the box).
    * - :cpp:class:`MaterialColourFilter <gui_forms::MaterialColourFilter>`
      - A material's colour filter: none, or its stages held out of line: one matrix, then optionally one per-channel table (MaterialColourTable).
-   * - :cpp:class:`MaterialColourMatrix <gui_forms::MaterialColourMatrix>`
-     - A colour filter (E9.6; CSS ``filter`` and ``backdrop-filter`` colour functions): a 4 × 5 matrix on straight (not premultiplied) colour with each channel in [0, 1].
    * - :cpp:class:`MaterialColourStages <gui_forms::MaterialColourStages>`
      - A filter's stages: the matrix, then, if present, the table.
    * - :cpp:class:`MaterialColourTable <gui_forms::MaterialColourTable>`
@@ -382,8 +404,6 @@ Types
      - OKLCh (Ottosson's OKLab in polar form): lightness 0 to 1, chroma, hue in degrees.
    * - :cpp:class:`PaintCornerRadii <gui_forms::PaintCornerRadii>`
      - A rounded rectangle's four corner radii, in the rectangle's units: top-left, top-right, bottom-right and bottom-left.
-   * - :cpp:class:`Painter <gui_forms::Painter>`
-     - Painter is the renderer-neutral command vocabulary for transforms, clips, solids, rounded geometry, gradients, shadows, text, registered images, live surfaces, sampled regions, and bounded patterns; rich operations provide coherent minimal-host fallbacks.
    * - :cpp:class:`PaintGroup <gui_forms::PaintGroup>`
      - A paint group (T2 plan, E7; owner, 2026-10-21: "there are other things that group layer may be needed for"): commands drawn as one image, then composited once.
    * - :cpp:class:`PaintGroupEffect <gui_forms::PaintGroupEffect>`
@@ -398,8 +418,6 @@ Types
      - One shape: its path through ``map`` under ``rule``, painted (in a layer) with ``colour`` or ``gradient`` at ``opacity``; in a clip only its coverage counts.
    * - :cpp:class:`PaintGroupSupport <gui_forms::PaintGroupSupport>`
      - What a painter would do with a paint group begun now, for a producer that draws another way where the group would not be drawn as given (VectorDrawing's masks and overlapping clips bake the group with their raster emitter instead, so no wrong picture is drawn silently): ``effects``, whether the group would be isolated with its effect applied (false for a painter that cannot isolate, past maximum_paint_group_depth, and where the painter skips effects: under a turning map or a path clip); ``raster_scale``, the display scale it composites part rasters at (draw_part_raster_scaled), 0 when it cannot.
-   * - :cpp:class:`PaintPath <gui_forms::PaintPath>`
-     - An owned path built verb by verb, for callers that do not keep their own arrays.
    * - :cpp:class:`PaintPathView <gui_forms::PaintPathView>`
      - A borrowed path: the verbs and their points, both owned by the caller and read only for the duration of the call given the view.
    * - :cpp:class:`PaintSegment <gui_forms::PaintSegment>`
@@ -498,8 +516,6 @@ Types
      - The raster cache's counters, for instrumentation.
    * - :cpp:class:`RecipeDeclaration <gui_forms::RecipeDeclaration>`
      - One recipe field's declared value.
-   * - :cpp:class:`Rect <gui_forms::Rect>`
-     - Rect is a half-open logical rectangle with finite/empty checks, containment, exact intersection, and bounding union operations.
    * - :cpp:class:`RelationDeclaration <gui_forms::RelationDeclaration>`
      - ``<name>: <form>(<terms>, <numbers>) [within(<family>)];`` in ``@relations``.
    * - :cpp:class:`RelationRow <gui_forms::RelationRow>`
@@ -2146,72 +2162,6 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: CursorImages final
-
-   ``#include <gui_forms/types/cursor_image/cursor_image.hpp>`` (:src:`source <include/gui_forms/types/cursor_image/cursor_image.hpp>`)
-
-   Immutable owned representations of one logical cursor. Hotspots use fractions of logical width/height from the top-left, not fractions of width minus one.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const std::vector<CursorImage>& images() const& noexcept
-
-   .. cpp:function:: double normalized_x() const noexcept
-
-   .. cpp:function:: double normalized_y() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static std::shared_ptr<const CursorImages> create(std::vector<CursorImage> images, double hotspot_x, double hotspot_y)
-
-   .. cpp:function:: const CursorImage& select(double device_scale) const noexcept
-
-   .. cpp:function:: CursorImage rasterize(double device_scale) const
-
-   .. cpp:function:: std::int32_t hotspot_x(const CursorImage& image) const noexcept
-
-   .. cpp:function:: std::int32_t hotspot_y(const CursorImage& image) const noexcept
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: DamageRegion
-
-   ``#include <gui_forms/types/damage_region/damage_region.hpp>`` (:src:`source <include/gui_forms/types/damage_region/damage_region.hpp>`)
-
-   DamageRegion incrementally merges exact rectangular unions, preserves disjoint damage up to 64 rectangles, then collapses to one bound with explicit compaction/collapse telemetry.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool empty() const noexcept
-
-   .. cpp:function:: std::span<const Rect> rectangles() const& noexcept
-
-   .. cpp:function:: std::size_t rectangle_count() const noexcept
-
-   .. cpp:function:: std::uint64_t compaction_count() const noexcept
-
-   .. cpp:function:: std::uint64_t collapse_count() const noexcept
-
-   .. cpp:function:: Rect bounds() const noexcept
-
-   .. cpp:function:: double area() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void add(Rect rect)
-
-   .. cpp:function:: void clear() noexcept
-
-   .. cpp:member:: constexpr std::size_t maximum_rectangles
-
-      Default: ``64``.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: DepthPlate final
 
    ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
@@ -3005,167 +2955,6 @@ Types
    .. cpp:member:: std::uint64_t generation
 
       The record's current raster generation; invalidate_raster advances it. Default: ``{1U}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: EnginePartTable final
-
-   ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
-
-   The table. It owns its records. Every member runs on the window's UI thread; the table is not shared between windows.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit EnginePartTable(std::size_t item_record_cap = maximum_item_part_records) noexcept
-
-      The table keeps at most ``item_record_cap`` item-part records (at least 1); the window's table uses maximum_item_part_records.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::size_t record_count() const noexcept
-
-      Live records, and those of item parts among them.
-
-   .. cpp:function:: std::size_t item_record_count() const noexcept
-
-   .. cpp:function:: std::size_t slot_count() const noexcept
-
-      Record storage allocated, live or free: released and evicted slots are reused before it grows, so it stays near the most records live at once.
-
-   .. cpp:function:: bool idle_keyframes_waiting() const noexcept
-
-   .. cpp:function:: bool patterns_waiting() const noexcept
-
-   .. cpp:function:: std::uint64_t unrecorded_awaits() const noexcept
-
-      How many times a raster without a record (raster_without_record, or a backplane image) has drawn a ground awaiting a pattern: a caller compares the count before and after its call to learn whether its drawing awaits one, and so records who drew it.
-
-   .. cpp:function:: bool finish_tiles_waiting() const noexcept
-
-   .. cpp:function:: RasterCacheStatistics cache_statistics() const noexcept
-
-   .. cpp:function:: std::size_t raster_cache_budget() const noexcept
-
-   .. cpp:function:: void set_raster_cache_budget(std::size_t bytes) noexcept
-
-      The most bytes of part rasters the table holds; raster_cache_budget_bytes until set. set_raster_cache_budget raises it to at least raster_cache_budget_bytes and lowers it to at most maximum_raster_cache_budget_bytes; a lower budget than the bytes held evicts the least recently painted rasters until they fit (counted as evictions). The window sets it when its size or scale changes (raster_cache_budget_for), never during a paint.
-
-   .. cpp:function:: const WindowBackplane& window_backplane() const noexcept
-
-   .. cpp:function:: const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept
-
-      The slots of the live records whose last paint sampled the backplane (note_backplane_reader), ascending: kept when a record notes it and when the record is released, so that backplane damage reads its readers alone rather than every slot. Valid until the next note_backplane_reader or release.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: PartRecordAcquisition acquire(std::string_view control_id, const PartKey& key)
-
-      The record for ``control_id`` and ``key``, made if there is none, and marked the most recently painted item record when it is an item's. A new record reuses a released slot before the table grows; a new item record beyond the cap evicts the least recently painted settled item record (O(1) unless records with unsettled motion are passed over). If an allocation fails, std::bad_alloc propagates and the table is unchanged.
-
-   .. cpp:function:: PartRecordAcquisition acquire(PartOwnerKey owner, std::string_view control_id, const PartKey& key)
-
-      The same record, found by the part's owner key and identity on the engine's paths (stage B, 2.4): a fixed part (no item, no index) is found by ``owner`` and its interned part name, with no text built; the first acquire of a part under an owner goes through the text-keyed acquire above and remembers the record under the key. An item's part takes the text-keyed path. ``control_id`` is the owner's stable ID.
-
-   .. cpp:function:: stxlib::Optional<PartRecordHandle> find(std::string_view control_id, const PartKey& key) const
-
-      The live record for ``control_id`` and ``key``, if there is one. For inspection: it builds its lookup text in a string of its own.
-
-   .. cpp:function:: EnginePartRecord* record(PartRecordHandle handle) noexcept
-
-      The record a handle names, or null when the handle is stale (its record was released) or names no slot. The pointer is valid until the next acquire() or release on this table.
-
-   .. cpp:function:: const EnginePartRecord* record(PartRecordHandle handle) const noexcept
-
-   .. cpp:function:: std::size_t release_control(std::string_view control_id) noexcept
-
-      Releases every record of the control with this stable ID, as when it leaves the window, and returns how many. Their handles become stale and their cached rasters are released. The cost is one pass over the table's slots.
-
-   .. cpp:function:: PartRasterResult raster_for(PartRecordHandle handle, const PartRasterRequest& request, std::uint64_t paint_sequence)
-
-      The part's raster for ``request``, painted on window paint ``paint_sequence`` (the record's new last_painted). - The cached raster is returned unchanged while its primitive, parameters, target, read states and extent are the request's and neither generation has advanced. - Otherwise the primitive draws the part. It draws into the cached raster's storage when the extent and scale are unchanged and no recorded command still holds that raster (a held raster is never rewritten, since a recording shows it), and into new storage otherwise. - New storage is made room for by evicting other parts' rasters, least recently painted first, until the cache fits its budget. A raster painted on ``paint_sequence`` itself is never evicted: when only such rasters are left to evict, the new raster is drawn and returned but not kept (uncached), as is a raster larger than the whole budget. - The record's preparation is remade when the primitive refuses it as stale. If the primitive refuses, nothing is evicted and the record keeps its cached raster. Allocation failure propagates as std::bad_alloc, with the record unchanged.
-
-   .. cpp:function:: void queue_idle_keyframe(const PartRasterRequest& request)
-
-      Idle keyframes (E7r; owner A, 2026-10-22). queue_idle_keyframe keeps a copy of ``request`` (its lent material copied, its borrows cleared) to bake in an idle frame, unless the table holds or queues it already or the queue is full. bake_idle_keyframe bakes the oldest queued keyframe the table does not hold, lending it ``images`` (a queued material whose images changed is dropped), and returns whether any remain queued. A theme change (invalidate_rasters) empties the queue. Allocation failure propagates as std::bad_alloc, the queue then holding what it held less the keyframe taken.
-
-   .. cpp:function:: bool bake_idle_keyframe(const ImageRegistry* images, std::uint64_t paint_sequence)
-
-   .. cpp:function:: PatternGeneration generate_pattern(std::uint64_t paint_sequence)
-
-      Procedural patterns (E10). A bake that asks for a pattern not held queues it (at most maximum_queued_patterns) and draws the fill's ground; nothing is generated inside a paint. generate_pattern generates the oldest queued pattern not held and holds it. Making one ends the currency of every raster that drew a ground (CachedPartRaster::awaited_patterns): the shared bakes among them and the backplane images are dropped, and the window repaints the parts (awaits_pattern), or every part when a raster without a record drew one, since it records no place. A pattern that cannot be made is dropped from the queue. Allocation failure propagates as std::bad_alloc.
-
-   .. cpp:function:: bool awaits_pattern(const CachedPartRaster& cached) const noexcept
-
-      Whether ``cached`` drew a ground for a pattern made since.
-
-   .. cpp:function:: std::shared_ptr<const PartRaster> finish_tile(const FinishTileKey& key, PartRecordHandle waiter, std::uint64_t paint_sequence)
-
-      World finish tiles (cp31). finish_tile returns the tile held for ``key``, marked used by ``paint_sequence``, or null after queueing it (unless queued already or the queue is full) and noting ``waiter``, the part that asked, to be repainted. Nothing is painted inside a paint. generate_finish_tiles paints queued tiles, oldest first, until an idle frame's effort (finish_tile_idle_effort) is spent, at least one; it returns true when it held a tile and the queue is then empty: the waiters are to be repainted (take_finish_tile_waiters), once for the whole queue rather than once a tile. Allocation failure propagates as std::bad_alloc and leaves this frame's tiles unheld (their keys are queued again when a paint next asks for them). Parallel material bakes (claude/geometry-1): an idle frame's tiles are chosen, their rasters made and their room found first, in queue order, on the window's thread; then each is painted with its own scratch rows, on the process's shared pool when two or more are chosen and the window claims it, else in turn on the window's thread; then they are held in queue order. A tile's pixels depend on its key alone, so the tiles held, their order and their bytes are the same however the frame was painted. While the pool paints, each task reads only its tile's key and writes only its tile's raster and scratch; the window's thread waits for every task (AtomicThreadPool::run_shared returns after the last), and nothing else in the table is read or written meanwhile. A pool another caller holds, or none, paints the frame on the window's thread instead.
-
-   .. cpp:function:: bool generate_finish_tiles(std::uint64_t paint_sequence)
-
-   .. cpp:function:: void take_finish_tile_waiters(std::vector<PartRecordHandle>& waiters)
-
-      Moves the parts waiting for finish tiles into ``waiters`` (cleared first) and forgets them.
-
-   .. cpp:function:: PartRasterResult raster_without_record(const PartRasterRequest& request, std::uint64_t paint_sequence)
-
-      A raster for a part painted without a key, which has no record: drawn for this paint and never kept (status uncached), assembled from a slice reference when the primitive slices it, which is kept. Refused as raster_for is; allocation failure propagates as std::bad_alloc.
-
-   .. cpp:function:: void invalidate_raster(PartRecordHandle handle) noexcept
-
-      Makes one part's cached raster stale; the next raster_for draws it again, and bakes again the slice reference it is assembled from. A stale handle does nothing.
-
-   .. cpp:function:: void invalidate_rasters() noexcept
-
-      Makes every cached raster stale and drops every slice reference and queued keyframe, as when the theme changes. Held and queued procedural patterns and finish tiles depend on their keys alone and are kept.
-
-   .. cpp:function:: void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by, Rect extent)
-
-      Records what a part's paint read and where it was drawn (E6; see EnginePartRecord::inputs_read). A stale handle does nothing. If the control's ID cannot be copied, std::bad_alloc propagates and the record is unchanged.
-
-   .. cpp:function:: void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by, PartOwnerKey painted_by_owner, Rect extent)
-
-      The same, with the painting control's owner key, kept beside its ID.
-
-   .. cpp:function:: void note_backplane_reader(PartRecordHandle handle, bool reads) noexcept
-
-      Records whether a part's last paint sampled the window's backplane (E9-B), so that backplane damage under it repaints it. A stale handle does nothing.
-
-   .. cpp:function:: void note_backplane_hit() noexcept
-
-      Counts a reader's borrow of the window's image.
-
-   .. cpp:function:: void hold_window_backplane(const BackplaneRegion& region, std::uint64_t generation, const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed) noexcept
-
-      Holds ``image``, just made for ``region`` at ``generation``, replayed whole (``replayed``) or with ``skipped`` backplane commands left out, in place of the image held before; outside the shared budget. Nothing allocates.
-
-   .. cpp:function:: void drop_window_backplane() noexcept
-
-      Drops the window's backplane image (clear_backplanes): the window outgrew the largest image, or a new one is about to be made, so that two are never held at once.
-
-   .. cpp:function:: stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept
-
-      The handle of the live record in ``slot``, or none.
-
-   .. cpp:function:: void bake_backplane_material(const SurfaceMaterial& material, Size window_size, const BackplaneRegion& region, const ImageRegistry* images, const PartRasterView& image, std::uint64_t paint_sequence)
-
-      Draws the window's backplane ``material`` over ``region`` into ``image`` (E9-B), for a window of ``window_size`` logical units whose images are ``images`` (null for none): the material kernel over that region of the window's box, with the material's image variants lent as for a part. Nothing is drawn when the material is invalid.
-
-   .. cpp:function:: bool reads_any(std::uint64_t inputs) const noexcept
-
-      Whether any live record reads any input of ``inputs``, from the table's reader counts, without a scan.
-
-   .. cpp:function:: const EnginePartRecord* record_in_slot(std::size_t slot) const noexcept
-
-      The live record in ``slot`` (below slot_count()), or null for a free slot: for scans over the table. Valid until the next acquire() or release.
-
-   .. cpp:function:: void set_finish_bake_threads(std::uint32_t threads)
-
-      Whether the bakes go to the process's one shared pool (AtomicThreadPool::run_shared; owner, 2026-12-05): 1 paints every tile on the window's thread; any other value pools them, the shared pool's own threads painting (one per processor). The table owns no pool, so nothing is made, joined or dropped here.
 
 .. cpp:namespace:: gui_forms
 
@@ -4044,7 +3833,11 @@ Types
 
    .. cpp:function:: std::uint32_t kind() const noexcept override
 
+      Overrides ``PartGeneratorContent::kind``.
+
    .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+      Overrides ``PartGeneratorContent::same_content``.
 
 .. cpp:namespace:: gui_forms::engine_lcd
 
@@ -4330,7 +4123,11 @@ Types
 
    .. cpp:function:: std::uint32_t kind() const noexcept override
 
+      Overrides ``PartGeneratorContent::kind``.
+
    .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+      Overrides ``PartGeneratorContent::same_content``.
 
 .. cpp:namespace:: gui_forms::engine_lcd
 
@@ -4469,7 +4266,11 @@ Types
 
    .. cpp:function:: std::uint32_t kind() const noexcept override
 
+      Overrides ``PartGeneratorContent::kind``.
+
    .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+      Overrides ``PartGeneratorContent::same_content``.
 
 .. cpp:namespace:: gui_forms::engine_lcd
 
@@ -4630,7 +4431,11 @@ Types
 
    .. cpp:function:: std::uint32_t kind() const noexcept override
 
+      Overrides ``PartGeneratorContent::kind``.
+
    .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+      Overrides ``PartGeneratorContent::same_content``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4981,68 +4786,6 @@ Types
    .. cpp:function:: void reset() noexcept
 
       Leaves the filter empty.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: MaterialColourMatrix final
-
-   ``#include <gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`` (:src:`source <include/gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`)
-
-   A colour filter (E9.6; CSS ``filter`` and ``backdrop-filter`` colour functions): a 4 × 5 matrix on straight (not premultiplied) colour with each channel in [0, 1]. Its rows give red, green, blue and alpha; its columns read red, green, blue and alpha, and the fifth is a constant. Each result is clamped to [0, 1]. The factories are the CSS functions, with CSS's matrices (Filter Effects Level 1). A list of functions composes into one matrix with :cpp:func:`then <gui_forms::MaterialColourMatrix::then>`, in source order. CSS clamps between the functions of a list; one matrix does not, which differs only where an intermediate colour leaves [0, 1].
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool per_channel() const noexcept
-
-      Whether each row reads only its own channel and the constant, as a colour table can (MaterialColourTable::then_matrix).
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static MaterialColourMatrix brightness(double amount)
-
-      Each amount is clamped as CSS clamps it: brightness, contrast and saturate to at least 0; grayscale, sepia, invert and opacity to [0, 1]. A non-finite amount throws std::invalid_argument.
-
-   .. cpp:function:: static MaterialColourMatrix contrast(double amount)
-
-   .. cpp:function:: static MaterialColourMatrix saturate(double amount)
-
-   .. cpp:function:: static MaterialColourMatrix grayscale(double amount)
-
-   .. cpp:function:: static MaterialColourMatrix sepia(double amount)
-
-   .. cpp:function:: static MaterialColourMatrix invert(double amount)
-
-   .. cpp:function:: static MaterialColourMatrix opacity(double amount)
-
-   .. cpp:function:: static MaterialColourMatrix hue_rotate(double degrees)
-
-      Turns hues by ``degrees`` (any finite angle), with the engine's sine and cosine so that the matrix has the same bits on every host.
-
-   .. cpp:function:: static MaterialColourMatrix fill(Color colour) noexcept
-
-      The theme language's colour stages (owner 2026-11-16; not CSS): - fill: every colour channel ``colour``'s, and alpha the pixel's times the colour's (a covered pixel recoloured, its coverage kept); - duotone (tint): with L = 0.2126 R + 0.7152 G + 0.0722 B, each colour channel dark + L (light - dark), a straight line on the sRGB-encoded values; alpha kept, the colours' own alpha not read. The theme language's duotone() no longer lowers to this matrix but to luminance() and MaterialColourTable::duotone, which mixes in linear light as every gradient does (owner, 2026-11-16); - luminance: each colour channel L (the first stage of duotone() and tritone(), whose second is MaterialColourTable::duotone or ::tritone); alpha kept.
-
-   .. cpp:function:: static MaterialColourMatrix duotone(Color dark, Color light) noexcept
-
-   .. cpp:function:: static MaterialColourMatrix luminance() noexcept
-
-   .. cpp:function:: MaterialColourMatrix then(const MaterialColourMatrix& after) const noexcept
-
-      This filter, then ``after``: one matrix applying both.
-
-   .. cpp:member:: constexpr std::size_t rows
-
-      Default: ``4U``.
-
-   .. cpp:member:: constexpr std::size_t columns
-
-      Default: ``5U``.
-
-   .. cpp:member:: std::array<double, rows * columns> values
-
-      Row-major: values[row × 5 + column]. The identity by default. Default: ``{detail::identity_colour_entries}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5979,304 +5722,6 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Painter : public TextMetricsProvider
-
-   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
-
-   Painter is the renderer-neutral command vocabulary for transforms, clips, solids, rounded geometry, gradients, shadows, text, registered images, live surfaces, sampled regions, and bounded patterns; rich operations provide coherent minimal-host fallbacks.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: std::size_t fit_text_utf8(std::string_view text, FontSpec font, double max_width)
-
-      The longest prefix of ``text``, in whole code points, whose measure_text_utf8 width is at most ``max_width`` (the flame graph demonstrator's F2): its byte count. A binary search over byte lengths, so about log2(bytes) measures; 0 when nothing fits or ``max_width`` is not a finite non-negative number.
-
-   .. cpp:function:: double draw_text_utf8_fitted(Point origin, std::string_view text, FontSpec font, Color color, double max_width, TextTrim trim)
-
-      ``text`` at ``origin``, shortened to ``max_width`` when it does not fit: ``trim`` cut draws the fitted prefix, ellipsis the prefix that leaves room for U+2026 and then U+2026. Returns the width drawn (0 when nothing was). Trailing spaces before the ellipsis are dropped. Two draw_text_utf8 calls at most, no allocation.
-
-   .. cpp:function:: void draw_image(ImageId image, Rect destination)
-
-      Draws ``image`` over ``destination``. Below 1x on either axis the CPU renderer draws a copy resampled by pixel area (stxlib::conv's canon) to the device size, cached by image content and size; at or above 1x it draws the image directly with a linear filter.
-
-   .. cpp:function:: void draw_live_surface(std::shared_ptr<LiveSurface> surface, Rect destination)
-
-      A live raster is a retained renderer-neutral resource whose producer may publish independently of the UI dispatcher. Display lists retain the resource and terminal renderers sample only its newest complete frame.
-
-   .. cpp:function:: void draw_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin)
-
-      Composites one of the theme engine's part rasters (T2 plan, E2; GIVEN A2-2 and C1-1). ``origin`` is the raster's top-left corner in logical units; the painter places the raster's first pixel on the device pixel nearest to it, one raster pixel per device pixel, so the part is device-aligned and never resampled. ``opacity`` in [0, 1] is the part's opacity, one multiplier on its whole composite. The blend is the shared premultiplied source-over (detail::composite_part_raster) under the current clip, so every host writes the same bytes. A raster made for another display scale than the painter's is not drawn: the engine rasterizes a part for the scale it is shown at. The base implementation draws nothing; the recording and Skia painters override it. A null raster draws nothing.
-
-   .. cpp:function:: void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination)
-
-      Composites a part raster shown at another size (E7r): the raster is stretched over ``destination``, in logical units, whose corners the painter places on the device pixels nearest them. Each device pixel samples the raster bilinearly through the same shared blend, so every host writes the same bytes. The engine shows a part this way while its presentational scale moves, and bakes it sharp at its size once the scale rests. Otherwise as draw_part_raster; the base implementation draws nothing.
-
-   .. cpp:function:: void draw_image_region(ImageId image, Rect source, Rect destination)
-
-      Source-region replay is the renderer-neutral primitive behind image strips, texture fills, and nine-patch materials. ``source`` is expressed in source-image pixels. Minimal painters may preserve coherence by falling back to whole-image scaling; production painters override it.
-
-   .. cpp:function:: void draw_image_region_sampled(ImageId image, Rect source, Rect destination, ImageSampling sampling)
-
-   .. cpp:function:: void fill_image_pattern(ImageId image, Size source_pixel_size, Rect destination, Size logical_tile_size)
-
-      One retained command regardless of repetition count. Production painters realize the pattern exactly; the base implementation is a bounded compatibility fallback for deliberately minimal hosts. The first tile's top-left corner lies at ``destination``'s; ``wrap`` says what lies beyond it (ImagePatternWrap). The base implementation draws ``tile`` (one image when the tiles exceed its bound), ``clamp`` as the tile and its stretched edges, and ``mirror`` as ``tile`` (it cannot flip an image: every tile shows unflipped).
-
-   .. cpp:function:: void fill_image_pattern(ImageId image, Size source_pixel_size, Rect destination, Size logical_tile_size, ImagePatternWrap wrap)
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: virtual void begin_group(const PaintGroup& group)
-
-      Paint groups (see PaintGroup). begin_group and end_group pair like save and restore and nest like them, up to maximum_paint_group_depth: the state in force at end_group (transform, clips, saves) must be the one at its begin_group. Within a retained display chunk every group ends in the chunk that begins it; the recorder refuses a chunk left unbalanced. The recording and Skia painters isolate; each keeps one reusable scratch image per nesting level, grown to the largest clipped bounds it has met and released with the painter. The base implementation is a minimal painter's fallback without isolation: save() and clip_rect(bounds), then restore().
-
-   .. cpp:function:: virtual void end_group()
-
-   .. cpp:function:: virtual PaintGroupSupport group_support() const
-
-      What a group begun now would be drawn with (PaintGroupSupport).
-
-   .. cpp:function:: virtual void begin_transform(const PaintTransformGroup& group)
-
-      Transform groups (see PaintTransformGroup). Between begin_transform and its end_transform, coordinates are the group's content coordinates: a point p drawn there lands at transform(p) in the coordinates in force at begin_transform. ``bounds`` limits the content as clip_rect(bounds) under the map would, so everything the group draws lies inside transformed_paint_bounds(transform, bounds) in the enclosing coordinates: the rectangle a control damages for it. The pair nests like save and restore, and inside and around paint groups (each ends in the scope it began in), up to maximum_paint_transform_depth; the saves inside must balance. A transform that is not valid (valid_paint_transform), or a group begun too deep, draws nothing until its end_transform. Inside a group that does more than translate, text is shaped as outside and its glyph outlines are rasterized under the map (no picture of the upright run is turned); that rasterization is the seam where glyphs from the STXlib face seat enter (GlyphRunRasterizer::rasterize_transformed in the Skia painter). The raster's own direct composites, which address device pixels (text coverage, part rasters, isolated paint groups), give way to drawing through the map; nothing new is blended. The base implementation, a minimal painter's fallback, draws a translation as save, translate and clip_rect(bounds), and any other map as nothing (save and clip_rect of an empty rectangle); end_transform restores. The recording and Skia painters draw every valid map.
-
-   .. cpp:function:: virtual void end_transform()
-
-   .. cpp:function:: virtual std::unique_ptr<PaintFramebuffer> create_framebuffer(Size logical_size, double scale)
-
-      Native renderers preserve their fonts and drawing semantics offscreen. Recording/headless painters explicitly report this facility unavailable.
-
-   .. cpp:function:: virtual PreparedTextPaintResult draw_prepared_text(const PreparedTextLayout& layout, const LayoutAuthority expected, const Point baseline, const Color color)
-
-      Development surface: recording retains immutable storage; a compatible backend stages pixels. Only the host's successful frame commit presents.
-
-   .. cpp:function:: virtual void save() = 0
-
-   .. cpp:function:: virtual void restore() = 0
-
-   .. cpp:function:: virtual void translate(Point offset) = 0
-
-   .. cpp:function:: virtual void clip_rect(Rect rect) = 0
-
-   .. cpp:function:: virtual void clip_rounded_rect(Rect rect, double radius)
-
-      Rich geometry has deterministic renderer-neutral fallbacks so a minimal host stays coherent. Recording and production raster painters override these operations to preserve the authored material exactly.
-
-   .. cpp:function:: virtual void clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii)
-
-      Narrows the clip to ``rect`` with each corner rounded by its own radius (EP-6: an effect clipped to its part's shape). The fallback rounds every corner by the largest of the four, so it never shows more than the exact clip at a corner.
-
-   .. cpp:function:: virtual void clip_path(PaintPathView path, PolygonFillRule rule)
-
-      Narrows the clip to ``path``'s interior under ``rule``: every contour, open ones closed by a straight segment, as fill_path fills them. Any fill drawn under it (a gradient, a pattern, an image, text) then shows in an arbitrary shape: a radial gradient in a star is clip_path, then fill_radial_gradient over the path's bounds. The clip lasts until the matching restore, as clip_rect's does. An invalid path (valid_paint_path) or a rule outside the enumeration clips everything away until that restore, so a refused clip never shows what it was to hide. The base implementation clips to paint_path_bounds(path): a minimal painter shows the path's bounding box, never more.
-
-   .. cpp:function:: virtual void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule, const std::shared_ptr<const detail::ClipShapeCoverage>& coverage, double picture_scale)
-
-      clip_path with the clip's coverage already made: a paint list's shaped clip, rasterised when the list was written (detail::ClipShapeCoverage, in the device space of a picture at ``picture_scale`` whose origin is the painter's current origin). A painter may clip by that coverage rather than rasterise the path again, where its device pixels follow the picture's one for one, placing it on the nearest whole device pixel as a part raster is placed. The default is clip_path(path, rule).
-
-   .. cpp:function:: virtual void fill_rect(Rect rect, Color color) = 0
-
-   .. cpp:function:: virtual void fill_rounded_rect(Rect rect, double radius, Color color)
-
-   .. cpp:function:: virtual void stroke_rect(Rect rect, Color color, double width) = 0
-
-   .. cpp:function:: virtual void stroke_rounded_rect(Rect rect, double radius, Color color, double width)
-
-   .. cpp:function:: virtual void fill_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops)
-
-   .. cpp:function:: virtual void fill_linear_gradient_spread(Rect rect, Point start, Point end, std::span<const GradientStop> stops, GradientSpreadMode spread)
-
-   .. cpp:function:: virtual void fill_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops)
-
-   .. cpp:function:: virtual void fill_radial_gradient_spread(Rect rect, Point center, Size radii, std::span<const GradientStop> stops, GradientSpreadMode spread)
-
-      fill_radial_gradient with ``spread`` outside the ellipse: ``pad`` keeps the last stop's colour, ``repeat`` starts the stops again at each further radius (concentric rings, CSS repeating-radial-gradient), and ``reflect`` runs them back and forth so the rings join without a seam. A spread outside the enumeration draws nothing. The base implementation draws as fill_radial_gradient (padded), as fill_linear_gradient_spread's does.
-
-   .. cpp:function:: virtual void fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus, std::span<const GradientStop> stops, GradientSpreadMode spread)
-
-      A radial gradient whose stops start at ``focus`` instead of the centre (SVG's fx, fy; a highlight off the middle of a sphere): offset t lies on the ellipse of radii t \* ``radii`` centred at focus + t \* (center - focus), so 0 is the focus itself and 1 the ellipse of ``radii`` about ``center`` (the HTML two-circle gradient from a point to the ellipse), with ``spread`` beyond. ``focus`` must lie strictly inside the ellipse; a focus on or outside it, an empty rectangle, radii that are not positive, invalid stops or an unknown spread draw nothing. The base implementation draws rings, each centred on its point along the focus-to-centre line, padded as fill_radial_gradient's are.
-
-   .. cpp:function:: virtual void draw_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius, double spread, Color color)
-
-      Drawn before the owning surface fill. The shape body may therefore be included by a fallback without changing the final composited result.
-
-   .. cpp:function:: virtual void draw_retained_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius, double spread, Color color, const std::shared_ptr<RetainedDrawCache>& cache)
-
-      Replay of a retained draw_box_shadow. A renderer may keep the blurred coverage in the cache; the default draws as draw_box_shadow.
-
-   .. cpp:function:: virtual void draw_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius, double spread, Color color)
-
-      Drawn over the owning surface fill and clipped to its interior. The source is the complement of a translated, spread-adjusted inner box, so the recipe relaxes with live owner geometry rather than fixed traces.
-
-   .. cpp:function:: virtual void draw_line(Point from, Point to, Color color, double width) = 0
-
-   .. cpp:function:: virtual void stroke_polyline(std::span<const Point> points, const StrokeStyle& style)
-
-      Batched marks (IMGUI_IMPLOT_STUDY P7). Each draws a whole caller-owned span as one command: the painter reads the span during the call only and allocates nothing per element; a recording copies the span once. Invalid styles, and points or rectangles that are not finite where a call says so, draw nothing. The base implementations are a minimal painter's fallbacks built from draw_line, fill_rect and the other primitives (solid strokes, square joins, no anti-aliasing of their own); the recording and Skia painters draw them exactly. An open polyline through ``points``, joined and capped by ``style``. A point whose coordinate is NaN breaks the line (a gap): each run of finite points between breaks is stroked on its own, and a run of one point draws nothing. An infinite coordinate is refused (the call draws nothing).
-
-   .. cpp:function:: virtual void fill_polygon(std::span<const Point> points, Color color, PolygonFillRule rule)
-
-      A closed polygon through ``points`` (at least 3, all finite), filled by ``rule``.
-
-   .. cpp:function:: virtual void fill_path(PaintPathView path, Color color, PolygonFillRule rule)
-
-      A curved path (paint_path.hpp, exhibit gap E7) filled by ``rule``: every contour, open ones closed by a straight segment. An invalid path (valid_paint_path) draws nothing. The base implementation flattens the path at paint_path_flattening_tolerance into fixed storage (maximum_fallback_path_points points, maximum_fallback_path_contours contours; a longer path is drawn from its start) and fills the contours together by scan rows, as fill_polygon's fallback does.
-
-   .. cpp:function:: virtual void stroke_path(PaintPathView path, const StrokeStyle& style)
-
-      A curved path stroked with ``style``'s width, joins, caps and dashes; closed contours join at their start instead of capping. A trim (StrokeStyle::trim) strokes only the sub-path trim_paint_path keeps at stroke_trim_tolerance; every implementation cuts it with that core function, so all painters stroke the same sub-path (a recording keeps the whole path and the trim). An invalid path or style draws nothing. The base implementation flattens as fill_path's does and strokes each contour as stroke_polyline's fallback does (solid, no joins of its own).
-
-   .. cpp:function:: virtual void fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule)
-
-      fill_path, stroke_path and clip_path of a shared path (SharedPaintPath): drawn the same; a recording keeps the owner rather than a copy of the path. The base implementations call the plain calls with the path.
-
-   .. cpp:function:: virtual void stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style)
-
-   .. cpp:function:: virtual void clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule)
-
-   .. cpp:function:: virtual void fill_prepared_gradient(const PreparedGradientFill& fill)
-
-      A gradient whose ramp its producer prepared (PreparedGradientFill): a recording keeps the ramp, and the frame's gradient kernel reads it instead of sampling the stops. A ramp that is not valid_prepared_gradient_ramp is ignored and the stops drawn. The base implementation draws the stops with fill_linear_gradient_spread, fill_radial_gradient_spread or fill_focal_radial_gradient.
-
-   .. cpp:function:: virtual void fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color)
-
-      The area between two polylines sampled at the same positions (a plot's shaded band, area or stacked area): ``upper`` and ``lower`` hold the same count, at least 2, all finite; the band's outline runs along ``upper`` and back along ``lower``, filled nonzero. A constant baseline is a ``lower`` of equal points.
-
-   .. cpp:function:: virtual void fill_rects(std::span<const Rect> rects, Color color)
-
-      Each rectangle filled in one colour (bars, histogram bins). Empty or non-finite rectangles are skipped.
-
-   .. cpp:function:: virtual void fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors)
-
-      Each rectangle filled in its own colour: ``colors`` holds one per rectangle (heatmap cells drawn as rectangles). Mismatched counts draw nothing.
-
-   .. cpp:function:: virtual void stroke_segments(std::span<const PaintSegment> segments, const StrokeStyle& style)
-
-      Independent segments with ``style``'s caps and dashes and no joins (error bars, stems, ticks, grid lines). Segments with a non-finite end are skipped.
-
-   .. cpp:function:: virtual void draw_markers(std::span<const Point> centers, const MarkerStyle& style)
-
-      A marker centred on each point (scatter, line markers, decorators). Points with a non-finite coordinate are skipped.
-
-   .. cpp:function:: virtual void fill_conic_gradient(Rect rect, Point center, double start_degrees, std::span<const GradientStop> stops)
-
-      A conic (sweep) gradient over ``rect`` (piece C9: a hue wheel): the colour at a point is the stops' colour at the angle about ``center``, measured clockwise (y down) from ``start_degrees`` (0 along +x), one full turn from offset 0 to offset 1. Stops as valid_gradient_stops says; the base implementation fills 90 wedges in the stops' colours.
-
-   .. cpp:function:: virtual void fill_checker(Rect rect, const CheckerPattern& pattern)
-
-      ``rect`` filled with a checkerboard (piece C7). A cell narrower than one unit, or a rectangle holding more than maximum_checker_cells cells, fills the rectangle with the average of the two colours instead.
-
-   .. cpp:function:: virtual void fill_grid_pattern(Rect rect, const GridPattern& pattern)
-
-      The grid lines of ``pattern`` that cross ``rect``, clipped to it (piece C17). Refused patterns (valid_grid_pattern) draw nothing.
-
-   .. cpp:function:: virtual void fill_hatch(Rect rect, const HatchPattern& pattern)
-
-      ``rect`` filled with a hatch (paint_marks.hpp HatchPattern): ``back``, then the marked squares in ``fore``. Refused patterns (valid_hatch_pattern) draw nothing. The base implementation fills the squares as rectangles (every edge snapped as fill_rect's are); past maximum_hatch_squares marked squares it fills the rectangle with the average of the two colours, as fill_checker does.
-
-   .. cpp:function:: virtual void fill_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color)
-
-      A rounded rectangle with each corner rounded by its own radius (piece C1; joined segments round only a row's outer ends). The base implementation fills under clip_rounded_rect_corners; the stroke's draws stroke_rounded_rect with the largest radius.
-
-   .. cpp:function:: virtual void stroke_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color, double width)
-
-   .. cpp:function:: virtual void draw_text_utf8(Point origin, std::string_view text, FontSpec font, Color color) = 0
-
-   .. cpp:function:: virtual void draw_retained_text_utf8(Point origin, std::string_view text, FontSpec font, Color color, const std::shared_ptr<RetainedDrawCache>& cache)
-
-      Replay of a retained draw_text_utf8. The cache lives as long as the recorded command; a renderer may keep shaped text there. The default draws as draw_text_utf8 and leaves the cache untouched.
-
-   .. cpp:function:: virtual void draw_turned_text_utf8(Point origin, std::string_view text, FontSpec font, Color color, TextOrientation orientation)
-
-      One line of text turned a quarter about ``origin`` (see TextOrientation). ``origin`` is the start of the baseline, as for draw_text_utf8; the run advances up the surface (bottom_to_top) or down it (top_to_bottom), so the measured width of the text becomes its height. ``horizontal`` draws as draw_text_utf8. The base implementation is a minimal painter's fallback that draws the run horizontally from ``origin``, unturned; the recording and Skia painters turn it.
-
-   .. cpp:function:: virtual void draw_glyph_runs(Point origin, const GlyphRunsView& view, FontSpec font, Color color)
-
-      One line of glyph runs a provider shaped earlier (GlyphRunsView, as a paragraph layout fills them), drawn at ``origin`` (the start of the baseline, as for draw_text_utf8) in ``font``'s size and colour without shaping again. A painter whose own engine shaped them, in its current face table (view.source), draws exactly the pixels draw_text_utf8 draws for view.text; for any other source, or runs whose glyph indices fall outside view.glyphs, it draws view.text with draw_text_utf8. That fallback is the base implementation, which the recording painter keeps (a recorded line is shaped again on replay); the Skia painter draws the runs.
-
-   .. cpp:function:: virtual void draw_text_runs(FontSpec font, std::span<const TextRun> runs)
-
-      Many runs in one font (the flame graph demonstrator's F3), each at its origin in its colour, in order. The base implementation draws each with draw_text_utf8; a renderer may share the font's setup across them. Each run is as draw_text_utf8 would draw it.
-
-   .. cpp:function:: virtual void draw_rotated_text_utf8(Point anchor, std::string_view text, FontSpec font, Color color, double degrees)
-
-      One line of text turned ``degrees`` about ``anchor`` (D5 ruling of 2026-11-13: text at any angle). ``anchor`` is the start of the baseline, as for draw_text_utf8, and stays where it is; the run turns about it, positive degrees anticlockwise as seen on the surface (90 reads up it as TextOrientation::bottom_to_top does, -90 down it). The run is shaped as draw_text_utf8 shapes it, in the same face, and its glyph runs are rasterized under the turn (no picture of the horizontal run is turned): the Skia painter draws them as STXlib's turned text, whose turn (exact at quarter turns) rotated_text_bounds and rotated_text_anchor also use. Its ink lies inside rotated_text_bounds of its measured extent, which is what a control keeps inside the area it damages. 0 draws as draw_text_utf8, the same pixels; a non-finite angle draws nothing. The base implementation, a minimal painter's fallback, draws the run horizontally from ``anchor``, unturned; the recording and Skia painters turn it.
-
-   .. cpp:function:: virtual void draw_rotated_glyph_runs(Point anchor, const GlyphRunsView& view, FontSpec font, Color color, double degrees)
-
-      draw_glyph_runs turned as draw_rotated_text_utf8 turns text: runs this painter's engine shaped in its current face table (view.source) are rasterized under the turn without shaping again, the pixels draw_rotated_text_utf8 draws for view.text; any other runs are drawn as view.text with draw_rotated_text_utf8. That fallback is the base implementation and the recording painter's (a recorded line is shaped again on replay); the Skia painter draws the runs.
-
-   .. cpp:function:: virtual Size measure_text_utf8(std::string_view text, FontSpec font)
-
-      Text controls need the same metrics used by the painter for caret hit testing, selection geometry, and horizontal viewport maintenance. The renderer owns those metrics; controls must not guess a fixed glyph width.
-
-   .. cpp:function:: ResolvedTextLayout resolve_text_layout_utf8(std::string_view text, FontSpec font) override
-
-   .. cpp:function:: virtual void draw_image(ImageId image, Rect destination, double opacity) = 0
-
-   .. cpp:function:: virtual void draw_live_surface(std::shared_ptr<LiveSurface> surface, Rect destination, double opacity)
-
-   .. cpp:function:: virtual Rect live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination, double opacity)
-
-      The part of ``destination``, in the current coordinates, that the newest frame of ``surface`` covers if drawn now by draw_live_surface(surface, destination, opacity): the frame is promised opaque by its producer (so solid), the opacity is one and the transform a scale and translation (so it replaces: a copy), and the pixels are whole device pixels inside ``destination`` with no rounded, mask or path clip cutting holes. The window's batch asks it at Gather every frame, and hides what lies wholly beneath. Empty when the painter cannot promise it (the default). Reads only, and holds no frame.
-
-   .. cpp:function:: virtual ImageDrawOpacity image_draw_opacity(ImageId image) const noexcept
-
-      What this painter knows of ``image``'s alpha as it would draw it now (ImageDrawOpacity); the default knows nothing. Reads only.
-
-   .. cpp:function:: virtual void draw_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity)
-
-   .. cpp:function:: virtual void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination, double opacity)
-
-   .. cpp:function:: virtual void draw_surface_material(Rect bounds, const SurfaceMaterial& material)
-
-      Draws a valid, unfinished ``material`` over ``bounds`` (paint_surface_material calls it after its checks). Painters that can composite part rasters draw it as one (stage T4, owner 2026-11-07: one rasteriser): the theme engine's material kernel bakes it at the painter's display scale and the raster goes on the device pixels nearest the box grown by its outsets, so a material looks the same whether a rule selects it as a part's face or a control paints it. The base implementation, a minimal painter's fallback, draws its layers as fills, strokes and shadows, in the kernel's order.
-
-   .. cpp:function:: virtual void draw_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material, const std::shared_ptr<const PartRaster>& raster, double outset)
-
-      The replay of a material a recording baked: ``raster``, made at the recording's display scale, covers ``bounds`` grown by ``outset`` logical units on every side. A painter at that scale composites it as draw_part_raster does; one at another scale, or one that cannot composite rasters, draws the material as draw_surface_material does. The base implementation calls draw_surface_material. ``material`` is shared read-only with the recording; null draws nothing.
-
-   .. cpp:function:: virtual void draw_image_region(ImageId image, Rect source, Rect destination, double opacity)
-
-   .. cpp:function:: virtual void draw_image_region_sampled(ImageId image, Rect source, Rect destination, ImageSampling sampling, double opacity)
-
-   .. cpp:function:: virtual void fill_image_pattern(ImageId image, Size source_pixel_size, Rect destination, Size logical_tile_size, ImagePatternWrap wrap, double opacity)
-
-   .. cpp:function:: virtual std::uint64_t draw_frame(const FrameBatch& batch)
-
-      Draws a whole frame (FrameBatch), in its items' order, and returns the display commands replayed. The window hands every frame to this one call; nothing else of the frame reaches the painter. A painter may execute the batch as it chooses, provided the pixels are those of the default: each chunk item under save, translate(origin) and clip_rect(local_clip), then restore (under begin_transform and end_transform at a scale other than 1); each window chunk drawn from its list when it has one (its commands replayed only when it has none); each group's begin as save, clip_rect(clip) and begin_group (begin_group alone when not clipped); each end as end_group and restore (end_group alone); each run of paint items of one chunk under one save, translate and clip_rect as a chunk item (each kind drawn by the painter's own calls in the chunk's coordinates). Items of one level of the plan may be drawn in any order among themselves. The items are borrowed for the call; the chunks they name are immutable until it returns.
-
-   .. cpp:function:: virtual bool prepare_commands(const FrameBatchItem& item, double device_scale)
-
-      Makes, ahead of drawing, the costly products a painter keeps with a chunk's retained commands (in their RetainedDrawCache): ``item`` is a frame batch's chunk item (the chunk and the frame that places it, as draw_frame will draw it) and ``device_scale`` the device pixels per logical unit of the frame it will be drawn in, so that each product is made for the scale and subpixel phase it is drawn at. The window calls it when a chunk is recorded, and again before a kept chunk is drawn at another placement than the one it was prepared for. Draws never make or replace a product: a command whose product is absent, or made for another placement, draws as it would without one and keeps nothing. The chunk is read only; its commands' caches are written. Returns whether this painter keeps products: a window need not prepare the chunk again for the same device scale, frame scale and subpixel phase of its origin. The default does nothing and returns false.
-
-   .. cpp:function:: virtual void fill_retained_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops, GradientSpreadMode spread, const std::shared_ptr<RetainedDrawCache>& cache)
-
-      Replays of retained gradient fills (fill_linear_gradient_spread, fill_radial_gradient_spread, and the padded calls): a painter may keep the gradient's prepared form (its expanded stops and shader) in the command's cache, made by prepare_commands. The defaults draw as fill_linear_gradient or fill_radial_gradient when ``spread`` is pad, and as the spread calls otherwise, leaving the cache untouched.
-
-   .. cpp:function:: virtual void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops, GradientSpreadMode spread, const std::shared_ptr<RetainedDrawCache>& cache)
-
-   .. cpp:function:: virtual void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius, double spread, Color color, const std::shared_ptr<RetainedDrawCache>& cache)
-
-      Replay of a retained draw_inset_box_shadow: a painter may keep the shadow's blurred coverage in the cache (prepare_commands). The default draws as draw_inset_box_shadow.
-
-   .. cpp:function:: virtual void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color, TextOrientation orientation, double degrees, const std::shared_ptr<RetainedDrawCache>& cache)
-
-      Replay of retained text that may be turned: ``degrees`` other than 0 draws as draw_rotated_text_utf8, else an ``orientation`` other than horizontal as draw_turned_text_utf8, else as draw_retained_text_utf8. A painter may keep the run's shaping and coverage in the cache (prepare_commands). The default draws those calls, leaving the cache to draw_retained_text_utf8.
-
-   .. cpp:function:: virtual void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity, const std::shared_ptr<RetainedDrawCache>& cache)
-
-      Replays of retained part raster draws: a painter may keep what drawing the raster through the current map takes (an image resampled to the device size, under a control frame scale) in the cache (prepare_commands). The defaults draw as draw_part_raster and draw_part_raster_scaled.
-
-   .. cpp:function:: virtual void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination, double opacity, const std::shared_ptr<RetainedDrawCache>& cache)
-
-   .. cpp:function:: virtual void draw_retained_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material, const std::shared_ptr<const PartRaster>& raster, double outset, const std::shared_ptr<RetainedDrawCache>& cache)
-
-      Replay of a retained draw_baked_surface_material: a painter that must bake the material itself (no raster, or one it cannot composite) may keep that bake in the cache (prepare_commands). The default draws as draw_baked_surface_material.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: PaintGroup final
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
@@ -6420,42 +5865,6 @@ Types
    .. cpp:member:: double raster_scale
 
       Default: ``{0.0}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: PaintPath final
-
-   ``#include <gui_forms/types/paint_path/paint_path.hpp>`` (:src:`source <include/gui_forms/types/paint_path/paint_path.hpp>`)
-
-   An owned path built verb by verb, for callers that do not keep their own arrays. Each builder call appends one verb and its points; nothing is validated until it is drawn (valid_paint_path). reserve() allocates once before a long build; clear() keeps the storage for the next build.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: PaintPathView view() const& noexcept
-
-      The path, borrowed from this object: valid until the next builder call, clear() or destruction. Not for a temporary path.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void reserve(std::size_t verb_capacity, std::size_t point_capacity)
-
-   .. cpp:function:: void clear() noexcept
-
-   .. cpp:function:: void move_to(Point point)
-
-   .. cpp:function:: void line_to(Point point)
-
-   .. cpp:function:: void quad_to(Point control, Point end)
-
-   .. cpp:function:: void cubic_to(Point first_control, Point second_control, Point end)
-
-   .. cpp:function:: void arc_to(Point center, Size radii, double start_degrees, double sweep_degrees)
-
-      An elliptical arc as arc_to above: ``radii`` x and y the horizontal and vertical radius, angles in degrees, clockwise (y down) from +x.
-
-   .. cpp:function:: void close()
 
 .. cpp:namespace:: gui_forms
 
@@ -7771,50 +7180,6 @@ Types
    .. cpp:member:: FontFamilyStackId font_stack
 
    .. cpp:member:: bool italic
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: Rect
-
-   ``#include <gui_forms/types/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/types/geometry/geometry.hpp>`)
-
-   Rect is a half-open logical rectangle with finite/empty checks, containment, exact intersection, and bounding union operations.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: constexpr bool empty() const noexcept
-
-   .. cpp:function:: bool finite() const noexcept
-
-   .. cpp:function:: constexpr double left() const noexcept
-
-   .. cpp:function:: constexpr double top() const noexcept
-
-   .. cpp:function:: constexpr double right() const noexcept
-
-   .. cpp:function:: constexpr double bottom() const noexcept
-
-   .. cpp:function:: constexpr double area() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: constexpr bool contains(Point point) const noexcept
-
-   .. cpp:function:: constexpr bool contains(Rect rect) const noexcept
-
-   .. cpp:function:: static Rect intersection(Rect left, Rect right) noexcept
-
-   .. cpp:function:: static Rect united(Rect left, Rect right) noexcept
-
-   .. cpp:member:: double x
-
-   .. cpp:member:: double y
-
-   .. cpp:member:: double width
-
-   .. cpp:member:: double height
 
 .. cpp:namespace:: gui_forms
 

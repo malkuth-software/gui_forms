@@ -23,7 +23,7 @@ gui_forms::DataGridView
    text, check box, combo box, button, image or link column with a name, header text,
    width, read-only flag and cell styles. An image column's cells hold :cpp:class:`ImageId <gui_forms::ImageId>`
    values, images of the grid's window, placed by the column's ``image_layout``
-   (``normal``: at the image's own size, centred and cut at the cell's edges;
+   (``normal``: at the image's own size, centered and cut at the cell's edges;
    ``stretch``; ``zoom``: as large as fits, its shape kept), and its
    ``image_description`` stands for the image as the cell's text. A link column's
    cells show their text as a link, or the column's ``link_text`` when empty, and
@@ -106,13 +106,14 @@ gui_forms::DataGridView
          The row headers' style, before the grid's.
 
       **enable_headers_visual_styles** : ``bool``, default ``true``
-         Whether the theme draws the headers, their styles' colours unused.
+         Whether the theme draws the headers, their styles' colors unused.
 
       **grid_color** : ``stxlib::Optional<Color>``, default none
-         The grid lines' colour, an authored colour (owner decision T4-1).
+         The grid lines' color, an authored color (see Notes); none draws the
+         theme's.
 
       **background_color** : ``stxlib::Optional<Color>``, default none
-         The colour where no cell is; the theme's ground stays under the cells.
+         The color where no cell is; the theme's ground stays under the cells.
 
       **border_style** : ``BorderStyle``, default ``BorderStyle::line``
          The grid's frame; ``none`` publishes no ``edge`` part.
@@ -127,7 +128,10 @@ gui_forms::DataGridView
          The lines between row headers.
 
       **draw_mode** : ``ItemDrawMode``, default ``ItemDrawMode::normal``
-         ``owner_draw`` raises :cpp:func:`draw_item_content <gui_forms::DataGridView::draw_item_content>` for each data cell.
+         ``owner_draw`` raises :cpp:func:`draw_item_content <gui_forms::DataGridView::draw_item_content>` for each data cell. Under
+         ``normal``, a column whose own ``owner_draw`` is set raises it for its
+         cells alone. A grid with any owner-drawn cells paints them on the UI
+         thread.
 
       **column_headers_visible** : ``bool``, default ``true``
          Whether the column header row shows.
@@ -170,9 +174,13 @@ gui_forms::DataGridView
          Whether dragging a column header moves the column.
 
       **selection_mode** : ``DataGridViewSelectionMode``, default cell_select
-         :cpp:enumerator:`DataGridViewSelectionMode::cell_select <gui_forms::DataGridViewSelectionMode::cell_select>` selects cells,
-         ``full_row_select`` whole rows. Changing it selects the current cell (or
-         row) alone.
+         What a click or arrow key selects (Windows Forms' ``SelectionMode``):
+         :cpp:enumerator:`DataGridViewSelectionMode::cell_select <gui_forms::DataGridViewSelectionMode::cell_select>` cells, a row header click
+         selecting its row's cells; ``full_row_select`` whole rows;
+         ``full_column_select`` whole columns, a column header click selecting its
+         column instead of sorting; ``row_header_select``, as ``cell_select``;
+         ``column_header_select`` cells, a column header click selecting its column
+         instead of sorting. Changing it selects the current cell (or row) alone.
 
       **multi_select** : ``bool``, default ``true``
          Whether Ctrl and Shift add to the selection.
@@ -278,11 +286,16 @@ gui_forms::DataGridView
 
       **horizontal_scroll_offset** : ``double``
          How far the cells are scrolled left, in logical units at text scale 1.
+         Frozen columns do not scroll.
 
       **first_displayed_scrolling_column** : ``stxlib::Optional<std::size_t>``
          The first scrolling column shown, wholly or in part, past the frozen columns (Windows Forms' FirstDisplayedScrollingColumnIndex), or none; and how much of it is scrolled out of view, in logical units at text scale 1 (FirstDisplayedScrollingColumnHiddenWidth).
 
       **first_displayed_scrolling_column_hidden_width** : ``double``, read-only
+         How much of the first scrolling column shown is scrolled out of view, in
+         logical units at text scale 1 (Windows Forms'
+         ``FirstDisplayedScrollingColumnHiddenWidth``); 0 when that column starts
+         beside the frozen columns or no scrolling column is shown.
 
       **displayed_row_end** : ``DataGridViewRowPosition``, read-only
          One past the last row shown, partly shown rows included.
@@ -333,19 +346,48 @@ gui_forms::DataGridView
          See DataGridViewScrollStatistics.
 
       **parts** : ``Parts``, read-only
+         The grid's parts and where they lie, in local coordinates after layout:
+         ``region``; ``well``, the ground under the cells, filled with
+         :cpp:member:`background_color <gui_forms::DataGridView::background_color>` when set; ``edge``, the frame, absent while
+         :cpp:member:`border_style <gui_forms::DataGridView::border_style>` is ``none``; ``column_header_band``,
+         ``row_header_band`` and ``top_left_header``; the two scroll bars and
+         ``scroll_corner``; ``editor``, where the hosted :cpp:class:`TextBox <gui_forms::TextBox>` covers the
+         current cell, present only during a text edit; ``focus``; and
+         ``column_drop_indicator``, the bar where a dragged column header would
+         go, present only during the drag.
 
       **states** : ``States``, read-only
+         The grid's anatomy states, as fields: ``normal``, ``enabled``, ``disabled``,
+         ``focused``, ``focus_visible`` and :cpp:member:`read_only <gui_forms::DataGridView::read_only>`.
 
       **realized_rows** : ``std::vector<Row>``, read-only
+         The visible rows of the ``row`` item system, frozen rows first: each
+         row's position, its stable ID, its parts (``row_header``,
+         ``row_header_label``, ``row_glyph``, ``row_error``, ``row_rule`` and
+         ``row_grip``) and its states (``selected``, ``current``, :cpp:member:`read_only <gui_forms::DataGridView::read_only>`,
+         ``invalid`` and ``captured``). ``row_glyph`` is the current row's arrow,
+         the pencil while the row is dirty, or the new row's star; ``row_grip``
+         is present only while the user may resize rows.
 
       **realized_cells** : ``std::vector<Cell>``, read-only
+         The visible cells of the ``cell`` item system, row by row: each cell's
+         address, its stable ID (the row's ID, ``.`` and the column's name), its
+         parts and its states. A part the cell's kind does not show is absent;
+         the parts and states are listed under Notes.
 
       **realized_columns** : ``std::vector<Column>``, read-only
+         The visible column headers of the ``column`` item system: each column's
+         index, its stable ID, its parts (``column_header``, ``column_label``,
+         ``sort_glyph``, ``column_divider`` and ``column_grip``) and its states
+         (``hot``, ``pressed``, ``captured``, ``sorted_ascending`` and
+         ``sorted_descending``).
 
    :Events:
 
       **draw_item_content** : ``Event<ItemContentPaint&>``
-         Raised in ``owner_draw`` for each data cell painted, to draw its content.
+         Raised for each owner-drawn data cell painted (every cell under
+         ``owner_draw``, else the cells of columns with ``owner_draw`` set), to
+         draw its content.
 
       **selection_changed** : ``Event<>``
          Raised once after an operation changes which cells or rows are selected.
@@ -385,36 +427,81 @@ gui_forms::DataGridView
          Raised after a pointer press on a row header, or its semantic press, made the row current (Windows Forms' RowHeaderMouseClick).
 
       **row_pre_paint** : ``Event<DataGridViewRowPrePaintEvent&>``
-         See DataGridViewRowPrePaintEvent and DataGridViewRowPostPaintEvent.
+         Windows Forms' ``RowPrePaint``, as a part hook: raised once for each shown
+         row before a paint draws it, with the row's ID, position, bounds (header
+         and cells, in the grid's coordinates) and whether it is selected or
+         current. The handler gets no painter. It may turn off parts of the row
+         (``background``, ``content``, ``selection``, ``focus``,
+         ``error_glyph``, ``row_header``), give the row's cells an authored
+         background, or set ``handled`` to have the grid paint nothing of the row,
+         its rules included. Handlers may not change the grid.
 
       **row_post_paint** : ``Event<DataGridViewRowPostPaintEvent&>``
+         Windows Forms' ``RowPostPaint``, as a part hook: raised once for each shown
+         row after the rows are painted, with the same row data as
+         :cpp:func:`row_pre_paint <gui_forms::DataGridView::row_pre_paint>`. A handler appends ``overlays``, parts the grid then
+         paints over the row's cells through the theme engine, cut to the data
+         area. Handlers may not change the grid.
 
       **rows_added** : ``Event<const DataGridViewRowsChangedEvent&>``
-         See DataGridViewRowsChangedEvent and DataGridViewColumnChangedEvent. Raised after the change, the grid laid out again at the next flush.
+         Windows Forms' ``RowsAdded``: raised after rows are added before the new
+         row, with the first position (in the rows as they now stand) and the
+         count. The new row appearing raises nothing. A replacement of every row
+         (:cpp:func:`clear_rows <gui_forms::DataGridView::clear_rows>`, a new data source, virtual rows or order, an assignment
+         to :cpp:member:`rows <gui_forms::DataGridView::rows>`, a bound reset) raises :cpp:func:`rows_removed <gui_forms::DataGridView::rows_removed>` for the former rows,
+         then :cpp:func:`rows_added <gui_forms::DataGridView::rows_added>` for the new ones; sorting and moving rows raise
+         neither.
 
       **rows_removed** : ``Event<const DataGridViewRowsChangedEvent&>``
+         Windows Forms' ``RowsRemoved``: raised after rows are removed, with the
+         first position they held and the count.
 
       **column_added** : ``Event<const DataGridViewColumnChangedEvent&>``
+         Windows Forms' ``ColumnAdded``: raised after a column is added, with its
+         index and name. :cpp:func:`set_columns <gui_forms::DataGridView::set_columns>` raises it for each new column in order,
+         after :cpp:func:`column_removed <gui_forms::DataGridView::column_removed>` for each former column.
 
       **column_removed** : ``Event<const DataGridViewColumnChangedEvent&>``
+         Windows Forms' ``ColumnRemoved``: raised after a column is removed, with
+         the index it had and its name. :cpp:func:`set_columns <gui_forms::DataGridView::set_columns>` raises it for each former
+         column, last first.
 
       **editing_control_showing** : ``Event<const DataGridViewEditingControlShowingEvent&>``
          See DataGridViewEditingControlShowingEvent.
 
       **cell_mouse_enter** : ``Event<const DataGridViewCellMouseEvent&>``
-         The pointer over cells and headers (Windows Forms' CellMouseEnter, CellMouseLeave, CellMouseMove, CellMouseDown, CellMouseUp, CellMouseClick and CellMouseDoubleClick), for every button. Order: a move onto another cell or header raises leave for the old one, then enter for the new one, then move; a press raises down; a release raises up, then click when it is over what was pressed, then double_click when the press was a second or later click. Each is raised before the grid acts on the pointer event (selection, editing, resizing); a handler that disposes of the grid ends the event. Not raised while a column or row is resized or a column is dragged. (cell_enter and cell_leave are Windows Forms' CellEnter and CellLeave: the current cell's moves.)
+         Windows Forms' ``CellMouseEnter``: raised when the pointer moves onto a
+         cell or header, after :cpp:func:`cell_mouse_leave <gui_forms::DataGridView::cell_mouse_leave>` for the one it left and before
+         :cpp:func:`cell_mouse_move <gui_forms::DataGridView::cell_mouse_move>`. Each ``cell_mouse_...`` event carries the area (cell,
+         column header, row header or top-left header; a divider counts as its
+         header), the row's ID and position, the column, the pointer relative to
+         the cell's or header's top-left corner, the button, the click count and
+         the modifiers. All are raised for every button, before the grid acts on
+         the pointer event, and none while a column or row is resized or a column
+         is dragged.
 
       **cell_mouse_leave** : ``Event<const DataGridViewCellMouseEvent&>``
+         Windows Forms' ``CellMouseLeave``: raised when the pointer leaves a cell or
+         header, before :cpp:func:`cell_mouse_enter <gui_forms::DataGridView::cell_mouse_enter>` for the next.
 
       **cell_mouse_move** : ``Event<const DataGridViewCellMouseEvent&>``
+         Windows Forms' ``CellMouseMove``: raised for each pointer move over a cell
+         or header, after any leave and enter it causes.
 
       **cell_mouse_down** : ``Event<const DataGridViewCellMouseEvent&>``
+         Windows Forms' ``CellMouseDown``: raised on a press over a cell or header.
 
       **cell_mouse_up** : ``Event<const DataGridViewCellMouseEvent&>``
+         Windows Forms' ``CellMouseUp``: raised on a release, before
+         :cpp:func:`cell_mouse_click <gui_forms::DataGridView::cell_mouse_click>`.
 
       **cell_mouse_click** : ``Event<const DataGridViewCellMouseEvent&>``
+         Windows Forms' ``CellMouseClick``: raised after :cpp:func:`cell_mouse_up <gui_forms::DataGridView::cell_mouse_up>` when the
+         release is over the cell or header that was pressed.
 
       **cell_mouse_double_click** : ``Event<const DataGridViewCellMouseEvent&>``
+         Windows Forms' ``CellMouseDoubleClick``: raised after :cpp:func:`cell_mouse_click <gui_forms::DataGridView::cell_mouse_click>`
+         when the press was a second or later click.
 
       **cell_tool_tip_text_needed** : ``Event<DataGridViewCellToolTipTextNeededEvent&>``
          Raised for each cell tooltip the semantic tree reads; see DataGridViewCellToolTipTextNeededEvent.
@@ -434,32 +521,63 @@ gui_forms::DataGridView
          Raised with the new state when is_current_cell_dirty changes.
 
       **row_validating** : ``Event<DataGridViewRowCancelEvent&>``
-         Moving the current cell, by the user or the program, runs in this order. The edit in progress commits (cell_validating, cell_validated, cell_end_edit); a commit that fails stops the move. When the row changes, row_validating may keep the current row. Then the current cell moves and cell_leave, row_leave (when the row changes), row_validated (when it was validated), row_enter, default_values_needed (entering the new row), cell_enter and current_cell_changed are raised. Handlers of these events may not call set_current_cell (std::logic_error); a handler that moves rows or the current cell otherwise ends the remaining enter events of the move. A move that follows a binding source's position is not validated.
+         Windows Forms' ``RowValidating``: raised when the current cell is about to
+         leave its row, after the edit commits, and when focus leaves the grid.
+         Setting ``cancel`` keeps the current row; the move stops. A move that
+         follows a binding source's position is not validated.
 
       **row_validated** : ``Event<const DataGridViewRowEvent&>``
+         Windows Forms' ``RowValidated``: raised after the current cell left a row
+         that :cpp:func:`row_validating <gui_forms::DataGridView::row_validating>` let go, after :cpp:func:`row_leave <gui_forms::DataGridView::row_leave>`, and when focus leaves
+         the grid without a cancel.
 
       **cell_enter** : ``Event<const DataGridViewCellEvent&>``
+         Windows Forms' ``CellEnter``: raised when a cell becomes current, after
+         :cpp:func:`default_values_needed <gui_forms::DataGridView::default_values_needed>` and before :cpp:func:`current_cell_changed <gui_forms::DataGridView::current_cell_changed>`.
 
       **cell_leave** : ``Event<const DataGridViewCellEvent&>``
+         Windows Forms' ``CellLeave``: raised first when the current cell moves,
+         with the cell it leaves.
 
       **row_enter** : ``Event<const DataGridViewRowEvent&>``
+         Windows Forms' ``RowEnter``: raised when the current cell enters another
+         row, after :cpp:func:`row_validated <gui_forms::DataGridView::row_validated>`.
 
       **row_leave** : ``Event<const DataGridViewRowEvent&>``
+         Windows Forms' ``RowLeave``: raised when the current cell leaves its row,
+         after :cpp:func:`cell_leave <gui_forms::DataGridView::cell_leave>`.
 
       **default_values_needed** : ``Event<DataGridViewRowValuesEvent&>``
+         Windows Forms' ``DefaultValuesNeeded``: raised when the new row becomes
+         current, with one empty value per column for the handler to fill with
+         the values the new row starts with. Extra or missing values are cut or
+         padded to the column count.
 
       **user_added_row** : ``Event<const DataGridViewRowEvent&>``
+         Windows Forms' ``UserAddedRow``: raised when the first value the user
+         commits to the new row makes it a row (or a record of the source), with
+         the row's ID and position. A new row then appears after it.
 
       **user_deleting_row** : ``Event<DataGridViewRowCancelEvent&>``
+         Windows Forms' ``UserDeletingRow``: raised for each selected row before
+         Delete removes it. Setting ``cancel`` keeps that row; the others are
+         still removed.
 
       **user_deleted_row** : ``Event<const DataGridViewRowEvent&>``
+         Windows Forms' ``UserDeletedRow``: raised after Delete removed a row, with
+         the row's ID and the position it had.
 
       **row_edit_cancelled** : ``Event<const DataGridViewRowEvent&>``
-         Raised after cancel_row_edit discarded the row the user added.
+         Raised after :cpp:func:`cancel_row_edit <gui_forms::DataGridView::cancel_row_edit>`, or Escape, discarded the row the user
+         added.
 
       **cell_error_text_changed** : ``Event<const DataGridViewCellEvent&>``
+         Windows Forms' ``CellErrorTextChanged``: raised after :cpp:func:`set_cell_error_text <gui_forms::DataGridView::set_cell_error_text>`
+         changes a cell's error text; setting the text it holds raises nothing.
 
       **row_error_text_changed** : ``Event<const DataGridViewRowEvent&>``
+         Windows Forms' ``RowErrorTextChanged``: raised after :cpp:func:`set_row_error_text <gui_forms::DataGridView::set_row_error_text>`
+         changes a row's error text; setting the text it holds raises nothing.
 
       **cell_error_text_needed** : ``Event<DataGridViewCellErrorTextNeededEvent&>``
          Raised when the grid reads a cell's error text in virtual or bound rows,
@@ -509,7 +627,7 @@ gui_forms::DataGridView
       * - :cpp:func:`initialize_control_tree <gui_forms::DataGridView::initialize_control_tree>`
         - Creates the editor and the scroll bars.
       * - :cpp:func:`add_column <gui_forms::DataGridView::add_column>`
-        -  
+        - Appends a column (Windows Forms' ``Columns.Add``), last in display order.
       * - :cpp:func:`remove_column_at <gui_forms::DataGridView::remove_column_at>`
         - Throws std::out_of_range for an index past the end.
       * - :cpp:func:`insert_column <gui_forms::DataGridView::insert_column>`
@@ -555,13 +673,13 @@ gui_forms::DataGridView
       * - :cpp:func:`cancel_row_edit <gui_forms::DataGridView::cancel_row_edit>`
         - Discards the row the user added, while it is the current row and the current cell has not left it since; any edit is discarded first.
       * - :cpp:func:`cell_error_text <gui_forms::DataGridView::cell_error_text>`
-        - -- error text ------------------------------------------------------ A cell's or row's error text (Windows Forms' ErrorText), kept by row ID for every row source; it ends with its row, when the rows or columns are replaced and when a column is removed.
+        - A cell's error text (Windows Forms' ``Cell.ErrorText``): the text :cpp:func:`set_cell_error_text <gui_forms::DataGridView::set_cell_error_text>` gave, or for a bound row with none its record's error for the column's field; in virtual and bound rows a :cpp:func:`cell_error_text_needed <gui_forms::DataGridView::cell_error_text_needed>` handler may replace it.
       * - :cpp:func:`row_error_text <gui_forms::DataGridView::row_error_text>`
-        -  
+        - A row's error text (Windows Forms' ``Row.ErrorText``), read as :cpp:func:`cell_error_text <gui_forms::DataGridView::cell_error_text>` reads a cell's, with :cpp:func:`row_error_text_needed <gui_forms::DataGridView::row_error_text_needed>` and the record's error for the record as a whole.
       * - :cpp:func:`row_default_cell_style <gui_forms::DataGridView::row_default_cell_style>`
         - A row's and a cell's own styles (Windows Forms' Row.DefaultCellStyle and Cell.Style), kept by row ID for every row source as error text is: a style ends with its row, when the rows or columns are replaced and when a column is removed.
       * - :cpp:func:`cell_style <gui_forms::DataGridView::cell_style>`
-        -  
+        - A cell's own style (Windows Forms' ``Cell.Style``), empty unless :cpp:func:`set_cell_style <gui_forms::DataGridView::set_cell_style>` gave one.
       * - :cpp:func:`inherited_cell_style <gui_forms::DataGridView::inherited_cell_style>`
         - The style a cell draws with: each property from the first of the cell's, its row's, the alternating rows' (odd positions), the rows', its column's and the grid's styles that sets it.
       * - :cpp:func:`inherited_column_header_style <gui_forms::DataGridView::inherited_column_header_style>`
@@ -589,7 +707,7 @@ gui_forms::DataGridView
       * - :cpp:func:`is_row_selected <gui_forms::DataGridView::is_row_selected>`
         - Whether a row is selected; in cell mode, whether all its cells are.
       * - :cpp:func:`is_column_selected <gui_forms::DataGridView::is_column_selected>`
-        - Whether a whole column is selected (Windows Forms' Column.Selected): in full-column mode, or by a header click under column_header_select.
+        - Whether a whole column is selected (Windows Forms' ``Column.Selected``).
       * - :cpp:func:`clear_selection <gui_forms::DataGridView::clear_selection>`
         - Deselects everything.
       * - :cpp:func:`select_all <gui_forms::DataGridView::select_all>`
@@ -609,15 +727,15 @@ gui_forms::DataGridView
       * - :cpp:func:`close_drop_down <gui_forms::DataGridView::close_drop_down>`
         - Closes a combo box cell's choices, ending its edit.
       * - :cpp:func:`invalidate_row <gui_forms::DataGridView::invalidate_row>`
-        - Repaint one row (its header and cells), one cell, or one column (its header and cells) at the next paint (Windows Forms' InvalidateRow, InvalidateCell, InvalidateColumn): for a program whose row paint hooks or owner drawing change what they draw between frames.
+        - Repaints one row, its header and cells, at the next paint (Windows Forms' ``InvalidateRow``), for a program whose :cpp:func:`row_pre_paint <gui_forms::DataGridView::row_pre_paint>`, :cpp:func:`row_post_paint <gui_forms::DataGridView::row_post_paint>` or owner drawing changes what it draws between frames.
       * - :cpp:func:`invalidate_cell <gui_forms::DataGridView::invalidate_cell>`
-        -  
+        - As :cpp:func:`invalidate_row <gui_forms::DataGridView::invalidate_row>`, for one cell (Windows Forms' ``InvalidateCell``).
       * - :cpp:func:`invalidate_column <gui_forms::DataGridView::invalidate_column>`
-        -  
+        - As :cpp:func:`invalidate_row <gui_forms::DataGridView::invalidate_row>`, for one column's header and cells (Windows Forms' ``InvalidateColumn``).
       * - :cpp:func:`hit_test_at <gui_forms::DataGridView::hit_test_at>`
         - Where a point in the grid's own coordinates falls (Windows Forms' HitTest), against the layout the grid last arranged.
       * - :cpp:func:`data_grid_view_property_entries <gui_forms::DataGridView::data_grid_view_property_entries>`
-        -  
+        - The property table of :cpp:class:`DataGridView <gui_forms::DataGridView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own four (:cpp:member:`read_only <gui_forms::DataGridView::read_only>`, :cpp:member:`selection_mode <gui_forms::DataGridView::selection_mode>`, :cpp:member:`multi_select <gui_forms::DataGridView::multi_select>` and :cpp:member:`allow_user_to_add_rows <gui_forms::DataGridView::allow_user_to_add_rows>`).
       * - :cpp:func:`set_column_header_text <gui_forms::DataGridView::set_column_header_text>`
         - A column's header text (Windows Forms' HeaderText).
       * - :cpp:func:`set_column_width <gui_forms::DataGridView::set_column_width>`
@@ -647,9 +765,9 @@ gui_forms::DataGridView
       * - :cpp:func:`set_cells_text_provider <gui_forms::DataGridView::set_cells_text_provider>`
         - The cell region's own text model (threaded sub-surfaces decision 3(a), DataGridViewCellsTextProvider): owned by the grid until the region exists, then moved with the region's content to its thread, which alone calls it; a running region restarts with the new one.
       * - :cpp:func:`set_cell_error_text <gui_forms::DataGridView::set_cell_error_text>`
-        -  
+        - Sets a cell's error text, kept by the row's ID for every row source; an empty text clears it.
       * - :cpp:func:`set_row_error_text <gui_forms::DataGridView::set_row_error_text>`
-        -  
+        - Sets a row's error text, kept by its ID; an empty text clears it.
       * - :cpp:func:`set_column_default_cell_style <gui_forms::DataGridView::set_column_default_cell_style>`
         - Sets a column's cells' style.
       * - :cpp:func:`set_column_header_cell_style <gui_forms::DataGridView::set_column_header_cell_style>`
@@ -657,7 +775,7 @@ gui_forms::DataGridView
       * - :cpp:func:`set_row_default_cell_style <gui_forms::DataGridView::set_row_default_cell_style>`
         - Sets a row's style, kept by its ID; :cpp:func:`row_default_cell_style <gui_forms::DataGridView::row_default_cell_style>` reads it.
       * - :cpp:func:`set_cell_style <gui_forms::DataGridView::set_cell_style>`
-        - Sets a cell's own style, kept by the row's ID; :cpp:func:`cell_style <gui_forms::DataGridView::cell_style>` reads it.
+        - Sets a cell's own style, kept by the row's ID for every row source; it ends with its row, when the rows or columns are replaced and when a column is removed.
       * - :cpp:func:`set_row_height_at <gui_forms::DataGridView::set_row_height_at>`
         - Gives a row its own height, from 4 to 4096, kept with the row's ID.
       * - :cpp:func:`set_column_display_index <gui_forms::DataGridView::set_column_display_index>`
@@ -667,7 +785,7 @@ gui_forms::DataGridView
       * - :cpp:func:`set_row_selected <gui_forms::DataGridView::set_row_selected>`
         - Selects or deselects a row, or all its cells in cell mode.
       * - :cpp:func:`set_column_selected <gui_forms::DataGridView::set_column_selected>`
-        -  
+        - Selects or deselects a whole column; without :cpp:member:`multi_select <gui_forms::DataGridView::multi_select>`, selecting clears the rest.
 
    .. seealso::
 
@@ -687,20 +805,25 @@ gui_forms::DataGridView
 
    Cells are records, not child controls. Only the rows and columns in view are
    realized: the grid publishes them as three item systems, ``row`` (the row
-   header with ``row_header``, ``row_header_label``, ``row_glyph`` and
-   ``row_rule``), ``cell`` (``cell``, ``cell_selection``, ``cell_content``,
-   ``cell_image``, ``cell_link``, ``cell_link_underline``, ``cell_check_well``, ``cell_check_indicator``, ``cell_button_face``,
-   ``cell_button_label``, ``cell_drop_down``, ``cell_drop_down_glyph``,
-   ``cell_vertical_rule``, ``cell_horizontal_rule`` and ``cell_focus``) and
-   ``column`` (``column_header``, ``column_label``, ``sort_glyph``,
-   ``column_divider`` and ``column_grip``), and paints every part through the
-   by-role paint path (``paint_part``). Cells take the states selected, current,
-   read_only, invalid, checked, pressed, open and focus_visible, and a link
-   cell the grid's own ``visited``; rows selected,
-   current and read_only; column headers hot, pressed and captured, and the
+   header with ``row_header``, ``row_header_label``, ``row_glyph``,
+   ``row_error``, ``row_rule`` and ``row_grip``), ``cell`` (``cell``,
+   ``cell_selection``, ``cell_content``, ``cell_image``, ``cell_link``,
+   ``cell_link_underline``, ``cell_check_well``, ``cell_check_indicator``,
+   ``cell_button_face``, ``cell_button_label``, ``cell_drop_down``,
+   ``cell_drop_down_glyph``, ``cell_vertical_rule``, ``cell_horizontal_rule``,
+   ``cell_focus`` and ``cell_error``) and ``column`` (``column_header``,
+   ``column_label``, ``sort_glyph``, ``column_divider`` and ``column_grip``),
+   and paints every part through the by-role paint path (``paint_part``). Cells
+   take the states selected, current, read_only, invalid, checked,
+   indeterminate (a three-state check box cell whose value is empty), pressed,
+   open and focus_visible, and a link cell the grid's own ``visited``; rows
+   selected, current, read_only, invalid and captured (while the user drags
+   its height); column headers hot, pressed and captured, and the
    application-defined ``sorted_ascending`` and ``sorted_descending``. The
    column header row and the row header column stay in place while the cells
-   scroll beneath them.
+   scroll beneath them, and so do the leading :cpp:member:`frozen_row_count <gui_forms::DataGridView::frozen_row_count>` rows and the
+   frozen columns (Windows Forms' ``Frozen``: a frozen column freezes every
+   column shown before it).
 
    Rows are identified as in :cpp:class:`ObjectView <gui_forms::ObjectView>`: by stable ID, with no second
    row-ownership model. A virtual grid holds the application's order of row
@@ -710,7 +833,7 @@ gui_forms::DataGridView
    :cpp:func:`remove_virtual_rows <gui_forms::DataGridView::remove_virtual_rows>`, :cpp:func:`move_virtual_row <gui_forms::DataGridView::move_virtual_row>`), or on demand through a window
    source.
 
-   The order has two modes (owner decision W-5; :cpp:class:`DataGridViewRowOrder <gui_forms::DataGridViewRowOrder>`). In
+   The order has two modes (:cpp:class:`DataGridViewRowOrder <gui_forms::DataGridViewRowOrder>`). In
    edit mode the grid holds every ID in chunks of at most 512 with a Fenwick
    tree of their sizes and an ID-to-chunk index, so a reported change costs in
    proportion to the change: O(changed rows + 256 + log chunks), plus the
@@ -756,7 +879,7 @@ gui_forms::DataGridView
    while row headers are shown; its stable ID is the grid's ID,
    ``.row-header.`` and the row's ID, and ``press`` clicks it) and then its
    cells: each a ``cell`` with its row and column index (counting from 1),
-   whatever its kind, keeping its kind's behaviour as states and actions (a
+   whatever its kind, keeping its kind's behavior as states and actions (a
    check box cell is ``checkable`` and ``checked``). A cell's stable ID is its
    row's ID, ``.`` and its column's name. Cells take
    :cpp:enumerator:`SemanticAction::set_value <gui_forms::SemanticAction::set_value>` (text through the same validation and conversion
@@ -773,14 +896,14 @@ gui_forms::DataGridView
    shows nothing. An image cell neither edits nor toggles.
 
    A link cell draws its text through the ``content`` role in the ``link``
-   family, or ``visited_link`` once visited (owner decision W-Q5), over the
+   family, or ``visited_link`` once visited, over the
    selection plate. Its ``cell_link`` part is the text's extent, placed by the
    column's alignment and cut at the content area; only a click on it follows
    the link, and a click beside it makes the cell current. The pointer is the
    hand over the link. A link cell does not edit. Its ``cell_link_underline``
    part, one unit high just below the text's baseline and as wide as the link,
    is drawn by the ``glyph`` role with the ``underline`` mark in the same
-   family, so the underline takes the link's colour.
+   family, so the underline takes the link's color.
 
    A commit converts the typed text to the column's value kind and stores it.
    When a value does not reach its cell, ``data_error`` reports why
@@ -801,7 +924,7 @@ gui_forms::DataGridView
    handlers may not call ``set_current_cell``. When focus leaves the grid and
    its editor (not for a combo box cell's open choices), the edit commits and
    the current row validates: ``row_validating``, then ``row_validated`` unless
-   a handler cancelled. Focus is not held on a cancel, where Windows Forms
+   a handler canceled. Focus is not held on a cancel, where Windows Forms
    keeps it in the grid: a recorded divergence (``manifests/winforms-divergences.json``,
    listed under Windows Forms divergences in the control guide).
 
@@ -812,15 +935,18 @@ gui_forms::DataGridView
    ``user_added_row``; Escape, or ``cancel_row_edit``, discards it until the
    current cell leaves it. Virtual rows show the new row when their provider's
    ``can_add_rows`` says so: the first committed value asks the provider's
-   ``add_row`` for the row (owner decision, 2026-11-02), which names it or
+   ``add_row`` for the row, which names it or
    refuses; the grid inserts the ID in edit mode, and in window mode the
    application reports the insertion as soon as ``add_row`` returns. The C#
    facade can raise Windows Forms' ``NewRowNeeded`` and ``CellValuePushed`` on
-   top of it. Each error glyph, the grid's own interface rather than its data,
-   shows its error text as a tooltip (owner decision, 2026-11-02); cells carry
-   no tooltips of their own, so over them the grid's own ``tool_tip_text``
-   shows. With ``allow_user_to_delete_rows``, also on by
-   default, Delete removes the selected rows, each after ``user_deleting_row``.
+   top of it. Each error glyph shows its error text as a tooltip. With
+   ``show_cell_tool_tips`` (on by default), a cell shows as its tooltip the
+   text a ``cell_tool_tip_text_needed`` handler gives, in every row source,
+   and a column header its column's ``tool_tip_text``; where neither gives
+   text, the grid's own ``tool_tip_text`` shows. With
+   ``allow_user_to_delete_rows``, also on by default, Delete removes the
+   selected unbound or bound rows (not virtual rows, nor while a cell is in
+   edit), each after ``user_deleting_row``.
    The current row's header shows a pencil while the row is dirty
    (``show_editing_icon``).
 
@@ -831,28 +957,30 @@ gui_forms::DataGridView
    row ``invalid``. The arrow, pencil, star and error glyphs are glyph marks
    (``pencil``, ``asterisk``, ``error``) whose look belongs to the theme.
 
-   Cell styles (:cpp:class:`DataGridViewCellStyle <gui_forms::DataGridViewCellStyle>`, Windows Forms' DataGridViewCellStyle)
-   follow the T4 style mapping. Every property is optional, and one no style
+   Cell styles (:cpp:class:`DataGridViewCellStyle <gui_forms::DataGridViewCellStyle>`, Windows Forms' :cpp:class:`DataGridViewCellStyle <gui_forms::DataGridViewCellStyle>`)
+   map onto the theme. Every property is optional, and one no style
    in a cell's chain sets is the theme's, so an unstyled grid looks like the
    rest of its theme. ``font`` is the content's font; ``alignment`` places it
-   across (start, centre, end) and up and down (top, middle, bottom);
-   ``padding`` replaces the grid's own margins around it; ``format`` formats
-   numbers with the invariant fixed formats ``F0`` to ``F12`` (those :cpp:class:`Binding <gui_forms::Binding>`
-   accepts); ``null_value`` is shown for an empty value, and typed text equal
+   across (start, center, end) and up and down (top, middle, bottom);
+   ``padding`` replaces the grid's own margins around it (4 units at the start
+   and end); ``format`` formats a number value under a standard numeric format
+   (``F2``, ``N0``, ``P1``, ``C``, ``E3``, ``G``: those :cpp:class:`Binding <gui_forms::Binding>` accepts), and
+   text typed in such a cell converts as the number it shows (``1,234.50``);
+   ``null_value`` is shown for an empty value, and typed text equal
    to it stores ``data_source_null_value``. Header styles give the header
    labels their font, alignment and padding. Styles are values: the grid keeps
    a copy. ``wrap_mode`` wraps a text cell's text at its width, at the text
    engine's line-break opportunities and at line ends; the lines sit up and
-   down as a block and are cut at the cell's bottom (rows do not grow to fit
-   them yet). Other kinds and the headers keep one line.
-   The colours are authored colours (owner decision T4-1): over the theme's
-   ordinary colours, under its important ones, and dropped in high contrast;
-   a disabled grid stays greyed. ``back_color`` fills the cell and
+   down as a block and are cut at the cell's bottom unless the rows size
+   themselves (:cpp:member:`auto_size_rows_mode <gui_forms::DataGridView::auto_size_rows_mode>`). Other kinds and the headers keep one
+   line. The colors are authored colors: over the theme's
+   ordinary colors, under its important ones, and dropped in high contrast;
+   a disabled grid stays grayed. ``back_color`` fills the cell and
    ``fore_color`` draws a text, combo box or button cell's text (links keep
-   their link colours, check boxes their theme's); while a cell is selected
-   the selection colours stand in for them, and an unset one leaves the
+   their link colors, check boxes their theme's); while a cell is selected
+   the selection colors stand in for them, and an unset one leaves the
    theme's selection look. With :cpp:member:`enable_headers_visual_styles <gui_forms::DataGridView::enable_headers_visual_styles>` off, the header
-   styles' colours paint the headers, their labels and glyphs.
+   styles' colors paint the headers, their labels and glyphs.
    Raised and sunken cell and header lines draw as the theme's divider, as
    single ones do, where Windows Forms draws bevels. An edit the user did not
    change stores nothing, so a formatted text need not convert back.
@@ -881,7 +1009,7 @@ gui_forms::DataGridView
    formatted cell, so virtual rows ask their provider for each.
 
    Any row may have its own height (Windows Forms' DataGridViewRow.Height), of
-   any row source, virtual rows included (owner decision, 2026-11-02): it stays
+   any row source, virtual rows included: it stays
    with the row's ID while rows move and ends with the row. Rows without one
    have :cpp:member:`row_height <gui_forms::DataGridView::row_height>`. The grid finds rows by offset through a Fenwick tree of
    the heights' differences from :cpp:member:`row_height <gui_forms::DataGridView::row_height>` (:cpp:class:`DataGridViewRowHeights <gui_forms::DataGridViewRowHeights>`), so
@@ -913,15 +1041,14 @@ gui_forms::DataGridView
    column indices. Setting the columns resets the order; an added column goes
    last.
 
-   Not supported yet: wrapped header text, the style
-   changed events, per-row header cell styles, Custom (advanced) border
-   styles, ``RowPrePaint`` and ``RowPostPaint``, ``LinkBehavior`` (the
-   link is always underlined), an image column's default
-   image for empty cells and icon values, frozen rows and columns beyond the headers, the
-   clipboard's HTML and CSV formats, automatic sorting of virtual and bound
-   rows (the application sorts them), frozen columns,
-   header size modes,
-   and cell tool tips.
+   Limits against Windows Forms: header text does not wrap; the grid raises
+   no style-changed events; row headers have no per-row cell style; there are
+   no Custom (advanced) border styles; a link is always underlined (no
+   ``LinkBehavior``); an image column has no default image for empty cells and
+   no icon values; the clipboard receives text only, not HTML or CSV; virtual
+   and bound rows are not sorted by the grid (the application sorts them); and
+   the row header width has no size mode (:cpp:member:`column_headers_height_size_mode <gui_forms::DataGridView::column_headers_height_size_mode>`
+   covers the column headers).
 
    .. rubric:: Examples
 
@@ -933,7 +1060,7 @@ gui_forms::DataGridView
           gf::make_control<gf::DataGridView>(gf::StableId("radio.stations"));
       (*grid).set_columns({
           {.name = "name", .header_text = "Station", .width = 160.0},
-          {.name = "favourite", .header_text = "Favourite", .kind = gf::DataGridViewColumnKind::check_box,
+          {.name = "favorite", .header_text = "Favorite", .kind = gf::DataGridViewColumnKind::check_box,
            .width = 70.0},
           {.name = "mode", .header_text = "Mode", .kind = gf::DataGridViewColumnKind::combo_box,
            .width = 90.0, .items = {"AM", "FM", "USB"}},
@@ -1052,15 +1179,16 @@ gui_forms::DataGridView
 
    .. cpp:member:: bool enable_headers_visual_styles
 
-      Whether the theme draws the headers, their styles' colours unused.
+      Whether the theme draws the headers, their styles' colors unused.
 
    .. cpp:member:: stxlib::Optional<Color> grid_color
 
-      The grid lines' colour, an authored colour (owner decision T4-1).
+      The grid lines' color, an authored color (see Notes); none draws the
+      theme's.
 
    .. cpp:member:: stxlib::Optional<Color> background_color
 
-      The colour where no cell is; the theme's ground stays under the cells.
+      The color where no cell is; the theme's ground stays under the cells.
 
    .. cpp:member:: BorderStyle border_style
 
@@ -1080,7 +1208,10 @@ gui_forms::DataGridView
 
    .. cpp:member:: ItemDrawMode draw_mode
 
-      ``owner_draw`` raises :cpp:func:`draw_item_content <gui_forms::DataGridView::draw_item_content>` for each data cell.
+      ``owner_draw`` raises :cpp:func:`draw_item_content <gui_forms::DataGridView::draw_item_content>` for each data cell. Under
+      ``normal``, a column whose own ``owner_draw`` is set raises it for its
+      cells alone. A grid with any owner-drawn cells paints them on the UI
+      thread.
 
    .. cpp:member:: bool column_headers_visible
 
@@ -1137,9 +1268,13 @@ gui_forms::DataGridView
 
    .. cpp:member:: DataGridViewSelectionMode selection_mode
 
-      :cpp:enumerator:`DataGridViewSelectionMode::cell_select <gui_forms::DataGridViewSelectionMode::cell_select>` selects cells,
-      ``full_row_select`` whole rows. Changing it selects the current cell (or
-      row) alone.
+      What a click or arrow key selects (Windows Forms' ``SelectionMode``):
+      :cpp:enumerator:`DataGridViewSelectionMode::cell_select <gui_forms::DataGridViewSelectionMode::cell_select>` cells, a row header click
+      selecting its row's cells; ``full_row_select`` whole rows;
+      ``full_column_select`` whole columns, a column header click selecting its
+      column instead of sorting; ``row_header_select``, as ``cell_select``;
+      ``column_header_select`` cells, a column header click selecting its column
+      instead of sorting. Changing it selects the current cell (or row) alone.
 
    .. cpp:member:: bool multi_select
 
@@ -1284,6 +1419,7 @@ gui_forms::DataGridView
    .. cpp:function:: double horizontal_scroll_offset() const noexcept
 
       How far the cells are scrolled left, in logical units at text scale 1.
+      Frozen columns do not scroll.
 
    .. cpp:function:: void set_horizontal_scroll_offset(double offset)
 
@@ -1298,6 +1434,11 @@ gui_forms::DataGridView
       Scrolls so that a shown, unfrozen column starts beside the frozen columns (the layout then keeps the offset within the scroll range). Throws std::out_of_range for an unknown column and std::logic_error for a hidden or frozen one.
 
    .. cpp:function:: double first_displayed_scrolling_column_hidden_width() const
+
+      How much of the first scrolling column shown is scrolled out of view, in
+      logical units at text scale 1 (Windows Forms'
+      ``FirstDisplayedScrollingColumnHiddenWidth``); 0 when that column starts
+      beside the frozen columns or no scrolling column is shown.
 
    .. cpp:function:: DataGridViewRowPosition displayed_row_end() const
 
@@ -1367,20 +1508,54 @@ gui_forms::DataGridView
 
    .. cpp:function:: Parts parts() const
 
+      The grid's parts and where they lie, in local coordinates after layout:
+      ``region``; ``well``, the ground under the cells, filled with
+      :cpp:member:`background_color <gui_forms::DataGridView::background_color>` when set; ``edge``, the frame, absent while
+      :cpp:member:`border_style <gui_forms::DataGridView::border_style>` is ``none``; ``column_header_band``,
+      ``row_header_band`` and ``top_left_header``; the two scroll bars and
+      ``scroll_corner``; ``editor``, where the hosted :cpp:class:`TextBox <gui_forms::TextBox>` covers the
+      current cell, present only during a text edit; ``focus``; and
+      ``column_drop_indicator``, the bar where a dragged column header would
+      go, present only during the drag.
+
    .. cpp:function:: States states() const
+
+      The grid's anatomy states, as fields: ``normal``, ``enabled``, ``disabled``,
+      ``focused``, ``focus_visible`` and :cpp:member:`read_only <gui_forms::DataGridView::read_only>`.
 
    .. cpp:function:: std::vector<Row> realized_rows() const
 
+      The visible rows of the ``row`` item system, frozen rows first: each
+      row's position, its stable ID, its parts (``row_header``,
+      ``row_header_label``, ``row_glyph``, ``row_error``, ``row_rule`` and
+      ``row_grip``) and its states (``selected``, ``current``, :cpp:member:`read_only <gui_forms::DataGridView::read_only>`,
+      ``invalid`` and ``captured``). ``row_glyph`` is the current row's arrow,
+      the pencil while the row is dirty, or the new row's star; ``row_grip``
+      is present only while the user may resize rows.
+
    .. cpp:function:: std::vector<Cell> realized_cells() const
 
+      The visible cells of the ``cell`` item system, row by row: each cell's
+      address, its stable ID (the row's ID, ``.`` and the column's name), its
+      parts and its states. A part the cell's kind does not show is absent;
+      the parts and states are listed under Notes.
+
    .. cpp:function:: std::vector<Column> realized_columns() const
+
+      The visible column headers of the ``column`` item system: each column's
+      index, its stable ID, its parts (``column_header``, ``column_label``,
+      ``sort_glyph``, ``column_divider`` and ``column_grip``) and its states
+      (``hot``, ``pressed``, ``captured``, ``sorted_ascending`` and
+      ``sorted_descending``).
 
 
    .. rubric:: Events
 
    .. cpp:function:: Event<ItemContentPaint&>& draw_item_content() noexcept
 
-      Raised in ``owner_draw`` for each data cell painted, to draw its content.
+      Raised for each owner-drawn data cell painted (every cell under
+      ``owner_draw``, else the cells of columns with ``owner_draw`` set), to
+      draw its content.
 
    .. cpp:function:: Event<>& selection_changed() noexcept
 
@@ -1431,19 +1606,49 @@ gui_forms::DataGridView
 
    .. cpp:function:: Event<DataGridViewRowPrePaintEvent&>& row_pre_paint() noexcept
 
-      See DataGridViewRowPrePaintEvent and DataGridViewRowPostPaintEvent.
+      Windows Forms' ``RowPrePaint``, as a part hook: raised once for each shown
+      row before a paint draws it, with the row's ID, position, bounds (header
+      and cells, in the grid's coordinates) and whether it is selected or
+      current. The handler gets no painter. It may turn off parts of the row
+      (``background``, ``content``, ``selection``, ``focus``,
+      ``error_glyph``, ``row_header``), give the row's cells an authored
+      background, or set ``handled`` to have the grid paint nothing of the row,
+      its rules included. Handlers may not change the grid.
 
    .. cpp:function:: Event<DataGridViewRowPostPaintEvent&>& row_post_paint() noexcept
 
+      Windows Forms' ``RowPostPaint``, as a part hook: raised once for each shown
+      row after the rows are painted, with the same row data as
+      :cpp:func:`row_pre_paint <gui_forms::DataGridView::row_pre_paint>`. A handler appends ``overlays``, parts the grid then
+      paints over the row's cells through the theme engine, cut to the data
+      area. Handlers may not change the grid.
+
    .. cpp:function:: Event<const DataGridViewRowsChangedEvent&>& rows_added() noexcept
 
-      See DataGridViewRowsChangedEvent and DataGridViewColumnChangedEvent. Raised after the change, the grid laid out again at the next flush.
+      Windows Forms' ``RowsAdded``: raised after rows are added before the new
+      row, with the first position (in the rows as they now stand) and the
+      count. The new row appearing raises nothing. A replacement of every row
+      (:cpp:func:`clear_rows <gui_forms::DataGridView::clear_rows>`, a new data source, virtual rows or order, an assignment
+      to :cpp:member:`rows <gui_forms::DataGridView::rows>`, a bound reset) raises :cpp:func:`rows_removed <gui_forms::DataGridView::rows_removed>` for the former rows,
+      then :cpp:func:`rows_added <gui_forms::DataGridView::rows_added>` for the new ones; sorting and moving rows raise
+      neither.
 
    .. cpp:function:: Event<const DataGridViewRowsChangedEvent&>& rows_removed() noexcept
 
+      Windows Forms' ``RowsRemoved``: raised after rows are removed, with the
+      first position they held and the count.
+
    .. cpp:function:: Event<const DataGridViewColumnChangedEvent&>& column_added() noexcept
 
+      Windows Forms' ``ColumnAdded``: raised after a column is added, with its
+      index and name. :cpp:func:`set_columns <gui_forms::DataGridView::set_columns>` raises it for each new column in order,
+      after :cpp:func:`column_removed <gui_forms::DataGridView::column_removed>` for each former column.
+
    .. cpp:function:: Event<const DataGridViewColumnChangedEvent&>& column_removed() noexcept
+
+      Windows Forms' ``ColumnRemoved``: raised after a column is removed, with
+      the index it had and its name. :cpp:func:`set_columns <gui_forms::DataGridView::set_columns>` raises it for each former
+      column, last first.
 
    .. cpp:function:: Event<const DataGridViewEditingControlShowingEvent&>& editing_control_showing() noexcept
 
@@ -1451,19 +1656,44 @@ gui_forms::DataGridView
 
    .. cpp:function:: Event<const DataGridViewCellMouseEvent&>& cell_mouse_enter() noexcept
 
-      The pointer over cells and headers (Windows Forms' CellMouseEnter, CellMouseLeave, CellMouseMove, CellMouseDown, CellMouseUp, CellMouseClick and CellMouseDoubleClick), for every button. Order: a move onto another cell or header raises leave for the old one, then enter for the new one, then move; a press raises down; a release raises up, then click when it is over what was pressed, then double_click when the press was a second or later click. Each is raised before the grid acts on the pointer event (selection, editing, resizing); a handler that disposes of the grid ends the event. Not raised while a column or row is resized or a column is dragged. (cell_enter and cell_leave are Windows Forms' CellEnter and CellLeave: the current cell's moves.)
+      Windows Forms' ``CellMouseEnter``: raised when the pointer moves onto a
+      cell or header, after :cpp:func:`cell_mouse_leave <gui_forms::DataGridView::cell_mouse_leave>` for the one it left and before
+      :cpp:func:`cell_mouse_move <gui_forms::DataGridView::cell_mouse_move>`. Each ``cell_mouse_...`` event carries the area (cell,
+      column header, row header or top-left header; a divider counts as its
+      header), the row's ID and position, the column, the pointer relative to
+      the cell's or header's top-left corner, the button, the click count and
+      the modifiers. All are raised for every button, before the grid acts on
+      the pointer event, and none while a column or row is resized or a column
+      is dragged.
 
    .. cpp:function:: Event<const DataGridViewCellMouseEvent&>& cell_mouse_leave() noexcept
 
+      Windows Forms' ``CellMouseLeave``: raised when the pointer leaves a cell or
+      header, before :cpp:func:`cell_mouse_enter <gui_forms::DataGridView::cell_mouse_enter>` for the next.
+
    .. cpp:function:: Event<const DataGridViewCellMouseEvent&>& cell_mouse_move() noexcept
+
+      Windows Forms' ``CellMouseMove``: raised for each pointer move over a cell
+      or header, after any leave and enter it causes.
 
    .. cpp:function:: Event<const DataGridViewCellMouseEvent&>& cell_mouse_down() noexcept
 
+      Windows Forms' ``CellMouseDown``: raised on a press over a cell or header.
+
    .. cpp:function:: Event<const DataGridViewCellMouseEvent&>& cell_mouse_up() noexcept
+
+      Windows Forms' ``CellMouseUp``: raised on a release, before
+      :cpp:func:`cell_mouse_click <gui_forms::DataGridView::cell_mouse_click>`.
 
    .. cpp:function:: Event<const DataGridViewCellMouseEvent&>& cell_mouse_click() noexcept
 
+      Windows Forms' ``CellMouseClick``: raised after :cpp:func:`cell_mouse_up <gui_forms::DataGridView::cell_mouse_up>` when the
+      release is over the cell or header that was pressed.
+
    .. cpp:function:: Event<const DataGridViewCellMouseEvent&>& cell_mouse_double_click() noexcept
+
+      Windows Forms' ``CellMouseDoubleClick``: raised after :cpp:func:`cell_mouse_click <gui_forms::DataGridView::cell_mouse_click>`
+      when the press was a second or later click.
 
    .. cpp:function:: Event<DataGridViewCellToolTipTextNeededEvent&>& cell_tool_tip_text_needed() noexcept
 
@@ -1489,33 +1719,75 @@ gui_forms::DataGridView
 
    .. cpp:function:: Event<DataGridViewRowCancelEvent&>& row_validating() noexcept
 
-      Moving the current cell, by the user or the program, runs in this order. The edit in progress commits (cell_validating, cell_validated, cell_end_edit); a commit that fails stops the move. When the row changes, row_validating may keep the current row. Then the current cell moves and cell_leave, row_leave (when the row changes), row_validated (when it was validated), row_enter, default_values_needed (entering the new row), cell_enter and current_cell_changed are raised. Handlers of these events may not call set_current_cell (std::logic_error); a handler that moves rows or the current cell otherwise ends the remaining enter events of the move. A move that follows a binding source's position is not validated.
+      Windows Forms' ``RowValidating``: raised when the current cell is about to
+      leave its row, after the edit commits, and when focus leaves the grid.
+      Setting ``cancel`` keeps the current row; the move stops. A move that
+      follows a binding source's position is not validated.
 
    .. cpp:function:: Event<const DataGridViewRowEvent&>& row_validated() noexcept
 
+      Windows Forms' ``RowValidated``: raised after the current cell left a row
+      that :cpp:func:`row_validating <gui_forms::DataGridView::row_validating>` let go, after :cpp:func:`row_leave <gui_forms::DataGridView::row_leave>`, and when focus leaves
+      the grid without a cancel.
+
    .. cpp:function:: Event<const DataGridViewCellEvent&>& cell_enter() noexcept
+
+      Windows Forms' ``CellEnter``: raised when a cell becomes current, after
+      :cpp:func:`default_values_needed <gui_forms::DataGridView::default_values_needed>` and before :cpp:func:`current_cell_changed <gui_forms::DataGridView::current_cell_changed>`.
 
    .. cpp:function:: Event<const DataGridViewCellEvent&>& cell_leave() noexcept
 
+      Windows Forms' ``CellLeave``: raised first when the current cell moves,
+      with the cell it leaves.
+
    .. cpp:function:: Event<const DataGridViewRowEvent&>& row_enter() noexcept
+
+      Windows Forms' ``RowEnter``: raised when the current cell enters another
+      row, after :cpp:func:`row_validated <gui_forms::DataGridView::row_validated>`.
 
    .. cpp:function:: Event<const DataGridViewRowEvent&>& row_leave() noexcept
 
+      Windows Forms' ``RowLeave``: raised when the current cell leaves its row,
+      after :cpp:func:`cell_leave <gui_forms::DataGridView::cell_leave>`.
+
    .. cpp:function:: Event<DataGridViewRowValuesEvent&>& default_values_needed() noexcept
+
+      Windows Forms' ``DefaultValuesNeeded``: raised when the new row becomes
+      current, with one empty value per column for the handler to fill with
+      the values the new row starts with. Extra or missing values are cut or
+      padded to the column count.
 
    .. cpp:function:: Event<const DataGridViewRowEvent&>& user_added_row() noexcept
 
+      Windows Forms' ``UserAddedRow``: raised when the first value the user
+      commits to the new row makes it a row (or a record of the source), with
+      the row's ID and position. A new row then appears after it.
+
    .. cpp:function:: Event<DataGridViewRowCancelEvent&>& user_deleting_row() noexcept
+
+      Windows Forms' ``UserDeletingRow``: raised for each selected row before
+      Delete removes it. Setting ``cancel`` keeps that row; the others are
+      still removed.
 
    .. cpp:function:: Event<const DataGridViewRowEvent&>& user_deleted_row() noexcept
 
+      Windows Forms' ``UserDeletedRow``: raised after Delete removed a row, with
+      the row's ID and the position it had.
+
    .. cpp:function:: Event<const DataGridViewRowEvent&>& row_edit_cancelled() noexcept
 
-      Raised after cancel_row_edit discarded the row the user added.
+      Raised after :cpp:func:`cancel_row_edit <gui_forms::DataGridView::cancel_row_edit>`, or Escape, discarded the row the user
+      added.
 
    .. cpp:function:: Event<const DataGridViewCellEvent&>& cell_error_text_changed() noexcept
 
+      Windows Forms' ``CellErrorTextChanged``: raised after :cpp:func:`set_cell_error_text <gui_forms::DataGridView::set_cell_error_text>`
+      changes a cell's error text; setting the text it holds raises nothing.
+
    .. cpp:function:: Event<const DataGridViewRowEvent&>& row_error_text_changed() noexcept
+
+      Windows Forms' ``RowErrorTextChanged``: raised after :cpp:func:`set_row_error_text <gui_forms::DataGridView::set_row_error_text>`
+      changes a row's error text; setting the text it holds raises nothing.
 
    .. cpp:function:: Event<DataGridViewCellErrorTextNeededEvent&>& cell_error_text_needed() noexcept
 
@@ -1571,6 +1843,12 @@ gui_forms::DataGridView
       call it yourself.
 
    .. cpp:function:: void add_column(DataGridViewColumn column)
+
+      Appends a column (Windows Forms' ``Columns.Add``), last in display order.
+      Rows keep their values and the new column's cells start empty; unlike
+      :cpp:func:`set_columns <gui_forms::DataGridView::set_columns>`, the edit, selection and current cell stay. Raises
+      :cpp:func:`column_added <gui_forms::DataGridView::column_added>`. Throws ``std::invalid_argument`` as :cpp:func:`set_columns <gui_forms::DataGridView::set_columns>` does
+      (a repeated name included) and ``std::logic_error`` while a sort runs.
 
    .. cpp:function:: void remove_column_at(std::size_t column)
 
@@ -1700,15 +1978,28 @@ gui_forms::DataGridView
 
    .. cpp:function:: std::string cell_error_text(DataGridViewRowPosition row, std::size_t column) const
 
-      -- error text ------------------------------------------------------ A cell's or row's error text (Windows Forms' ErrorText), kept by row ID for every row source; it ends with its row, when the rows or columns are replaced and when a column is removed. A bound row with no text of the grid's shows its record's error for the column's field, or for the record as a whole. A cell with error text shows the error glyph at its end (with show_cell_errors), a row with error text one in its header (with show_row_errors); both publish it as their semantic description and are invalid. The setters raise cell_error_text_changed and row_error_text_changed. Throw std::out_of_range past the rows or columns and std::invalid_argument for invalid UTF-8.
+      A cell's error text (Windows Forms' ``Cell.ErrorText``): the text
+      :cpp:func:`set_cell_error_text <gui_forms::DataGridView::set_cell_error_text>` gave, or for a bound row with none its record's
+      error for the column's field; in virtual and bound rows a
+      :cpp:func:`cell_error_text_needed <gui_forms::DataGridView::cell_error_text_needed>` handler may replace it. Throws
+      ``std::out_of_range`` past the rows or columns.
 
    .. cpp:function:: std::string row_error_text(DataGridViewRowPosition row) const
+
+      A row's error text (Windows Forms' ``Row.ErrorText``), read as
+      :cpp:func:`cell_error_text <gui_forms::DataGridView::cell_error_text>` reads a cell's, with :cpp:func:`row_error_text_needed <gui_forms::DataGridView::row_error_text_needed>` and the
+      record's error for the record as a whole. Throws ``std::out_of_range``
+      past the rows.
 
    .. cpp:function:: DataGridViewCellStyle row_default_cell_style(DataGridViewRowPosition row) const
 
       A row's and a cell's own styles (Windows Forms' Row.DefaultCellStyle and Cell.Style), kept by row ID for every row source as error text is: a style ends with its row, when the rows or columns are replaced and when a column is removed. The getters and setters throw std::out_of_range past the rows or columns; every style setter throws std::invalid_argument for a padding that is negative or not finite, a format that is not a standard numeric format, an alignment outside the enumeration, or a text value that is not valid UTF-8.
 
    .. cpp:function:: DataGridViewCellStyle cell_style(DataGridViewRowPosition row, std::size_t column) const
+
+      A cell's own style (Windows Forms' ``Cell.Style``), empty unless
+      :cpp:func:`set_cell_style <gui_forms::DataGridView::set_cell_style>` gave one. Throws ``std::out_of_range`` past the rows or
+      columns.
 
    .. cpp:function:: DataGridViewCellStyle inherited_cell_style(DataGridViewRowPosition row, std::size_t column) const
 
@@ -1767,7 +2058,7 @@ gui_forms::DataGridView
 
    .. cpp:function:: bool is_column_selected(std::size_t column) const
 
-      Whether a whole column is selected (Windows Forms' Column.Selected): in full-column mode, or by a header click under column_header_select. Setting it throws std::logic_error in the other modes and std::out_of_range for an unknown column.
+      Whether a whole column is selected (Windows Forms' ``Column.Selected``).
 
    .. cpp:function:: void clear_selection()
 
@@ -1782,7 +2073,7 @@ gui_forms::DataGridView
       Puts the current text cell in edit, its text selected or the caret at
       its end, or opens the current combo box cell's choices. Returns false
       for no current cell, a read-only cell, a check box or button cell, or a
-      cancelled :cpp:func:`cell_begin_edit <gui_forms::DataGridView::cell_begin_edit>`.
+      canceled :cpp:func:`cell_begin_edit <gui_forms::DataGridView::cell_begin_edit>`.
 
    .. cpp:function:: bool end_edit()
 
@@ -1812,17 +2103,33 @@ gui_forms::DataGridView
 
    .. cpp:function:: void invalidate_row(DataGridViewRowPosition row)
 
-      Repaint one row (its header and cells), one cell, or one column (its header and cells) at the next paint (Windows Forms' InvalidateRow, InvalidateCell, InvalidateColumn): for a program whose row paint hooks or owner drawing change what they draw between frames. Only the shown part is damaged, cut to its frozen or scrolling pane; with the cell region the whole grid is redrawn. Each throws std::out_of_range past the rows or columns.
+      Repaints one row, its header and cells, at the next paint (Windows Forms'
+      ``InvalidateRow``), for a program whose :cpp:func:`row_pre_paint <gui_forms::DataGridView::row_pre_paint>`, :cpp:func:`row_post_paint <gui_forms::DataGridView::row_post_paint>`
+      or owner drawing changes what it draws between frames. Only the shown
+      part is damaged, cut to its frozen or scrolling pane; with
+      :cpp:member:`cells_on_sub_surface <gui_forms::DataGridView::cells_on_sub_surface>` the whole grid is redrawn. Throws
+      ``std::out_of_range`` past the rows.
 
    .. cpp:function:: void invalidate_cell(DataGridViewRowPosition row, std::size_t column)
 
+      As :cpp:func:`invalidate_row <gui_forms::DataGridView::invalidate_row>`, for one cell (Windows Forms' ``InvalidateCell``).
+      Throws ``std::out_of_range`` past the rows or columns.
+
    .. cpp:function:: void invalidate_column(std::size_t column)
+
+      As :cpp:func:`invalidate_row <gui_forms::DataGridView::invalidate_row>`, for one column's header and cells (Windows Forms'
+      ``InvalidateColumn``). Throws ``std::out_of_range`` for an unknown column.
 
    .. cpp:function:: DataGridViewHitTestInfo hit_test_at(Point local) const
 
       Where a point in the grid's own coordinates falls (Windows Forms' HitTest), against the layout the grid last arranged.
 
    .. cpp:function:: static const std::array<PropertyEntry, data_grid_view_property_count>& data_grid_view_property_entries() noexcept
+
+      The property table of :cpp:class:`DataGridView <gui_forms::DataGridView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      four (:cpp:member:`read_only <gui_forms::DataGridView::read_only>`, :cpp:member:`selection_mode <gui_forms::DataGridView::selection_mode>`, :cpp:member:`multi_select <gui_forms::DataGridView::multi_select>` and
+      :cpp:member:`allow_user_to_add_rows <gui_forms::DataGridView::allow_user_to_add_rows>`). ``property_table`` returns it; ``.form`` files
+      and property tools read and write those properties by name through it.
 
    .. cpp:function:: void set_column_header_text(std::size_t column, std::string text)
 
@@ -1914,7 +2221,20 @@ gui_forms::DataGridView
 
    .. cpp:function:: void set_cell_error_text(DataGridViewRowPosition row, std::size_t column, std::string text)
 
+      Sets a cell's error text, kept by the row's ID for every row source; an
+      empty text clears it. A cell with error text shows the error glyph at
+      its end (with :cpp:member:`show_cell_errors <gui_forms::DataGridView::show_cell_errors>`), publishes the text as its semantic
+      description, and is ``invalid``. Raises :cpp:func:`cell_error_text_changed <gui_forms::DataGridView::cell_error_text_changed>` when
+      the text changes. Throws ``std::out_of_range`` past the rows or columns
+      and ``std::invalid_argument`` for invalid UTF-8.
+
    .. cpp:function:: void set_row_error_text(DataGridViewRowPosition row, std::string text)
+
+      Sets a row's error text, kept by its ID; an empty text clears it. The
+      row header shows the error glyph (with :cpp:member:`show_row_errors <gui_forms::DataGridView::show_row_errors>`) and the row
+      is ``invalid``. Raises :cpp:func:`row_error_text_changed <gui_forms::DataGridView::row_error_text_changed>` when the text changes.
+      Throws ``std::out_of_range`` past the rows and ``std::invalid_argument`` for
+      invalid UTF-8.
 
    .. cpp:function:: void set_column_default_cell_style(std::size_t column, DataGridViewCellStyle style)
 
@@ -1930,7 +2250,12 @@ gui_forms::DataGridView
 
    .. cpp:function:: void set_cell_style(DataGridViewRowPosition row, std::size_t column, DataGridViewCellStyle style)
 
-      Sets a cell's own style, kept by the row's ID; :cpp:func:`cell_style <gui_forms::DataGridView::cell_style>` reads it.
+      Sets a cell's own style, kept by the row's ID for every row source; it
+      ends with its row, when the rows or columns are replaced and when a
+      column is removed. Throws ``std::out_of_range`` past the rows or columns
+      and ``std::invalid_argument`` for a negative or non-finite padding, a
+      format that is not a standard numeric format, an alignment outside the
+      enumeration or text that is not valid UTF-8.
 
    .. cpp:function:: void set_row_height_at(DataGridViewRowPosition row, double height)
 
@@ -1947,9 +2272,15 @@ gui_forms::DataGridView
 
    .. cpp:function:: void set_row_selected(DataGridViewRowPosition row, bool selected)
 
-      Selects or deselects a row, or all its cells in cell mode.
+      Selects or deselects a row, or all its cells in cell mode. Throws
+      ``std::logic_error`` in full-column mode, where rows are not selected.
 
    .. cpp:function:: void set_column_selected(std::size_t column, bool selected)
+
+      Selects or deselects a whole column; without :cpp:member:`multi_select <gui_forms::DataGridView::multi_select>`, selecting
+      clears the rest. Columns are selected only in the ``full_column_select``
+      and ``column_header_select`` modes: in the others it throws
+      ``std::logic_error``. Throws ``std::out_of_range`` for an unknown column.
 
 
    .. rubric:: Extension points
@@ -1960,165 +2291,329 @@ gui_forms::DataGridView
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void gather_content_regions() override
 
       The cell region (property-capabilities study, decision 10): a value stored into one cell damages that cell alone, at its geometry after the next layout; a scroll redraws the whole grid and folds it.
 
    .. cpp:function:: Dirty fold_content_regions() noexcept override
 
+      Overrides ``Control::fold_content_regions``: For a control that owns :cpp:class:`ContentRegion <gui_forms::ContentRegion>` members: returns the union of
+      every region's pending invalidation kinds, drawing nothing. The window
+      calls it on a full redraw and on detach. The base returns no flags.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
+
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 
+      Overrides ``Control::on_text_input``: Override to receive committed or composing text while this control has
+      focus.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: void on_attachment_committed() noexcept override
 
+      Overrides ``Control::on_attachment_committed``: Called after the whole attachment of the control to a window has been
+      committed, when nothing can undo it any more. It must not throw. The
+      base does nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
 
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_auto_size_columns_mode_changed()
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      Called after a changed write of :cpp:member:`auto_size_columns_mode <gui_forms::DataGridView::auto_size_columns_mode>`, as Windows
+      Forms' ``OnAutoSizeColumnsModeChanged``. It does nothing; :cpp:class:`DataGridView <gui_forms::DataGridView>`
+      is final, so no override runs. Each of the ``on_..._changed`` members
+      below is the same: called after a changed write of its property, once
+      the grid has stored it and marked what it must lay out or repaint, and
+      empty.
 
    .. cpp:function:: void on_auto_size_rows_mode_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`auto_size_rows_mode <gui_forms::DataGridView::auto_size_rows_mode>`, as Windows Forms'
+      ``OnAutoSizeRowsModeChanged``. It does nothing.
+
    .. cpp:function:: void on_allow_user_to_delete_rows_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`allow_user_to_delete_rows <gui_forms::DataGridView::allow_user_to_delete_rows>`, as Windows
+      Forms' ``OnAllowUserToDeleteRowsChanged``. It does nothing.
 
    .. cpp:function:: void on_default_cell_style_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`default_cell_style <gui_forms::DataGridView::default_cell_style>`, as Windows Forms'
+      ``OnDefaultCellStyleChanged``. It does nothing.
+
    .. cpp:function:: void on_rows_default_cell_style_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`rows_default_cell_style <gui_forms::DataGridView::rows_default_cell_style>`, as Windows
+      Forms' ``OnRowsDefaultCellStyleChanged``. It does nothing.
 
    .. cpp:function:: void on_alternating_rows_default_cell_style_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`alternating_rows_default_cell_style <gui_forms::DataGridView::alternating_rows_default_cell_style>`, as
+      Windows Forms' ``OnAlternatingRowsDefaultCellStyleChanged``. It does
+      nothing.
+
    .. cpp:function:: void on_column_headers_default_cell_style_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`column_headers_default_cell_style <gui_forms::DataGridView::column_headers_default_cell_style>`, as
+      Windows Forms' ``OnColumnHeadersDefaultCellStyleChanged``. It does nothing.
 
    .. cpp:function:: void on_row_headers_default_cell_style_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`row_headers_default_cell_style <gui_forms::DataGridView::row_headers_default_cell_style>`, as
+      Windows Forms' ``OnRowHeadersDefaultCellStyleChanged``. It does nothing.
+
    .. cpp:function:: void on_grid_color_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`grid_color <gui_forms::DataGridView::grid_color>`, as Windows Forms'
+      ``OnGridColorChanged``. It does nothing.
 
    .. cpp:function:: void on_background_color_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`background_color <gui_forms::DataGridView::background_color>`, as Windows Forms'
+      ``OnBackgroundColorChanged``. It does nothing.
+
    .. cpp:function:: void on_border_style_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`border_style <gui_forms::DataGridView::border_style>`, as Windows Forms'
+      ``OnBorderStyleChanged``. It does nothing.
 
    .. cpp:function:: void on_cell_border_style_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`cell_border_style <gui_forms::DataGridView::cell_border_style>`, as Windows Forms'
+      ``OnCellBorderStyleChanged``. It does nothing.
+
    .. cpp:function:: void on_column_headers_border_style_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`column_headers_border_style <gui_forms::DataGridView::column_headers_border_style>`, as Windows
+      Forms' ``OnColumnHeadersBorderStyleChanged``. It does nothing.
 
    .. cpp:function:: void on_row_headers_border_style_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`row_headers_border_style <gui_forms::DataGridView::row_headers_border_style>`, as Windows
+      Forms' ``OnRowHeadersBorderStyleChanged``. It does nothing.
+
    .. cpp:function:: void on_column_headers_height_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`column_headers_height <gui_forms::DataGridView::column_headers_height>`, as Windows
+      Forms' ``OnColumnHeadersHeightChanged``. It does nothing.
 
    .. cpp:function:: void on_row_headers_width_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`row_headers_width <gui_forms::DataGridView::row_headers_width>`, as Windows Forms'
+      ``OnRowHeadersWidthChanged``. It does nothing.
+
    .. cpp:function:: void on_font_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`font <gui_forms::DataGridView::font>`, as Windows Forms'
+      ``OnFontChanged``. It does nothing.
 
    .. cpp:function:: void on_read_only_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`read_only <gui_forms::DataGridView::read_only>`, as Windows Forms'
+      ``OnReadOnlyChanged``. It does nothing.
+
    .. cpp:function:: void on_allow_user_to_resize_columns_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`allow_user_to_resize_columns <gui_forms::DataGridView::allow_user_to_resize_columns>`, as
+      Windows Forms' ``OnAllowUserToResizeColumnsChanged``. It does nothing.
 
    .. cpp:function:: void on_allow_user_to_resize_rows_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`allow_user_to_resize_rows <gui_forms::DataGridView::allow_user_to_resize_rows>`, as Windows
+      Forms' ``OnAllowUserToResizeRowsChanged``. It does nothing.
+
    .. cpp:function:: void on_allow_user_to_order_columns_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`allow_user_to_order_columns <gui_forms::DataGridView::allow_user_to_order_columns>`, as
+      Windows Forms' ``OnAllowUserToOrderColumnsChanged``. It does nothing.
 
    .. cpp:function:: void on_multi_select_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`multi_select <gui_forms::DataGridView::multi_select>`, as Windows Forms'
+      ``OnMultiSelectChanged``. It does nothing.
+
    .. cpp:function:: void on_edit_mode_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`edit_mode <gui_forms::DataGridView::edit_mode>`, as Windows Forms'
+      ``OnEditModeChanged``. It does nothing.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -2130,7 +2625,7 @@ gui_forms::DataGridView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163 supported, 0 deferred, 0 excluded, 306 unclassified; 88 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179 supported, 63 deferred, 139 excluded, 71 unclassified; 71 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -2148,19 +2643,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - ``AdjustedTopLeftHeaderBorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: Per-side (Custom) border styles are not provided; lines follow \`DataGridView::cell_border_style\` and the header border styles.
    * - property
      - ``AdvancedCellBorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: Per-side (Custom) border styles are not provided; lines follow \`DataGridView::cell_border_style\` and the header border styles.
    * - property
      - ``AdvancedColumnHeadersBorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: Per-side (Custom) border styles are not provided; lines follow \`DataGridView::cell_border_style\` and the header border styles.
    * - property
      - ``AdvancedRowHeadersBorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: Per-side (Custom) border styles are not provided; lines follow \`DataGridView::cell_border_style\` and the header border styles.
    * - property
      - ``AllowUserToAddRows``
      - ``allow_user_to_add_rows``
@@ -2168,75 +2663,75 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - ``AllowUserToDeleteRows``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AllowUserToOrderColumns``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AllowUserToResizeColumns``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AllowUserToResizeRows``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AlternatingRowsDefaultCellStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoGenerateColumns``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoSizeColumnsMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoSizeRowsMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``BackgroundColor``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CellBorderStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ClipboardCopyMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ColumnCount``
-     - none
-     - unclassified (unmatched)
+     - ``columns``
+     - supported
    * - property
      - ``ColumnHeadersBorderStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ColumnHeadersDefaultCellStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ColumnHeadersHeight``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ColumnHeadersHeightSizeMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ColumnHeadersVisible``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Columns``
      - ``columns``
@@ -2247,24 +2742,24 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
      - supported
    * - property
      - ``CurrentCellAddress``
-     - none
-     - unclassified (unmatched)
+     - ``current_cell``
+     - supported
    * - property
      - ``CurrentRow``
-     - none
-     - unclassified (unmatched)
+     - ``current_row_id``
+     - supported
    * - property
      - ``DataMember``
      - none
-     - unclassified (unmatched)
+     - excluded: The grid binds one \`BindingSource\`, whose records are its rows, so there is no list member within a data source to choose.
    * - property
      - ``DataSource``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DefaultCellStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``EditingControl``
      - ``editing_control``
@@ -2272,43 +2767,43 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - ``EditingPanel``
      - none
-     - unclassified (unmatched)
+     - excluded: The grid lays its hosted editor directly over the current cell; there is no editing panel.
    * - property
      - ``EditMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``EnableHeadersVisualStyles``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FirstDisplayedCell``
-     - none
-     - unclassified (unmatched)
+     - ``first_displayed_row``
+     - supported
    * - property
      - ``FirstDisplayedScrollingColumnHiddenWidth``
      - ``first_displayed_scrolling_column_hidden_width``
      - supported
    * - property
      - ``FirstDisplayedScrollingColumnIndex``
-     - none
-     - unclassified (unmatched)
+     - ``first_displayed_scrolling_column``
+     - supported
    * - property
      - ``FirstDisplayedScrollingRowIndex``
-     - none
-     - unclassified (unmatched)
+     - ``first_displayed_row``
+     - supported
    * - property
      - ``GridColor``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``HorizontalScrollBar``
      - ``horizontal_scroll_bar``
      - unclassified (untested)
    * - property
      - ``HorizontalScrollingOffset``
-     - none
-     - unclassified (unmatched)
+     - ``horizontal_scroll_offset``
+     - supported
    * - property
      - ``IsCurrentCellDirty``
      - ``is_current_cell_dirty``
@@ -2344,39 +2839,39 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - ``RowHeadersBorderStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RowHeadersDefaultCellStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RowHeadersVisible``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RowHeadersWidth``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RowHeadersWidthSizeMode``
      - none
-     - unclassified (unmatched)
+     - deferred: The row header band keeps the width \`DataGridView::row_headers_width\` gives it; it neither sizes itself nor takes the user's resize.
    * - property
      - ``Rows``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``RowsDefaultCellStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RowTemplate``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ScrollBars``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid shows each scroll bar as its content needs; a program cannot turn either bar off.
    * - property
      - ``SelectedCells``
      - ``selected_cells``
@@ -2396,19 +2891,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - ``ShowCellErrors``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowCellToolTips``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowEditingIcon``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowRowErrors``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SortedColumn``
      - ``sorted_column``
@@ -2420,19 +2915,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - ``StandardTab``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``this[]``
-     - none
-     - unclassified (unmatched)
+     - ``cell_value``
+     - supported
    * - property
      - ``TopLeftHeaderCell``
      - none
-     - unclassified (unmatched)
+     - deferred: The top-left header is a painted part (\`DataGridView::Parts::top_left_header\`) with no text or style of its own.
    * - property
      - ``UserSetCursor``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid writes its own \`Control::cursor\` for resize and link hovers, so a cursor the program sets is not kept apart.
    * - property
      - ``VerticalScrollBar``
      - ``vertical_scroll_bar``
@@ -2440,71 +2935,71 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - ``VerticalScrollingOffset``
      - none
-     - unclassified (unmatched)
+     - deferred: Rows scroll by whole rows from \`DataGridView::first_displayed_row\`; no vertical offset in units is exposed.
    * - property
      - ``VirtualMode``
-     - none
-     - unclassified (unmatched)
+     - ``set_virtual_rows``
+     - supported
    * - event
      - ``AllowUserToAddRowsChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AllowUserToDeleteRowsChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AllowUserToOrderColumnsChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AllowUserToResizeColumnsChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AllowUserToResizeRowsChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AlternatingRowsDefaultCellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AutoGenerateColumnsChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AutoSizeColumnModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a column's auto-size mode changes.
    * - event
      - ``AutoSizeColumnsModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``AutoSizeRowsModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``BackColorChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides this event on DataGridView, which does not use the property; the grid is colored by \`DataGridView::background_color\`, cell styles and the theme.
    * - event
      - ``BackgroundColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides this event on DataGridView, and GUI.Forms controls have no background image; the theme paints the grid's ground.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides this event on DataGridView, and GUI.Forms controls have no background image; the theme paints the grid's ground.
    * - event
      - ``BorderStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``CancelRowEdit``
      - ``cancel_row_edit``
@@ -2516,7 +3011,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``CellBorderStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``CellClick``
      - ``cell_click``
@@ -2528,15 +3023,15 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``CellContentDoubleClick``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid raises \`DataGridView::cell_double_click\` for the whole cell, not for a double click on its content alone.
    * - event
      - ``CellContextMenuStripChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms shows context menus from \`Control::context_menu_requested\`; cells hold no context menu to change.
    * - event
      - ``CellContextMenuStripNeeded``
-     - none
-     - unclassified (unmatched)
+     - ``context_menu_requested``
+     - unclassified (untested)
    * - event
      - ``CellDoubleClick``
      - ``cell_double_click``
@@ -2595,8 +3090,8 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
      - supported
    * - event
      - ``CellPainting``
-     - none
-     - unclassified (unmatched)
+     - ``draw_item_content``
+     - supported
    * - event
      - ``CellParsing``
      - ``cell_parsing``
@@ -2604,19 +3099,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``CellStateChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: There is no per-cell state event; \`DataGridView::selection_changed\` reports selection changes.
    * - event
      - ``CellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a cell style changes.
    * - event
      - ``CellStyleContentChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a cell style changes; styles are values the grid copies.
    * - event
      - ``CellToolTipTextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Cell tooltips are asked for on demand through \`DataGridView::cell_tool_tip_text_needed\`, so no stored tooltip changes.
    * - event
      - ``CellToolTipTextNeeded``
      - ``cell_tool_tip_text_needed``
@@ -2636,11 +3131,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``CellValueNeeded``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``CellValuePushed``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``ColumnAdded``
      - ``column_added``
@@ -2648,15 +3143,15 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``ColumnContextMenuStripChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms shows context menus from \`Control::context_menu_requested\`; columns hold no context menu to change.
    * - event
      - ``ColumnDataPropertyNameChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a column's field changes.
    * - event
      - ``ColumnDefaultCellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a column's cell style changes.
    * - event
      - ``ColumnDisplayIndexChanged``
      - ``column_display_index_changed``
@@ -2664,47 +3159,47 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``ColumnDividerDoubleClick``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid raises no event for a double click on a column divider.
    * - event
      - ``ColumnDividerWidthChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Columns have no divider width of their own, so none changes.
    * - event
      - ``ColumnHeaderCellChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Headers are painted parts of the grid, not cell objects; a column's \`header_text\` and \`header_cell_style\` describe its header.
    * - event
      - ``ColumnHeaderMouseClick``
-     - none
-     - unclassified (unmatched)
+     - ``cell_mouse_click``
+     - supported
    * - event
      - ``ColumnHeaderMouseDoubleClick``
-     - none
-     - unclassified (unmatched)
+     - ``cell_mouse_double_click``
+     - supported
    * - event
      - ``ColumnHeadersBorderStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``ColumnHeadersDefaultCellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``ColumnHeadersHeightChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``ColumnHeadersHeightSizeModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``ColumnMinimumWidthChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a column's minimum width changes.
    * - event
      - ``ColumnNameChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a column's name changes.
    * - event
      - ``ColumnRemoved``
      - ``column_removed``
@@ -2712,15 +3207,15 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``ColumnSortModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a column's sort mode changes.
    * - event
      - ``ColumnStateChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: There is no per-column state event; \`DataGridView::selection_changed\` reports selection changes.
    * - event
      - ``ColumnToolTipTextChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a column's tooltip changes.
    * - event
      - ``ColumnWidthChanged``
      - ``column_width_changed``
@@ -2736,7 +3231,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``DataBindingComplete``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when binding to its data source completes.
    * - event
      - ``DataError``
      - ``data_error``
@@ -2744,15 +3239,15 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``DataMemberChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The grid binds one \`BindingSource\`, whose records are its rows, so there is no data member to change.
    * - event
      - ``DataSourceChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``DefaultCellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``DefaultValuesNeeded``
      - ``default_values_needed``
@@ -2764,59 +3259,59 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``EditModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``FontChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides this event on DataGridView, which does not use the property; text colors come from cell styles and the theme.
    * - event
      - ``GridColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``MultiSelectChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``NewRowNeeded``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides this event on DataGridView, which does not use the property; cell padding comes from \`DataGridViewCellStyle::padding\`.
    * - event
      - ``ReadOnlyChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``RowContextMenuStripChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms shows context menus from \`Control::context_menu_requested\`; rows hold no context menu to change.
    * - event
      - ``RowContextMenuStripNeeded``
-     - none
-     - unclassified (unmatched)
+     - ``context_menu_requested``
+     - unclassified (untested)
    * - event
      - ``RowDefaultCellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when a row's cell style changes.
    * - event
      - ``RowDirtyStateNeeded``
      - none
-     - unclassified (unmatched)
+     - excluded: The grid tracks the current row's changes itself (\`DataGridView::is_current_row_dirty\`), so it never asks the program.
    * - event
      - ``RowDividerDoubleClick``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid raises no event for a double click on a row divider.
    * - event
      - ``RowDividerHeightChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Rows have no divider height of their own, so none changes.
    * - event
      - ``RowEnter``
      - ``row_enter``
@@ -2832,31 +3327,31 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``RowHeaderCellChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Row headers are painted parts of the grid, not cell objects; \`DataGridViewRow::header_text\` gives a row header its text.
    * - event
      - ``RowHeaderMouseClick``
-     - none
-     - unclassified (unmatched)
+     - ``row_header_click``
+     - supported
    * - event
      - ``RowHeaderMouseDoubleClick``
-     - none
-     - unclassified (unmatched)
+     - ``cell_mouse_double_click``
+     - supported
    * - event
      - ``RowHeadersBorderStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``RowHeadersDefaultCellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``RowHeadersWidthChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``RowHeadersWidthSizeModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: The row header band has no width size mode, so none changes.
    * - event
      - ``RowHeightChanged``
      - ``row_height_changed``
@@ -2864,11 +3359,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``RowHeightInfoNeeded``
      - none
-     - unclassified (unmatched)
+     - excluded: The grid keeps each row's own height by row ID for every row source (\`DataGridView::set_row_height_at\`), so it never asks the program.
    * - event
      - ``RowHeightInfoPushed``
-     - none
-     - unclassified (unmatched)
+     - ``row_height_changed``
+     - supported
    * - event
      - ``RowLeave``
      - ``row_leave``
@@ -2876,7 +3371,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``RowMinimumHeightChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no event when the minimum row height changes.
    * - event
      - ``RowPostPaint``
      - ``row_post_paint``
@@ -2892,7 +3387,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``RowsDefaultCellStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no change event for this property.
    * - event
      - ``RowsRemoved``
      - ``rows_removed``
@@ -2900,11 +3395,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``RowStateChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: There is no per-row state event; \`DataGridView::selection_changed\` reports selection changes.
    * - event
      - ``RowUnshared``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms keeps no row objects to share or unshare; \`DataGridView::shared_row\` makes a row value on demand.
    * - event
      - ``RowValidated``
      - ``row_validated``
@@ -2916,7 +3411,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``Scroll``
      - none
-     - unclassified (unmatched)
+     - deferred: DataGridView raises no scroll event of its own.
    * - event
      - ``SelectionChanged``
      - ``selection_changed``
@@ -2932,11 +3427,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - event
      - ``StyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no event when a control's styles change.
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides this event on DataGridView, which shows no text of its own; GUI.Forms gives the grid no text property.
    * - event
      - ``UserAddedRow``
      - ``user_added_row``
@@ -2952,15 +3447,15 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``AccessibilityNotifyCurrentCellChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The grid publishes its current cell to the GUI.Forms semantic tree itself; there are no accessibility notifications to raise.
    * - method
      - ``AdjustColumnHeaderBorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: Per-side (Custom) border styles are not provided; lines follow \`DataGridView::cell_border_style\` and the header border styles.
    * - method
      - ``AreAllCellsSelected``
      - none
-     - unclassified (unmatched)
+     - deferred: There is no single call; \`DataGridView::selected_cells\` lists the selected cells.
    * - method
      - ``AutoResizeColumn``
      - ``auto_resize_column``
@@ -2980,7 +3475,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``AutoResizeRowHeadersWidth``
      - none
-     - unclassified (unmatched)
+     - deferred: The row header band keeps the width \`DataGridView::row_headers_width\` gives it and never sizes itself.
    * - method
      - ``AutoResizeRows``
      - ``auto_resize_rows``
@@ -3004,19 +3499,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``CreateColumnsInstance``
      - none
-     - unclassified (unmatched)
+     - excluded: Columns are \`DataGridViewColumn\` values and rows a collection cell, so there is no collection object to create; DataGridView is final.
    * - method
      - ``CreateRowsInstance``
      - none
-     - unclassified (unmatched)
+     - excluded: Rows are a collection cell of \`DataGridViewRow\` values (\`DataGridView::rows\`), so there is no collection object to create; DataGridView is final.
    * - method
      - ``DisplayedColumnCount``
-     - none
-     - unclassified (unmatched)
+     - ``realized_columns``
+     - supported
    * - method
      - ``DisplayedRowCount``
-     - none
-     - unclassified (unmatched)
+     - ``displayed_row_end``
+     - supported
    * - method
      - ``EndEdit``
      - ``end_edit``
@@ -3024,27 +3519,27 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``GetCellCount``
      - none
-     - unclassified (unmatched)
+     - deferred: There is no count of cells by state; \`DataGridView::selected_cells\` lists the selected cells.
    * - method
      - ``GetCellDisplayRectangle``
-     - none
-     - unclassified (unmatched)
+     - ``realized_cells``
+     - supported
    * - method
      - ``GetClipboardContent``
-     - none
-     - unclassified (unmatched)
+     - ``clipboard_content``
+     - supported
    * - method
      - ``GetColumnDisplayRectangle``
-     - none
-     - unclassified (unmatched)
+     - ``realized_columns``
+     - supported
    * - method
      - ``GetRowDisplayRectangle``
-     - none
-     - unclassified (unmatched)
+     - ``realized_rows``
+     - supported
    * - method
      - ``HitTest``
-     - none
-     - unclassified (unmatched)
+     - ``hit_test_at``
+     - supported
    * - method
      - ``InvalidateCell``
      - ``invalidate_cell``
@@ -3064,7 +3559,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnAllowUserToAddRowsChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnAllowUserToDeleteRowsChanged``
      - ``on_allow_user_to_delete_rows_changed``
@@ -3088,11 +3583,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnAutoGenerateColumnsChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnAutoSizeColumnModeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnAutoSizeColumnsModeChanged``
      - ``on_auto_size_columns_mode_changed``
@@ -3112,11 +3607,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnCancelRowEdit``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cancel_row_edit\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellBeginEdit``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_begin_edit\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellBorderStyleChanged``
      - ``on_cell_border_style_changed``
@@ -3124,167 +3619,167 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnCellClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_click\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellContentClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_content_click\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellContentDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellContextMenuStripChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellContextMenuStripNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_double_click\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellEndEdit``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_end_edit\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellEnter``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_enter\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellErrorTextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_error_text_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellErrorTextNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_error_text_needed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellFormatting``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_formatting\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellLeave``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_leave\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellMouseClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_mouse_click\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellMouseDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_mouse_double_click\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellMouseDown``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_mouse_down\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellMouseEnter``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_mouse_enter\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellMouseLeave``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_mouse_leave\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellMouseMove``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_mouse_move\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellMouseUp``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_mouse_up\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellPainting``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellParsing``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_parsing\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellStateChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellStyleChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellStyleContentChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellToolTipTextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellToolTipTextNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_tool_tip_text_needed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellValidated``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_validated\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellValidating``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_validating\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellValueChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`cell_value_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellValueNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCellValuePushed``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnAdded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`column_added\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnContextMenuStripChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnDataPropertyNameChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnDefaultCellStyleChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnDisplayIndexChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`column_display_index_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnDividerDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnDividerWidthChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnHeaderCellChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnHeaderMouseClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnHeaderMouseDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnHeadersBorderStyleChanged``
      - ``on_column_headers_border_style_changed``
@@ -3300,59 +3795,59 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnColumnHeadersHeightSizeModeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnMinimumWidthChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnNameChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnRemoved``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`column_removed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnSortModeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnStateChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnToolTipTextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnWidthChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`column_width_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCurrentCellChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`current_cell_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCurrentCellDirtyStateChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`current_cell_dirty_state_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDataBindingComplete``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDataError``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`data_error\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDataMemberChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDataSourceChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDefaultCellStyleChanged``
      - ``on_default_cell_style_changed``
@@ -3360,11 +3855,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnDefaultValuesNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`default_values_needed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnEditingControlShowing``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`editing_control_showing\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnEditModeChanged``
      - ``on_edit_mode_changed``
@@ -3380,7 +3875,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnNewRowNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnReadOnlyChanged``
      - ``on_read_only_changed``
@@ -3388,51 +3883,51 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnRowContextMenuStripChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowContextMenuStripNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowDefaultCellStyleChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowDirtyStateNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowDividerDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowDividerHeightChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowEnter``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_enter\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowErrorTextChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_error_text_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowErrorTextNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_error_text_needed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowHeaderCellChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowHeaderMouseClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowHeaderMouseDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowHeadersBorderStyleChanged``
      - ``on_row_headers_border_style_changed``
@@ -3448,39 +3943,39 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnRowHeadersWidthSizeModeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowHeightChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_height_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowHeightInfoNeeded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowHeightInfoPushed``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowLeave``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_leave\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowMinimumHeightChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowPostPaint``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_post_paint\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowPrePaint``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_pre_paint\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowsAdded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`rows_added\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowsDefaultCellStyleChanged``
      - ``on_rows_default_cell_style_changed``
@@ -3488,135 +3983,135 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``OnRowsRemoved``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`rows_removed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowStateChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowUnshared``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowValidated``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_validated\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRowValidating``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`row_validating\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnScroll``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectionChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`selection_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSortCompare``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`sort_compare\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSorted``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`sorted\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnUserAddedRow``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`user_added_row\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnUserDeletedRow``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`user_deleted_row\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnUserDeletingRow``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`user_deleting_row\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``PaintBackground``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and the GUI.Forms theme paints its ground, colored by \`DataGridView::background_color\`; there is no paint override.
    * - method
      - ``ProcessAKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessControlShiftF10Keys``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessDataGridViewKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessDeleteKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessDownKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessEndKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessEnterKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessEscapeKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessF2Key``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessF3Key``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessHomeKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessInsertKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessLeftKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessNextKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessPriorKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessRightKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessSpaceKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessTabKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessUpKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``ProcessZeroKey``
      - none
-     - unclassified (unmatched)
+     - excluded: DataGridView is final and handles its own keys; a window rule (\`trigger::key_pressed\`) takes a key before the grid does.
    * - method
      - ``RefreshEdit``
      - ``refresh_edit``
@@ -3628,70 +4123,46 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - ``SetCurrentCellAddressCore``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``SetSelectedCellCore``
-     - none
-     - unclassified (unmatched)
+     - ``set_cell_selected``
+     - supported
    * - method
      - ``SetSelectedColumnCore``
-     - none
-     - unclassified (unmatched)
+     - ``set_column_selected``
+     - supported
    * - method
      - ``SetSelectedRowCore``
-     - none
-     - unclassified (unmatched)
+     - ``set_row_selected``
+     - supported
    * - method
      - ``Sort``
      - ``sort``
      - supported
    * - method
      - ``UpdateCellErrorText``
-     - none
-     - unclassified (unmatched)
+     - ``invalidate_cell``
+     - supported
    * - method
      - ``UpdateCellValue``
-     - none
-     - unclassified (unmatched)
+     - ``invalidate_cell``
+     - supported
    * - method
      - ``UpdateRowErrorText``
-     - none
-     - unclassified (unmatched)
+     - ``invalidate_row``
+     - supported
    * - method
      - ``UpdateRowHeightInfo``
      - none
-     - unclassified (unmatched)
+     - excluded: The grid keeps each row's own height by row ID (\`DataGridView::set_row_height_at\`), so there is no height information to ask for again.
    * - property
      - GUI.Forms-only
      - ``cells_text_provided``
      - supported
    * - property
      - GUI.Forms-only
-     - ``clipboard_content``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``current_row_id``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``displayed_row_end``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``drop_down_open``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``first_displayed_row``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``first_displayed_scrolling_column``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``horizontal_scroll_offset``
      - supported
    * - property
      - GUI.Forms-only
@@ -3700,18 +4171,6 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - property
      - GUI.Forms-only
      - ``preferred_column_headers_height``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``realized_cells``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``realized_columns``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``realized_rows``
      - supported
    * - property
      - GUI.Forms-only
@@ -3739,15 +4198,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
      - supported
    * - event
      - GUI.Forms-only
-     - ``draw_item_content``
-     - supported
-   * - event
-     - GUI.Forms-only
      - ``row_edit_cancelled``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``row_header_click``
      - supported
    * - event
      - GUI.Forms-only
@@ -3768,10 +4219,6 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
    * - method
      - GUI.Forms-only
      - ``cell_text``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``cell_value``
      - supported
    * - method
      - GUI.Forms-only
@@ -3805,10 +4252,6 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
      - GUI.Forms-only
      - ``data_grid_view_property_entries``
      - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``hit_test_at``
-     - supported
    * - method
      - GUI.Forms-only
      - ``inherited_cell_style``
@@ -3915,10 +4358,6 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
      - supported
    * - method
      - GUI.Forms-only
-     - ``set_cell_selected``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``set_cell_style``
      - supported
    * - method
@@ -3963,10 +4402,6 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
      - supported
    * - method
      - GUI.Forms-only
-     - ``set_column_selected``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``set_column_sort_glyph``
      - unclassified (untested)
    * - method
@@ -3999,15 +4434,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 163
      - supported
    * - method
      - GUI.Forms-only
-     - ``set_row_selected``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``set_virtual_row_order``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``set_virtual_rows``
      - supported
    * - method
      - GUI.Forms-only

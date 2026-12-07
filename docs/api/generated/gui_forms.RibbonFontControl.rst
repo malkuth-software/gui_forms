@@ -18,12 +18,14 @@ gui_forms::RibbonFontControl
    .. gf-preview:: controls/ribbon_font_control
       :alt: A RibbonFontControl as the stock specimen shows it, in the windows-professional theme.
 
-   A font control (stage RB, phase 6) is two real :cpp:class:`ComboBox <gui_forms::ComboBox>` children side by
+   A font control is two real :cpp:class:`ComboBox <gui_forms::ComboBox>` children side by
    side, a family list and a size list, that show and choose one :cpp:class:`FontChoice <gui_forms::FontChoice>`.
    Bound to a :cpp:class:`FontCommand <gui_forms::FontCommand>` it shows the command's value and a choice in
    either field commits to it, keeping the other half of the value; without one
    it keeps its own value. A :cpp:class:`Ribbon <gui_forms::Ribbon>` hosts it as
-   :cpp:enumerator:`RibbonCommandKind::font_control <gui_forms::RibbonCommandKind::font_control>` on one row.
+   :cpp:enumerator:`RibbonCommandKind::font_control <gui_forms::RibbonCommandKind::font_control>` on one row. Windows Forms has no
+   counterpart; the control follows the font name and size boxes of the
+   Microsoft Office ribbon.
 
    *Status:* provisional.
 
@@ -64,12 +66,17 @@ gui_forms::RibbonFontControl
          The size the control measures at the current text scale.
 
       **family_box** : ``std::shared_ptr<ComboBox>``, read-only
-         The family :cpp:class:`ComboBox <gui_forms::ComboBox>`.
+         The family :cpp:class:`ComboBox <gui_forms::ComboBox>`, accessible name "Font".
 
       **size_box** : ``std::shared_ptr<ComboBox>``, read-only
-         The size :cpp:class:`ComboBox <gui_forms::ComboBox>`.
+         The size :cpp:class:`ComboBox <gui_forms::ComboBox>`, accessible name "Font size".
 
       **parts** : ``Parts``, read-only
+         The control's parts, in local coordinates after layout: ``region``;
+         ``family_field`` at the left, :cpp:func:`family_width <gui_forms::RibbonFontControl::family_width>` wide; and ``size_field``
+         after a gap, :cpp:func:`size_width <gui_forms::RibbonFontControl::size_width>` wide or what the control has left. Both are
+         as tall as a field and centered vertically; they are where the two
+         combo boxes are arranged.
 
    :Events:
 
@@ -87,9 +94,9 @@ gui_forms::RibbonFontControl
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::RibbonFontControl::initialize_control_tree>`
-        -  
+        - Creates the two combo boxes and listens to their selections.
       * - :cpp:func:`set_field_widths <gui_forms::RibbonFontControl::set_field_widths>`
-        -  
+        - Sets :cpp:func:`family_width <gui_forms::RibbonFontControl::family_width>` and :cpp:func:`size_width <gui_forms::RibbonFontControl::size_width>` together, in logical units at text scale 1, and lays the control out again.
 
    .. seealso::
 
@@ -110,8 +117,9 @@ gui_forms::RibbonFontControl
    publishes ``region``, ``family_field`` and ``size_field``; its fields
    describe themselves to accessibility inside a group named "Font".
 
-   Not yet: typing a family or size that is not listed, and drawing each family
-   in its own face in the list.
+   The fields choose only from their lists: a family or size that is not
+   listed cannot be typed. The family list draws every name in the interface
+   font, not in its own face.
 
    .. rubric:: Examples
 
@@ -179,13 +187,19 @@ gui_forms::RibbonFontControl
 
    .. cpp:function:: std::shared_ptr<ComboBox> family_box() const noexcept
 
-      The family :cpp:class:`ComboBox <gui_forms::ComboBox>`.
+      The family :cpp:class:`ComboBox <gui_forms::ComboBox>`, accessible name "Font".
 
    .. cpp:function:: std::shared_ptr<ComboBox> size_box() const noexcept
 
-      The size :cpp:class:`ComboBox <gui_forms::ComboBox>`.
+      The size :cpp:class:`ComboBox <gui_forms::ComboBox>`, accessible name "Font size".
 
    .. cpp:function:: Parts parts() const
+
+      The control's parts, in local coordinates after layout: ``region``;
+      ``family_field`` at the left, :cpp:func:`family_width <gui_forms::RibbonFontControl::family_width>` wide; and ``size_field``
+      after a gap, :cpp:func:`size_width <gui_forms::RibbonFontControl::size_width>` wide or what the control has left. Both are
+      as tall as a field and centered vertically; they are where the two
+      combo boxes are arranged.
 
 
    .. rubric:: Events
@@ -199,30 +213,59 @@ gui_forms::RibbonFontControl
 
    .. cpp:function:: void initialize_control_tree()
 
+      Creates the two combo boxes and listens to their selections.
+      ``make_control`` calls it; do not call it yourself.
+
    .. cpp:function:: void set_field_widths(double family, double size)
+
+      Sets :cpp:func:`family_width <gui_forms::RibbonFontControl::family_width>` and :cpp:func:`size_width <gui_forms::RibbonFontControl::size_width>` together, in logical units at text
+      scale 1, and lays the control out again. Throws ``std::invalid_argument``,
+      changing neither, when either is not finite or lies outside 16 to 512.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

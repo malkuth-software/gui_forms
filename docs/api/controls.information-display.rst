@@ -64,9 +64,11 @@ Labels, images, progress and review cards.
    * - :cpp:class:`StepIndicator <gui_forms::StepIndicator>`
      - A step indicator: a row of numbered steps joined by connectors, each with its name beneath.
    * - :cpp:class:`HelpBook <gui_forms::HelpBook>`
-     - The help topic pane: one help page on paper, with its title over a rule, collapsible sections under topic bars, callouts, links and PNG images, tables, definition lists, code coloured by token, signatures and linked cards, with find in page.
+     - The help topic pane: one help page on paper, with its title over a rule, collapsible sections under topic bars, callouts, links and PNG images, tables, definition lists, code colored by token, signatures and linked cards, with find in page.
    * - :cpp:class:`HelpBookViewer <gui_forms::HelpBookViewer>`
      - The three-pane help viewer: a toolbar, the navigation tabs (Contents, Index, Search and Bookmarks) and a :cpp:class:`HelpBook <gui_forms::HelpBook>`.
+   * - :cpp:class:`HelpTopic <gui_forms::HelpTopic>`
+     - A stand-alone help topic, such as "Make your first picture", that no control holds.
 
 .. toctree::
    :hidden:
@@ -99,6 +101,7 @@ Labels, images, progress and review cards.
    generated/gui_forms.StepIndicator
    generated/gui_forms.HelpBook
    generated/gui_forms.HelpBookViewer
+   generated/gui_forms.HelpTopic
 
 Related types
 -------------
@@ -243,8 +246,6 @@ Related types
      - A collapsible section was opened or closed.
    * - :cpp:class:`HelpSkeletonNode <gui_forms::HelpSkeletonNode>`
      - One node of the program's structure, in the order the skeleton walk enumerates it (depth first, children in order).
-   * - :cpp:class:`HelpTopic <gui_forms::HelpTopic>`
-     - A stand-alone topic ("Make your first picture"): an ordinary help record that no control holds, declared like a message, inline const gui_forms::HelpTopic first_picture{ gui_forms::StableId("help.first-picture"), "Make your first picture", first_picture_body, gui_forms::HelpPlace::after("main")}; Its title is the record's ``text``, its body the record's ``help``.
    * - :cpp:class:`HelpTopicPlace <gui_forms::HelpTopicPlace>`
      - Where a topic of a constant table goes (HelpTopicRecord): the same places as HelpPlace, made when the program is compiled, so the anchor is checked then and the table needs nothing at run time.
    * - :cpp:class:`HelpTopicPlacement <gui_forms::HelpTopicPlacement>`
@@ -2034,43 +2035,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: HelpTopic final
-
-   ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
-
-   A stand-alone topic ("Make your first picture"): an ordinary help record that no control holds, declared like a message, inline const gui_forms::HelpTopic first_picture{ gui_forms::StableId("help.first-picture"), "Make your first picture", first_picture_body, gui_forms::HelpPlace::after("main")}; Its title is the record's ``text``, its body the record's ``help``. The text given here is the built-in language's; a language file translates it by the topic's stable ID. A declaration joins the process's topic list when it is made and leaves it when destroyed, so a topic at namespace scope is declared for the whole run. Declarations are made during static initialization or on the UI thread, never concurrently.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: HelpTopic(StableId stable_id, std::string title, std::string body, HelpPlace place, std::string help_line = {}, std::string keywords = {})
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const StableId& stable_id() const noexcept
-
-   .. cpp:function:: const std::string& title() const& noexcept
-
-   .. cpp:function:: const std::string& body() const& noexcept
-
-   .. cpp:function:: const HelpPlace& place() const noexcept
-
-   .. cpp:function:: const std::string& help_line() const& noexcept
-
-   .. cpp:function:: const std::string& keywords() const& noexcept
-
-   .. cpp:function:: const HelpTopic* next() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static const HelpTopic* first() noexcept
-
-      The first declared topic, in declaration order, or null; :cpp:func:`next <gui_forms::HelpTopic::next>` walks the rest. The pointers stay valid while the topics live.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: HelpTopicPlace final
 
    ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
@@ -3599,11 +3563,19 @@ Related types
 
    .. cpp:function:: PlotCustomExtent extent() const override
 
+      Overrides ``PlotCustomSeries::extent``: The data it covers, for fitting the axes.
+
    .. cpp:function:: std::size_t mark_capacity() const noexcept override
+
+      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
 
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+
    .. cpp:function:: plots::PickResult pick(Point device, const plots::PlotTransform& transform) const override
+
+      Overrides ``PlotCustomSeries::pick``: The nearest element to ``device`` (the plot's local coordinates), or found false. The plot keeps a result only within its pick radius and sets its series identity itself. The default finds nothing.
 
 .. cpp:namespace:: gui_forms
 
@@ -3638,11 +3610,19 @@ Related types
 
    .. cpp:function:: PlotCustomExtent extent() const override
 
+      Overrides ``PlotCustomSeries::extent``: The data it covers, for fitting the axes.
+
    .. cpp:function:: std::size_t mark_capacity() const noexcept override
+
+      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
 
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+
    .. cpp:function:: plots::PickResult pick(Point device, const plots::PlotTransform& transform) const override
+
+      Overrides ``PlotCustomSeries::pick``: The nearest element to ``device`` (the plot's local coordinates), or found false. The plot keeps a result only within its pick radius and sets its series identity itself. The default finds nothing.
 
    .. cpp:member:: constexpr std::size_t maximum_bins
 

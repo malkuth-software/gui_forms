@@ -16,9 +16,15 @@ Running windows on a native host, host options per platform, and the portable ho
    * - :cpp:class:`ApplicationWindowHandle <gui_forms::ApplicationWindowHandle>`
      - A weak handle for asking the host to show, hide, retitle, resize or close a running window.
    * - :cpp:class:`ApplicationWindowOptions <gui_forms::ApplicationWindowOptions>`
-     - The title, sizes, behaviour and callbacks of one native application window.
+     - The title, sizes, behavior and callbacks of one native application window.
    * - :cpp:class:`ApplicationWindows <gui_forms::ApplicationWindows>`
      - A weak handle to the windows of a running application: open and destroy windows while it runs, and ask where things are on the desktop.
+   * - :cpp:class:`HostServices <gui_forms::HostServices>`
+     - The platform services a window's host offers: monitors, cursor, pointer capture, clipboard, dialogs, sound cues, tray icons, notifications and drags.
+   * - :cpp:class:`HostWindowing <gui_forms::HostWindowing>`
+     - The table of one application run's top-level windows, with their frames, order, visibility and modal loops.
+   * - :cpp:class:`WindowsCompatibilityPaintEndpoint <gui_forms::host::WindowsCompatibilityPaintEndpoint>`
+     - A virtual Windows paint target for code that draws through GDI, whose frames a GUI.Forms control shows as a live surface.
 
 .. toctree::
    :hidden:
@@ -27,6 +33,9 @@ Running windows on a native host, host options per platform, and the portable ho
    generated/gui_forms.ApplicationWindowHandle
    generated/gui_forms.ApplicationWindowOptions
    generated/gui_forms.ApplicationWindows
+   generated/gui_forms.HostServices
+   generated/gui_forms.HostWindowing
+   generated/gui_forms.host.WindowsCompatibilityPaintEndpoint
 
 Related types
 -------------
@@ -104,7 +113,7 @@ Related types
    * - :cpp:class:`HostColorDialogRequest <gui_forms::HostColorDialogRequest>`
      - HostColorDialogRequest declares title, initial RGBA, and alpha-edit policy.
    * - :cpp:class:`HostColorDialogResult <gui_forms::HostColorDialogResult>`
-     - HostColorDialogResult carries accepted/cancelled outcome and portable RGBA.
+     - HostColorDialogResult carries accepted/canceled outcome and portable RGBA.
    * - :cpp:class:`HostCompositorEvent <gui_forms::HostCompositorEvent>`
      - The host's compositor and preference state (stage T5): reported once after attach and again whenever it changes (capability compositor_notifications).
    * - :cpp:class:`HostContextRequestEvent <gui_forms::HostContextRequestEvent>`
@@ -154,7 +163,7 @@ Related types
    * - :cpp:class:`HostMessageDialogRequest <gui_forms::HostMessageDialogRequest>`
      - HostMessageDialogRequest declares portable title/message, button set, semantic icon, and valid default choice.
    * - :cpp:class:`HostMessageDialogResult <gui_forms::HostMessageDialogResult>`
-     - HostMessageDialogResult carries accepted/cancelled outcome and a choice valid for the request's button set.
+     - HostMessageDialogResult carries accepted/canceled outcome and a choice valid for the request's button set.
    * - :cpp:class:`HostModalTransition <gui_forms::HostModalTransition>`
      - HostModalTransition carries exact dialog request, committed modal depth, and enter/leave direction.
    * - :cpp:class:`HostMonitor <gui_forms::HostMonitor>`
@@ -166,7 +175,7 @@ Related types
    * - :cpp:class:`HostOpenFileDialogRequest <gui_forms::HostOpenFileDialogRequest>`
      - HostOpenFileDialogRequest declares bounded portable title/location/name/filter state and multiple-selection policy.
    * - :cpp:class:`HostPathDialogResult <gui_forms::HostPathDialogResult>`
-     - HostPathDialogResult carries accepted/cancelled outcome and a bounded UTF-8 path collection constrained by request multiplicity.
+     - HostPathDialogResult carries accepted/canceled outcome and a bounded UTF-8 path collection constrained by request multiplicity.
    * - :cpp:class:`HostPopupPlacement <gui_forms::HostPopupPlacement>`
      - Where a native popup window opens and how it takes focus (owner, 2026-11-04): carried by its window entry (ApplicationWindow::popup and each adapter's native entry).
    * - :cpp:class:`HostProtocolRevision <gui_forms::HostProtocolRevision>`
@@ -185,8 +194,6 @@ Related types
      - HostScaleEvent carries a validated positive device scale for an attached session.
    * - :cpp:class:`HostScreenPointResult <gui_forms::HostScreenPointResult>`
      -  
-   * - :cpp:class:`HostServices <gui_forms::HostServices>`
-     - HostServices centralizes portable thread, capability, UTF-8, size, modal-stack, semantic-sound, accounting, adapter-fault, and shutdown policy.
    * - :cpp:class:`HostServicesSnapshot <gui_forms::HostServicesSnapshot>`
      - HostServicesSnapshot is machine-readable capability, cursor/capture, monitor/clipboard/dialog/sound, coalescing-policy, modal-depth, rejection, and shutdown state.
    * - :cpp:class:`HostServiceStatus <gui_forms::HostServiceStatus>`
@@ -233,8 +240,6 @@ Related types
      -  
    * - :cpp:class:`HostWindowId <gui_forms::HostWindowId>`
      - Identity of one window within one application run.
-   * - :cpp:class:`HostWindowing <gui_forms::HostWindowing>`
-     - Application-scope windowing for one run (stage DK decisions 6 and 7): the table of the run's live windows, runtime destruction, window frames in desktop logical units, the pointer's desktop position, the window under a desktop point and ordering within the application.
    * - :cpp:class:`HostWindowingSnapshot <gui_forms::HostWindowingSnapshot>`
      -  
    * - :cpp:class:`HostWindowKindTraits <gui_forms::HostWindowKindTraits>`
@@ -303,8 +308,6 @@ Related types
      -  
    * - :cpp:class:`WindowsApplicationWindow <gui_forms::host::WindowsApplicationWindow>`
      - WindowsApplicationWindow is the move-only RAII owner of one native Win32 session and retained Window projection.
-   * - :cpp:class:`WindowsCompatibilityPaintEndpoint <gui_forms::host::WindowsCompatibilityPaintEndpoint>`
-     - WindowsCompatibilityPaintEndpoint is a shared move-only façade over a RasterControl live surface, staging DC, generational writes, invalidation, submission, drain, and retirement.
    * - :cpp:class:`WindowsHostOptions <gui_forms::host::WindowsHostOptions>`
      - WindowsHostOptions declares initial Win32 title, client geometry, display scale, instance, show state, and run policy.
    * - :cpp:class:`WorkspaceTransaction <gui_forms::WorkspaceTransaction>`
@@ -1018,7 +1021,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   HostColorDialogResult carries accepted/cancelled outcome and portable RGBA.
+   HostColorDialogResult carries accepted/canceled outcome and portable RGBA.
 
    .. cpp:member:: HostDialogOutcome outcome
 
@@ -1462,7 +1465,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   HostMessageDialogResult carries accepted/cancelled outcome and a choice valid for the request's button set.
+   HostMessageDialogResult carries accepted/canceled outcome and a choice valid for the request's button set.
 
    .. cpp:member:: HostDialogOutcome outcome
 
@@ -1564,7 +1567,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   HostPathDialogResult carries accepted/cancelled outcome and a bounded UTF-8 path collection constrained by request multiplicity.
+   HostPathDialogResult carries accepted/canceled outcome and a bounded UTF-8 path collection constrained by request multiplicity.
 
    .. cpp:member:: HostDialogOutcome outcome
 
@@ -1725,463 +1728,6 @@ Related types
    .. cpp:member:: HostServiceStatus status
 
    .. cpp:member:: DesktopLogicalPoint position
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: HostServices
-
-   ``#include <gui_forms/host/services/host_services.hpp>`` (:src:`source <include/gui_forms/host/services/host_services.hpp>`)
-
-   HostServices centralizes portable thread, capability, UTF-8, size, modal-stack, semantic-sound, accounting, adapter-fault, and shutdown policy. Platform implementations provide only native operations, so behavioral gates remain identical headlessly, on AppKit, and on Win32.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit HostServices(HostCapabilities capabilities)
-
-      Binds immutable UI-thread affinity and seeds the capability snapshot; copying is prohibited.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: CursorCapabilities cursor_capabilities() const noexcept
-
-   .. cpp:function:: CursorLeaseSnapshot cursor_interaction_snapshot() const noexcept
-
-   .. cpp:function:: bool cursor_hidden() const noexcept
-
-   .. cpp:function:: std::chrono::nanoseconds sound_cue_coalescing_window() const noexcept
-
-      Returns the current semantic-cue burst window; the default is 50 ms.
-
-   .. cpp:function:: HostServiceStatus set_sound_cue_coalescing_window(std::chrono::nanoseconds window)
-
-      Validates zero through five seconds, commits the new policy, and clears prior cue history so old state cannot suppress the next cue.
-
-   .. cpp:function:: bool drag_source_active() const noexcept
-
-      Whether a drag from these services is running.
-
-   .. cpp:function:: HostServicesSnapshot snapshot() const
-
-      Returns capability, cursor/capture, service counts, sound policy, modal depth, rejection, and shutdown telemetry.
-
-
-   .. rubric:: Events
-
-   .. cpp:function:: Event<const HostTrayIconEvent&>& tray_icon_events() noexcept
-
-      Raised on the UI thread for each user action on a live tray icon.
-
-   .. cpp:function:: Event<const HostDragSourceEnd&>& drag_source_ended() noexcept
-
-      Raised on the UI thread once for each accepted start_drag.
-
-   .. cpp:function:: Event<const HostDesktopNotificationEvent&>& desktop_notification_events() noexcept
-
-      Raised on the UI thread, once per live notification, when it is activated, dismissed or fails; the identity is no longer live when the event is raised.
-
-   .. cpp:function:: Event<const HostDialogHelpEvent&>& dialog_help_requested() noexcept
-
-      Raised on the UI thread when the user asks for help in an open message dialog (its Help button, or F1 where the host's dialog takes it), with the dialog's request identity; the dialog stays open. Handlers run inside the host's modal loop: they may open other windows but cannot close the dialog.
-
-   .. cpp:function:: Event<const HostModalTransition&>& modal_changed() noexcept
-
-      Returns the ordered modal enter/leave event consumed by HostSession.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: HostMonitorResult query_monitors()
-
-      Validates capability/thread/lifetime, calls the adapter, validates a unique-primary geometry set, and accounts the result.
-
-   .. cpp:function:: CursorLeaseResult begin_cursor_hidden(Window& window)
-
-   .. cpp:function:: CursorStatus warp_cursor(Window& window, CursorMetrics metrics, Point target)
-
-   .. cpp:function:: void revoke_cursor_interaction(CursorError cause = CursorError::revoked) noexcept
-
-      Host lifecycle hooks: revoke before focus/capture loss, detach or close. Cleanup failures remain visible on outstanding leases and this snapshot.
-
-   .. cpp:function:: HostServiceStatus warp_pointer(Point position)
-
-      Moves the pointer to ``position``, window logical units (capability pointer_warp). invalid_argument for a position that is not finite.
-
-   .. cpp:function:: HostServiceStatus open_url(std::string_view url_utf8)
-
-      Hands ``url`` to the platform, which opens it in the user's browser or mail program (capability open_url); it returns once the platform has the address, not when anything opened. Refused, changing nothing: unsupported without open_url; invalid_argument for an address that is not valid UTF-8, is longer than maximum_url_bytes, holds a space or a control character, or does not begin "https://", "http://" (each with something after it) or "mailto:" (with an address after it). No other scheme reaches the platform: a file, a program or a custom handler is never opened this way. UI thread.
-
-   .. cpp:function:: HostClipboardTextResult read_clipboard_text()
-
-      Validates service policy, delegates native read, enforces UTF-8/size/generation rules, and accounts failures.
-
-   .. cpp:function:: HostServiceStatus write_clipboard_text(std::string_view text_utf8)
-
-      Validates UTF-8, NUL exclusion, size, thread, capability, and lifetime before native publication.
-
-   .. cpp:function:: HostClipboardImageResult read_clipboard_image()
-
-      Reads an owned premultiplied BGRA8 image on the creating UI thread. Successful absence is distinguished by an absent image.
-
-   .. cpp:function:: HostClipboardFilesResult read_clipboard_files()
-
-      Reads local file references without opening or decoding their contents.
-
-   .. cpp:function:: HostAutoCompleteResult query_auto_complete(const HostAutoCompleteRequest& request)
-
-      Completion candidates from a host-owned source (TextBox and ComboBox auto-complete). No host adapter supplies any yet: the base implementation reports unsupported. Accepted results are bounded to the request's maximum and to valid, non-empty UTF-8 strings without NUL; anything else is reported as backend_failure with no candidates.
-
-   .. cpp:function:: HostServiceStatus write_clipboard_image(HostImageView image)
-
-      Copies an image to the native clipboard before returning. Does not retain the borrowed view. Replaces clipboard contents on successful publication.
-
-   .. cpp:function:: HostDialogResult show_dialog(const HostDialogRequest& request)
-
-      Validates typed request/result topology, enforces unique IDs and bounded modal nesting, publishes enter/leave transitions, contains adapter faults, and accounts acceptance/cancellation.
-
-   .. cpp:function:: HostServiceStatus play_sound_cue(const HostSoundCueRequest& request)
-
-      Validates semantic cue/gain/monotonic time, applies configurable same-cue burst coalescing and mute policy, delegates native playback, and accounts every outcome.
-
-   .. cpp:function:: HostTrayIconResult add_tray_icon(const HostTrayIconRequest& request)
-
-      Notification-area icons (capability notification_area). The base class assigns identities, validates images and text, bounds the icon count and removes every live icon at shutdown, so adapters agree on those rules. An unknown or removed identity is an invalid_argument.
-
-   .. cpp:function:: HostServiceStatus update_tray_icon(HostTrayIconId icon_id, const HostTrayIconRequest& request)
-
-   .. cpp:function:: HostServiceStatus remove_tray_icon(HostTrayIconId icon_id)
-
-   .. cpp:function:: HostServiceStatus show_tray_notification(HostTrayIconId icon_id, const HostTrayNotificationRequest& request)
-
-      Capability notification_area_messages.
-
-   .. cpp:function:: HostTrayMenuResult show_tray_menu(HostTrayIconId icon_id, const HostTrayMenuRequest& request)
-
-      Capability notification_area_menus. Shows a native menu at the icon and returns when it closes, as show_dialog does.
-
-   .. cpp:function:: bool tray_icon_live(HostTrayIconId icon_id) const noexcept
-
-   .. cpp:function:: HostDragSourceResult start_drag(const HostDragSourceRequest& request)
-
-      Starts a drag of ``request.items`` to other programs (capability typed_drag_source); the program's own windows are destinations too. Call it while handling a pointer press or move with a button held down, as the drag follows that button. Refused, starting nothing: unsupported without typed_drag_source; invalid_argument for items outside the bounds HostDragSourceRequest states or for allowed effects that are none or hold an unknown bit; modal_limit while another drag from these services runs; backend_failure when the platform refuses (no button held, no pointer event to start from). An accepted drag ends exactly once, through drag_source_ended. On Windows (DoDragDrop) and X11 (the XDND source's loop) the drag runs a modal loop and ends before start_drag returns; on macOS it ends later, from the run loop. The platform takes the press's release; on macOS and X11 the window receives it right after the end is reported, so pressed and capture state end as after any press (Windows ends the capture with WM_CAPTURECHANGED). UI thread.
-
-   .. cpp:function:: HostDesktopNotificationResult show_desktop_notification(const HostDesktopNotificationRequest& request)
-
-      Desktop notifications (capability desktop_notifications), shown by the platform's notification service outside the application's windows. show_desktop_notification hands the request to the platform and returns its identity, assigned from 1 and never reused by this HostServices; the platform may still refuse it later, which arrives as a ``failed`` event. Refused, changing nothing: unsupported without the capability (always in a high-integrity build, which compiles the service out); too_large for a title or text past its maximum; invalid_utf8 for either not valid UTF-8; invalid_argument for empty text, a NUL, or an urgency outside the enumeration; backend_failure when the platform's service could not take it. With maximum_live_desktop_notifications live, the oldest is withdrawn first. UI thread.
-
-   .. cpp:function:: HostServiceStatus withdraw_desktop_notification(HostDesktopNotificationId notification_id)
-
-      Takes a live notification back from the platform's list, raising no event. invalid_argument for an identity that is not live.
-
-   .. cpp:function:: bool desktop_notification_live(HostDesktopNotificationId notification_id) const noexcept
-
-      Whether the identity is shown and not yet activated, dismissed, failed or withdrawn. Shutdown forgets every identity and leaves the notifications in the platform's list, as platforms keep them.
-
-   .. cpp:function:: bool publish_dialog_help(const HostDialogHelpEvent& event)
-
-      Adapters report a help request in an open dialog here. Dropped (false) off the UI thread, after shutdown, and for a request that is not an open dialog's.
-
-   .. cpp:function:: HostServiceStatus apply_window_backdrop(WindowBackdrop backdrop)
-
-      Applies a window's backdrop grant to the native window (stage T5). The window calls it only when its granted backdrop changes. ``opaque`` needs no capability, and an adapter must not fail it; ``transparent`` needs transparent_windows, and the two materials window_backdrops. A refused or failed request leaves the native window as it was.
-
-   .. cpp:function:: HostWindowCornersResult apply_window_corners(WindowCornerPreference preference)
-
-      Asks the platform to shape the window's corners (capability window_corners) and reports what they are afterwards. Refused as unsupported, with unknown corners, without the capability; refused as invalid_argument for a value outside the enumeration. A platform that cannot comply (it rounds regardless, or cannot round) reports its actual corners with ``complied`` false.
-
-   .. cpp:function:: HostServiceStatus apply_system_border_colour(stxlib::Optional<Color> colour)
-
-      Colours the platform's own window border (Windows 11: DWMWA_BORDER_COLOR), or restores the system's colour for none. The automation's in-use sign joins it while a model drives the window (MCP round 1). Refused as unsupported where the platform draws no coloured border of its own (the default), as wrong_thread off the UI thread and after_shutdown once shut down; a refusal leaves the border as it was.
-
-   .. cpp:function:: HostWindowChromeResult apply_window_chrome(const WindowChrome& chrome, WindowChromeFields fields)
-
-      Applies the named chrome properties of ``chrome`` to the window (Window's chrome properties): applied lists those the platform honoured; the others leave the native window as it was. Any value passes through as given (Window validates); refused as invalid_argument for a field outside WindowChromeFields, wrong_thread off the UI thread, after_shutdown once shut down. No capability bit: what each host can do is supported_window_chrome.
-
-   .. cpp:function:: void shutdown() noexcept
-
-      Idempotently enters terminal state on the UI thread and invokes concrete adapter cleanup.
-
-   .. cpp:function:: bool supports(HostCapability capability) const noexcept
-
-      Whether the host offers ``capability``, read without copying the snapshot: a capability probe that cannot fail.
-
-   .. cpp:function:: HostServiceStatus set_cursor(CursorKind cursor)
-
-      Validates a defined cursor, delegates native mapping, and commits snapshot state only on success.
-
-   .. cpp:function:: HostServiceStatus set_custom_cursor(CursorImagesPtr images, double device_scale, CursorKind fallback = CursorKind::arrow)
-
-      Native failure/unsupported images immediately install fallback. Success then means a usable pointer; it does not promise custom-image support.
-
-   .. cpp:function:: HostServiceStatus set_pointer_capture(bool captured, std::uint64_t pointer_id = 1)
-
-      Validates pointer identity and capability, delegates native capture, and commits exact captured state only on success.
-
-   .. cpp:function:: HostServiceStatus set_relative_pointer(const HostRelativePointerRequest& request)
-
-      Relative pointer mode (capability relative_pointer; the window calls it from SurfaceRoot::begin_relative_pointer and its ends). An active request puts the native pointer in ``request.mode``; an inactive one gives the ordinary pointer back (shown, free, absolute moves) and is accepted whenever the pointer is in the mode. Refused, changing nothing: unsupported without relative_pointer, or for a confined or locked mode without pointer_confinement; invalid_argument for a mode outside the enumeration or a confine rectangle that is not finite and positive in a confined mode. Shutdown gives the pointer back.
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: virtual WindowChromeFields supported_window_chrome() const noexcept
-
-      The chrome properties this host applies; none unless the adapter says so.
-
-   .. cpp:function:: virtual CursorCapabilities cursor_capabilities_impl() const noexcept
-
-      *Protected.*
-
-   .. cpp:function:: virtual CursorStatus cursor_authority_impl(const Window& window, bool require_pointer) const noexcept
-
-      *Protected.*
-
-   .. cpp:function:: virtual CursorStatus hide_cursor_impl() noexcept
-
-      *Protected.*
-
-   .. cpp:function:: virtual CursorStatus restore_cursor_impl() noexcept
-
-      *Protected.*
-
-   .. cpp:function:: virtual CursorStatus warp_cursor_impl(std::int32_t client_x, std::int32_t client_y) noexcept
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostMonitorResult query_monitors_impl() = 0
-
-      *Protected.*
-
-      Requires a concrete adapter to enumerate native monitors without changing portable policy.
-
-   .. cpp:function:: virtual HostServiceStatus set_cursor_impl(CursorKind cursor) = 0
-
-      *Protected.*
-
-      Requires a concrete adapter to map one portable cursor meaning.
-
-   .. cpp:function:: virtual HostServiceStatus set_custom_cursor_impl(const CursorImagesPtr& images, const CursorImage& image)
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostServiceStatus set_pointer_capture_impl(bool captured, std::uint64_t pointer_id) = 0
-
-      *Protected.*
-
-      Requires a concrete adapter to synchronize retained and native capture.
-
-   .. cpp:function:: virtual HostServiceStatus set_relative_pointer_impl(const HostRelativePointerRequest& request)
-
-      *Protected.*
-
-      Called with a validated request whose capabilities the host advertises. An inactive request must give the pointer back even when it reports a failure. The defaults refuse as unsupported.
-
-   .. cpp:function:: virtual HostServiceStatus warp_pointer_impl(Point position)
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostServiceStatus open_url_impl(std::string_view url_utf8)
-
-      *Protected.*
-
-      Called with an address open_url validated, on a host that advertises open_url. The default refuses as unsupported.
-
-   .. cpp:function:: virtual HostClipboardTextResult read_clipboard_text_impl() = 0
-
-      *Protected.*
-
-      Requires a concrete adapter to retrieve native text and generation.
-
-   .. cpp:function:: virtual HostServiceStatus write_clipboard_text_impl(std::string_view text_utf8) = 0
-
-      *Protected.*
-
-      Requires a concrete adapter to publish already-validated UTF-8 text.
-
-   .. cpp:function:: virtual HostClipboardImageResult read_clipboard_image_impl()
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostClipboardFilesResult read_clipboard_files_impl()
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostAutoCompleteResult query_auto_complete_impl(const HostAutoCompleteRequest& request)
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostServiceStatus write_clipboard_image_impl(HostImageView image)
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostServiceStatus show_desktop_notification_impl(HostDesktopNotificationId notification_id, const HostDesktopNotificationRequest& request)
-
-      *Protected.*
-
-      Desktop notification adapters: called with a validated request and the identity the base class assigned, on a host that advertises desktop_notifications. The defaults refuse as unsupported. Withdraw must not fail in a way that leaves the notification in the platform's list where the platform can take it back.
-
-   .. cpp:function:: virtual void withdraw_desktop_notification_impl(HostDesktopNotificationId notification_id) noexcept
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostDialogResult show_dialog_impl(const HostDialogRequest& request) = 0
-
-      *Protected.*
-
-      Requires a concrete adapter to execute one already-validated typed dialog request.
-
-   .. cpp:function:: virtual HostServiceStatus play_sound_cue_impl(const HostSoundCueRequest& request) = 0
-
-      *Protected.*
-
-      Requires a concrete adapter to map one semantic cue rather than a native filename.
-
-   .. cpp:function:: virtual void shutdown_impl() noexcept
-
-      *Protected.*
-
-      Lets the concrete adapter release native resources after portable terminal state commits.
-
-   .. cpp:function:: virtual HostServiceStatus start_drag_impl(std::uint64_t session_id, const HostDragSourceRequest& request)
-
-      *Protected.*
-
-      Starts the platform drag for start_drag, which has validated the request and assigned ``session_id``; the adapter reports its end through publish_drag_source_end. The default refuses as unsupported.
-
-   .. cpp:function:: virtual HostServiceStatus add_tray_icon_impl(HostTrayIconId icon_id, const HostTrayIconRequest& request)
-
-      *Protected.*
-
-      Tray adapters: called with a validated request and an identity the base class assigned. The defaults refuse as unsupported.
-
-   .. cpp:function:: virtual HostServiceStatus update_tray_icon_impl(HostTrayIconId icon_id, const HostTrayIconRequest& request)
-
-      *Protected.*
-
-   .. cpp:function:: virtual void remove_tray_icon_impl(HostTrayIconId icon_id) noexcept
-
-      *Protected.*
-
-      Must not fail in a way that leaves the icon shown; called at shutdown.
-
-   .. cpp:function:: virtual HostServiceStatus show_tray_notification_impl(HostTrayIconId icon_id, const HostTrayNotificationRequest& request)
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostTrayMenuResult show_tray_menu_impl(HostTrayIconId icon_id, const HostTrayMenuRequest& request)
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostServiceStatus apply_window_backdrop_impl(WindowBackdrop backdrop)
-
-      *Protected.*
-
-      Called with a backdrop whose capability the host advertises. The default accepts ``opaque``, which needs nothing native, and refuses the rest as unsupported.
-
-   .. cpp:function:: virtual HostWindowCornersResult apply_window_corners_impl(WindowCornerPreference preference)
-
-      *Protected.*
-
-      Called with a known preference when the host advertises window_corners. The default refuses as unsupported with unknown corners.
-
-   .. cpp:function:: virtual HostServiceStatus apply_system_border_colour_impl(stxlib::Optional<Color> colour)
-
-      *Protected.*
-
-      Called on the UI thread before shutdown. The default refuses as unsupported.
-
-   .. cpp:function:: virtual HostWindowChromeResult apply_window_chrome_impl(const WindowChrome& chrome, WindowChromeFields fields)
-
-      *Protected.*
-
-      Called with fields the host supports (supported_window_chrome), at least one. The default applies nothing.
-
-   .. cpp:function:: void publish_tray_icon_event(const HostTrayIconEvent& event)
-
-      *Protected.*
-
-      Adapters report native tray events here, on the UI thread. Events for identities that are not live are dropped.
-
-   .. cpp:function:: void publish_drag_source_end(const HostDragSourceEnd& event)
-
-      *Protected.*
-
-      Adapters report the end of the drag start_drag_impl started here. Dropped off the UI thread and for an identity that is not the running drag's; a performed effect outside the drag's allowed effects is reported as none. Ends the drag before raising drag_source_ended, so a handler may start another.
-
-   .. cpp:function:: void publish_desktop_notification_event(const HostDesktopNotificationEvent& event)
-
-      *Protected.*
-
-      Adapters report what became of a desktop notification here, on the UI thread. The identity stops being live before the event is raised; events for identities that are not live are dropped (a second report, or one for a withdrawn notification).
-
-   .. cpp:member:: constexpr std::size_t maximum_clipboard_text_bytes
-
-      Default: ``16U * 1024U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_dialog_text_bytes
-
-      Default: ``64U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_url_bytes
-
-      Default: ``8U * 1024U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_dialog_filters
-
-      Default: ``64U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_dialog_extensions
-
-      Default: ``64U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_dialog_paths
-
-      Default: ``64U``.
-
-   .. cpp:member:: constexpr std::uint32_t maximum_nested_modal_depth
-
-      Default: ``8U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_tray_icons
-
-      Default: ``16U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_tray_icon_images
-
-      Default: ``8U``.
-
-   .. cpp:member:: constexpr std::uint32_t maximum_tray_icon_side
-
-      Default: ``256U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_tray_tooltip_bytes
-
-      Default: ``127U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_tray_title_bytes
-
-      Default: ``63U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_tray_text_bytes
-
-      Default: ``255U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_tray_menu_items
-
-      Default: ``64U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_desktop_notification_title_bytes
-
-      Default: ``255U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_desktop_notification_text_bytes
-
-      Default: ``1023U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_live_desktop_notifications
-
-      Live notification identities a HostServices keeps; showing one more withdraws the oldest (development bound, not measured capacity). Default: ``32U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2675,235 +2221,6 @@ Related types
    .. cpp:function:: bool valid() const noexcept
 
    .. cpp:member:: std::uint64_t value
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: HostWindowing
-
-   ``#include <gui_forms/host/windowing/host_windowing.hpp>`` (:src:`source <include/gui_forms/host/windowing/host_windowing.hpp>`)
-
-   Application-scope windowing for one run (stage DK decisions 6 and 7): the table of the run's live windows, runtime destruction, window frames in desktop logical units, the pointer's desktop position, the window under a desktop point and ordering within the application. The base class owns the UI-thread check, capability gating, identities, the bounds and validation, so every adapter applies the same rules; an adapter implements the ``*_impl`` operations for its platform. A request a host cannot perform reports ``unsupported`` (HostCapability bits runtime_windows, window_frames, screen_pointer, window_at_point and window_ordering). Opening a window is not a member: it needs the window's model and callbacks, which each adapter receives in its own entry type. The adapter calls admit() before it creates the native window and retire() when the native window is gone, whatever closed it. The floating policy (HostWindowKindTraits) is carried out here too: the adapter reports application activation, the primary window's minimized state and every frame, and the base class decides which floating windows are shown and where they move, calling show_impl, hide_impl and request_frame_impl. Following works the same whether or not the platform also moves owned windows itself (macOS child windows do): a floating window's offset is learnt only from moves of the floating window itself, never from a move the primary window caused. Every member runs on the thread that constructed the object. Requests from another thread report wrong_thread; requests after shutdown() report after_shutdown; unknown or retired identities are invalid_argument.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit HostWindowing(HostCapabilities capabilities)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::size_t modal_depth() const noexcept
-
-      The number of run_modal calls under way on the stack.
-
-   .. cpp:function:: HostWindowId primary() const noexcept
-
-   .. cpp:function:: bool application_active() const noexcept
-
-   .. cpp:function:: std::size_t window_count() const noexcept
-
-   .. cpp:function:: std::size_t floating_window_count() const noexcept
-
-   .. cpp:function:: const HostCapabilities& capabilities() const noexcept
-
-   .. cpp:function:: HostWindowingSnapshot snapshot() const
-
-
-   .. rubric:: Events
-
-   .. cpp:function:: Event<const HostWindowFrameEvent&>& frame_changed() noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: HostWindowFrameResult frame(HostWindowId window)
-
-      The window's current frame, read from the platform.
-
-   .. cpp:function:: HostServiceStatus request_frame(HostWindowId window, Rect content)
-
-      Asks the platform to give the window's client area the rectangle ``content`` in desktop logical units. Acceptance means the native request was submitted; the new frame arrives through frame_changed, possibly before this returns, possibly on a later event (X11), and the platform or window manager may adjust it. Extents below the window's minimum size are invalid_argument (adapter rule, as ApplicationWindowHandle::request_client_size).
-
-   .. cpp:function:: HostScreenPointResult pointer_position()
-
-   .. cpp:function:: HostWindowAtResult window_at(DesktopLogicalPoint point)
-
-      The run's window that is topmost at ``point`` (desktop logical units), counting native decorations where the host can.
-
-   .. cpp:function:: HostServiceStatus bring_to_front(HostWindowId window)
-
-      Orders ``window`` above every other window of this run, never above other applications' windows, without activating it. Owned windows stay above their owners as each platform keeps them.
-
-   .. cpp:function:: HostServiceStatus destroy_window(HostWindowId window)
-
-      Closes and destroys a window opened by this run without asking its closing handler: the program decided. Its closed callback runs before this returns and its identity is retired. The popup-kind windows it owns (the warm Popup slots and tooltip the run keeps for its model) are destroyed first, each with its closed callback. The primary window and a window that still owns any other live window are invalid_argument; a refusal after its popups went leaves the window open without them.
-
-   .. cpp:function:: HostMonitorResult query_monitors()
-
-      Monitors in desktop logical units.
-
-   .. cpp:function:: HostServiceStatus query_monitors(HostMonitorResult& result)
-
-      As query_monitors, filling ``result`` (its monitor storage reused, so a repeated query on an unchanged table allocates nothing where the adapter fills in place) and returning its status. On a refusal ``result`` holds the status and no monitors.
-
-   .. cpp:function:: HostServiceStatus run_modal(HostWindowId window)
-
-      Runs the platform's event loop nested inside the caller until ``window`` closes, as Form.ShowDialog does: meanwhile the run's other windows that ``window`` does not own refuse user input (the adapter disables them), while posted work, timers, wakes and repaint continue in every window. Returns once ``window`` is no longer live, after its closed callback; the adapter releases the native window after the outer loop turn, never inside this call. When the run is told to quit during the nested loop (the primary window closed, a quit message), the nested loop ends at once and the quit reaches the outer loop, so this may return while ``window`` is still live (the run is ending). Needs runtime_windows and supports_modal_windows() (else unsupported); ``window`` must be live and owned and must not be a popup or floating window (invalid_argument); at most maximum_modal_depth calls nest (modal_limit). A callback inside the loop may call it again for another window.
-
-   .. cpp:function:: stxlib::Optional<HostWindowId> find(std::string_view stable_id) const noexcept
-
-      Table queries (no capability needed).
-
-   .. cpp:function:: bool live(HostWindowId window) const noexcept
-
-   .. cpp:function:: stxlib::Optional<HostWindowKind> kind(HostWindowId window) const noexcept
-
-   .. cpp:function:: stxlib::Optional<HostWindowId> owner(HostWindowId window) const noexcept
-
-      The owner, or an invalid identity for a window without one. Empty for an unknown window.
-
-   .. cpp:function:: bool policy_visible(HostWindowId window) const noexcept
-
-      Whether the window should be on screen now: what the program asked for, after the floating policy. Adapters show a new window only when this is true. False for an unknown window.
-
-   .. cpp:function:: void shutdown() noexcept
-
-      Ends the run's windowing: every later request reports after_shutdown and the table is cleared. Called by the adapter as the run ends.
-
-   .. cpp:function:: HostWindowAdmission admit(const HostWindowDescription& description)
-
-      Validates and records a window before its native creation. Rules: the stable id is 1 to 1024 bytes of UTF-8 without NUL and unique among live windows; at most maximum_windows live windows; the owner, when given, is live; exactly one primary, admitted first, without an owner; a standard window has an owner; a floating window is owned by the primary window, and at most maximum_floating_windows are live; a popup has an owner and needs supports_popup_windows(), and a Splash popup also supports_splash_windows() (else unsupported). After mark_started() an admission needs runtime_windows and may not be primary. A refused admission changes nothing.
-
-   .. cpp:function:: void window_created(HostWindowId window, bool initially_visible) noexcept
-
-      The native window exists, hidden. Records whether the program wants it visible; the adapter then shows it if policy_visible() says so.
-
-   .. cpp:function:: void mark_started() noexcept
-
-      The initial window set is complete; later admissions open windows during the run.
-
-   .. cpp:function:: void retire(HostWindowId window) noexcept
-
-      The native window is gone. Unknown identities are ignored.
-
-   .. cpp:function:: void report_frame(HostWindowId window, const HostWindowFrame& frame)
-
-      A native move or resize happened (or the first frame is known). The frame is recorded and frame_changed is published. A move of the primary window moves the windows that follow it; a move of a following window by anything else sets its offset.
-
-   .. cpp:function:: void report_application_active(bool active)
-
-      The application became active or inactive (all its windows together). Repeated reports of the same state are ignored.
-
-   .. cpp:function:: void report_minimized(HostWindowId window, bool minimized)
-
-      A window was minimized or restored. For the primary window this hides or shows its floating windows.
-
-   .. cpp:function:: void report_hidden_on_close(HostWindowId window) noexcept
-
-      The user closed a hide_on_close window, which the adapter hid: the program no longer wants it visible, so activation does not bring it back.
-
-   .. cpp:function:: HostServiceStatus set_visible(HostWindowId window, bool visible)
-
-      The program shows or hides a window. For a floating window this is the window's wanted visibility; the policy shows it only while the application is active (floating tools) and the primary window is not minimized. Other kinds are shown or hidden directly.
-
-   .. cpp:function:: HostServiceStatus set_shown_while_inactive(HostWindowId window, bool shown)
-
-      Whether a floating tool window stays shown while the application is inactive (a program's option, as owned forms behave), instead of the policy's hiding it; other kinds ignore it. Applies the policy at once.
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: virtual bool supports_popup_windows() const noexcept
-
-      Whether the adapter opens native popup windows (HostWindowKind::popup) during the run. False unless the adapter says so; admit() refuses a popup as unsupported without it.
-
-   .. cpp:function:: virtual bool supports_splash_windows() const noexcept
-
-      Whether the adapter opens Splash popup windows (HostTransientKind tool_tip and splashscreen): click-through, never key, never activated. False unless the adapter can; admit() refuses a Splash as unsupported without it, and the core then falls back to an overlay. A host reports false only when it truly cannot (owner, 2026-11-08: SPLASH_STUDY D5).
-
-   .. cpp:function:: virtual bool transient_windows_translucent() const noexcept
-
-      Whether the run's popup and Splash windows have per-pixel alpha now, so the core may draw a shadow or fade around their content. True unless the adapter says otherwise; an X11 run without a compositing manager reports false and its transient windows stay real windows, opaque, with no shadow or fade (owner, 2026-11-08: Q-S2 (b)).
-
-   .. cpp:function:: virtual bool supports_modal_windows() const noexcept
-
-      Whether the adapter runs a nested event loop for run_modal. False unless the adapter says so; run_modal is then unsupported.
-
-   .. cpp:function:: virtual HostWindowFrameResult frame_impl(HostWindowId window) = 0
-
-      *Protected.*
-
-      Called only after validation: a live identity, a finite request in range, the capability present, the UI thread.
-
-   .. cpp:function:: virtual HostServiceStatus request_frame_impl(HostWindowId window, Rect content) = 0
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostScreenPointResult pointer_position_impl() = 0
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostWindowAtResult window_at_impl(DesktopLogicalPoint point) = 0
-
-      *Protected.*
-
-      May return any native result; the base accepts only a live identity or an invalid one.
-
-   .. cpp:function:: virtual HostServiceStatus bring_to_front_impl(HostWindowId window) = 0
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostServiceStatus destroy_window_impl(HostWindowId window) = 0
-
-      *Protected.*
-
-      Must close the native window, run its closed notification and call retire() before returning accepted.
-
-   .. cpp:function:: virtual HostMonitorResult query_monitors_impl() = 0
-
-      *Protected.*
-
-   .. cpp:function:: virtual void query_monitors_into_impl(HostMonitorResult& result)
-
-      *Protected.*
-
-      Fills ``result`` with what query_monitors_impl returns. The default assigns a new table; an adapter that keeps its table overrides it to copy into ``result``'s storage.
-
-   .. cpp:function:: virtual HostServiceStatus show_impl(HostWindowId window) = 0
-
-      *Protected.*
-
-      Shows the native window without activating it; hides it. Called for floating windows by the policy and for any window by set_visible.
-
-   .. cpp:function:: virtual HostServiceStatus hide_impl(HostWindowId window) = 0
-
-      *Protected.*
-
-   .. cpp:function:: virtual HostServiceStatus run_modal_impl(HostWindowId window)
-
-      *Protected.*
-
-      Called only after run_modal's validation, with the depth already counted: disables the other windows, runs nested loop turns until ``window`` is not live or the run quits (handing the quit on to the outer loop), restores the windows it disabled and returns accepted. The default is unsupported, for an adapter whose supports_modal_windows() is false.
-
-   .. cpp:member:: constexpr std::size_t maximum_windows
-
-      Default: ``64U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_floating_windows
-
-      Default: ``32U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_stable_id_bytes
-
-      Default: ``1024U``.
-
-   .. cpp:member:: constexpr std::size_t maximum_modal_depth
-
-      Nested run_modal calls (a modal window over a modal window), as HostServices bounds nested native dialogs. Default: ``8U``.
-
-   .. cpp:member:: constexpr double maximum_desktop_coordinate
-
-      Frame requests: each extent 1 to 32768 logical units, each origin coordinate within plus or minus this bound. Default: ``1000000.0``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3834,46 +3151,6 @@ Related types
    .. cpp:member:: stxlib::Optional<HostPopupPlacement> popup
 
       A native popup window (ApplicationWindow::popup); none for every other kind.
-
-.. cpp:namespace:: gui_forms::host
-
-.. cpp:class:: WindowsCompatibilityPaintEndpoint final
-
-   ``#include <gui_forms/platform/windows_compatibility_paint_endpoint/windows_compatibility_paint_endpoint.hpp>`` (:src:`source <include/gui_forms/platform/windows_compatibility_paint_endpoint/windows_compatibility_paint_endpoint.hpp>`)
-
-   WindowsCompatibilityPaintEndpoint is a shared move-only façade over a RasterControl live surface, staging DC, generational writes, invalidation, submission, drain, and retirement.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::uintptr_t compatibility_handle() const noexcept
-
-   .. cpp:function:: std::uintptr_t device_context() const noexcept
-
-   .. cpp:function:: std::shared_ptr<LiveSurface> live_surface() const noexcept
-
-   .. cpp:function:: std::string snapshot() const
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static std::shared_ptr<WindowsCompatibilityPaintEndpoint> acquire(std::uint32_t width, std::uint32_t height)
-
-   .. cpp:function:: bool publish_device_context(std::uintptr_t device_context) noexcept
-
-   .. cpp:function:: bool begin_device_context_write(std::uintptr_t device_context) noexcept
-
-   .. cpp:function:: bool end_device_context_write(std::uintptr_t device_context, bool publish) noexcept
-
-   .. cpp:function:: bool configure(std::uint32_t width, std::uint32_t height) noexcept
-
-   .. cpp:function:: bool submit_bgra32_premultiplied(std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes, std::span<const std::byte> pixels) noexcept
-
-   .. cpp:function:: void touch(bool explicit_boundary = false) noexcept
-
-   .. cpp:function:: bool drain_now() noexcept
-
-   .. cpp:function:: void release() noexcept
 
 .. cpp:namespace:: gui_forms::host
 

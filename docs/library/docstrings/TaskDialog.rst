@@ -60,6 +60,17 @@ input_box
 input_text
     The text field's text, or an empty string without one; `closed` carries
     it as ``input_text``.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout, each empty when the page lacks it: `region`, `face`,
+    `edge` and `focus`, the whole dialog; `caption_band` and `caption`, the
+    title bar; `icon_image`, the page's custom image or standard stock icon;
+    `heading`, `text`, `input` and `progress`, stacked beside the icon;
+    `radio_group`, the radio buttons together; `expander_button` and
+    `expander_glyph` (open while `expanded`) and `expanded_text`, shown
+    while expanded; `verification`, the check box; `button_band`,
+    `button_divider` and `button_row`, the buttons right-aligned in their
+    band; and `footnote_band`, `footnote_icon` and `footnote`.
 
 Events
 ------
@@ -112,7 +123,7 @@ GUI.Forms never runs a nested event loop, so `show` does not wait for the
 user: the dialog is modal within its window (the layer under it takes every
 pointer press, and its focus scope holds the keyboard) and reports its result
 through `closed`. When the owner leaves its window the dialog closes as
-cancelled. A disposed dialog closes without raising `closed`.
+canceled. A disposed dialog closes without raising `closed`.
 
 Enter clicks the default button unless a button has focus, which takes its
 own Enter. Escape clicks the page's cancel button; on a page without one it
@@ -125,8 +136,8 @@ the ``button_divider``, the ``expander_glyph`` (a disclosure chevron, open
 while expanded) and the icons. A standard icon is a solid stock icon
 (``information-circle``, ``exclamation-triangle``, ``x-circle`` or
 ``shield-check``, the icons MessageBox's alerts use) in ``icon_image``, or
-in ``footnote_icon`` at 16 units for the footnote, coloured by the panel's
-glyph colour for the icon's state, so dark schemes, high contrast and a
+in ``footnote_icon`` at 16 units for the footnote, colored by the panel's
+glyph color for the icon's state, so dark schemes, high contrast and a
 theme's replacement follow. A custom image in ``icon_image`` replaces the
 standard icon. Text, buttons, radio buttons, the check box and the progress
 bar are child controls, published as composed parts. The dialog publishes

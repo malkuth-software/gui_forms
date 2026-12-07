@@ -7,7 +7,9 @@ several side by side: each strip but the last takes its `content_length`,
 no more than the row has left, and the last takes the rest, so a strip
 alone fills its row. A row is as thick as its thickest strip, and the panel
 as its rows together; it has no thickness without strips. A
-`ToolStripContainer` owns four of them.
+`ToolStripContainer` owns four of them. It corresponds to Windows Forms'
+`ToolStripPanel`, with `join`, `insert` and `join_row` in place of the
+`Join` overloads.
 
 Parameters
 ----------
@@ -28,6 +30,10 @@ rows
     The joined strips by row, each row in order along the panel.
 row_count
     How many rows the panel has.
+parts
+    The panel's parts, in local coordinates after layout: ``region`` and
+    ``face`` both cover the whole panel, and ``face`` records the states it
+    was drawn in.
 
 Methods
 -------

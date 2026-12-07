@@ -37,7 +37,7 @@ sampling : default ``ImageSampling::nearest``
     cover the blended edge.
 transparency_grid : default ``true``
     Whether a checkerboard is drawn under the visible part of the bitmap, so
-    that transparent pixels can be seen. Its two colours are set with
+    that transparent pixels can be seen. Its two colors are set with
     `set_transparency_colors`; the defaults are `Color::rgba(246, 247, 249)`
     and `Color::rgba(211, 215, 220)`.
 canvas_background : default ``Color::rgba(112, 118, 126)``
@@ -59,6 +59,14 @@ last_resource_error : default ``ImageResourceError::none``
 visible_bitmap_bounds
     The part of the bitmap visible in the canvas, in bitmap pixels and
     clamped to the bitmap. It is empty when there is no bitmap.
+parts
+    The geometry of the published parts, as fields: `region`; `face`, the
+    canvas background over the client area; `image`, the visible part of the
+    bitmap in client coordinates, present while there is a bitmap and some
+    of it is in view; and `focus`.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`.
 
 Methods
 -------
@@ -70,7 +78,7 @@ set_view
     value unchanged.
 set_transparency_colors
     `set_transparency_colors(first, second)` sets the two checkerboard
-    colours.
+    colors.
 synchronize_bitmap
     Brings the window's copy of the bitmap up to date after the application
     has edited it. Only the rectangles that changed since
@@ -97,12 +105,12 @@ Notes
 -----
 Editing the bitmap does not repaint the canvas. After each edit, made with
 `set_pixel` or a `begin_edit` and `commit_edit` pair, call
-`synchronize_bitmap`. An edit that is cancelled with `cancel_edit` leaves
+`synchronize_bitmap`. An edit that is canceled with `cancel_edit` leaves
 nothing to upload.
 
 The bitmap is uploaded when the canvas is attached to a window, or by
 `set_bitmap` on a canvas already attached, in tiles of at most 512 by 512
-pixels, each with a one-pixel border shared with its neighbours. Detaching or
+pixels, each with a one-pixel border shared with its neighbors. Detaching or
 disposing the canvas, clearing or replacing its bitmap removes the tiles from
 the window. When the upload on attachment fails, attaching throws
 `std::runtime_error` naming the resource error. An upload started by

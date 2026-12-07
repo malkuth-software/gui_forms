@@ -21,7 +21,7 @@ gui_forms::Plot3DView
    The plot shows a ``plots::Plot3DScene``, drawn on the CPU into one picture,
    with its tick labels, axis titles and the hovered point's readout drawn as
    themed text over it. The picture is kept: it is rendered again only when the
-   view, the size, the scale, the items or the theme's colours change, once at
+   view, the size, the scale, the items or the theme's colors change, once at
    one sample per pixel while a gesture moves it and again at 2 by 2 samples
    when the gesture ends. Use a :cpp:class:`PlotView <gui_forms::PlotView>` for two-dimensional data.
 
@@ -74,8 +74,17 @@ gui_forms::Plot3DView
          renders none.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole control; ``plot``, the plot rectangle;
+         ``picture``, the plot while a rendered picture exists; ``x_axis``, ``y_axis``
+         and ``z_axis``, each the union of its tick labels' boxes (empty while the
+         axis shows no labels); :cpp:func:`readout <gui_forms::Plot3DView::readout>`, the band at the plot's lower left,
+         while :cpp:func:`readout <gui_forms::Plot3DView::readout>` has text; and ``focus``, the plot grown by 2 units on each
+         side.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``.
 
    :Events:
 
@@ -103,9 +112,9 @@ gui_forms::Plot3DView
       * - :cpp:func:`add_surface <gui_forms::Plot3DView::add_surface>`
         - Copies a surface (``plots::Plot3DSurfaceSpec``) into the scene and returns its item ID, under ``plots::Plot3DScene``'s rules and failures.
       * - :cpp:func:`add_line <gui_forms::Plot3DView::add_line>`
-        -  
+        - Copies a polyline (``plots::Plot3DLineSpec``, matplotlib's ``plot``) into the scene and returns its item ID.
       * - :cpp:func:`add_scatter <gui_forms::Plot3DView::add_scatter>`
-        -  
+        - Copies markers (``plots::Plot3DScatterSpec``, matplotlib's ``scatter``) into the scene and returns their item ID.
       * - :cpp:func:`remove_item <gui_forms::Plot3DView::remove_item>`
         - Removes an item by its ID; false for an unknown one.
       * - :cpp:func:`clear_items <gui_forms::Plot3DView::clear_items>`
@@ -117,7 +126,7 @@ gui_forms::Plot3DView
       * - :cpp:func:`hit_at <gui_forms::Plot3DView::hit_at>`
         - What lies under a local point (from the control's top left) in the kept picture.
       * - :cpp:func:`plot3d_view_property_entries <gui_forms::Plot3DView::plot3d_view_property_entries>`
-        -  
+        - The property table of :cpp:class:`Plot3DView <gui_forms::Plot3DView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own five, :cpp:member:`show_panes <gui_forms::Plot3DView::show_panes>`, :cpp:member:`show_grid <gui_forms::Plot3DView::show_grid>`, :cpp:member:`show_axes <gui_forms::Plot3DView::show_axes>`, :cpp:member:`wheel_zoom <gui_forms::Plot3DView::wheel_zoom>` and :cpp:member:`labels_along_axis <gui_forms::Plot3DView::labels_along_axis>`.
       * - :cpp:func:`set_axis_title <gui_forms::Plot3DView::set_axis_title>`
         - Sets an axis's title, drawn beside its ticks; empty draws none.
       * - :cpp:func:`set_box_aspect <gui_forms::Plot3DView::set_box_aspect>`
@@ -213,7 +222,18 @@ gui_forms::Plot3DView
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole control; ``plot``, the plot rectangle;
+      ``picture``, the plot while a rendered picture exists; ``x_axis``, ``y_axis``
+      and ``z_axis``, each the union of its tick labels' boxes (empty while the
+      axis shows no labels); :cpp:func:`readout <gui_forms::Plot3DView::readout>`, the band at the plot's lower left,
+      while :cpp:func:`readout <gui_forms::Plot3DView::readout>` has text; and ``focus``, the plot grown by 2 units on each
+      side.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``.
 
 
    .. rubric:: Events
@@ -239,11 +259,24 @@ gui_forms::Plot3DView
 
       Copies a surface (``plots::Plot3DSurfaceSpec``) into the scene and returns
       its item ID, under ``plots::Plot3DScene``'s rules and failures.
-      :cpp:func:`add_line <gui_forms::Plot3DView::add_line>` and :cpp:func:`add_scatter <gui_forms::Plot3DView::add_scatter>` add a line and a scatter the same way.
+      :cpp:func:`add_line <gui_forms::Plot3DView::add_line>` and :cpp:func:`add_scatter <gui_forms::Plot3DView::add_scatter>` add a line and a scatter.
 
    .. cpp:function:: plots::Plot3DItemId add_line(const plots::Plot3DLineSpec& spec)
 
+      Copies a polyline (``plots::Plot3DLineSpec``, matplotlib's ``plot``) into
+      the scene and returns its item ID. The x, y and z spans must have one
+      equal length from 1 to 16,777,216 points, with coordinates finite or
+      NaN, and the width must be above 0 and at most 32 units; otherwise it
+      throws ``std::invalid_argument`` and the scene is unchanged. NaN in a
+      coordinate breaks the line.
+
    .. cpp:function:: plots::Plot3DItemId add_scatter(const plots::Plot3DScatterSpec& spec)
+
+      Copies markers (``plots::Plot3DScatterSpec``, matplotlib's ``scatter``) into
+      the scene and returns their item ID. The spans follow :cpp:func:`add_line <gui_forms::Plot3DView::add_line>`'s
+      rules, and the marker size must be above 0 and at most 64 units;
+      otherwise it throws ``std::invalid_argument`` and the scene is unchanged.
+      A point with NaN is left out.
 
    .. cpp:function:: bool remove_item(plots::Plot3DItemId item)
 
@@ -268,6 +301,10 @@ gui_forms::Plot3DView
 
    .. cpp:function:: static const std::array<PropertyEntry, plot3d_view_property_count>& plot3d_view_property_entries() noexcept
 
+      The property table of :cpp:class:`Plot3DView <gui_forms::Plot3DView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      five, :cpp:member:`show_panes <gui_forms::Plot3DView::show_panes>`, :cpp:member:`show_grid <gui_forms::Plot3DView::show_grid>`, :cpp:member:`show_axes <gui_forms::Plot3DView::show_axes>`, :cpp:member:`wheel_zoom <gui_forms::Plot3DView::wheel_zoom>` and
+      :cpp:member:`labels_along_axis <gui_forms::Plot3DView::labels_along_axis>`.
+
    .. cpp:function:: void set_axis_title(plots::Plot3DAxis axis, std::string_view title)
 
       Sets an axis's title, drawn beside its ticks; empty draws none. An axis
@@ -283,55 +320,115 @@ gui_forms::Plot3DView
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_mouse_capture_changed() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_capture_changed``: Windows Forms' ``OnMouseCaptureChanged``, on the control losing the
+      capture. The base raises ``mouse_capture_changed``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
       *Protected.*
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t plot3d_view_property_count
 

@@ -26,8 +26,14 @@ How a status is seeded (a proposal for the owner, not a settled rule; see
    catalogue's reason; every member of a type stage W excludes is ``excluded``
    with that type's reason;
 3. a member GUI.Forms declares and a test calls is ``supported``, with the test
-   named in ``evidence``;
-4. anything else is ``unclassified``, with a ``question`` naming why.
+   named in ``evidence``; so is a row whose ``maps_to`` (the mapping study's
+   name for its counterpart under another name or shape) a test calls;
+4. anything else is ``unclassified``, with a ``question`` naming why
+   (``untested-mapped`` for a mapped row no test calls).
+
+A Windows Forms type with no GUI.Forms type carries a per-type decision on its
+entry (basis ``owner`` or ``coordinator``, kept like a manual row); an excluded
+type excludes the members not mapped or decided one by one.
 
 Statuses whose ``basis`` is ``w-brief``, ``owner`` or ``coordinator`` are kept
 when the manifest is generated again; the rest are recomputed.
@@ -266,13 +272,13 @@ W_BRIEF: str = "notes:planning/stages/W-winforms-controls/README.md"
 W_RESUME: str = "notes:planning/stages/W-winforms-controls/RESUME_PLAN.md"
 W_MEMBER_EVIDENCE: tuple[MemberEvidence, ...] = (
     MemberEvidence("ListView", "ShowItemToolTips", "excluded",
-                   "Data items have no tooltips; the list reveals cut-off text in place (owner, 2026-10-28).", W_RESUME),
+                   "Data items have no tooltips; the list reveals cut-off text in place.", W_RESUME),
     MemberEvidence("TreeView", "ShowNodeToolTips", "excluded",
-                   "Data items have no tooltips; the tree reveals cut-off text in place (owner, 2026-10-28).", W_RESUME),
+                   "Data items have no tooltips; the tree reveals cut-off text in place.", W_RESUME),
     MemberEvidence("TabControl", "ShowToolTips", "excluded",
-                   "A TabPage's own tooltip text shows over its header; there is no switch (owner, 2026-10-28).", W_RESUME),
+                   "A TabPage's own tooltip text shows over its header; there is no switch.", W_RESUME),
     MemberEvidence("TabControl", "Multiline", "deferred",
-                   "Multiline wrapping is deferred by the owner (2026-10-28); tabs that do not fit scroll.", W_BRIEF),
+                   "Tabs do not wrap to more rows; tabs that do not fit scroll.", W_BRIEF),
     MemberEvidence("CommonDialog", "HookProc|OwnerWndProc|RunDialog", "excluded",
                    "A Win32 dialog hook.", W_BRIEF),
     MemberEvidence("CommonDialog", "HelpRequest|OnHelpRequest", "deferred",
@@ -283,11 +289,10 @@ W_MEMBER_EVIDENCE: tuple[MemberEvidence, ...] = (
                    "No dialog changes the working directory.", W_BRIEF),
     MemberEvidence("Form", "IsMdiChild|MdiParent", "excluded",
                    "An MDI child is a document of the window's docking document area, named by its DockPanelId, "
-                   "never a second Window, so no window is an MDI child or has an MDI parent (DK decisions 60 to 63; "
-                   "Window::mdi_children).", W_BRIEF),
+                   "never a second Window, so no window is an MDI child or has an MDI parent "
+                   "(`Window::mdi_children`).", W_BRIEF),
     MemberEvidence("Form", "OnMdiChildActivate", "excluded",
-                   "The document area raises mdi_child_activate; Window has no overridable raiser (DK decisions 60 "
-                   "to 63).", W_BRIEF),
+                   "The document area raises mdi_child_activate; Window has no overridable raiser.", W_BRIEF),
 )
 # Members stage W's brief names as open questions rather than classifying.
 W_OPEN_MEMBERS: Mapping[str, tuple[str, str]] = {
@@ -758,6 +763,48 @@ class TestIndex:
 # --------------------------------------------------------------- the manifest
 
 
+# Reasons are published (the API reference pages, docs/controls/generated/not-covered.md),
+# so the catalogue's and stage W's short notes are given in page text here; the
+# provenance stays in basis and evidence.
+CATALOGUE_REASONS: Mapping[str, str] = {
+    "activex": "GUI.Forms hosts no ActiveX controls.",
+    "browser": "GUI.Forms embeds no browser engine.",
+    "mdi": "MDI is a presentation of the window's docking document area (`Window::mdi_children`); "
+           "there is no MDI client control.",
+    "printing": "GUI.Forms has no printing support.",
+}
+EXCLUDED_TYPE_REASONS: Mapping[str, str] = {
+    "ActiveX hosting": "GUI.Forms hosts no ActiveX controls",
+    "browser hosting": "GUI.Forms embeds no browser engine",
+    "printing": "GUI.Forms has no printing support",
+    "design time": "GUI.Forms has no designer host",
+}
+
+
+def catalogue_reason(note: str) -> str:
+    """The page text for a member the stage W catalogue leaves out, from its catalogue reason."""
+    if note in CATALOGUE_REASONS:
+        return CATALOGUE_REASONS[note]
+    if note.startswith("obsolete"):
+        codes: list[str] = []
+        for listing in note.split(":", 1)[-1].split(","):
+            code: str = listing.strip().rpartition(":")[2]
+            if code and code != "obsolete" and code not in codes:
+                codes.append(code)
+        return "Obsolete in Windows Forms" + (f" ({', '.join(codes)})." if codes else ".")
+    return f"Outside the Windows Forms surface GUI.Forms covers: {note}."
+
+
+def excluded_type_reason(note: str) -> str:
+    """The page text for a type stage W excludes, from its WINFORMS_TYPES note."""
+    nested: re.Match[str] | None = re.fullmatch(r"nested in (\w+): (.*)", note)
+    if nested is not None:
+        return f"Nested in `{nested.group(1)}`: {excluded_type_reason(nested.group(2))[:-1]}."
+    if note.startswith("MDI"):
+        return CATALOGUE_REASONS["mdi"]
+    return EXCLUDED_TYPE_REASONS.get(note, note[:1].upper() + note[1:]) + "."
+
+
 def evidence_for(winforms_type: str, name: str) -> MemberEvidence | None:
     for evidence in W_MEMBER_EVIDENCE:
         if evidence.winforms_type == winforms_type and re.fullmatch(evidence.pattern, name):
@@ -783,14 +830,14 @@ def seed_status(row: dict, model: Model, entry_type: str, winforms_type: str,
             row.update(status=evidence.status, reason=evidence.reason, basis="w-brief", evidence=evidence.source)
             return
         if member.scope == "excluded":
-            row.update(status="excluded", reason=f"Out of scope in the stage W catalogue: {member.reason}.",
+            row.update(status="excluded", reason=catalogue_reason(member.reason),
                        basis="catalogue")
             return
         # A nested type follows its owner: WebBrowser.WebBrowserSite is excluded with WebBrowser.
         declared_by: WinFormsType | None = WINFORMS_TYPES.get(winforms_type) or WINFORMS_TYPES.get(
             winforms_type.split(".", 1)[0])
         if declared_by is not None and declared_by.state == "excluded":
-            row.update(status="excluded", reason=f"Stage W excludes {winforms_type}: {declared_by.note}.",
+            row.update(status="excluded", reason=f"{winforms_type} is excluded: {excluded_type_reason(declared_by.note)}",
                        basis="type")
             return
     carriers: list[str] = list(row.get("carried_by", []))
@@ -800,6 +847,15 @@ def seed_status(row: dict, model: Model, entry_type: str, winforms_type: str,
         if test:
             row.update(status="supported", basis="test", evidence=test)
             return
+    mapped: str | None = row.get("maps_to")
+    if ours is None and mapped:
+        test = mapped_test(model, mapped, row["kind"])
+        if test:
+            row.update(status="supported", basis="test", evidence=test)
+            return
+        row.update(status="unclassified", basis="none",
+                   question=f"untested-mapped: {mapped} stands for it, but no test calls it")
+        return
     question: str = ""
     if member is not None:
         question = open_question(winforms_type, member.name)
@@ -978,6 +1034,76 @@ def previous_raisers(previous: Mapping) -> dict[tuple[str, str, str, str], dict]
     return found
 
 
+MAPPING_FIELDS: tuple[str, ...] = ("maps_to", "maps_note")
+
+
+def previous_mappings(previous: Mapping) -> dict[tuple[str, str, str], dict]:
+    """The mapping fields a committed manifest carries, by entry, kind and Windows Forms name.
+
+    A row's ``maps_to`` names what stands for a Windows Forms member whose
+    GUI.Forms counterpart has another name or shape: ``Type::member`` (a C++
+    class or struct under include/gui_forms and its member) or a free
+    function's name; ``maps_note`` says how the shape differs. They are
+    written by hand (the mapping study), so a regeneration keeps them, keyed
+    without ``gui_forms``, which a mapping may fill in.
+    """
+    found: dict[tuple[str, str, str], dict] = {}
+    for entry in previous.get("controls", []):
+        key_type: str = entry.get("type") or ("winforms:" + entry.get("winforms", ""))
+        for row in entry.get("members", []):
+            fields: dict = {name: row[name] for name in MAPPING_FIELDS if row.get(name)}
+            if fields:
+                found[(key_type, row.get("kind", ""), row.get("winforms") or "")] = fields
+    return found
+
+
+# Entry fields a person sets on a Windows Forms type with no GUI.Forms type of
+# its own (the per-type decisions): kept when the manifest is generated again.
+ENTRY_DECISION_FIELDS: tuple[str, ...] = ("status", "reason", "basis", "evidence", "question", "maps_to")
+
+
+def previous_type_decisions(previous: Mapping) -> dict[str, dict]:
+    """The decided fields of each committed Windows Forms-only entry whose basis a person set,
+    by Windows Forms type (w-brief entries are recomputed from WINFORMS_TYPES)."""
+    found: dict[str, dict] = {}
+    for entry in previous.get("controls", []):
+        if entry.get("type") is not None:
+            continue
+        if entry.get("basis") in ("owner", "coordinator"):
+            found[str(entry.get("winforms"))] = {name: entry[name] for name in ENTRY_DECISION_FIELDS if name in entry}
+        elif entry.get("maps_to"):
+            # A stage W status with the mapping study's note of what stands for the type.
+            found[str(entry.get("winforms"))] = {"maps_to": entry["maps_to"]}
+    return found
+
+
+def mapped_member(maps_to: str) -> tuple[str, str]:
+    """(type, member) of a maps_to value; the type is empty for a free function."""
+    type_name, _, member = maps_to.rpartition("::")
+    return type_name, member
+
+
+def mapped_test(model: Model, maps_to: str, kind: str) -> str:
+    """The first test file that calls what maps_to names (and names its type, when it has one)."""
+    type_name, member = mapped_member(maps_to)
+    lookup_kind: str = "method" if kind == "constructor" else kind
+    if not type_name:
+        calling: set[str] = model.tests.calls.get(member, set())
+        return min(calling) if calling else ""
+    names: set[str] = descendants(model, type_name) if type_name in model.types else {type_name}
+    return model.tests.first_test(member, lookup_kind, names)
+
+
+def gui_forms_chain(model: Model, name: str) -> list[str]:
+    """A GUI.Forms type and its bases with entries, nearest first."""
+    chain: list[str] = []
+    current: str = name
+    while current and current in model.types and current not in chain:
+        chain.append(current)
+        current = model.types[current].parent
+    return chain
+
+
 def previous_winforms(previous: Mapping) -> dict[str, list[WinFormsMember]]:
     """The Windows Forms rows a committed manifest carries, by declaring type."""
     found: dict[str, dict[tuple[str, str], WinFormsMember]] = {}
@@ -1011,6 +1137,8 @@ def build_manifest(model: Model, winforms: Mapping[str, list[WinFormsMember]], p
     if not refresh_evidence:
         kept_entries = kept_entry_statuses(previous)
     raisers: dict[tuple[str, str, str, str], dict] = previous_raisers(previous)
+    mappings: dict[tuple[str, str, str], dict] = previous_mappings(previous)
+    type_decisions: dict[str, dict] = previous_type_decisions(previous)
     constraints: dict[tuple[str, str], str] = ic_constraints()
     controls: list[dict] = []
     covered: set[str] = set()
@@ -1037,9 +1165,26 @@ def build_manifest(model: Model, winforms: Mapping[str, list[WinFormsMember]], p
         own_members: list[WinFormsMember] = list(winforms.get(counterpart, [])) if counterpart else []
         rows: list[dict] = []
         used: set[str] = set()
+        chain: list[str] = gui_forms_chain(model, type_name)
+        inherited_lookup: dict[str, tuple[str, WinFormsMember]] = {}
+        for base in winforms_chain(counterpart)[1:] if counterpart else []:
+            for member in winforms.get(base, []):
+                if member.kind == "constructor":
+                    continue
+                inherited_lookup.setdefault(snake_name(member.name), (base, member))
         for member in own_members:
             row: dict = winforms_row(member, member.name)
             ours: str | None = find_ours(our, member.name, member.kind)
+            mapping: dict | None = mappings.get((type_name, member.kind, member.name))
+            if mapping is not None:
+                row.update(mapping)
+                mapped_type, mapped_name = mapped_member(mapping["maps_to"])
+                # A mapping to a member of this type or a base fills in gui_forms,
+                # so the member is listed once, against its Windows Forms name, unless
+                # a Windows Forms base member of that name claims it.
+                if ours is None and mapped_type in chain and mapped_name not in inherited_lookup and any(
+                        mapped_name in our.full[candidate] for candidate in ("property", "event", "method")):
+                    ours = mapped_name
             row["gui_forms"] = ours
             if ours is None:
                 carriers = carriers_of(model, counterpart, member.name, member.kind, type_name)
@@ -1049,12 +1194,6 @@ def build_manifest(model: Model, winforms: Mapping[str, list[WinFormsMember]], p
                 used.add(ours)
             seed_status(row, model, type_name, counterpart, member)
             rows.append(finish(row, type_name))
-        inherited_lookup: dict[str, tuple[str, WinFormsMember]] = {}
-        for base in winforms_chain(counterpart)[1:] if counterpart else []:
-            for member in winforms.get(base, []):
-                if member.kind == "constructor":
-                    continue
-                inherited_lookup.setdefault(snake_name(member.name), (base, member))
         for kind in ("constructor", "property", "event", "method"):
             for name in sorted(our.declared[kind]):
                 if name in used:
@@ -1100,6 +1239,8 @@ def build_manifest(model: Model, winforms: Mapping[str, list[WinFormsMember]], p
     for winforms_type, described in listed:
         if winforms_type in covered:
             continue
+        decision: dict | None = type_decisions.get(winforms_type)
+        excluded_by_decision: bool = decision is not None and decision.get("status") == "excluded"
         rows = []
         for member in winforms.get(winforms_type, []):
             row = winforms_row(member, member.name)
@@ -1107,13 +1248,24 @@ def build_manifest(model: Model, winforms: Mapping[str, list[WinFormsMember]], p
             carriers = carriers_of(model, winforms_type, member.name, member.kind, "")
             if carriers:
                 row["carried_by"] = carriers
+            mapping = mappings.get(("winforms:" + winforms_type, member.kind, member.name))
+            if mapping is not None:
+                row.update(mapping)
             seed_status(row, model, "", winforms_type, member)
+            # A type decided excluded excludes the members nobody mapped or decided one by one.
+            if excluded_by_decision and mapping is None and row["status"] == "unclassified":
+                for name in ("question", "evidence"):
+                    row.pop(name, None)
+                row.update(status="excluded", basis="type",
+                           reason=f"{winforms_type} is excluded: {str(decision.get('reason', '')).rstrip('.')}.")
             rows.append(finish(row, "winforms:" + winforms_type))
         entry = {"type": None, "winforms": winforms_type, "winforms_base": described.base or None}
         if described.note:
             entry["counterpart_note"] = described.note
-        if described.state == "excluded":
-            entry.update(status="excluded", reason=f"Stage W excludes it: {described.note}.", basis="w-brief",
+        if decision is not None and "status" in decision:
+            entry.update(decision)
+        elif described.state == "excluded":
+            entry.update(status="excluded", reason=excluded_type_reason(described.note), basis="w-brief",
                          evidence=W_BRIEF)
         elif described.state == "done":
             entry.update(status="supported", basis="w-brief", evidence=W_BRIEF)
@@ -1123,6 +1275,8 @@ def build_manifest(model: Model, winforms: Mapping[str, list[WinFormsMember]], p
         else:
             entry.update(status="unclassified", basis="w-brief", evidence=W_BRIEF,
                          question=f"w-{described.state}: {described.note}")
+        if decision is not None and "status" not in decision:
+            entry.update(decision)
         entry["members"] = rows
         controls.append(entry)
 
@@ -1142,7 +1296,14 @@ def build_manifest(model: Model, winforms: Mapping[str, list[WinFormsMember]], p
             "(unclassified; question says why). scope is the catalogue's: admitted, excluded or review.",
             "Override rows of the Windows Forms catalogue are not listed: the member belongs to the declaring "
             "type. Nested Windows Forms types (collections, sub-items) and the item, cell and band types "
-            "(ITEM_TYPES) follow the controls, unclassified until a GUI.Forms type stands for them.",
+            "(ITEM_TYPES) follow the controls; an entry's status, reason and maps_to with basis owner or "
+            "coordinator is a per-type decision, kept when it is generated again, and an excluded type "
+            "excludes its members (basis type) unless a row is mapped or decided itself.",
+            "maps_to (kept when it is generated again) names what stands for a Windows Forms member whose "
+            "GUI.Forms counterpart has another name or shape: Type::member, or a free function's name; "
+            "maps_note says how the shape differs. A mapping to a member of the entry's own type or a base "
+            "fills in gui_forms; otherwise a test calling the mapped member is the evidence, and without one "
+            "the row is unclassified with an untested-mapped question.",
         ],
         "statuses": list(STATUSES),
         "sources": dict(provenance),
@@ -1235,6 +1396,9 @@ def check_status(label: str, record: Mapping) -> list[str]:
             problems.append(f"{label}: test evidence {evidence!r} is not a file")
     if basis in MANUAL_BASES and not record.get("evidence"):
         problems.append(f"{label}: a {basis} decision needs evidence naming it")
+    mapped: object = record.get("maps_to")
+    if mapped is not None and (not isinstance(mapped, str) or not mapped.strip()):
+        problems.append(f"{label}: maps_to must name a GUI.Forms member, type or mechanism")
     return problems
 
 

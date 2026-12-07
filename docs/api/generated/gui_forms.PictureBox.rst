@@ -20,7 +20,7 @@ gui_forms::PictureBox
 
    Load an image into the window, for example with ``Window::load_png``, and give
    the returned :cpp:class:`ImageId <gui_forms::ImageId>` to :cpp:member:`image <gui_forms::PictureBox::image>`; :cpp:member:`size_mode <gui_forms::PictureBox::size_mode>` decides whether the image
-   keeps its size, stretches, is centred, is scaled to fit, or sizes the box. The
+   keeps its size, stretches, is centered, is scaled to fit, or sizes the box. The
    box is for display only: it takes no focus or input, and pointer events pass
    through to the control underneath. Use a :cpp:class:`Button <gui_forms::Button>` with an :cpp:member:`image <gui_forms::PictureBox::image>` for a
    clickable picture.
@@ -43,9 +43,9 @@ gui_forms::PictureBox
 
       **size_mode** : ``PictureBoxSizeMode``, default ``PictureBoxSizeMode::normal``
          ``normal`` draws the image at its pixel size from the top-left corner;
-         ``stretch_image`` stretches it to fill the box; ``center_image`` centres it
+         ``stretch_image`` stretches it to fill the box; ``center_image`` centers it
          at its pixel size; ``zoom`` scales it to fit inside the box, keeping its
-         aspect ratio, and centres it; ``auto_size`` draws it like ``normal`` and
+         aspect ratio, and centers it; ``auto_size`` draws it like ``normal`` and
          makes the box's preferred size the image's size plus the border.
 
       **image_opacity** : ``double``, default ``1.0``
@@ -64,6 +64,10 @@ gui_forms::PictureBox
          :cpp:member:`size_mode <gui_forms::PictureBox::size_mode>`; empty when there is no valid image.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+         them; and :cpp:member:`image <gui_forms::PictureBox::image>`, the rectangle :cpp:func:`image_bounds <gui_forms::PictureBox::image_bounds>` gives, empty without a
+         valid image or while :cpp:member:`image_opacity <gui_forms::PictureBox::image_opacity>` is 0.
 
    :Events:
 
@@ -87,7 +91,7 @@ gui_forms::PictureBox
       * - :cpp:func:`clear_image <gui_forms::PictureBox::clear_image>`
         - Sets :cpp:member:`image <gui_forms::PictureBox::image>` to none, which raises :cpp:func:`image_changed <gui_forms::PictureBox::image_changed>` if an image was set.
       * - :cpp:func:`picture_box_property_entries <gui_forms::PictureBox::picture_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`PictureBox <gui_forms::PictureBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own three, :cpp:member:`image <gui_forms::PictureBox::image>`, :cpp:member:`size_mode <gui_forms::PictureBox::size_mode>` and :cpp:member:`image_opacity <gui_forms::PictureBox::image_opacity>`.
 
    .. seealso::
 
@@ -154,9 +158,9 @@ gui_forms::PictureBox
    .. cpp:member:: PictureBoxSizeMode size_mode
 
       ``normal`` draws the image at its pixel size from the top-left corner;
-      ``stretch_image`` stretches it to fill the box; ``center_image`` centres it
+      ``stretch_image`` stretches it to fill the box; ``center_image`` centers it
       at its pixel size; ``zoom`` scales it to fit inside the box, keeping its
-      aspect ratio, and centres it; ``auto_size`` draws it like ``normal`` and
+      aspect ratio, and centers it; ``auto_size`` draws it like ``normal`` and
       makes the box's preferred size the image's size plus the border.
 
    .. cpp:member:: double image_opacity
@@ -180,6 +184,11 @@ gui_forms::PictureBox
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+      them; and :cpp:member:`image <gui_forms::PictureBox::image>`, the rectangle :cpp:func:`image_bounds <gui_forms::PictureBox::image_bounds>` gives, empty without a
+      valid image or while :cpp:member:`image_opacity <gui_forms::PictureBox::image_opacity>` is 0.
+
 
    .. rubric:: Events
 
@@ -196,14 +205,28 @@ gui_forms::PictureBox
 
    .. cpp:function:: static const std::array<PropertyEntry, picture_box_property_count>& picture_box_property_entries() noexcept
 
+      The property table of :cpp:class:`PictureBox <gui_forms::PictureBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      three, :cpp:member:`image <gui_forms::PictureBox::image>`, :cpp:member:`size_mode <gui_forms::PictureBox::size_mode>` and :cpp:member:`image_opacity <gui_forms::PictureBox::image_opacity>`. A derived type joins
+      its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: bool shows_media_content() const noexcept override
 
@@ -211,17 +234,29 @@ gui_forms::PictureBox
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual void on_size_mode_changed()
 
@@ -235,7 +270,7 @@ gui_forms::PictureBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 supported, 0 deferred, 2 excluded, 33 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 supported, 2 deferred, 19 excluded, 14 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -261,7 +296,7 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - property
      - ``ErrorImage``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - property
      - ``Image``
      - ``image``
@@ -269,15 +304,15 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - property
      - ``ImageLocation``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - property
      - ``InitialImage``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - property
      - ``SizeMode``
      - ``size_mode``
@@ -293,7 +328,7 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - property
      - ``WaitOnLoad``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - event
      - ``CausesValidationChanged``
      - ``causes_validation_changed``
@@ -301,19 +336,19 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - event
      - ``Enter``
      - none
-     - unclassified (unmatched)
+     - excluded: \`PictureBox\` takes no focus, so it never enters or leaves; Windows Forms hides this event too.
    * - event
      - ``FontChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`PictureBox\` shows no text and has no font; Windows Forms hides this event too.
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no fore color change event; only an override of \`Control::on_fore_color_changed\` observes the change.
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - event
      - ``KeyDown``
      - ``key_down``
@@ -329,15 +364,15 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - event
      - ``Leave``
      - none
-     - unclassified (unmatched)
+     - excluded: \`PictureBox\` takes no focus, so it never enters or leaves; Windows Forms hides this event too.
    * - event
      - ``LoadCompleted``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - event
      - ``LoadProgressChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - event
      - ``RightToLeftChanged``
      - ``right_to_left_changed``
@@ -345,39 +380,39 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - event
      - ``SizeModeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`PictureBox\` raises no size mode change event; only an override of \`PictureBox::on_size_mode_changed\` observes the change.
    * - event
      - ``TabIndexChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`PictureBox\` takes no focus, so its place in the tab order has no effect; Windows Forms hides this event too.
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`PictureBox\` takes no focus, so its tab stop has no effect; Windows Forms hides this event too.
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`PictureBox\` shows no text; Windows Forms hides this event too.
    * - method
      - ``CancelAsync``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - method
      - ``Load``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - method
      - ``LoadAsync``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are PNG resources in the window's image registry; \`PictureBox\` loads nothing from a path or URL.
    * - method
      - ``OnLoadCompleted``
      - none
-     - excluded: no asynchronous URL loading: images are PNG resources (On\* hooks (d) list)
+     - excluded: No asynchronous URL loading: images are PNG resources.
    * - method
      - ``OnLoadProgressChanged``
      - none
-     - excluded: no asynchronous URL loading: images are PNG resources (On\* hooks (d) list)
+     - excluded: No asynchronous URL loading: images are PNG resources.
    * - method
      - ``OnSizeModeChanged``
      - ``on_size_mode_changed``

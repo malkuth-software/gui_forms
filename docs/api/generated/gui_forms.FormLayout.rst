@@ -13,7 +13,7 @@ gui_forms::FormLayout
 
    ``#include <gui_forms/controls/form_layout.hpp>`` (:src:`source <include/gui_forms/controls/form_layout.hpp>`)
 
-   A form of labelled rows: a caption column beside a column of controls.
+   A form of labeled rows: a caption column beside a column of controls.
 
    .. gf-preview:: controls/form_layout
       :alt: A FormLayout as the stock specimen shows it, in the windows-professional theme.
@@ -41,7 +41,7 @@ gui_forms::FormLayout
          ``std::invalid_argument``.
 
       **caption_alignment** : ``HorizontalAlignment``, default ``HorizontalAlignment::start``
-         Where each caption sits in the caption column: at its start, centre, or
+         Where each caption sits in the caption column: at its start, center, or
          end (beside the control).
 
       **row_spacing** : ``double``, default ``6``
@@ -82,7 +82,7 @@ gui_forms::FormLayout
       * - :cpp:func:`caption_of <gui_forms::FormLayout::caption_of>`
         - The caption of the row holding a control, or null.
       * - :cpp:func:`form_layout_property_entries <gui_forms::FormLayout::form_layout_property_entries>`
-        -  
+        - The property table of :cpp:class:`FormLayout <gui_forms::FormLayout>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own four, :cpp:member:`caption_width <gui_forms::FormLayout::caption_width>`, :cpp:member:`caption_alignment <gui_forms::FormLayout::caption_alignment>`, :cpp:member:`row_spacing <gui_forms::FormLayout::row_spacing>` and :cpp:member:`column_spacing <gui_forms::FormLayout::column_spacing>`.
 
    .. seealso::
 
@@ -117,7 +117,7 @@ gui_forms::FormLayout
 
    .. cpp:member:: HorizontalAlignment caption_alignment
 
-      Where each caption sits in the caption column: at its start, centre, or
+      Where each caption sits in the caption column: at its start, center, or
       end (beside the control).
 
    .. cpp:member:: double row_spacing
@@ -165,16 +165,32 @@ gui_forms::FormLayout
 
    .. cpp:function:: static const std::array<PropertyEntry, form_layout_property_count>& form_layout_property_entries() noexcept
 
+      The property table of :cpp:class:`FormLayout <gui_forms::FormLayout>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      four, :cpp:member:`caption_width <gui_forms::FormLayout::caption_width>`, :cpp:member:`caption_alignment <gui_forms::FormLayout::caption_alignment>`, :cpp:member:`row_spacing <gui_forms::FormLayout::row_spacing>` and
+      :cpp:member:`column_spacing <gui_forms::FormLayout::column_spacing>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t form_layout_property_count
 

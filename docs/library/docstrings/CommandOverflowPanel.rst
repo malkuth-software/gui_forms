@@ -18,7 +18,7 @@ stable_id
 Properties
 ----------
 group_gap : default ``0.0``
-    Space between neighbouring groups that are shown, and between the last
+    Space between neighboring groups that are shown, and between the last
     group and the actuator. It must be finite and between 0 and 256.
 overflow_actuator
     The child that opens the overflow menu, or null. `set_overflow_actuator`
@@ -56,6 +56,14 @@ Methods
 -------
 clear_overflow_actuator
     Turns the actuator back into an ordinary child.
+command_overflow_panel_property_entries
+    The property table of `CommandOverflowPanel`: `Control`'s entries, then
+    its own one, `group_gap`.
+overflow_child_property_entries
+    The child property table: one entry, `group_spec`, the property the
+    panel provides to each direct child, as Windows Forms extender
+    properties do. `.form` files and property tools read and write
+    `group_spec` through it; `child_property_table` returns it.
 
 See Also
 --------
@@ -73,7 +81,7 @@ width shrinks before groups collapse; groups then collapse in increasing
 priority order, each only while the remaining minimum widths still do not
 fit. Once a group collapses, the actuator's width and one gap are reserved
 at the right end and the groups are fitted again into the space that is
-left. Without an actuator, collapsed groups are simply hidden and
+left. Without an actuator, collapsed groups are hidden and
 `layout_snapshot` reports overflow.
 
 Collapse never changes a group's `visible` property. A collapsed group and a

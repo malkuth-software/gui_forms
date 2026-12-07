@@ -31,6 +31,12 @@ buttons
     `std::invalid_argument` for an empty, invalid or repeated ID, invalid
     UTF-8, or more than `maximum_buttons` buttons, the old buttons then
     staying.
+parts
+    The geometry of the published parts, as fields: `region`, the client
+    area; `well`, the field's ground; `content`, the inner editor's slot;
+    and `focus`, the cue over the well, shown while the editor has the
+    keyboard focus. The buttons are published as items of the ``button``
+    item system, not as fields.
 
 Events
 ------
@@ -43,6 +49,9 @@ button_clicked
 
 Methods
 -------
+button_text_box_property_entries
+    The property table of `ButtonTextBox`: `Control`'s entries, then its own
+    three (`text`, `placeholder_text` and `read_only`).
 set_button_enabled
     Enables or disables one button. Throws `std::out_of_range` for an
     unknown button.

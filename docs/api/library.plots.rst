@@ -7,8 +7,26 @@ Plots
 
 The plots package's primitives in ``GUIForms::PlotPrimitives``: bulk series columns and leased views, the ring channel, scales, ticks, axes, the plot transform, envelope decimation, colormaps, picking, the view and gesture model, legend layout, signal programs and the batched mark painters.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>`
+     - A retained 3D plot: surfaces, lines and scatters in a box, with a camera, drawn on the CPU into a premultiplied BGRA8 picture.
+   * - :cpp:class:`PlotTransform <gui_forms::plots::PlotTransform>`
+     - The mapping from data values to painter coordinates over one plot rectangle, made from an x axis and a y axis.
+   * - :cpp:class:`PlotViewModel <gui_forms::plots::PlotViewModel>`
+     - The view and gesture state of a plot: its axes and their visible ranges, the plot rectangle, the gesture in progress and the query selection.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.plots.Plot3DScene
+   generated/gui_forms.plots.PlotTransform
+   generated/gui_forms.plots.PlotViewModel
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
@@ -92,8 +110,6 @@ Types
      -  
    * - :cpp:class:`Plot3DScatterSpec <gui_forms::plots::Plot3DScatterSpec>`
      - Markers at points (matplotlib's scatter).
-   * - :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>`
-     -  
    * - :cpp:class:`Plot3DSurfaceSpec <gui_forms::plots::Plot3DSurfaceSpec>`
      - A surface over a grid (matplotlib's plot_surface).
    * - :cpp:class:`PlotDataBounds <gui_forms::plots::PlotDataBounds>`
@@ -104,14 +120,10 @@ Types
      - A closed interval of data values on one axis.
    * - :cpp:class:`PlotSelection <gui_forms::plots::PlotSelection>`
      - A rectangle in data units of the primary axes: the query selection.
-   * - :cpp:class:`PlotTransform <gui_forms::plots::PlotTransform>`
-     -  
    * - :cpp:class:`PlotTransformResult <gui_forms::plots::PlotTransformResult>`
      -  
    * - :cpp:class:`PlotViewChange <gui_forms::plots::PlotViewChange>`
      - What one input changed.
-   * - :cpp:class:`PlotViewModel <gui_forms::plots::PlotViewModel>`
-     -  
    * - :cpp:class:`PlotZone <gui_forms::plots::PlotZone>`
      -  
    * - :cpp:class:`RectPick <gui_forms::plots::RectPick>`
@@ -569,6 +581,8 @@ Types
 
    .. cpp:function:: double label_extent(std::string_view label) const override
 
+      Overrides ``TickLabelMetrics::label_extent``.
+
 .. cpp:namespace:: gui_forms::plots
 
 .. cpp:struct:: template <SeriesElement YElement> ImplicitXSamples final
@@ -1023,117 +1037,6 @@ Types
 
 .. cpp:namespace:: gui_forms::plots
 
-.. cpp:class:: Plot3DScene final
-
-   ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: Plot3DScene()
-
-   .. cpp:function:: Plot3DScene(Plot3DScene&& other) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::size_t item_count() const noexcept
-
-   .. cpp:function:: const Plot3DCamera& camera() const noexcept
-
-      -- view ------------------------------------------------------------------
-
-   .. cpp:function:: bool set_camera(const Plot3DCamera& camera)
-
-      Takes the camera with its zoom, focal length and target clamped; false (unchanged) for a non-finite field. True when it changed.
-
-   .. cpp:function:: const Plot3DOptions& options() const noexcept
-
-   .. cpp:function:: void set_options(const Plot3DOptions& options)
-
-      std::invalid_argument for a box aspect that is not positive and finite.
-
-   .. cpp:function:: const Plot3DColors& colors() const noexcept
-
-   .. cpp:function:: void set_colors(const Plot3DColors& colors)
-
-   .. cpp:function:: std::span<const Plot3DLabel> labels() const& noexcept
-
-      The labels of the last render, valid until the next render.
-
-   .. cpp:function:: std::uint64_t render_count() const noexcept
-
-      -- diagnostics ------------------------------------------------------------ Renders done and data meshes built since the scene was made.
-
-   .. cpp:function:: std::uint64_t mesh_build_count() const noexcept
-
-   .. cpp:function:: std::size_t triangles_drawn() const noexcept
-
-      The last render's triangles drawn (data and panes).
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: Plot3DItemId add_surface(const Plot3DSurfaceSpec& spec)
-
-      -- items ----------------------------------------------------------------- Each copies its spec; std::invalid_argument for a shape that cannot be drawn (the scene unchanged).
-
-   .. cpp:function:: Plot3DItemId add_line(const Plot3DLineSpec& spec)
-
-   .. cpp:function:: Plot3DItemId add_scatter(const Plot3DScatterSpec& spec)
-
-   .. cpp:function:: bool remove(Plot3DItemId item)
-
-      False when no item has the identity.
-
-   .. cpp:function:: void clear()
-
-   .. cpp:function:: std::string_view item_label(Plot3DItemId item) const& noexcept
-
-      An item's label; empty for an unknown identity.
-
-   .. cpp:function:: PlotRange limits(Plot3DAxis axis) const
-
-      The data limits along an axis (all items' finite values, widened when they are one value).
-
-   .. cpp:function:: bool reset_camera()
-
-      Back to the default angles, zoom and target; the projection stays.
-
-   .. cpp:function:: bool rotate_by(double dx, double dy)
-
-      -- gestures (logical units of the last render's picture) ----------------- Turntable rotation by a pointer movement (matplotlib's azel style): across turns the azimuth, down and up the elevation, half a turn per picture width or height.
-
-   .. cpp:function:: bool pan_by(double dx, double dy)
-
-      Moves the target so the picture follows the pointer.
-
-   .. cpp:function:: bool zoom_by(double factor, stxlib::Optional<Point> about)
-
-      Multiplies the zoom by ``factor``, keeping the point under ``about`` (logical, from the picture's top left) in place when given.
-
-   .. cpp:function:: static DeviceExtent device_extent(const Plot3DFrame& frame) noexcept
-
-      -- picture --------------------------------------------------------------- The device size of a frame's picture (its logical size times its scale, rounded); zero for an unusable frame.
-
-   .. cpp:function:: Plot3DCheck render(const Plot3DFrame& frame, const PartRasterView& destination)
-
-      Draws the view into ``destination`` (premultiplied BGRA8, transparent where nothing is drawn, of device_extent(frame)) and lays out the labels. Builds the data mesh first when it is stale.
-
-   .. cpp:function:: Plot3DHit hit(Point point) const
-
-      What lies under ``point`` (logical, from the picture's top left) in the last picture; none before the first render, and none after an add, remove or clear until the next render (the picture's items are gone).
-
-   .. cpp:function:: std::string readout(const Plot3DHit& hit) const
-
-      The status-line readout of a hit (matplotlib's coordinate readout): "x=…, y=…, z=…", after the item's label when it has one; empty for none.
-
-   .. cpp:member:: constexpr std::uint32_t maximum_side
-
-      The most device pixels per side a render draws. Default: ``8192U``.
-
-.. cpp:namespace:: gui_forms::plots
-
 .. cpp:struct:: Plot3DSurfaceSpec final
 
    ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
@@ -1244,61 +1147,6 @@ Types
 
 .. cpp:namespace:: gui_forms::plots
 
-.. cpp:class:: PlotTransform final
-
-   ``#include <gui_forms/plots/plot_transform/plot_transform.hpp>`` (:src:`source <include/gui_forms/plots/plot_transform/plot_transform.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: PlotTransform() noexcept = default
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const ScaleMapping& x() const noexcept
-
-   .. cpp:function:: const ScaleMapping& y() const noexcept
-
-   .. cpp:function:: Rect plot() const noexcept
-
-   .. cpp:function:: Rect clip() const noexcept
-
-      The rectangle marks are clipped to: the plot rectangle.
-
-   .. cpp:function:: double device_scale() const noexcept
-
-   .. cpp:function:: std::size_t column_count() const noexcept
-
-      The number of device pixel columns across the plot (at least 1).
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static PlotTransformResult make(const Axis& x_axis, const Axis& y_axis, Rect plot, double device_scale) noexcept
-
-   .. cpp:function:: Point to_device(double x, double y) const noexcept
-
-   .. cpp:function:: double x_from_device(double device_x) const noexcept
-
-      The data point at a device point.
-
-   .. cpp:function:: double y_from_device(double device_y) const noexcept
-
-   .. cpp:function:: DeviceColumn column_of(double device_x) const noexcept
-
-      The device pixel column holding device x (floor of x times the scale, relative to the plot's left edge).
-
-   .. cpp:function:: std::size_t map_points(std::span<const double> xs, std::span<const double> ys, std::span<Point> out) const noexcept
-
-      Maps ``xs`` and ``ys`` (equal lengths) into ``out`` (at least as long); returns the count written (0 when the sizes do not fit). A point with a NaN coordinate stays NaN: it is a gap.
-
-   .. cpp:function:: double snap_line(double coordinate, double width) const noexcept
-
-      ``coordinate`` moved to the nearest device pixel centre for a stroke of ``width`` logical units whose device width rounds to an odd number of pixels; to the nearest pixel boundary for an even one.
-
-.. cpp:namespace:: gui_forms::plots
-
 .. cpp:struct:: PlotTransformResult final
 
    ``#include <gui_forms/plots/plot_transform/plot_transform.hpp>`` (:src:`source <include/gui_forms/plots/plot_transform/plot_transform.hpp>`)
@@ -1328,89 +1176,6 @@ Types
    .. cpp:member:: bool transient
 
       The box being dragged, the crosshair or another transient that only repaints.
-
-.. cpp:namespace:: gui_forms::plots
-
-.. cpp:class:: PlotViewModel final
-
-   ``#include <gui_forms/plots/plot_view_model/plot_view_model.hpp>`` (:src:`source <include/gui_forms/plots/plot_view_model/plot_view_model.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: PlotViewModel() = default
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: PlotGestureAxes gesture_axes() const noexcept
-
-   .. cpp:function:: void set_gesture_axes(PlotGestureAxes axes) noexcept
-
-      An unknown value is taken as both.
-
-   .. cpp:function:: std::span<const Axis> x_axes() const noexcept
-
-   .. cpp:function:: std::span<const Axis> y_axes() const noexcept
-
-   .. cpp:function:: Rect plot() const noexcept
-
-   .. cpp:function:: void set_plot(Rect plot) noexcept
-
-   .. cpp:function:: PlotGesture gesture() const noexcept
-
-   .. cpp:function:: stxlib::Optional<Rect> drag_box() const noexcept
-
-      The box being dragged in logical units (box zoom or query); none otherwise.
-
-   .. cpp:function:: const stxlib::Optional<PlotSelection>& selection() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: bool x_following(std::size_t index) const noexcept
-
-      Whether axis ``index`` of its orientation still follows the tail.
-
-   .. cpp:function:: void clear_selection() noexcept
-
-   .. cpp:function:: PlotViewChange pointer_pressed(Point position, PlotPointerButton button, PlotModifiers modifiers, PlotZone zone) noexcept
-
-      -- input ------------------------------------------------------------------
-
-   .. cpp:function:: PlotViewChange pointer_moved(Point position) noexcept
-
-   .. cpp:function:: PlotViewChange pointer_released(Point position) noexcept
-
-   .. cpp:function:: PlotViewChange cancel_gesture() noexcept
-
-      Ends a gesture without applying it (capture lost, Escape).
-
-   .. cpp:function:: PlotViewChange wheel(Point position, double notches, PlotZone zone) noexcept
-
-      ``notches`` > 0 zooms in.
-
-   .. cpp:function:: PlotViewChange key(PlotKey key, PlotModifiers modifiers, const PlotDataBounds& bounds) noexcept
-
-   .. cpp:function:: PlotViewChange fit(const PlotDataBounds& bounds) noexcept
-
-      Fits every axis that is not locked at both ends to ``bounds``, and resumes following.
-
-   .. cpp:function:: bool follow_tail(double newest) noexcept
-
-      Moves each following x axis so its maximum is ``newest`` (its extent kept at its follow span). Returns whether a range changed.
-
-   .. cpp:function:: void set_axes(std::span<const Axis> x_axes, std::span<const Axis> y_axes) noexcept
-
-      -- configuration --------------------------------------------------------- Replaces the axes (at most maximum_axes_per_orientation each; the excess is ignored). The first of each is the primary axis.
-
-   .. cpp:function:: void set_box_zoom_binding(BoxZoomBinding binding) noexcept
-
-   .. cpp:function:: bool set_x_range(std::size_t index, PlotRange range) noexcept
-
-      -- direct changes (rules, the axis menu, tests) ------------------------------ Sets an axis's range; refused (false) when inadmissible or locked at a moving end.
-
-   .. cpp:function:: bool set_y_range(std::size_t index, PlotRange range) noexcept
 
 .. cpp:namespace:: gui_forms::plots
 

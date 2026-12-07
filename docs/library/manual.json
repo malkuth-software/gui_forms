@@ -504,7 +504,7 @@
     "CheckedListBox": {
       "status": "OBSERVED: bundle 004 split and indicator-size enhancement; M4 build, focused tests, and Screen Sharing pass",
       "capture_note": "M4 Complete Showcase crop showing mixed check states, current selection, configurable indicators, and check-on-click behavior.",
-      "summary": "CheckedListBox extends ListBox with an independently retained three-state check model, cancellable pre-change events, committed change events, optional check-on-click, configurable indicator geometry, and checkable virtual semantics.",
+      "summary": "CheckedListBox extends ListBox with an independently retained three-state check model, cancelable pre-change events, committed change events, optional check-on-click, configurable indicator geometry, and checkable virtual semantics.",
       "methods": {
         "CheckedListBox": "Constructs a ListBox with parallel check-state storage and checkable semantics.",
         "add_item": "Appends an item with unchecked or explicitly supplied state through one synchronized collection path.",
@@ -512,9 +512,9 @@
         "item_checked": "Reports whether the row is specifically in the checked state.",
         "set_item_check_state": "Validates state/index, permits cancellation, commits the real change, and publishes the completed transition.",
         "set_item_checked": "Maps a Boolean request to unchecked/checked through the common state transition.",
-        "toggle_item": "Cycles unchecked to checked, and any nonzero state to unchecked, through cancellable change logic.",
+        "toggle_item": "Cycles unchecked to checked, and any nonzero state to unchecked, through cancelable change logic.",
         "checked_indices": "Returns indexes whose state is specifically checked.",
-        "item_checking": "Returns the cancellable event published before a check-state transition.",
+        "item_checking": "Returns the cancelable event published before a check-state transition.",
         "item_check_state_changed": "Returns the event published after a check-state transition commits.",
         "semantic_virtual_children": "Augments inherited row nodes with checked/mixed state and toggle actions.",
         "on_semantic_child_action": "Routes toggle actions to check state and other actions to inherited list behavior."
@@ -1521,9 +1521,9 @@
       "methods": {
         "DispatchOperation": "Creates an invalid observer or is internally bound to one shared DispatchWork record.",
         "sequence": "Returns the nonzero FIFO sequence or zero for an invalid observer.",
-        "state": "Atomically reports invalid, pending, running, completed, cancelled, or faulted.",
+        "state": "Atomically reports invalid, pending, running, completed, canceled, or faulted.",
         "pending": "Tests the pending state.",
-        "cancel": "Atomically changes only pending work to cancelled and releases synchronous waiters.",
+        "cancel": "Atomically changes only pending work to canceled and releases synchronous waiters.",
         "exception": "Returns the recorded callback exception under its fault lock.",
         "wait_and_rethrow": "Waits without pumping until terminal state, returns on success, rethrows the callback fault, or raises DispatchCancelledError."
       }
@@ -1633,7 +1633,7 @@
     },
     "DispatchDrainResult": {
       "status": "OBSERVED: bundle 007 dispatcher value split; M4 build and focused tests pass",
-      "summary": "DispatchDrainResult reports one bounded UI dispatch turn: invoked, cancelled, faulted, remaining, and whether a wake is armed."
+      "summary": "DispatchDrainResult reports one bounded UI dispatch turn: invoked, canceled, faulted, remaining, and whether a wake is armed."
     },
     "DispatcherSnapshot": {
       "status": "OBSERVED: bundle 007 dispatcher value split; M4 build and focused tests pass",
@@ -1641,7 +1641,7 @@
     },
     "DispatchWork": {
       "status": "OBSERVED: bundle 007 source-private dispatcher state split; M4 build and focused tests pass",
-      "summary": "DispatchWork is one source-private shared post record, linked intrusively into the post queue, containing atomic lifecycle state (cancel is a state the root honours when it drains), callback/owner policy, completion synchronization, and a contained exception."
+      "summary": "DispatchWork is one source-private shared post record, linked intrusively into the post queue, containing atomic lifecycle state (cancel is a state the root honors when it drains), callback/owner policy, completion synchronization, and a contained exception."
     },
     "DispatcherState": {
       "status": "OBSERVED: bundle 007 source-private dispatcher state split; M4 build and focused tests pass",
@@ -1797,15 +1797,15 @@
     },
     "HostMessageDialogResult": {
       "status": "OBSERVED: bundle 007 typed-dialog result review; M4 builds and focused tests pass",
-      "summary": "HostMessageDialogResult carries accepted/cancelled outcome and a choice valid for the request's button set."
+      "summary": "HostMessageDialogResult carries accepted/canceled outcome and a choice valid for the request's button set."
     },
     "HostPathDialogResult": {
       "status": "OBSERVED: bundle 007 typed-dialog result review; M4 builds and focused tests pass",
-      "summary": "HostPathDialogResult carries accepted/cancelled outcome and a bounded UTF-8 path collection constrained by request multiplicity."
+      "summary": "HostPathDialogResult carries accepted/canceled outcome and a bounded UTF-8 path collection constrained by request multiplicity."
     },
     "HostColorDialogResult": {
       "status": "OBSERVED: bundle 007 typed-dialog result review; M4 builds and focused tests pass",
-      "summary": "HostColorDialogResult carries accepted/cancelled outcome and portable RGBA."
+      "summary": "HostColorDialogResult carries accepted/canceled outcome and portable RGBA."
     },
     "HostDialogResult": {
       "status": "OBSERVED: bundle 007 typed-dialog envelope review; M4 builds and focused tests pass",
@@ -1893,7 +1893,7 @@
       "summary": "PaintLeaseSnapshot exposes coherent content/render/present revisions, surface epoch, lease outcomes, coalesced wakes, receipt acceptance, and mutation-during-render state without granting mutation authority."
     },
     "PaintReceipt": {
-      "status": "OBSERVED: bundle 008 presentation acknowledgement review; focused M4 tests pass",
+      "status": "OBSERVED: bundle 008 presentation acknowledgment review; focused M4 tests pass",
       "summary": "PaintReceipt proves that one complete retained transaction replayed into a host backing surface at a specific content revision and surface epoch.",
       "methods": {
         "operatorbool": "Accepts a receipt as structurally present only when both its rendered revision and surface epoch are nonzero.",
@@ -2751,7 +2751,7 @@
     "BindingTable": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingTable is the built-in column-store provider: row-major cells, stable IDs, edit flags and sparse error texts, reporting its own mutations through the link."},
     "BindingListChange": {"status": "OBSERVED: bundle 010 list change review; focused M4 binding tests pass", "summary": "BindingListChange identifies one reset, row mutation, or currency transition with stable identity, field, index, and metadata flag."},
     "BindingConvertEvent": {"status": "OBSERVED: bundle 010 conversion event review; focused M4 binding tests pass", "summary": "BindingConvertEvent lets formatting/parsing observers replace a proposed value for a declared destination kind and explicitly mark it handled."},
-    "BindingCompleteEvent": {"status": "OBSERVED: bundle 010 completion event review; focused M4 binding tests pass", "summary": "BindingCompleteEvent reports binding identity, transfer direction, closed outcome, diagnostic text, and cancellable acceptance."},
+    "BindingCompleteEvent": {"status": "OBSERVED: bundle 010 completion event review; focused M4 binding tests pass", "summary": "BindingCompleteEvent reports binding identity, transfer direction, closed outcome, diagnostic text, and cancelable acceptance."},
     "BindingOptions": {"status": "OBSERVED: bundle 010 binding policy review; focused M4 binding tests pass", "summary": "BindingOptions defines source/control update timing, optional invariant formatting, and asymmetric null projections."},
     "BindingSourceSnapshot": {"status": "OBSERVED: bundle 010 source telemetry review; focused M4 binding tests pass", "summary": "BindingSourceSnapshot reports currency, revision, reset/field/position/suspension counters, edit state, and event publication policy."},
     "BindingSnapshot": {"status": "OBSERVED: bundle 010 transfer telemetry review; focused M4 binding tests pass", "summary": "BindingSnapshot reports endpoints, directional operations, successes, failures, reentrancy suppression, and active state."},

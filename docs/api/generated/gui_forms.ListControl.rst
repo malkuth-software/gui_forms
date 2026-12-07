@@ -100,7 +100,7 @@ gui_forms::ListControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListControl``. Members declared here and by the counterpart: 2 supported, 0 deferred, 0 excluded, 33 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListControl``. Members declared here and by the counterpart: 2 supported, 23 deferred, 8 excluded, 2 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -118,31 +118,31 @@ Counterpart: ``ListControl``. Members declared here and by the counterpart: 2 su
    * - property
      - ``AllowSelection``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListSelectionMode\` has no mode without selection.
    * - property
      - ``DataManager``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - property
      - ``DataSource``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - property
      - ``DisplayMember``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - property
      - ``FormatInfo``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no display formatting; items are plain strings.
    * - property
      - ``FormatString``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no display formatting; items are plain strings.
    * - property
      - ``FormattingEnabled``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no display formatting; items are plain strings.
    * - property
      - ``SelectedIndex``
      - ``selected_index``
@@ -150,75 +150,75 @@ Counterpart: ``ListControl``. Members declared here and by the counterpart: 2 su
    * - property
      - ``SelectedValue``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - property
      - ``ValueMember``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - ``DataSourceChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - ``DisplayMemberChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - ``Format``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no display formatting; items are plain strings.
    * - event
      - ``FormatInfoChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no display formatting; items are plain strings.
    * - event
      - ``FormatStringChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no display formatting; items are plain strings.
    * - event
      - ``FormattingEnabledChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no display formatting; items are plain strings.
    * - event
      - ``SelectedValueChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - ``ValueMemberChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - method
      - ``FilterItemOnProperty``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - method
      - ``GetItemText``
      - none
-     - unclassified (unmatched)
+     - deferred: Items are strings, so an item's text is the item itself; there is no display-member lookup.
    * - method
      - ``OnDataSourceChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDisplayMemberChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormat``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormatInfoChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormatStringChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormattingEnabledChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectedIndexChanged``
      - on ``ComboBox``
@@ -226,27 +226,27 @@ Counterpart: ``ListControl``. Members declared here and by the counterpart: 2 su
    * - method
      - ``OnSelectedValueChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnValueMemberChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``RefreshItem``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - method
      - ``RefreshItems``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - method
      - ``SetItemCore``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - method
      - ``SetItemsCore``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - GUI.Forms-only
      - ``selected_index_changed``

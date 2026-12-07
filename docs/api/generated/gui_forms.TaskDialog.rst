@@ -101,6 +101,16 @@ gui_forms::TaskDialog
          it as ``input_text``.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout, each empty when the page lacks it: ``region``, ``face``,
+         ``edge`` and ``focus``, the whole dialog; ``caption_band`` and ``caption``, the
+         title bar; ``icon_image``, the page's custom image or standard stock icon;
+         ``heading``, ``text``, ``input`` and ``progress``, stacked beside the icon;
+         ``radio_group``, the radio buttons together; :cpp:func:`expander_button <gui_forms::TaskDialog::expander_button>` and
+         ``expander_glyph`` (open while :cpp:member:`expanded <gui_forms::TaskDialog::expanded>`) and ``expanded_text``, shown
+         while expanded; ``verification``, the check box; ``button_band``,
+         ``button_divider`` and ``button_row``, the buttons right-aligned in their
+         band; and ``footnote_band``, ``footnote_icon`` and ``footnote``.
 
    :Events:
 
@@ -165,7 +175,7 @@ gui_forms::TaskDialog
    user: the dialog is modal within its window (the layer under it takes every
    pointer press, and its focus scope holds the keyboard) and reports its result
    through :cpp:func:`closed <gui_forms::TaskDialog::closed>`. When the owner leaves its window the dialog closes as
-   cancelled. A disposed dialog closes without raising :cpp:func:`closed <gui_forms::TaskDialog::closed>`.
+   canceled. A disposed dialog closes without raising :cpp:func:`closed <gui_forms::TaskDialog::closed>`.
 
    Enter clicks the default button unless a button has focus, which takes its
    own Enter. Escape clicks the page's cancel button; on a page without one it
@@ -178,8 +188,8 @@ gui_forms::TaskDialog
    while expanded) and the icons. A standard icon is a solid stock icon
    (``information-circle``, ``exclamation-triangle``, ``x-circle`` or
    ``shield-check``, the icons MessageBox's alerts use) in ``icon_image``, or
-   in ``footnote_icon`` at 16 units for the footnote, coloured by the panel's
-   glyph colour for the icon's state, so dark schemes, high contrast and a
+   in ``footnote_icon`` at 16 units for the footnote, colored by the panel's
+   glyph color for the icon's state, so dark schemes, high contrast and a
    theme's replacement follow. A custom image in ``icon_image`` replaces the
    standard icon. Text, buttons, radio buttons, the check box and the progress
    bar are child controls, published as composed parts. The dialog publishes
@@ -295,6 +305,17 @@ gui_forms::TaskDialog
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout, each empty when the page lacks it: ``region``, ``face``,
+      ``edge`` and ``focus``, the whole dialog; ``caption_band`` and ``caption``, the
+      title bar; ``icon_image``, the page's custom image or standard stock icon;
+      ``heading``, ``text``, ``input`` and ``progress``, stacked beside the icon;
+      ``radio_group``, the radio buttons together; :cpp:func:`expander_button <gui_forms::TaskDialog::expander_button>` and
+      ``expander_glyph`` (open while :cpp:member:`expanded <gui_forms::TaskDialog::expanded>`) and ``expanded_text``, shown
+      while expanded; ``verification``, the check box; ``button_band``,
+      ``button_divider`` and ``button_row``, the buttons right-aligned in their
+      band; and ``footnote_band``, ``footnote_icon`` and ``footnote``.
+
 
    .. rubric:: Events
 
@@ -363,31 +384,62 @@ gui_forms::TaskDialog
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
+
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TaskDialog``. Members declared here and by the counterpart: 22 supported, 0 deferred, 0 excluded, 4 unclassified; 22 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TaskDialog``. Members declared here and by the counterpart: 23 supported, 0 deferred, 1 excluded, 1 unclassified; 21 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -401,19 +453,19 @@ Counterpart: ``TaskDialog``. Members declared here and by the counterpart: 22 su
    * - property
      - ``Handle``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls are not native windows, so the dialog has no window handle.
    * - method
      - ``Close``
      - ``close``
      - supported
    * - method
      - ``ShowDialog``
-     - none
-     - unclassified (unmatched)
+     - ``show``
+     - supported
    * - method
      - ``ShowDialogAsync``
-     - none
-     - unclassified (unmatched)
+     - ``show``
+     - supported
    * - property
      - GUI.Forms-only
      - ``agrees_with_itself``
@@ -497,8 +549,4 @@ Counterpart: ``TaskDialog``. Members declared here and by the counterpart: 22 su
    * - method
      - GUI.Forms-only
      - ``set_progress_value``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``show``
      - supported

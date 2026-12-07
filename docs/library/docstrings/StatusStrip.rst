@@ -12,6 +12,15 @@ Parameters
 stable_id
     Identity of the strip, unique within its window.
 
+Properties
+----------
+parts
+    The strip's parts and where they lie, in local coordinates after
+    layout: ``region``, the whole strip; ``face``, its painted ground;
+    ``sizing_grip``, the 12 px square (at 100% scale) in the bottom right
+    corner, empty while `sizing_grip_visible` is false; and ``focus``. The
+    items are ToolStrip's ``item`` item system.
+
 See Also
 --------
 ToolStrip : The strip a status strip is laid out from.
@@ -25,8 +34,8 @@ width equally; with none, the items keep their own widths from the start.
 
 The status strip publishes ``region``, ``face``, ``sizing_grip`` and
 ``focus``. The sizing grip is drawn and published but does not resize the
-window yet, because a control has no native window request; an application
-can call `ApplicationWindowHandle::request_client_size`.
+window, because a control has no native window request; an application
+resizes its window with `ApplicationWindowHandle::request_client_size`.
 
 The strip is published to accessibility with the role `status_bar` (named
 "Status" unless it has an accessible name), with a child per item.

@@ -88,9 +88,12 @@ gui_forms::PlotSeriesItem
          The owned columns, as the plot reads them.
 
       **borrowed_x** : ``plots::BorrowedSeries<double>``, read-only
-         The borrowed x view; :cpp:func:`borrowed_y <gui_forms::PlotSeriesItem::borrowed_y>` is the y view.
+         The borrowed x view that :cpp:func:`borrow_points <gui_forms::PlotSeriesItem::borrow_points>` installed; meaningful while
+         :cpp:func:`data_source <gui_forms::PlotSeriesItem::data_source>` is :cpp:enumerator:`DataSource::borrowed <gui_forms::PlotSeriesItem::DataSource::borrowed>`.
 
       **borrowed_y** : ``plots::BorrowedSeries<double>``, read-only
+         The borrowed y view that :cpp:func:`borrow_points <gui_forms::PlotSeriesItem::borrow_points>` installed; meaningful while
+         :cpp:func:`data_source <gui_forms::PlotSeriesItem::data_source>` is :cpp:enumerator:`DataSource::borrowed <gui_forms::PlotSeriesItem::DataSource::borrowed>`.
 
       **x_order** : ``plots::XOrder``, read-only
          Whether the series' x is monotone.
@@ -130,7 +133,7 @@ gui_forms::PlotSeriesItem
       * - :cpp:func:`push_points <gui_forms::PlotSeriesItem::push_points>`
         - Pushes points into the ring, dropping the oldest past its capacity.
       * - :cpp:func:`borrow_points <gui_forms::PlotSeriesItem::borrow_points>`
-        - Reads two borrowed views (``plots::BorrowedSeries``) in place from now on, with their x order.
+        - Reads two borrowed views (``plots::BorrowedSeries``) in place under their leases, with their x order, until other data replaces them.
       * - :cpp:func:`live_channel <gui_forms::PlotSeriesItem::live_channel>`
         - The channel a producer thread writes (x, y) samples into, made with the given capacity on the first call and kept.
       * - :cpp:func:`clear_points <gui_forms::PlotSeriesItem::clear_points>`
@@ -142,7 +145,7 @@ gui_forms::PlotSeriesItem
       * - :cpp:func:`consume_channel <gui_forms::PlotSeriesItem::consume_channel>`
         - Moves the channel's published samples into the ring, through scratch storage of twice the capacity in doubles, and returns the count taken; 0 without a channel.
       * - :cpp:func:`plot_series_item_property_entries <gui_forms::PlotSeriesItem::plot_series_item_property_entries>`
-        -  
+        - The property table of :cpp:class:`PlotSeriesItem <gui_forms::PlotSeriesItem>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own six, :cpp:member:`kind <gui_forms::PlotSeriesItem::kind>`, :cpp:member:`label <gui_forms::PlotSeriesItem::label>`, :cpp:member:`source <gui_forms::PlotSeriesItem::source>`, :cpp:member:`hidden <gui_forms::PlotSeriesItem::hidden>`, :cpp:member:`x_axis <gui_forms::PlotSeriesItem::x_axis>` and :cpp:member:`y_axis <gui_forms::PlotSeriesItem::y_axis>`.
       * - :cpp:func:`set_points <gui_forms::PlotSeriesItem::set_points>`
         - Copies x and y values of equal length into owned columns; unequal lengths throw ``std::invalid_argument``.
       * - :cpp:func:`set_values <gui_forms::PlotSeriesItem::set_values>`
@@ -221,9 +224,13 @@ gui_forms::PlotSeriesItem
 
    .. cpp:function:: const plots::BorrowedSeries<double>& borrowed_x() const noexcept
 
-      The borrowed x view; :cpp:func:`borrowed_y <gui_forms::PlotSeriesItem::borrowed_y>` is the y view.
+      The borrowed x view that :cpp:func:`borrow_points <gui_forms::PlotSeriesItem::borrow_points>` installed; meaningful while
+      :cpp:func:`data_source <gui_forms::PlotSeriesItem::data_source>` is :cpp:enumerator:`DataSource::borrowed <gui_forms::PlotSeriesItem::DataSource::borrowed>`.
 
    .. cpp:function:: const plots::BorrowedSeries<double>& borrowed_y() const noexcept
+
+      The borrowed y view that :cpp:func:`borrow_points <gui_forms::PlotSeriesItem::borrow_points>` installed; meaningful while
+      :cpp:func:`data_source <gui_forms::PlotSeriesItem::data_source>` is :cpp:enumerator:`DataSource::borrowed <gui_forms::PlotSeriesItem::DataSource::borrowed>`.
 
    .. cpp:function:: plots::XOrder x_order() const noexcept
 
@@ -275,8 +282,9 @@ gui_forms::PlotSeriesItem
 
    .. cpp:function:: void borrow_points(plots::BorrowedSeries<double> xs, plots::BorrowedSeries<double> ys, plots::XOrder order)
 
-      Reads two borrowed views (``plots::BorrowedSeries``) in place from now on,
-      with their x order. Invalid views throw ``std::invalid_argument``.
+      Reads two borrowed views (``plots::BorrowedSeries``) in place under their
+      leases, with their x order, until other data replaces them. Invalid
+      views throw ``std::invalid_argument``.
 
    .. cpp:function:: std::shared_ptr<plots::SeriesRingChannel> live_channel(std::size_t capacity)
 
@@ -306,6 +314,9 @@ gui_forms::PlotSeriesItem
 
    .. cpp:function:: static const std::array<PropertyEntry, plot_series_item_property_count>& plot_series_item_property_entries() noexcept
 
+      The property table of :cpp:class:`PlotSeriesItem <gui_forms::PlotSeriesItem>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its
+      own six, :cpp:member:`kind <gui_forms::PlotSeriesItem::kind>`, :cpp:member:`label <gui_forms::PlotSeriesItem::label>`, :cpp:member:`source <gui_forms::PlotSeriesItem::source>`, :cpp:member:`hidden <gui_forms::PlotSeriesItem::hidden>`, :cpp:member:`x_axis <gui_forms::PlotSeriesItem::x_axis>` and :cpp:member:`y_axis <gui_forms::PlotSeriesItem::y_axis>`.
+
    .. cpp:function:: void set_points(std::span<const double> xs, std::span<const double> ys)
 
       Copies x and y values of equal length into owned columns; unequal
@@ -321,11 +332,25 @@ gui_forms::PlotSeriesItem
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t pyramid_threshold
 

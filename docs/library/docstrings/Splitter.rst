@@ -1,10 +1,10 @@
 A bar docked after a docked control that resizes it by dragging.
 
-A splitter is the Windows Forms `Splitter`, kept as a migration facade over
-the dock layout (owner decision, 2026-10-25). Dock a control at an edge,
-dock the splitter at the same edge after it, and dock the rest to fill:
-dragging the bar resizes the control. New code uses `SplitContainer`, which
-owns both panes and adds keyboard input, collapse and fixed panes.
+A splitter is the Windows Forms `Splitter`, a migration facade over the
+dock layout. Dock a control at an edge, dock the splitter at the same edge
+after it, and dock the rest to fill: dragging the bar resizes the control.
+Code written for GUI.Forms uses `SplitContainer`, which owns both panes and
+adds keyboard input, collapse and fixed panes.
 
 The splitter's target is found from the layout, as Windows Forms finds it:
 the visible sibling docked at the same edge whose far side touches the
@@ -34,6 +34,13 @@ split_position
     limits; without a target it does nothing.
 target
     The control the splitter resizes, or null.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region` and `face`, both the whole bar.
+states
+    The published anatomy states, as fields: `normal`, `enabled` and
+    `disabled`; `hot` under the pointer and during a drag; and `pressed` and
+    `captured` while the user drags the bar.
 
 Events
 ------

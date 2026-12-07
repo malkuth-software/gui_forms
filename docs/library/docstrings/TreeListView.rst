@@ -7,8 +7,9 @@ and an image key. The nodes are given in preorder with their depths, as
 column: it indents each level and shows an expander on nodes that can be
 expanded. Only the rows in view (nodes not hidden under a collapsed node)
 are laid out, painted and described to accessibility, so a tree of a
-million nodes costs a screenful. It is a GUI.Forms control; Windows Forms
-has no equivalent.
+million nodes costs a screenful. In virtual mode (`set_row_source`) the
+view keeps no nodes at all: a `TreeListRowSource` gives the rows it shows.
+It is a GUI.Forms control; Windows Forms has no equivalent.
 
 Parameters
 ----------
@@ -37,7 +38,8 @@ nodes
     preorder (the first node at depth 0, each next node at most one level
     deeper); the old nodes then stay.
 row_count
-    The number of rows: the nodes not hidden under a collapsed node.
+    The number of rows: the nodes not hidden under a collapsed node, or in
+    virtual mode the source's row count.
 top_row
     The first row in view. `set_top_row` scrolls a row to the top, clamped
     so the last page stays full.
@@ -72,6 +74,15 @@ cascading_checks
     Whether a check applies to the node's subtree, with each ancestor
     checked or unchecked when all its children are and indeterminate
     otherwise. On by default; turning it on does not recompute the states.
+virtual_mode
+    Whether the rows come from a `TreeListRowSource` (`set_row_source`)
+    rather than from nodes.
+parts
+    The view's parts and where they lie, in local coordinates after layout,
+    mirrored right to left: ``region``, ``well`` and ``focus``, the view's
+    field; ``header``, the column header row; and ``vertical_scroll_bar``,
+    ``horizontal_scroll_bar`` and ``scroll_corner``. Its states are
+    `Control`'s.
 realized_rows
     The visible rows' parts and states, in paint order.
 realized_cells
@@ -155,9 +166,32 @@ set_sort
     not reordered. Throws `std::out_of_range` for a column past the end.
 node_id_at
     The node under a point in window coordinates, or none.
+set_row_source
+    Shows a source's rows instead of nodes; a null source returns to an
+    empty node model. Drops the nodes, the selection (raising
+    `selection_changed` when there was one) and the scroll. Throws
+    `std::invalid_argument` when the source has more than `maximum_nodes`
+    rows. The view holds the source by shared pointer until it is replaced.
+splice_rows
+    Tells a virtual view that the source replaced ``removed`` rows at
+    ``first`` with ``inserted`` rows, a bulk insertion or removal the
+    application made. The selection, the current row and the scroll follow
+    their rows; those inside the removed range are dropped. Throws
+    `std::logic_error` outside virtual mode or when the source's count does
+    not match, and `std::out_of_range` for a range past the rows.
+refresh_rows
+    Tells a virtual view that the source rebuilt its rows: it reads the row
+    count again and drops every kept row height. The selection and the
+    current row stay by row while below the count. Throws
+    `std::logic_error` outside virtual mode.
 initialize_control_tree
-    Creates the scroll bars. `make_control` calls it; do not call it
-    yourself.
+    Creates the two scroll bars, which scroll with the pointer and take no
+    focus. `make_control` calls it; do not call it yourself.
+tree_list_view_property_entries
+    The property table of `TreeListView`: `Control`'s entries, then its own
+    two, `check_boxes` and `cascading_checks`. `property_table` returns it;
+    `.form` files and property tools read and write those properties by
+    name through it.
 
 See Also
 --------
@@ -178,9 +212,10 @@ Nodes are records, not child controls, and every part is painted through
 the by-role paint path (`paint_part`). The view publishes ``region``,
 ``well``, ``header``, ``vertical_scroll_bar``, ``horizontal_scroll_bar``,
 ``scroll_corner`` and ``focus``. Three item systems describe the visible
-rows: ``row`` (``row``, ``row_face``, ``expander``, ``icon``, ``text`` and
-``row_focus``, with the states selected, hot, current, open, closed,
-disabled and focus_visible), ``cell`` (``cell`` and ``cell_text``, selected
+rows: ``row`` (``row``, ``row_face``, ``expander``, ``check_well``,
+``check``, ``icon``, ``text`` and ``row_focus``, with the states selected,
+hot, current, open, closed, disabled, focus_visible, checked and
+indeterminate), ``cell`` (``cell`` and ``cell_text``, selected
 and disabled) and ``column`` (named as ListView's and ObjectView's:
 ``column_header``, ``column_label``, ``sort_glyph``, ``column_divider`` and
 ``column_grip``, hot, pressed and captured, with the custom states
@@ -215,9 +250,24 @@ Each row holds a `cell` per visible column, named and valued with the cell
 text. Rows offer the focus, select, press, and expand or collapse actions;
 cells offer none.
 
-Not supported yet: multiple selection, check boxes, label editing, owner
-drawing, a virtual node source, an insertion mark while a header is
-dragged, moving the tree column, and type-ahead over hidden nodes.
+In virtual mode the source is the model. The view asks it for the rows it
+shows (``retrieve_row``), for a row's height once when the row is first
+shown, and to expand or collapse a row (``set_row_expanded``, which returns
+the rows it spliced in or out); row heights live in a height-indexed tree,
+so a jump, a re-measure or a bulk splice costs O(log n) and nothing measures
+every row. The selection and the current node are kept by row and follow
+splices. The node-model calls (`set_nodes`, `nodes`, `index_of`,
+`set_cell_text`) are refused or empty; sorting raises `sort_changed` and
+reads the rows again, the source sorting in its handler; `ensure_visible`
+and `selected_id` find rows through the source's ``find_row`` and do not
+expand ancestors. Check boxes write through the source's
+``set_row_check_state``, which refuses by default, and type-ahead asks its
+``find_prefix``, which finds nothing by default.
+
+Limits: the view selects one node at a time, has no label editing or owner
+drawing, shows no insertion mark while a header is dragged, keeps the tree
+column first, and type-ahead searches the shown rows only, not nodes under
+a collapsed node.
 
 Examples
 --------

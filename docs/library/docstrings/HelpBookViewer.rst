@@ -6,6 +6,8 @@ contents, and the way back to the program's built-in language. The viewer
 can be placed in any window or dock panel; `HelpBookWindow` presents it in
 a window of its own. It shows one compiled language's help section, never opens a file
 or a network resource, and passes external links on to the application.
+It takes the place of the HTML Help viewer that Windows Forms' `Help` class
+opens, with the same panes and keys.
 
 Parameters
 ----------
@@ -23,8 +25,11 @@ home_page
 selected_tab
     The navigation tab selected (`HelpNavigationTab`).
 can_go_back
-    Whether history has a page before the current one; `can_go_forward`,
-    whether it has one after.
+    Whether history has a page before the current one.
+can_go_forward
+    Whether history has a page after the current one, as after `back`.
+    Showing a page from anywhere but history drops the pages after the
+    current one.
 current_page
     The stable ID of the page shown.
 navigation_visible
@@ -50,8 +55,16 @@ chooser_records
 search_results
     The last search's hits as stable IDs, best first.
 book
-    The viewer's `HelpBook`. `contents_tree`, `index_field` and
-    `search_field` are its other parts.
+    The viewer's `HelpBook`, the pane that shows the page.
+contents_tree
+    The Contents tab's `TreeView`, named ``<stable_id>.contents-tree``: one
+    node per page of the section, the page shown selected.
+index_field
+    The Index tab's `TextBox`, named ``<stable_id>.index-field``: typing in
+    it moves the index list to the first matching keyword.
+search_field
+    The Search tab's `TextBox`, named ``<stable_id>.search-field``: the
+    query the search runs.
 snapshot
     The viewer's counters (`HelpBookViewerSnapshot`): history size and
     position, navigations, searches, the last search's status and hit
@@ -97,19 +110,31 @@ show_search
 select_tab
     Selects a navigation tab.
 back
-    Moves back in history; `forward` moves forward and `home` shows the home
-    page. Each returns false when it cannot.
+    Shows the page before the current one in history (Alt+Left); false
+    when there is none.
+forward
+    Shows the page after the current one in history (Alt+Right); false when
+    there is none.
+home
+    Shows the home page (Alt+Home) as `show` does, adding it to history;
+    false when there is no home page or the section does not hold it.
 locate
     Selects the page shown in the contents.
 set_images
     Sets the PNG resources the pages may show (`HelpBookImage`).
 add_bookmark
-    Adds the page shown to the bookmarks; `remove_selected_bookmark` removes
-    the selected one.
+    Adds the page shown to the bookmarks and raises `bookmarks_changed`;
+    false when no page is shown or it is already bookmarked.
+remove_selected_bookmark
+    Removes the bookmark selected in the Bookmarks tab's list and raises
+    `bookmarks_changed`; false when none is selected.
 open_index_row
     Opens an index row: its record, or the chooser when it names several;
-    false when the row is out of range. `open_chooser_entry` opens one of
-    the chooser's records.
+    false when the row is out of range.
+open_chooser_entry
+    Shows one of the records the chooser offers, by its position in
+    `chooser_records`; false for a position past the end or with no
+    section.
 open_search_result
     Opens one of the last search's hits.
 set_titles_only

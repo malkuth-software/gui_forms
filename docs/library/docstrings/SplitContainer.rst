@@ -84,7 +84,7 @@ first_collapse_origin : default ``SplitCollapseOrigin::none``
     Who collapsed the first panel: the program, the user, or automatic
     accommodation of a small container. `none` while it is expanded.
 second_collapsed : default ``false``
-    Whether the second panel is collapsed, with the same behaviour as
+    Whether the second panel is collapsed, with the same behavior as
     `first_collapsed`.
 second_collapse_origin : default ``SplitCollapseOrigin::none``
     Who collapsed the second panel.
@@ -111,6 +111,17 @@ automatic_collapse_threshold : default ``0.0``
 keyboard_increment : default ``4.0``
     How far one arrow key press moves the seam; Shift multiplies it by ten.
     It must be finite and positive.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts; `seam`, the
+    visible splitter line, hot while the pointer is near it and pressed and
+    captured during a drag; and `grip`, the collapse actuator on the seam,
+    open or closed with the panel it collapses (empty without one).
+states
+    The published anatomy states, as fields: those of `ScrollableControl`,
+    plus `hot` while the pointer is near the seam, `pressed` and `captured`
+    while the user drags it (each clears `normal`), and `open` or `closed`
+    while the seam has a collapse actuator.
 
 Events
 ------

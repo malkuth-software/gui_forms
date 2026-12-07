@@ -112,8 +112,14 @@ gui_forms::MaskedTextBox
          The :cpp:class:`TextBox <gui_forms::TextBox>` that shows the prompts, literals and assigned characters.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``scrollable``, the
+         :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face`` and ``edge``, the panel's; and ``field``,
+         the editor's arranged bounds, where the prompts and literals are drawn.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s, plus
+         :cpp:member:`read_only <gui_forms::MaskedTextBox::read_only>` while :cpp:member:`read_only <gui_forms::MaskedTextBox::read_only>` is set, and ``invalid`` or ``pending`` from
+         the control's ``visual_status``.
 
    :Events:
 
@@ -155,11 +161,11 @@ gui_forms::MaskedTextBox
       * - :cpp:func:`place_text <gui_forms::MaskedTextBox::place_text>`
         - Clears the box and places ``incoming`` from the first position, literals in it matching the mask's literals, and reports how.
       * - :cpp:func:`clear <gui_forms::MaskedTextBox::clear>`
-        -  
+        - Unassigns every edit position, as Windows Forms' ``Clear``, so the editor shows only prompts and literals, puts the caret on the first edit position and raises :cpp:func:`text_changed <gui_forms::MaskedTextBox::text_changed>` if the value changed.
       * - :cpp:func:`validate_text <gui_forms::MaskedTextBox::validate_text>`
         - Runs the validation hook, raises :cpp:func:`type_validation_completed <gui_forms::MaskedTextBox::type_validation_completed>`, and returns whether the text is valid.
       * - :cpp:func:`masked_text_box_property_entries <gui_forms::MaskedTextBox::masked_text_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`MaskedTextBox <gui_forms::MaskedTextBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own two, :cpp:member:`mask <gui_forms::MaskedTextBox::mask>` and :cpp:member:`text <gui_forms::MaskedTextBox::text>`.
       * - :cpp:func:`set_validator <gui_forms::MaskedTextBox::set_validator>`
         - Installs the validation hook, a :cpp:class:`Delegate <gui_forms::Delegate>` that reads the :cpp:class:`MaskValidation <gui_forms::MaskValidation>` record's text and writes whether it is valid, a message, and whether to keep the focus.
 
@@ -176,7 +182,7 @@ gui_forms::MaskedTextBox
 
    .. rubric:: Notes
 
-   Its ``tool_tip_text`` shows as grey hint text in the edit field when the
+   Its ``tool_tip_text`` shows as gray hint text in the edit field when the
    field is empty and has focus, in place of a tooltip bubble.
 
    The caret passes over literals: after a character is typed it moves to the
@@ -193,7 +199,7 @@ gui_forms::MaskedTextBox
    Letters (``L``, ``?``) and alphanumerics (``A``, ``a``) are ASCII only, and
    case shifts convert ASCII letters only: GUI.Forms has no Unicode
    character-category data. The prompt is not hidden when the box loses focus,
-   and there is no password character yet.
+   and the box has no password character.
 
    The control publishes the accessibility role ``text_box`` with the field as
    shown (prompts and literals in place) as its value, the read-only state, and
@@ -311,7 +317,15 @@ gui_forms::MaskedTextBox
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``scrollable``, the
+      :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face`` and ``edge``, the panel's; and ``field``,
+      the editor's arranged bounds, where the prompts and literals are drawn.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s, plus
+      :cpp:member:`read_only <gui_forms::MaskedTextBox::read_only>` while :cpp:member:`read_only <gui_forms::MaskedTextBox::read_only>` is set, and ``invalid`` or ``pending`` from
+      the control's ``visual_status``.
 
 
    .. rubric:: Events
@@ -351,12 +365,20 @@ gui_forms::MaskedTextBox
 
    .. cpp:function:: void clear()
 
+      Unassigns every edit position, as Windows Forms' ``Clear``, so the editor
+      shows only prompts and literals, puts the caret on the first edit
+      position and raises :cpp:func:`text_changed <gui_forms::MaskedTextBox::text_changed>` if the value changed. Under an empty
+      mask, where the editor's text is the value, it changes nothing.
+
    .. cpp:function:: bool validate_text()
 
       Runs the validation hook, raises :cpp:func:`type_validation_completed <gui_forms::MaskedTextBox::type_validation_completed>`, and returns
       whether the text is valid.
 
    .. cpp:function:: static const std::array<PropertyEntry, masked_text_box_property_count>& masked_text_box_property_entries() noexcept
+
+      The property table of :cpp:class:`MaskedTextBox <gui_forms::MaskedTextBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      two, :cpp:member:`mask <gui_forms::MaskedTextBox::mask>` and :cpp:member:`text <gui_forms::MaskedTextBox::text>`.
 
    .. cpp:function:: void set_validator(Delegate<MaskValidation&> validator) noexcept
 
@@ -376,11 +398,28 @@ gui_forms::MaskedTextBox
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
+
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override
 
@@ -388,17 +427,27 @@ gui_forms::MaskedTextBox
 
    .. cpp:function:: SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override
 
+      Overrides ``Control::on_set_semantic_text_selection``: Moves the selection of the published text to ``selection`` without moving focus, as the user's own selection would (selection_changed is raised; the text is unchanged). Refuses an offset off a grapheme boundary with off_boundary and changes nothing then. The base returns no_text.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: detail::TextEditingEngine* editing_engine() const noexcept override
 
@@ -410,17 +459,25 @@ gui_forms::MaskedTextBox
 
       *Protected.*
 
+      Overrides ``TextBoxBase::apply_selection``: Shows ``selection``, already checked against the text, the leaf's way (its caret, scrolling and selection_changed).
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_mask_changed()
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      Called after a changed write of :cpp:member:`mask <gui_forms::MaskedTextBox::mask>`, as Windows Forms'
+      ``OnMaskChanged``. It raises :cpp:func:`mask_changed <gui_forms::MaskedTextBox::mask_changed>`.
 
    .. cpp:function:: void on_read_only_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`read_only <gui_forms::MaskedTextBox::read_only>`, as Windows Forms'
+      ``OnReadOnlyChanged``. It does nothing; the class is final.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -432,7 +489,7 @@ gui_forms::MaskedTextBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17 supported, 0 deferred, 0 excluded, 39 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 22 supported, 9 deferred, 11 excluded, 11 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -450,19 +507,19 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
    * - property
      - ``AcceptsTab``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - property
      - ``AllowPromptAsInput``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``AsciiOnly``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``BeepOnError``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms plays no sound on refused input; \`MaskedTextBox::mask_input_rejected\` reports it.
    * - property
      - ``CanUndo``
      - ``can_undo``
@@ -470,31 +527,31 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
    * - property
      - ``Culture``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``CutCopyMaskFormat``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MaskedTextBox\` has no separate text format for the clipboard.
    * - property
      - ``FormatProvider``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MaskedTextBox\` parses no value into a type, so it takes no format provider.
    * - property
      - ``HidePromptOnLeave``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MaskedTextBox\` has no setting that hides its prompts when focus leaves.
    * - property
      - ``InsertKeyMode``
      - none
-     - unclassified (unmatched)
+     - deferred: The Insert key toggles \`MaskedTextBox::overwrite_mode\`; there is no fixed insert or overwrite mode.
    * - property
      - ``IsOverwriteMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Lines``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - property
      - ``Mask``
      - ``mask``
@@ -505,8 +562,8 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
      - supported
    * - property
      - ``MaskedTextProvider``
-     - none
-     - unclassified (unmatched)
+     - ``provider``
+     - supported
    * - property
      - ``MaskFull``
      - ``mask_full``
@@ -514,59 +571,59 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
    * - property
      - ``PasswordChar``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MaskedTextBox\` has no password masking.
    * - property
      - ``PromptChar``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``ReadOnly``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RejectInputOnFirstFailure``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ResetOnPrompt``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ResetOnSpace``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``SkipLiterals``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TextAlign``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MaskedTextBox\` has no text alignment setting.
    * - property
      - ``TextMaskFormat``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``UseSystemPasswordChar``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MaskedTextBox\` has no password masking.
    * - property
      - ``ValidatingType``
-     - none
-     - unclassified (unmatched)
+     - ``set_validator``
+     - supported
    * - property
      - ``WordWrap``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - event
      - ``AcceptsTabChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - event
      - ``IsOverwriteModeChanged``
-     - none
-     - unclassified (unmatched)
+     - ``overwrite_mode_changed``
+     - supported
    * - event
      - ``MaskChanged``
      - ``mask_changed``
@@ -578,11 +635,11 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
    * - event
      - ``MultilineChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - event
      - ``TextAlignChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MaskedTextBox\` has no text alignment setting.
    * - event
      - ``TypeValidationCompleted``
      - ``type_validation_completed``
@@ -590,19 +647,19 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
    * - method
      - ``ClearUndo``
      - none
-     - unclassified (unmatched)
+     - excluded: \`MaskedTextBox\` keeps no undo history, as in Windows Forms; \`TextBoxBase::clear_undo_history\` does nothing on it.
    * - method
      - ``GetFirstCharIndexFromLine``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - method
      - ``GetFirstCharIndexOfCurrentLine``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - method
      - ``OnIsOverwriteModeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnMaskChanged``
      - ``on_mask_changed``
@@ -610,11 +667,11 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
    * - method
      - ``OnTextAlignChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``ScrollToCaret``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`MaskedTextBox\` is single-line; Windows Forms does not support this member on it either.
    * - method
      - ``Undo``
      - ``undo``
@@ -628,16 +685,8 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
      - ``editor``
      - supported
    * - property
-     - GUI.Forms-only
-     - ``provider``
-     - supported
-   * - property
      - ``Control.Text``
      - ``text``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``overwrite_mode_changed``
      - supported
    * - event
      - ``Control.TextChanged``
@@ -662,8 +711,4 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 17
    * - method
      - GUI.Forms-only
      - ``place_text``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``set_validator``
      - supported

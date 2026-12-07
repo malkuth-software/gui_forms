@@ -35,10 +35,16 @@ gui_forms::ContentSurface
    :Parameters:
 
       **stable_id** : ``StableId``
+         Identity of the surface, unique within its window. Logs, automation and
+         semantic actions address it by this ID.
 
    :Properties:
 
       **content_open** : ``bool``, read-only
+         Whether the surface holds a channel: from :cpp:func:`open_content <gui_forms::ContentSurface::open_content>`,
+         :cpp:func:`start_program <gui_forms::ContentSurface::start_program>` or :cpp:func:`start_hosted_content <gui_forms::ContentSurface::start_hosted_content>` until :cpp:func:`close_content <gui_forms::ContentSurface::close_content>`. A
+         channel that :cpp:func:`terminate <gui_forms::ContentSurface::terminate>` or a finished program revoked still counts, so
+         the last good frame stays on screen; its sink refuses everything.
 
       **hosted_input** : ``HostedInput``, read-only
          The input channel the surface forwards to; an empty one (every send dropped) without hosted content.
@@ -84,8 +90,17 @@ gui_forms::ContentSurface
          The :cpp:class:`LiveSurface <gui_forms::LiveSurface>` the frames go into; null without content.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates:
+         ``region``; ``content``, the composed frame, present while there is a
+         :cpp:func:`live_surface <gui_forms::ContentSurface::live_surface>`; ``veil``, over the whole region, and ``caption``, the status
+         caption inset 8 units from the top left corner and one and a half lines
+         high, both present only while the status is ``stale``, ``abandoned`` or
+         ``failed`` (the caption also needs nonempty text); and ``focus``.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused``, ``focus_visible``, and ``interrupted`` while the veil
+         is drawn.
 
    :Events:
 
@@ -115,7 +130,7 @@ gui_forms::ContentSurface
       * - :cpp:func:`check_watchdog <gui_forms::ContentSurface::check_watchdog>`
         - ``check_watchdog(now)`` runs one watchdog check, as the surface's own timer does.
       * - :cpp:func:`status_caption <gui_forms::ContentSurface::status_caption>`
-        -  
+        - The text the veil shows for a status.
       * - :cpp:func:`set_status_caption <gui_forms::ContentSurface::set_status_caption>`
         - ``set_status_caption(status, caption)`` sets the text the veil shows for a status.
 
@@ -174,6 +189,11 @@ gui_forms::ContentSurface
    .. rubric:: Properties
 
    .. cpp:function:: bool content_open() const noexcept
+
+      Whether the surface holds a channel: from :cpp:func:`open_content <gui_forms::ContentSurface::open_content>`,
+      :cpp:func:`start_program <gui_forms::ContentSurface::start_program>` or :cpp:func:`start_hosted_content <gui_forms::ContentSurface::start_hosted_content>` until :cpp:func:`close_content <gui_forms::ContentSurface::close_content>`. A
+      channel that :cpp:func:`terminate <gui_forms::ContentSurface::terminate>` or a finished program revoked still counts, so
+      the last good frame stays on screen; its sink refuses everything.
 
    .. cpp:function:: const HostedInput& hosted_input() const& noexcept
 
@@ -242,7 +262,18 @@ gui_forms::ContentSurface
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates:
+      ``region``; ``content``, the composed frame, present while there is a
+      :cpp:func:`live_surface <gui_forms::ContentSurface::live_surface>`; ``veil``, over the whole region, and ``caption``, the status
+      caption inset 8 units from the top left corner and one and a half lines
+      high, both present only while the status is ``stale``, ``abandoned`` or
+      ``failed`` (the caption also needs nonempty text); and ``focus``.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused``, ``focus_visible``, and ``interrupted`` while the veil
+      is drawn.
 
 
    .. rubric:: Events
@@ -287,15 +318,22 @@ gui_forms::ContentSurface
 
    .. cpp:function:: const std::string& status_caption(ContentSurfaceStatus status) const noexcept
 
+      The text the veil shows for a status. The defaults are "Not responding"
+      for ``stale``, "Stopped" for ``abandoned`` and "Failed" for ``failed``; every
+      other status has an empty caption and no veil.
+
    .. cpp:function:: void set_status_caption(ContentSurfaceStatus status, std::string caption)
 
       ``set_status_caption(status, caption)`` sets the text the veil shows for a
-      status.
+      status. An empty caption hides the text; the veil is still drawn. A
+      status outside the enumeration throws ``std::invalid_argument``.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
@@ -311,6 +349,8 @@ gui_forms::ContentSurface
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
       A figure named by the semantic text's name (the accessible name, else "Content", without one), whose value is its text; busy while stale or terminating.
@@ -323,13 +363,21 @@ gui_forms::ContentSurface
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
 
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -341,29 +389,59 @@ gui_forms::ContentSurface
 
       *Protected.*
 
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_got_focus() override
 
       *Protected.*
 
+      Overrides ``Control::on_got_focus``: Windows Forms' ``OnGotFocus``, after ``on_enter`` and ``on_focus_changed(true)``.
+      The base raises ``focus_observed(true)``.
+
    .. cpp:function:: void on_lost_focus() override
 
       *Protected.*
+
+      Overrides ``Control::on_lost_focus``: Windows Forms' ``OnLostFocus``, after ``on_focus_changed(false)`` and before
+      ``on_leave``. The base raises ``focus_observed(false)``.
 
 .. rubric:: Windows Forms correspondence
 

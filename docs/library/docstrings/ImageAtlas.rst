@@ -22,6 +22,13 @@ Properties
 image
     The backing image. Its `ImageId` stays the same for the atlas's whole
     life, because a fill writes the image in place.
+image_width
+    The backing image's width in pixels: as many cells (a slot plus its
+    gutter on both sides) as fit across the registry's widest image, or the
+    slot count when fewer.
+image_height
+    The backing image's height in pixels: the rows of cells the slot count
+    needs.
 layout
     The layout the atlas was made with.
 statistics

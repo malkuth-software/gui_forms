@@ -58,7 +58,7 @@ gui_forms::PlotView
       **handles** : ``BorrowedSpan<PlotHandle>``
          The handles the user drags across the plot, as :cpp:class:`PlotHandle <gui_forms::PlotHandle>` records:
          points, and vertical or horizontal lines, in the data coordinates of the
-         first axes. :cpp:func:`set_handles <gui_forms::PlotView::set_handles>` replaces them, cancelling a running handle
+         first axes. :cpp:func:`set_handles <gui_forms::PlotView::set_handles>` replaces them, canceling a running handle
          drag first; it throws ``std::invalid_argument`` and changes nothing for a
          non-finite position, a repeated ``id`` or more than
          ``maximum_plot_handles``.
@@ -86,6 +86,8 @@ gui_forms::PlotView
          per series; :cpp:func:`table_row_count <gui_forms::PlotView::table_row_count>` counts them.
 
       **table_row_count** : ``std::size_t``, read-only
+         The number of data rows :cpp:func:`table_text <gui_forms::PlotView::table_text>` holds: each series' point count, at
+         most 1000, summed over the series.
 
       **plot_bounds** : ``Rect``, read-only
          The plot rectangle, in local coordinates.
@@ -103,8 +105,17 @@ gui_forms::PlotView
          Ambient frames run (signal programs and channels while not live).
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole control; :cpp:member:`title <gui_forms::PlotView::title>`, empty while :cpp:member:`title <gui_forms::PlotView::title>`
+         is; ``plot``, the data rectangle; ``x_axis`` and ``y_axis``, the first axes'
+         bands (drawn as one-unit lines along the plot's bottom and left edges);
+         ``legend``, the union of its entries, empty while :cpp:member:`show_legend <gui_forms::PlotView::show_legend>` is false
+         or there are no entries; :cpp:member:`crosshair <gui_forms::PlotView::crosshair>`, the plot while :cpp:member:`crosshair <gui_forms::PlotView::crosshair>` is set;
+         and ``focus``, the plot grown by 2 units on each side.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``.
 
    :Events:
 
@@ -126,7 +137,7 @@ gui_forms::PlotView
          series' ``hidden``; it carries the series' position.
 
       **handle_moved** : ``Event<const PlotHandleMove&>``
-         Raised at each move of a dragged handle, and when a drag is cancelled
+         Raised at each move of a dragged handle, and when a drag is canceled
          (by Escape, a lost capture or the window's deactivation) with the handle
          back where it was.
 
@@ -144,11 +155,11 @@ gui_forms::PlotView
       :widths: 35 65
 
       * - :cpp:func:`handle_point <gui_forms::PlotView::handle_point>`
-        - A handle's centre in local coordinates on the first axes, or none while the plot is not laid out.
+        - A handle's center in local coordinates on the first axes, or none while the plot is not laid out.
       * - :cpp:func:`x_range <gui_forms::PlotView::x_range>`
         - The visible range of the x axis at an index: the axis item's range until a gesture, a fit or following moves it.
       * - :cpp:func:`y_range <gui_forms::PlotView::y_range>`
-        -  
+        - The visible range of the y axis at an index: the axis item's range until a gesture, a fit or following moves it.
       * - :cpp:func:`fit_view <gui_forms::PlotView::fit_view>`
         - Fits the view to the visible series' data, and raises :cpp:func:`view_changed <gui_forms::PlotView::view_changed>` when it moved.
       * - :cpp:func:`reset_view <gui_forms::PlotView::reset_view>`
@@ -160,13 +171,13 @@ gui_forms::PlotView
       * - :cpp:func:`take_live_notice <gui_forms::PlotView::take_live_notice>`
         - A live plot's frame reports a change; raised here on the UI thread (detail::PlotLiveNotice).
       * - :cpp:func:`plot_view_property_entries <gui_forms::PlotView::plot_view_property_entries>`
-        -  
+        - The property table of :cpp:class:`PlotView <gui_forms::PlotView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own five, :cpp:member:`title <gui_forms::PlotView::title>`, :cpp:member:`live <gui_forms::PlotView::live>`, :cpp:member:`show_legend <gui_forms::PlotView::show_legend>`, :cpp:member:`show_grid <gui_forms::PlotView::show_grid>` and :cpp:member:`crosshair <gui_forms::PlotView::crosshair>`.
       * - :cpp:func:`set_handle_position <gui_forms::PlotView::set_handle_position>`
         - Moves a handle; false for an unknown ``id`` or a non-finite position.
       * - :cpp:func:`set_x_range <gui_forms::PlotView::set_x_range>`
         - Sets the visible range of an x axis; false, changing nothing, when the axis does not exist or the range cannot be shown.
       * - :cpp:func:`set_y_range <gui_forms::PlotView::set_y_range>`
-        -  
+        - Sets the visible range of a y axis; false, changing nothing, when the axis does not exist or the range cannot be shown.
 
    .. seealso::
 
@@ -260,7 +271,7 @@ gui_forms::PlotView
 
       The handles the user drags across the plot, as :cpp:class:`PlotHandle <gui_forms::PlotHandle>` records:
       points, and vertical or horizontal lines, in the data coordinates of the
-      first axes. :cpp:func:`set_handles <gui_forms::PlotView::set_handles>` replaces them, cancelling a running handle
+      first axes. :cpp:func:`set_handles <gui_forms::PlotView::set_handles>` replaces them, canceling a running handle
       drag first; it throws ``std::invalid_argument`` and changes nothing for a
       non-finite position, a repeated ``id`` or more than
       ``maximum_plot_handles``.
@@ -303,6 +314,9 @@ gui_forms::PlotView
 
    .. cpp:function:: std::size_t table_row_count() const
 
+      The number of data rows :cpp:func:`table_text <gui_forms::PlotView::table_text>` holds: each series' point count, at
+      most 1000, summed over the series.
+
    .. cpp:function:: Rect plot_bounds() const
 
       The plot rectangle, in local coordinates.
@@ -325,7 +339,18 @@ gui_forms::PlotView
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole control; :cpp:member:`title <gui_forms::PlotView::title>`, empty while :cpp:member:`title <gui_forms::PlotView::title>`
+      is; ``plot``, the data rectangle; ``x_axis`` and ``y_axis``, the first axes'
+      bands (drawn as one-unit lines along the plot's bottom and left edges);
+      ``legend``, the union of its entries, empty while :cpp:member:`show_legend <gui_forms::PlotView::show_legend>` is false
+      or there are no entries; :cpp:member:`crosshair <gui_forms::PlotView::crosshair>`, the plot while :cpp:member:`crosshair <gui_forms::PlotView::crosshair>` is set;
+      and ``focus``, the plot grown by 2 units on each side.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``.
 
 
    .. rubric:: Events
@@ -353,7 +378,7 @@ gui_forms::PlotView
 
    .. cpp:function:: Event<const PlotHandleMove&>& handle_moved() noexcept
 
-      Raised at each move of a dragged handle, and when a drag is cancelled
+      Raised at each move of a dragged handle, and when a drag is canceled
       (by Escape, a lost capture or the window's deactivation) with the handle
       back where it was.
 
@@ -366,15 +391,20 @@ gui_forms::PlotView
 
    .. cpp:function:: stxlib::Optional<Point> handle_point(std::uint32_t id) const
 
-      A handle's centre in local coordinates on the first axes, or none while
+      A handle's center in local coordinates on the first axes, or none while
       the plot is not laid out.
 
    .. cpp:function:: plots::PlotRange x_range(std::size_t index) const
 
       The visible range of the x axis at an index: the axis item's range until
-      a gesture, a fit or following moves it. :cpp:func:`y_range <gui_forms::PlotView::y_range>` gives a y axis's.
+      a gesture, a fit or following moves it. An index past the last x axis
+      gives the default ``plots::PlotRange``, 0 to 1.
 
    .. cpp:function:: plots::PlotRange y_range(std::size_t index) const
+
+      The visible range of the y axis at an index: the axis item's range until
+      a gesture, a fit or following moves it. An index past the last y axis
+      gives the default ``plots::PlotRange``, 0 to 1.
 
    .. cpp:function:: void fit_view()
 
@@ -400,6 +430,9 @@ gui_forms::PlotView
 
    .. cpp:function:: static const std::array<PropertyEntry, plot_view_property_count>& plot_view_property_entries() noexcept
 
+      The property table of :cpp:class:`PlotView <gui_forms::PlotView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      five, :cpp:member:`title <gui_forms::PlotView::title>`, :cpp:member:`live <gui_forms::PlotView::live>`, :cpp:member:`show_legend <gui_forms::PlotView::show_legend>`, :cpp:member:`show_grid <gui_forms::PlotView::show_grid>` and :cpp:member:`crosshair <gui_forms::PlotView::crosshair>`.
+
    .. cpp:function:: bool set_handle_position(std::uint32_t id, double x, double y)
 
       Moves a handle; false for an unknown ``id`` or a non-finite position.
@@ -408,10 +441,14 @@ gui_forms::PlotView
    .. cpp:function:: bool set_x_range(std::size_t index, plots::PlotRange range)
 
       Sets the visible range of an x axis; false, changing nothing, when the
-      axis does not exist or the range cannot be shown. :cpp:func:`set_y_range <gui_forms::PlotView::set_y_range>` sets a
-      y axis's. Each raises :cpp:func:`view_changed <gui_forms::PlotView::view_changed>` for the first axes.
+      axis does not exist or the range cannot be shown. Setting the first x
+      axis raises :cpp:func:`view_changed <gui_forms::PlotView::view_changed>`.
 
    .. cpp:function:: bool set_y_range(std::size_t index, plots::PlotRange range)
+
+      Sets the visible range of a y axis; false, changing nothing, when the
+      axis does not exist or the range cannot be shown. Setting the first y
+      axis raises :cpp:func:`view_changed <gui_forms::PlotView::view_changed>`.
 
 
    .. rubric:: Extension points
@@ -422,69 +459,145 @@ gui_forms::PlotView
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
 
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
 
       *Protected.*
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr double handle_pick_radius
 

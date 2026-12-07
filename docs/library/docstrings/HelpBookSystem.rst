@@ -20,7 +20,9 @@ attached windows' structure and the declared help topics, and presents it:
 Pages show in an embedded viewer when one is set (`set_viewer`), else in a
 `HelpBookWindow` owned by the first attached window that has a handle. The
 system never opens a browser, a file or a network resource: external links
-and printing are raised to the program.
+and printing are raised to the program. Windows Forms' counterpart is the
+`Help` class with `HelpProvider` and a compiled HTML Help file; GUI.Forms
+builds its help book from the program's own text instead.
 
 Parameters
 ----------
@@ -44,7 +46,7 @@ popup_book
 help_mode_active
     Whether What's This mode is on.
 active_viewer
-    The viewer pages show in now: the embedded one, or the help window's.
+    The viewer pages show in: the embedded one, or the help window's.
 snapshot
     The system's counters (`HelpBookSystemSnapshot`): compiles, rejections,
     requests, pages shown, popups, help-mode entries, external links,
@@ -72,7 +74,12 @@ load_built_in
     Reads the built-in locale file, which must be for the options' built-in
     language, into the built-in layer. A refused file changes nothing;
     rejected fields are left out and listed in the result.
-    `load_translation` reads a translation the same way.
+load_translation
+    Reads a translation's locale file, for another language than the
+    built-in one, as the translation layer; it replaces the previous
+    translation, and the user's overrides for another language go. A
+    refused file changes nothing; rejected fields are left out and listed
+    in the result. An accepted file replaces `catalog` from `locale`.
 load_user_overrides
     Reads the user's own locale file for the language in force, which wins
     over the translation and the built-in text field by field. A file for
@@ -89,18 +96,22 @@ export_template
     translations over them; never the user's overrides. An empty language
     exports the built-in one.
 resolve_field
-    One field of a record as it shows now, with the layer it came from.
+    One field of a record as it shows, with the layer it came from.
 compile
     Compiles the section and shows it in the viewers. The result keeps the
     rejections; the section holds every record that compiled.
 set_section
     Uses a section compiled elsewhere instead of compiling; `section`
-    returns the section, compiled first when the catalog changed since.
+    returns the section, compiled first when the catalog changed after the last compile.
 attach
     Attaches a window: F1 and Shift+F1 become help keys in it, and its
     structure joins the contents. Its application handle and window ID let
-    the help window be owned by it. Detach (`detach`) every attached window
-    before it is destroyed.
+    the help window be owned by it. Detach every attached window before it
+    is destroyed.
+detach
+    Detaches a window: What's This mode in it ends, a popup anchored in it
+    closes, and its structure leaves the contents at the next compile.
+    Nothing happens for a window that is not attached.
 set_viewer
     Shows pages in a given viewer, such as one in a dock panel, instead of
     the help window; null goes back to the window.
@@ -113,25 +124,50 @@ resolve
     Where help for a control is (`HelpTarget`): the page and the anchor on
     it, or the home page when nothing on the way up had help.
 show
-    Shows a record at an anchor. `show_help_for` shows a control's help,
-    `show_contents`, `show_index` and `show_search` open the viewer's tabs.
+    Shows a record at an anchor.
+show_help_for
+    Shows a control's help: the page `resolve` finds for it, at its anchor.
+    False when no page is found or no viewer can be shown.
+show_contents
+    Opens the viewer (the embedded one, else the help window) on its
+    Contents tab, with the tree on the current page and focus in it. False
+    when no viewer can be shown, as without application windowing.
+show_index
+    Opens the viewer on its Index tab with a keyword typed into the index
+    field and the list moved to it. False when no viewer can be shown;
+    text that is not valid UTF-8 throws `std::invalid_argument`.
+show_search
+    Opens the viewer on its Search tab with the text typed into the search
+    field, and runs the search. False when no viewer can be shown; text
+    that is not valid UTF-8 throws `std::invalid_argument`.
 show_popup
     Shows the page of a record in a paper popup beside an anchor control.
 show_card
     Shows the window card beside an anchor control: its help line and
     "More...", which opens its page; it falls back to the page popup when
-    the control has no line. `close_popup` closes either.
+    the control has no line.
+close_popup
+    Closes the paper popup or the window card, whichever is open; nothing
+    when neither is.
 enter_help_mode
-    Enters What's This mode in a window; `cancel_help_mode` leaves it.
+    Enters What's This mode in a window.
+cancel_help_mode
+    Leaves What's This mode: the help cursor and the mode's layer go and
+    the next click reaches its control again. Nothing when the mode is off.
 on_help_requested
     Answers a `HelpProvider`'s request with its target's page, unless a
-    handler took it. `on_ribbon_help` answers the ribbon's help or a
-    `RibbonToolTip`'s F1, and `on_ribbon_button_help` the ribbon's help
-    button.
+    handler took it, and marks the request handled when a page showed.
+    `on_ribbon_button_help` answers the ribbon's help button.
+on_ribbon_help
+    Answers a `RibbonToolTip`'s F1 or the ribbon's "?": it shows the
+    tooltip's help topic, else the item's record, else the help of the
+    target control found in an attached window, else the target's record.
 on_help_key
     F1 in an attached window: shows the focused control's help, ending
     What's This mode when it is on; true when the key was used.
-    `on_help_mode_key` is Shift+F1's, entering the mode.
+on_help_mode_key
+    Shift+F1 in an attached window: enters What's This mode there, as
+    `enter_help_mode` does, and returns its result.
 
 See Also
 --------

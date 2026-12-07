@@ -58,7 +58,7 @@ gui_forms::PropertyGrid
          The factories that create editors for particular kinds of value. The
          default from ``PropertyEditorRegistry::create_default`` creates a
          :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>` for numbers, a :cpp:class:`FlagsValueEditor <gui_forms::FlagsValueEditor>` for flags enumerations
-         and a :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>` for colours. Setting it to null throws
+         and a :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>` for colors. Setting it to null throws
          ``std::invalid_argument``; setting another registry rebuilds the rows.
 
       **selected_object** : ``Control::Ptr``
@@ -148,7 +148,7 @@ gui_forms::PropertyGrid
       * - :cpp:func:`move_collection_item <gui_forms::PropertyGrid::move_collection_item>`
         - Moves an item of a collection property from one index to another.
       * - :cpp:func:`property_grid_property_entries <gui_forms::PropertyGrid::property_grid_property_entries>`
-        -  
+        - The property table of :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own one, :cpp:member:`property_sort <gui_forms::PropertyGrid::property_sort>`.
       * - :cpp:func:`set_property_expanded <gui_forms::PropertyGrid::set_property_expanded>`
         - Shows or hides the rows for the parts of a compound property.
 
@@ -170,7 +170,7 @@ gui_forms::PropertyGrid
          The default editor for flags properties.
 
       :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>`
-         The default editor for colour properties.
+         The default editor for color properties.
 
    .. rubric:: Notes
 
@@ -181,11 +181,11 @@ gui_forms::PropertyGrid
    Editors follow the property's kind. A writable Boolean gets a check box, and
    text and integers get a text box. A non-flags enumeration, or a property
    with an exclusive list of standard values, gets a drop-down. The editor
-   registry then supplies editors for numbers, flags and colours. Points,
-   sizes, rectangles, insets, colours and fonts expand into a row for each
+   registry then supplies editors for numbers, flags and colors. Points,
+   sizes, rectangles, insets, colors and fonts expand into a row for each
    part, such as ``Bounds.X`` or ``Padding.Left``, each with its own editor;
    the property's own row shows a summary, or a :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>` for a
-   colour. Objects and collections expand into rows for their members and
+   color. Objects and collections expand into rows for their members and
    items. Read-only properties are shown as text.
 
    A text box commits when the user presses Enter, and a check box or a
@@ -279,7 +279,7 @@ gui_forms::PropertyGrid
       The factories that create editors for particular kinds of value. The
       default from ``PropertyEditorRegistry::create_default`` creates a
       :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>` for numbers, a :cpp:class:`FlagsValueEditor <gui_forms::FlagsValueEditor>` for flags enumerations
-      and a :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>` for colours. Setting it to null throws
+      and a :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>` for colors. Setting it to null throws
       ``std::invalid_argument``; setting another registry rebuilds the rows.
 
    .. cpp:function:: Control::Ptr selected_object() const noexcept
@@ -425,6 +425,9 @@ gui_forms::PropertyGrid
 
    .. cpp:function:: static const std::array<PropertyEntry, property_grid_property_count>& property_grid_property_entries() noexcept
 
+      The property table of :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      one, :cpp:member:`property_sort <gui_forms::PropertyGrid::property_sort>`.
+
    .. cpp:function:: bool set_property_expanded(std::string_view property_name, bool expanded)
 
       Shows or hides the rows for the parts of a compound property. Returns
@@ -436,21 +439,41 @@ gui_forms::PropertyGrid
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -462,7 +485,7 @@ gui_forms::PropertyGrid
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 19 supported, 0 deferred, 2 excluded, 72 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 24 supported, 12 deferred, 42 excluded, 14 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -480,99 +503,99 @@ Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 19 
    * - property
      - ``BrowsableAttributes``
      - none
-     - unclassified (unmatched)
+     - excluded: A .NET attribute filter; the grid shows the property descriptors marked browsable.
    * - property
      - ``CanShowCommands``
      - none
-     - unclassified (unmatched)
+     - excluded: The commands pane shows designer verbs, a design-time service GUI.Forms excludes.
    * - property
      - ``CanShowVisualStyleGlyphs``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws the expander glyphs; there are no visual-style glyphs.
    * - property
      - ``CategoryForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CategorySplitterColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CommandsActiveLinkColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CommandsBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CommandsBorderColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CommandsDisabledLinkColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CommandsForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CommandsLinkColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``CommandsVisible``
      - none
-     - unclassified (unmatched)
+     - excluded: The commands pane shows designer verbs, a design-time service GUI.Forms excludes.
    * - property
      - ``CommandsVisibleIfAvailable``
      - none
-     - unclassified (unmatched)
+     - excluded: The commands pane shows designer verbs, a design-time service GUI.Forms excludes.
    * - property
      - ``ContextMenuDefaultLocation``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid shows no context menu of its own.
    * - property
      - ``Controls``
-     - none
-     - unclassified (unmatched)
+     - ``children``
+     - supported
    * - property
      - ``DefaultTabType``
      - none
-     - unclassified (unmatched)
+     - excluded: Property tabs are \`System.Windows.Forms.Design\` designer types; the GUI.Forms grid shows one property view.
    * - property
      - ``DisabledItemForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``DrawFlatToolbar``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no toolbar; set \`property_sort\` from code.
    * - property
      - ``HelpBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``HelpBorderColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``HelpForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``HelpVisible``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no description pane; a row's description is its editor's accessible description.
    * - property
      - ``LargeButtons``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no toolbar; set \`property_sort\` from code.
    * - property
      - ``LineColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``Padding``
      - ``padding``
@@ -584,19 +607,19 @@ Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 19 
    * - property
      - ``PropertyTabs``
      - none
-     - unclassified (unmatched)
+     - excluded: Property tabs are \`System.Windows.Forms.Design\` designer types; the GUI.Forms grid shows one property view.
    * - property
      - ``SelectedGridItem``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no selected-row object; a row's editor takes focus as an ordinary control.
    * - property
      - ``SelectedItemWithFocusBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``SelectedItemWithFocusForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``SelectedObject``
      - ``selected_object``
@@ -608,55 +631,55 @@ Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 19 
    * - property
      - ``SelectedTab``
      - none
-     - unclassified (unmatched)
+     - excluded: Property tabs are \`System.Windows.Forms.Design\` designer types; the GUI.Forms grid shows one property view.
    * - property
      - ``ShowPropertyPageImage``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no toolbar, so it shows no toolbar images.
    * - property
      - ``SortByCategoryImage``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no toolbar, so it shows no toolbar images.
    * - property
      - ``SortByPropertyImage``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no toolbar, so it shows no toolbar images.
    * - property
      - ``ToolbarVisible``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no toolbar; set \`property_sort\` from code.
    * - property
      - ``ToolStripRenderer``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme engine replaces ToolStripRenderer; there is no renderer object.
    * - property
      - ``UseCompatibleTextRendering``
      - none
-     - unclassified (unmatched)
+     - excluded: Chooses between GDI and GDI+ text; GUI.Forms shapes and draws all text itself.
    * - property
      - ``ViewBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``ViewBorderColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - property
      - ``ViewForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors of the grid's parts come from the GUI.Forms theme.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides it on PropertyGrid, which has no background image; the grid's look comes from the GUI.Forms theme.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides it on PropertyGrid, which has no background image; the grid's look comes from the GUI.Forms theme.
    * - event
      - ``ForeColorChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - supported
    * - event
      - ``KeyDown``
      - ``key_down``
@@ -691,16 +714,16 @@ Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 19 
      - unclassified (untested)
    * - event
      - ``PaddingChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - supported
    * - event
      - ``PropertySortChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - supported
    * - event
      - ``PropertyTabChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Property tabs are \`System.Windows.Forms.Design\` designer types; the GUI.Forms grid shows one property view.
    * - event
      - ``PropertyValueChanged``
      - ``property_value_changed``
@@ -708,67 +731,67 @@ Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 19 
    * - event
      - ``SelectedGridItemChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: The grid has no selected-row object; a row's editor takes focus as an ordinary control.
    * - event
      - ``SelectedObjectsChanged``
-     - none
-     - unclassified (unmatched)
+     - ``selected_object_changed``
+     - unclassified (untested)
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms hides it on PropertyGrid, which shows no text of its own.
    * - method
      - ``CollapseAllGridItems``
      - none
-     - unclassified (unmatched)
+     - deferred: \`set_property_expanded\` expands or collapses one property; no call covers every row.
    * - method
      - ``CreatePropertyTab``
      - none
-     - unclassified (unmatched)
+     - excluded: Property tabs are \`System.Windows.Forms.Design\` designer types; the GUI.Forms grid shows one property view.
    * - method
      - ``ExpandAllGridItems``
      - none
-     - unclassified (unmatched)
+     - deferred: \`set_property_expanded\` expands or collapses one property; no call covers every row.
    * - method
      - ``OnComComponentNameChanged``
      - none
-     - excluded: COM interop is excluded (On\* hooks (d) list)
+     - excluded: COM interop is excluded.
    * - method
      - ``OnNotifyPropertyValueUIItemsChanged``
      - none
-     - excluded: design-time IPropertyValueUIService is excluded (On\* hooks (d) list)
+     - excluded: Design-time IPropertyValueUIService is excluded.
    * - method
      - ``OnPropertySortChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnPropertyTabChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnPropertyValueChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`property_value_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectedGridItemChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectedObjectsChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``RefreshTabs``
      - none
-     - unclassified (unmatched)
+     - excluded: Property tabs are \`System.Windows.Forms.Design\` designer types; the GUI.Forms grid shows one property view.
    * - method
      - ``ResetSelectedProperty``
-     - none
-     - unclassified (unmatched)
+     - ``reset_property``
+     - supported
    * - method
      - ``ShowEventsButton``
      - none
-     - unclassified (unmatched)
+     - excluded: The events tab is a designer property tab; GUI.Forms excludes design-time services.
    * - property
      - GUI.Forms-only
      - ``last_error``
@@ -781,10 +804,6 @@ Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 19 
      - GUI.Forms-only
      - ``edit_failed``
      - supported
-   * - event
-     - GUI.Forms-only
-     - ``selected_object_changed``
-     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``activate_property_editor``

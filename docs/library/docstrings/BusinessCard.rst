@@ -55,6 +55,22 @@ tilt
 remark
     The newest remark around the card in the hand, or empty;
     `remark_count` counts those shown.
+close_mark_bounds
+    The close mark's square near the card's top-right corner, before the
+    tilt: 9% of the card's height on a side, inset 5% of it. Empty on the
+    page; only the card in the hand has one.
+remark_count
+    How many remarks are shown around the card in the hand, at most 3
+    (`maximum_business_card_remarks`).
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout, each but `region` and `shadow` moved by the `tilt`:
+    `region`, the client rectangle; `shadow`, the card's shadow below it;
+    `stock`, the card; `vendor_name`, `rule`, `product`, `website` (empty
+    without a website) and `copyright` (in the hand only), the face's lines;
+    `remark`, the newest remark's box (empty while none is shown);
+    `close_mark` (in the hand only); and `focus`, the card. Every part but
+    `region` is empty while the card has no room.
 
 Events
 ------

@@ -57,7 +57,7 @@ gui_forms::WizardPage
       :widths: 35 65
 
       * - :cpp:func:`wizard_page_property_entries <gui_forms::WizardPage::wizard_page_property_entries>`
-        -  
+        - The property table of :cpp:class:`WizardPage <gui_forms::WizardPage>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own three, :cpp:member:`title <gui_forms::WizardPage::title>`, :cpp:member:`description <gui_forms::WizardPage::description>` and :cpp:member:`can_advance <gui_forms::WizardPage::can_advance>`.
 
    .. seealso::
 
@@ -91,10 +91,15 @@ gui_forms::WizardPage
 
    .. cpp:function:: static const std::array<PropertyEntry, wizard_page_property_count>& wizard_page_property_entries() noexcept
 
+      The property table of :cpp:class:`WizardPage <gui_forms::WizardPage>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      three, :cpp:member:`title <gui_forms::WizardPage::title>`, :cpp:member:`description <gui_forms::WizardPage::description>` and :cpp:member:`can_advance <gui_forms::WizardPage::can_advance>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t wizard_page_property_count
 

@@ -16,7 +16,7 @@ Properties
 ----------
 severity : default ``NoticeSeverity::information``
     How much the message matters: information, warning, success or error.
-    It chooses the icon and the keyline's colour, and is the banner's one
+    It chooses the icon and the keyline's color, and is the banner's one
     custom state.
 title : default empty
     The title, in a heavier weight; it names the banner to assistive
@@ -32,6 +32,14 @@ action
     row, or null. `set_action(Control::Ptr control)` installs one and
     returns the detached predecessor; a control that already has a parent
     throws `std::logic_error`.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the client rectangle; `face`, the whole banner;
+    `keyline`, the 3-unit stripe along the start edge; `icon`, the 16-unit
+    severity icon; `caption` and `label`, the title and message lines (each
+    empty without its text); `actuator`, the 16-unit close button at the
+    end, hot or pressed under the pointer (empty unless `closable`); and
+    `content`, the action control before it (empty without one).
 
 Events
 ------
@@ -42,6 +50,9 @@ Methods
 -------
 close
     Hides the banner and raises `closed`; does nothing while it is hidden.
+info_banner_property_entries
+    The property table of `InfoBanner`: `Control`'s entries, then its own
+    four, `severity`, `title`, `message` and `closable`.
 
 See Also
 --------
@@ -52,8 +63,8 @@ Notes
 The face takes the theme's ``notice`` family. The severity is published as
 exactly one of the custom states ``information``, ``warning``, ``success``
 and ``error``, so a theme selects ``:family(notice):state(warning)``. Until
-the theme floor gives the status colours roles, the keyline and the icon
-use a built-in colour per severity, which high contrast replaces with the
+the theme floor gives the status colors roles, the keyline and the icon
+use a built-in color per severity, which high contrast replaces with the
 theme's own. The title and the message are single lines; text past a
 line's end is clipped. The banner publishes the accessibility role
 `live_region`, so a host announces it when it appears or changes, with the

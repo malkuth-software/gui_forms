@@ -44,7 +44,14 @@ normalized_value
     The position of `value` within the range, from 0 at `minimum` to 1 at
     `maximum`.
 style
-    The colours the derived control draws with.
+    The colors the derived control draws with.
+parts
+    The geometry of the published parts, as fields: `region` and `focus`,
+    both the client rectangle, in local coordinates after layout. Each
+    derived control publishes its own record.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`.
 
 Events
 ------
@@ -85,6 +92,20 @@ bind
     replaces the previous binding.
 unbind
     Ends the value binding. The control keeps its current value.
+range_control_property_entries
+    The property table of `RangeControl`: `Control`'s entries, then its own
+    three, `value`, `minimum` and `maximum`. A derived type joins its table
+    after it.
+local_bounds
+    For derived controls. The committed arranged bounds moved to the origin:
+    the rectangle a derived control lays out and paints its track in.
+set_value_from_input
+    For derived controls: the path of a user's change. Clamps `requested`
+    into the range and, when that changes the value and a bound `Value`
+    accepts it, stores it, raises `scroll` with a `RangeScrollEvent`
+    carrying `action`, and then `value_changed`. Returns false, changing
+    nothing, when the clamped value equals the current one or the binding
+    refuses it. A value that is not finite throws `std::invalid_argument`.
 
 See Also
 --------

@@ -35,16 +35,24 @@ gui_forms::ThreadExceptionDialog
    :Parameters:
 
       **stable_id** : ``StableId``
+         Identity of the dialog's :cpp:class:`TaskDialog <gui_forms::TaskDialog>`, unique within the window it is
+         shown over.
 
       **report** : ``ThreadExceptionReport``
+         The :cpp:class:`ThreadExceptionReport <gui_forms::ThreadExceptionReport>` to show: caption, message, details and
+         whether it is a warning. ``describe_exception`` makes one from a caught
+         ``std::exception_ptr``.
 
    :Properties:
 
       **report** : ``ThreadExceptionReport``, read-only
-         The report the dialog shows, fixed at construction. Its text must be
-         valid UTF-8; the constructor throws ``std::invalid_argument`` otherwise.
+         The report the dialog shows, as the caller gave it, fixed at
+         construction. Text that is not valid UTF-8 is shown with U+FFFD in place
+         of each malformed byte, so reporting never throws for its text.
 
       **shown** : ``bool``, read-only
+         Whether the dialog is on screen: true from a successful :cpp:func:`show <gui_forms::ThreadExceptionDialog::show>` until it
+         closes or is disposed.
 
       **result** : ``DialogResult``, default none, read-only
          The result of the last close: ``cancel`` for Continue, Escape and a dialog
@@ -88,9 +96,10 @@ gui_forms::ThreadExceptionDialog
    expander out. Disposing or destroying a shown dialog closes it without
    raising :cpp:func:`closed <gui_forms::ThreadExceptionDialog::closed>`, and a :cpp:func:`closed <gui_forms::ThreadExceptionDialog::closed>` handler may destroy the dialog.
 
-   Not yet supported: an application-wide hook that shows the dialog for an
-   exception escaping an event handler (Windows Forms' Application.ThreadException),
-   and a help button for a warning with a help address.
+   GUI.Forms has no application-wide hook that shows the dialog for an
+   exception escaping an event handler (Windows Forms'
+   ``Application.ThreadException``): the application catches the exception and
+   shows the dialog itself. A warning has no help button.
 
    .. rubric:: Examples
 
@@ -122,10 +131,14 @@ gui_forms::ThreadExceptionDialog
 
    .. cpp:function:: const ThreadExceptionReport& report() const noexcept
 
-      The report the dialog shows, fixed at construction. Its text must be
-      valid UTF-8; the constructor throws ``std::invalid_argument`` otherwise.
+      The report the dialog shows, as the caller gave it, fixed at
+      construction. Text that is not valid UTF-8 is shown with U+FFFD in place
+      of each malformed byte, so reporting never throws for its text.
 
    .. cpp:function:: bool shown() const noexcept
+
+      Whether the dialog is on screen: true from a successful :cpp:func:`show <gui_forms::ThreadExceptionDialog::show>` until it
+      closes or is disposed.
 
    .. cpp:function:: DialogResult result() const noexcept
 
@@ -166,13 +179,20 @@ gui_forms::ThreadExceptionDialog
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ThreadExceptionDialog``. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 2 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ThreadExceptionDialog``. Members declared here and by the counterpart: 7 supported, 0 deferred, 1 excluded, 1 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -190,7 +210,7 @@ Counterpart: ``ThreadExceptionDialog``. Members declared here and by the counter
    * - event
      - ``AutoSizeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The dialog is a \`TaskDialog\` preset, not a \`Form\`, and has no auto-size property to change.
    * - property
      - GUI.Forms-only
      - ``report``

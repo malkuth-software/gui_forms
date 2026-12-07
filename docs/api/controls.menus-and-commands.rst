@@ -18,7 +18,7 @@ Commands, menu strips and context menus.
    * - :cpp:class:`RibbonFontControl <gui_forms::RibbonFontControl>`
      - A ribbon font control: a family list and a size list choosing one font.
    * - :cpp:class:`RibbonColorPicker <gui_forms::RibbonColorPicker>`
-     - A ribbon drop-down colour picker: a split button over a palette overlay.
+     - A ribbon drop-down color picker: a split button over a palette overlay.
    * - :cpp:class:`BackstageView <gui_forms::BackstageView>`
      - The File tab's full page: a column of commands and topics beside the topic's page.
    * - :cpp:class:`RibbonGallery <gui_forms::RibbonGallery>`
@@ -42,7 +42,7 @@ Commands, menu strips and context menus.
    * - :cpp:class:`FontCommand <gui_forms::FontCommand>`
      - The value command of a font control: a shared Command and a font choice.
    * - :cpp:class:`ColorCommand <gui_forms::ColorCommand>`
-     - The value command of a colour picker: a shared Command, a colour and the recent colours.
+     - The value command of a color picker: a shared Command, a color and the recent colors.
    * - :cpp:class:`GalleryCommand <gui_forms::GalleryCommand>`
      - The value command of a gallery: a shared Command, the chosen item, and live preview.
 

@@ -25,6 +25,9 @@ row_callbacks
     own it, so a target must outlive the view or be replaced first. A target
     that changes the view's rows, callbacks or scroll is refused with
     `std::logic_error`.
+row_count
+    The number of rows, from 0 to `maximum_rows` (1,000,000,000).
+    `reset_rows`, `insert_rows` and `erase_rows` change it.
 estimated_row_height
     The height rows take until measured. Changing it forgets every measured
     height.
@@ -56,6 +59,35 @@ selected_ranges
     The selected rows as sorted, disjoint ranges.
 selected_row_count
     How many rows are selected.
+columns
+    The columns, in display order; none by default, and then the view shows
+    no header strip. `set_columns` replaces them and clears the sort. It
+    throws `std::invalid_argument`, changing nothing, for more than
+    `maximum_columns` (256) columns, an empty or repeated ID, header text
+    that is not valid UTF-8, or a width or minimum that is not finite, is
+    negative, or a width below its minimum; and `std::logic_error` while a
+    target runs.
+sort_column
+    The column whose header shows the sort indicator, or none. `set_sort`
+    sets it with `sort_direction`; the view never sorts the rows, which are
+    the application's.
+sort_direction : default ``VirtualRowsSort::none``
+    The indicator's direction: an arrow up for ``ascending``, down for
+    ``descending``, none for ``none``.
+parts
+    The view's parts and where they lie, in local coordinates after layout:
+    ``region`` and ``well``, the client area (the well filled with
+    ``back_color`` when set); ``vertical_scroll_bar``, absent while the bar
+    is hidden; ``focus``, the client area, drawn while the view is focused
+    with the focus cue; and ``column_headers``, the header strip, absent
+    without columns.
+states
+    The view's anatomy states, as fields: `normal`, `enabled`, `disabled`,
+    `focused` and `focus_visible`.
+first_visible_row
+    The first row meeting the viewport; with `end_visible_row`, the rows
+    shown are [first, end), as the last settle left them. The range is
+    empty without rows or before the first layout.
 statistics
     Work counters: rows measured, painted and described, scroll copies and
     repaints, the height index's runs, nodes, depth, bytes and measured
@@ -75,6 +107,26 @@ scrolled
     Raised once the view is settled after a scroll, a change of the rows or
     a layout moved the offset or the first visible row. It carries the
     first visible row, the offset and whether the view follows the tail.
+header_clicked
+    Raised when the user clicks a sortable column's header (a primary press
+    and a release without moving `column_drag_threshold`, 4 units), or by
+    its accessibility press. It carries the column's position and the
+    modifiers held. The view does not sort: the handler reorders the rows
+    and calls `set_sort`.
+column_resized
+    Raised with the column's position after its width changes: at the
+    release of a divider drag, or by `set_column_width`.
+column_moved
+    Raised after a column moves to another position, by a header drag or
+    `move_column`. It carries the positions before and after.
+cell_content_paint
+    Raised during paint for each painted cell of an owner-drawn column
+    (``draw_mode`` ``owner_draw``), after the row's paint target and before
+    its focus cue, with the painter clipped to the cell. The
+    `ItemContentPaint` carries the row as ``index``, the column's position,
+    the cell as ``content``, and the row's foreground and the view's font.
+    Handlers run under the same guard as the row targets: changing the
+    view's rows, callbacks or scroll throws `std::logic_error`.
 
 Methods
 -------
@@ -100,8 +152,33 @@ clear_selection
 scroll_to_offset
     Scrolls to an offset, measuring the rows the new viewport shows.
 scroll_to_row
-    Scrolls a row into view at the start, centre or end of the viewport, or
+    Scrolls a row into view at the start, center or end of the viewport, or
     by the least scroll that shows it.
+end_visible_row
+    One past the last row meeting the viewport, partly shown rows included.
+set_column_width
+    Sets a column's width and raises `column_resized` when it changed.
+    Throws `std::out_of_range` for a column past the end and
+    `std::invalid_argument` for a width that is not finite or below the
+    column's minimum, changing nothing.
+move_column
+    Moves the column at one position to another, the others keeping their
+    order, and raises `column_moved` when it moved; the sort column follows
+    its column. Throws `std::out_of_range` for a position past the end.
+set_sort
+    Shows the sort indicator on a column in a direction; no column, or
+    ``VirtualRowsSort::none``, clears it. Throws `std::out_of_range` for a
+    column past the end.
+column_cell
+    A column's cell in a row: the column's horizontal extent over the row
+    rectangle's vertical one (pass `row_bounds`), mirrored right to left. It
+    may reach past the viewport. Throws `std::out_of_range` for a column
+    past the end.
+column_at
+    The column whose extent holds a local point's x, or none.
+initialize_control_tree
+    Creates the vertical scroll bar, which scrolls with the pointer and
+    takes no focus. `make_control` calls it; do not call it yourself.
 
 Notes
 -----
@@ -111,6 +188,22 @@ width forgets the measured heights, since wrapped rows change height with
 it. Scrolling by whole device pixels moves the painted pixels instead of
 repainting them when the view's background is opaque: the theme's ground
 for the view's surface, or ``back_color``, which overrides it per control.
+
+Columns give the view a header strip, 24 units tall
+(`column_header_height`), above the viewport. It lays the columns out
+from the reading start, each at its width; columns past the viewport's
+width are clipped, since the view has no horizontal scrolling. Each header
+shows its text, the sort indicator at its reading end on the sort column,
+and a divider. A primary press within 3 units of a resizable column's
+divider drags its width, never below its minimum; on a reorderable header,
+moving 4 units drags the column to the place under the pointer. The rows
+stay the application's to measure and draw; `column_cell` says where each
+column's cells lie. The header is not a tab stop. Its headers are semantic
+column headers after the rows, named by their text, with the sort state as
+their value and a press raising `header_clicked`, and realized items of the
+``column_header`` item system (``column_header``, ``column_label``,
+``sort_glyph`` and ``column_divider``; hot, pressed, and selected for the
+sort column).
 
 Rows appended between two layouts are announced once, at the next layout,
 with their count and the new total; screen readers speak the live region

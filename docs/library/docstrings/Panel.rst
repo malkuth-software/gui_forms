@@ -21,20 +21,25 @@ border_style : default ``BorderStyle::none``
     or a two-tone `BorderStyle::sunken` or `BorderStyle::raised` bevel. An
     unknown value throws `std::invalid_argument`.
 background
-    The fill colour. Until you call `set_background` it comes from the
+    The fill color. Until you call `set_background` it comes from the
     theme's surface for `visual_role`. `clear_background` returns to the
     theme.
 has_background_override : default ``false``
     Whether `set_background` has replaced the theme's background.
 style
-    The colours used for the border: your `set_style` value, or else the
+    The colors used for the border: your `set_style` value, or else the
     theme's basic style.
 has_style_override : default ``false``
-    Whether `set_style` has replaced the theme's colours.
+    Whether `set_style` has replaced the theme's colors.
 visual_role : default ``ControlVisualRole::panel``
     Which themed surface the panel paints: `ControlVisualRole::panel`,
     `ControlVisualRole::window` or `ControlVisualRole::card`. Any other role
     throws `std::invalid_argument`.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts (region,
+    viewport, scroll bars, focus); `face`, the whole panel; and `edge`, the
+    whole panel while `border_style` is not `BorderStyle::none`, else empty.
 
 Methods
 -------
@@ -47,6 +52,12 @@ paint_panel
     For subclasses. Paints the panel's background and border into a
     rectangle, so an `on_paint` override can draw the standard surface
     first.
+panel_property_entries
+    The property table of `Panel`: `ScrollableControl`'s entries, then its
+    own one, `border_style`. A derived type joins its table after it.
+local_bounds
+    For subclasses. The committed arranged bounds moved to the origin: the
+    rectangle the panel's face and edge cover.
 
 See Also
 --------
@@ -54,7 +65,7 @@ GroupBox : A panel with a caption and a frame.
 MaterialPanel : A panel that paints a `SurfaceMaterial` of your own.
 FlexPanel : Arranges children in wrapping rows or columns.
 GridPanel : Arranges children in a grid of tracks and areas.
-ScrollableControl : The scrolling behaviour every panel inherits.
+ScrollableControl : The scrolling behavior every panel inherits.
 
 Notes
 -----
@@ -110,7 +121,7 @@ the order it was added, and the fill child added last takes the rest:
    window.perform_layout();
    // toolbar {0, 0, 400, 32}, status {0, 278, 400, 22}, content {0, 32, 400, 246}
 
-Give a panel a fixed colour and a border, and a name so that assistive
+Give a panel a fixed color and a border, and a name so that assistive
 technology announces it as a group:
 
 .. code-block:: cpp
@@ -119,4 +130,4 @@ technology announces it as a group:
    (*swatch).set_requested_bounds({12.0, 12.0, 120.0, 80.0});
    (*swatch).set_background(gf::Color::rgba(250, 240, 200));
    (*swatch).border_style = gf::BorderStyle::line;
-   (*swatch).accessible_name = "Highlight colour";
+   (*swatch).accessible_name = "Highlight color";

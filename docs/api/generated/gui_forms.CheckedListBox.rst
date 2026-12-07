@@ -20,7 +20,7 @@ gui_forms::CheckedListBox
 
    A checked list box lets the user turn each item on or off independently,
    for example to choose which features to install, while keeping the
-   selection, scrolling and keyboard behaviour of a :cpp:class:`ListBox <gui_forms::ListBox>`. A row can be
+   selection, scrolling and keyboard behavior of a :cpp:class:`ListBox <gui_forms::ListBox>`. A row can be
    unchecked, checked or indeterminate. By default the first click on a row
    selects it and a further click on the selected row toggles its check;
    with :cpp:member:`check_on_click <gui_forms::CheckedListBox::check_on_click>` the first click toggles too. Space toggles the
@@ -53,6 +53,12 @@ gui_forms::CheckedListBox
          ascending order. Indeterminate rows are not included.
 
       **realized_items** : ``std::vector<Item>``, read-only
+         The rows the list shows, top to bottom, with the one row past them that
+         paint realizes: each row's model index, its stable ID, :cpp:class:`ListBox <gui_forms::ListBox>`'s row
+         parts (``row``, ``label``, ``row_focus``) plus ``check_well``, the check
+         box, and ``check``, its mark; and the states ``selected``, ``hot``,
+         ``current``, ``checked`` and ``indeterminate``. The label starts after the
+         check box.
 
    :Events:
 
@@ -67,7 +73,7 @@ gui_forms::CheckedListBox
       **item_check_state_changed** : ``Event<std::size_t, CheckState>``
          Raised after a row's check state changes, immediately after
          :cpp:func:`item_checking <gui_forms::CheckedListBox::item_checking>`. It carries the row index and the new state, which the
-         row already has. It is not raised when the change was cancelled or
+         row already has. It is not raised when the change was canceled or
          left the state as it was.
 
    :Inherited:
@@ -173,7 +179,7 @@ gui_forms::CheckedListBox
 
       void example() {
           FeatureRules rules;
-          (*rules.features).set_item_checked(0U, false);   // cancelled: still checked
+          (*rules.features).set_item_checked(0U, false);   // canceled: still checked
           (*rules.features).set_item_checked(1U, true);    // rules.last_checked is 1
       }
 
@@ -203,6 +209,13 @@ gui_forms::CheckedListBox
 
    .. cpp:function:: std::vector<Item> realized_items() const
 
+      The rows the list shows, top to bottom, with the one row past them that
+      paint realizes: each row's model index, its stable ID, :cpp:class:`ListBox <gui_forms::ListBox>`'s row
+      parts (``row``, ``label``, ``row_focus``) plus ``check_well``, the check
+      box, and ``check``, its mark; and the states ``selected``, ``hot``,
+      ``current``, ``checked`` and ``indeterminate``. The label starts after the
+      check box.
+
 
    .. rubric:: Events
 
@@ -219,7 +232,7 @@ gui_forms::CheckedListBox
 
       Raised after a row's check state changes, immediately after
       :cpp:func:`item_checking <gui_forms::CheckedListBox::item_checking>`. It carries the row index and the new state, which the
-      row already has. It is not raised when the change was cancelled or
+      row already has. It is not raised when the change was canceled or
       left the state as it was.
 
 
@@ -278,7 +291,14 @@ gui_forms::CheckedListBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -298,29 +318,47 @@ gui_forms::CheckedListBox
 
       *Protected.*
 
+      Overrides ``ListBox::on_items_changing``: Called by the items' prepare_edit after ListBox's own checks, before anything changes: a subclass readies its per-item state (reserving) or refuses the edit by throwing.
+
    .. cpp:function:: void on_items_changed(const CollectionEdit& edit) noexcept override
 
       *Protected.*
+
+      Overrides ``ListBox::on_items_changed``: Called by the items' written hook after the items are stored and the selection remapped, before the selection change is raised: a subclass brings its per-item state to the edit. It must not throw; what it allocates it reserved in on_items_changing.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``ListControl::append_interactions``: Panel's interactions, then selected_index_changed; ListBox and ComboBox append their own after these.
+
    .. cpp:function:: double row_text_left() const noexcept override
 
       *Protected.*
+
+      Overrides ``ListBox::row_text_left``: Where a row's text starts, in logical units from the list's left edge:
+      8 in :cpp:class:`ListBox <gui_forms::ListBox>`. A derived list that draws something before the text
+      returns more; :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>` returns its :cpp:member:`indicator_size <gui_forms::CheckedListBox::indicator_size>` plus 14.
+      The text's ``label`` part starts there.
 
    .. cpp:function:: void paint_row_adornment(Painter& painter, std::size_t index, Rect row_bounds, bool selected, bool focused) const override
 
       *Protected.*
 
+      Overrides ``ListBox::paint_row_adornment``: Called for each painted row after its selection plate and before its
+      text, with the row's index, its bounds, whether it is selected and
+      whether the list has focus. :cpp:class:`ListBox <gui_forms::ListBox>`'s draws nothing; :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>`
+      draws the row's check box here.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 18 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 13 supported, 6 deferred, 5 excluded, 3 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -341,20 +379,20 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
      - supported
    * - property
      - ``CheckedItems``
-     - none
-     - unclassified (unmatched)
+     - ``checked_indices``
+     - supported
    * - property
      - ``CheckOnClick``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DataSource``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - property
      - ``DisplayMember``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - property
      - ``Items``
      - ``items``
@@ -366,15 +404,15 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
    * - property
      - ``ThreeDCheckBoxes``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws the check boxes; there is no flat or 3D choice.
    * - property
      - ``UseCompatibleTextRendering``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms draws all text with its own text engine, so there is no GDI or GDI+ rendering choice.
    * - property
      - ``ValueMember``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - ``Click``
      - ``click``
@@ -382,23 +420,23 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
    * - event
      - ``DataSourceChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - ``DisplayMemberChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - event
      - ``DrawItem``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms does not support owner drawing in \`CheckedListBox\` either; the GUI.Forms theme draws its rows.
    * - event
      - ``ItemCheck``
-     - none
-     - unclassified (unmatched)
+     - ``item_checking``
+     - supported
    * - event
      - ``MeasureItem``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms does not support owner drawing in \`CheckedListBox\` either; the GUI.Forms theme draws its rows.
    * - event
      - ``MouseClick``
      - ``mouse_click``
@@ -406,19 +444,19 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
    * - event
      - ``ValueMemberChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListControl\` has no data source; the list controls hold their items as strings.
    * - method
      - ``GetItemChecked``
-     - none
-     - unclassified (unmatched)
+     - ``item_checked``
+     - supported
    * - method
      - ``GetItemCheckState``
-     - none
-     - unclassified (unmatched)
+     - ``item_check_state``
+     - supported
    * - method
      - ``OnItemCheck``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``SetItemChecked``
      - ``set_item_checked``
@@ -431,21 +469,9 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
      - GUI.Forms-only
      - ``item_check_state_changed``
      - supported
-   * - event
-     - GUI.Forms-only
-     - ``item_checking``
-     - supported
    * - method
      - GUI.Forms-only
      - ``add_item``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``item_check_state``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``item_checked``
      - supported
    * - method
      - GUI.Forms-only

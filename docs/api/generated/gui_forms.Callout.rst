@@ -68,6 +68,13 @@ gui_forms::Callout
          The action :cpp:class:`Button <gui_forms::Button>` while :cpp:member:`action_text <gui_forms::Callout::action_text>` is set, else null.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the client rectangle; ``face``, the card, which
+         fills the callout but for the beak's strip; ``beak``, the pointer toward
+         the target, above the card or below it, kept clear of the card's
+         corners; :cpp:func:`close <gui_forms::Callout::close>`, the close mark at the card's top right, hot or pressed
+         under the pointer; and ``actuator``, the action button at the bottom right
+         (empty without :cpp:member:`action_text <gui_forms::Callout::action_text>`).
 
    :Events:
 
@@ -91,13 +98,13 @@ gui_forms::Callout
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::Callout::initialize_control_tree>`
-        -  
+        - Adds the title and text labels as children and brings them up to date.
       * - :cpp:func:`show <gui_forms::Callout::show>`
         - Opens the callout at a target, which must be attached to a window; false, changing nothing, when it is not, or when the callout is already shown or has a parent.
       * - :cpp:func:`close <gui_forms::Callout::close>`
         - Closes a shown callout, with the reason ``programmatic``; false when it is not shown.
       * - :cpp:func:`callout_property_entries <gui_forms::Callout::callout_property_entries>`
-        -  
+        - The property table of :cpp:class:`Callout <gui_forms::Callout>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own five, :cpp:member:`title <gui_forms::Callout::title>`, :cpp:member:`text <gui_forms::Callout::text>`, :cpp:member:`action_text <gui_forms::Callout::action_text>`, :cpp:member:`light_dismiss <gui_forms::Callout::light_dismiss>` and :cpp:member:`prefers_above <gui_forms::Callout::prefers_above>`.
 
    .. seealso::
 
@@ -119,7 +126,7 @@ gui_forms::Callout
    title, described by its text, with a close action. A theme draws the card as
    the ``face`` part (tool-tip family) with the overlay ``shadow`` beneath and
    the ``beak`` on the side towards the target, pointing at the target's
-   centre; ``glyph`` is the close mark. The callout's bounds hold the card and
+   center; ``glyph`` is the close mark. The callout's bounds hold the card and
    the beak, and presses beside the beak pass through.
 
 
@@ -174,6 +181,14 @@ gui_forms::Callout
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the client rectangle; ``face``, the card, which
+      fills the callout but for the beak's strip; ``beak``, the pointer toward
+      the target, above the card or below it, kept clear of the card's
+      corners; :cpp:func:`close <gui_forms::Callout::close>`, the close mark at the card's top right, hot or pressed
+      under the pointer; and ``actuator``, the action button at the bottom right
+      (empty without :cpp:member:`action_text <gui_forms::Callout::action_text>`).
+
 
    .. rubric:: Events
 
@@ -193,6 +208,10 @@ gui_forms::Callout
 
    .. cpp:function:: void initialize_control_tree()
 
+      Adds the title and text labels as children and brings them up to date.
+      ``make_control`` calls it once a shared owner exists; do not call it
+      yourself.
+
    .. cpp:function:: bool show(const Control::Ptr& target)
 
       Opens the callout at a target, which must be attached to a window;
@@ -206,30 +225,73 @@ gui_forms::Callout
 
    .. cpp:function:: static const std::array<PropertyEntry, callout_property_count>& callout_property_entries() noexcept
 
+      The property table of :cpp:class:`Callout <gui_forms::Callout>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own five,
+      :cpp:member:`title <gui_forms::Callout::title>`, :cpp:member:`text <gui_forms::Callout::text>`, :cpp:member:`action_text <gui_forms::Callout::action_text>`, :cpp:member:`light_dismiss <gui_forms::Callout::light_dismiss>` and :cpp:member:`prefers_above <gui_forms::Callout::prefers_above>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: Insets visual_outsets() const noexcept override
 
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
+
+      Overrides ``Control::on_key_bubble``: The bubble phase of the key route: called on each ancestor of the focused
+      control, parent first, after its raiser, while the key is unhandled. The
+      base does nothing.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: bool hit_test_local(Point local) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -241,31 +303,58 @@ gui_forms::Callout
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

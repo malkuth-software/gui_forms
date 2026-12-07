@@ -24,7 +24,9 @@ gui_forms::PlotLinkGroup
    still raises its own ``view_changed``; the group ignores those as echoes of
    its own sets, so a change goes round once and the member that moved is never
    set again. A range a member refuses (one its scale cannot show) is left, and
-   that member keeps its own.
+   that member keeps its own. Windows Forms has no counterpart; its ``Chart``
+   control aligns chart areas only inside one chart
+   (``ChartArea.AlignWithChartArea``).
 
    *Status:* provisional.
 
@@ -48,9 +50,12 @@ gui_forms::PlotLinkGroup
          axis that was not linked makes every member take that link's range.
 
       **x_link** : ``plots::AxisLink``, read-only
-         The linked x range (``plots::AxisLink``); :cpp:func:`y_link <gui_forms::PlotLinkGroup::y_link>` is the y range.
+         The ``plots::AxisLink`` that holds the linked x range. A member's view
+         change writes it while the x axis is linked.
 
       **y_link** : ``plots::AxisLink``, read-only
+         The ``plots::AxisLink`` that holds the linked y range. A member's view
+         change writes it while the y axis is linked.
 
       **member_count** : ``std::size_t``, read-only
          The number of plots that have joined.
@@ -107,9 +112,13 @@ gui_forms::PlotLinkGroup
 
    .. cpp:function:: const plots::AxisLink& x_link() const noexcept
 
-      The linked x range (``plots::AxisLink``); :cpp:func:`y_link <gui_forms::PlotLinkGroup::y_link>` is the y range.
+      The ``plots::AxisLink`` that holds the linked x range. A member's view
+      change writes it while the x axis is linked.
 
    .. cpp:function:: const plots::AxisLink& y_link() const noexcept
+
+      The ``plots::AxisLink`` that holds the linked y range. A member's view
+      change writes it while the y axis is linked.
 
    .. cpp:function:: std::size_t member_count() const noexcept
 

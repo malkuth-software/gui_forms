@@ -49,6 +49,10 @@ scroll_offset
     top.
 content_height
     The height of the header, the group headers and the visible rows.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts, and `face`,
+    the whole list. The rows are an item system with their own parts.
 
 Events
 ------

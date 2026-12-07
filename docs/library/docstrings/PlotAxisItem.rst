@@ -44,6 +44,10 @@ Methods
 axis_description
     The axis as the plot's primitives describe it (`plots::Axis`), on a
     given side.
+plot_axis_item_property_entries
+    The property table of `PlotAxisItem`: `Control`'s entries, then its own
+    seven, `direction`, `scale`, `minimum`, `maximum`, `label`, `auto_fit`
+    and `follow_span`.
 
 See Also
 --------

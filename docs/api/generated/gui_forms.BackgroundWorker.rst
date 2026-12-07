@@ -238,19 +238,31 @@ gui_forms::BackgroundWorker
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
    .. cpp:type:: Work = Delegate<BackgroundWorkerTask&>
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``BackgroundWorker``. Members declared here and by the counterpart: 10 supported, 0 deferred, 0 excluded, 6 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``BackgroundWorker``. Members declared here and by the counterpart: 11 supported, 0 deferred, 3 excluded, 1 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -283,8 +295,8 @@ Counterpart: ``BackgroundWorker``. Members declared here and by the counterpart:
      - supported
    * - event
      - ``DoWork``
-     - none
-     - unclassified (unmatched)
+     - ``set_do_work``
+     - supported
    * - event
      - ``ProgressChanged``
      - ``progress_changed``
@@ -300,19 +312,19 @@ Counterpart: ``BackgroundWorker``. Members declared here and by the counterpart:
    * - method
      - ``OnDoWork``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnProgressChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`progress_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRunWorkerCompleted``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`run_worker_completed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``ReportProgress``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``RunWorkerAsync``
      - ``run_worker_async``
@@ -321,7 +333,3 @@ Counterpart: ``BackgroundWorker``. Members declared here and by the counterpart:
      - GUI.Forms-only
      - ``has_do_work``
      - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``set_do_work``
-     - supported

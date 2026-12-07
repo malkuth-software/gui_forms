@@ -61,7 +61,8 @@ data_source
 column_samples
     The owned columns, as the plot reads them.
 borrowed_x
-    The borrowed x view; `borrowed_y` is the y view.
+    The borrowed x view that `borrow_points` installed; meaningful while
+    `data_source` is `DataSource::borrowed`.
 x_order
     Whether the series' x is monotone.
 pyramid
@@ -77,6 +78,9 @@ data_revision
     A count only changes to the points raise (a set, append, push, borrow or
     clear, a new ring, a signal or channel frame); a live plot copies a
     series again only when it moves.
+borrowed_y
+    The borrowed y view that `borrow_points` installed; meaningful while
+    `data_source` is `DataSource::borrowed`.
 
 Methods
 -------
@@ -99,8 +103,9 @@ push_points
     Without `use_ring` first it throws `std::logic_error`; a point that goes
     back in x throws `std::invalid_argument` and changes nothing.
 borrow_points
-    Reads two borrowed views (`plots::BorrowedSeries`) in place from now on,
-    with their x order. Invalid views throw `std::invalid_argument`.
+    Reads two borrowed views (`plots::BorrowedSeries`) in place under their
+    leases, with their x order, until other data replaces them. Invalid
+    views throw `std::invalid_argument`.
 live_channel
     The channel a producer thread writes (x, y) samples into, made with the
     given capacity on the first call and kept. The series becomes a ring of
@@ -117,6 +122,9 @@ consume_channel
     Moves the channel's published samples into the ring, through scratch
     storage of twice the capacity in doubles, and returns the count taken;
     0 without a channel. The plot calls it.
+plot_series_item_property_entries
+    The property table of `PlotSeriesItem`: `Control`'s entries, then its
+    own six, `kind`, `label`, `source`, `hidden`, `x_axis` and `y_axis`.
 
 See Also
 --------

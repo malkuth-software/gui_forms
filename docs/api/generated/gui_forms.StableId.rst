@@ -34,6 +34,9 @@ gui_forms::StableId
    :Parameters:
 
       **literal** : ``StableIdLiteral``
+         A string literal, through :cpp:class:`StableIdLiteral <gui_forms::StableIdLiteral>`: checked when the program is
+         compiled, so an invalid literal fails to compile, and borrowed from the
+         literal's static storage.
 
    :Properties:
 

@@ -50,7 +50,7 @@ gui_forms::TrackBar
       **visual_style** : ``TrackBarVisualStyle``, default ``TrackBarVisualStyle::classic``
          :cpp:enumerator:`TrackBarVisualStyle::classic <gui_forms::TrackBarVisualStyle::classic>` draws a sunken track and a raised thumb.
          :cpp:enumerator:`TrackBarVisualStyle::filled <gui_forms::TrackBarVisualStyle::filled>` draws a thin track filled with the accent
-         colour up to the thumb. :cpp:enumerator:`TrackBarVisualStyle::compact <gui_forms::TrackBarVisualStyle::compact>` draws the filled
+         color up to the thumb. :cpp:enumerator:`TrackBarVisualStyle::compact <gui_forms::TrackBarVisualStyle::compact>` draws the filled
          track with a smaller thumb and no tick marks.
 
       **thumb_extent** : ``double``
@@ -60,18 +60,35 @@ gui_forms::TrackBar
          Public part geometry in local coordinates (stage T1). The value maps linearly across value_span_bounds(): minimum at its left (horizontal) or bottom (vertical) edge. track_bounds() is the painted groove, which shares the value span's extent along the axis.
 
       **track_bounds** : ``Rect``, read-only
+         The painted groove in local coordinates. It shares the value span's
+         extent along the axis: in the classic style it is the whole value span;
+         in the filled and compact styles it is a 2-unit groove centered in the
+         span.
 
       **fill_bounds** : ``Rect``, read-only
          The value portion of the groove; empty in the classic style.
 
       **thumb_bounds** : ``Rect``, read-only
+         The thumb's square in local coordinates, centered on the value's
+         position along the value span: 14 units in the classic style, 12 filled,
+         8 compact, or :cpp:member:`thumb_extent <gui_forms::TrackBar::thumb_extent>` when that is greater than zero. A mirrored
+         horizontal bar runs from the right.
 
       **ticks_bounds** : ``Rect``, read-only
          The band the tick marks occupy; empty when ticks are not drawn.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole control; ``track``, ``fill`` (empty in the
+         classic style), ``ticks`` (empty when no ticks are drawn) and ``thumb``, as
+         their bounds members give them; and ``focus``, which is the thumb: the
+         track bar shows focus on its thumb. The thumb is also pressed and
+         captured during a drag.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``, and ``pressed`` and ``captured``
+         while the user drags the thumb (which clears ``normal``).
 
    :Inherited:
 
@@ -86,7 +103,7 @@ gui_forms::TrackBar
       :widths: 35 65
 
       * - :cpp:func:`track_bar_property_entries <gui_forms::TrackBar::track_bar_property_entries>`
-        -  
+        - The property table of :cpp:class:`TrackBar <gui_forms::TrackBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own three, :cpp:member:`tick_frequency <gui_forms::TrackBar::tick_frequency>`, :cpp:member:`visual_style <gui_forms::TrackBar::visual_style>` and :cpp:member:`thumb_extent <gui_forms::TrackBar::thumb_extent>`.
 
    .. seealso::
 
@@ -210,7 +227,7 @@ gui_forms::TrackBar
 
       :cpp:enumerator:`TrackBarVisualStyle::classic <gui_forms::TrackBarVisualStyle::classic>` draws a sunken track and a raised thumb.
       :cpp:enumerator:`TrackBarVisualStyle::filled <gui_forms::TrackBarVisualStyle::filled>` draws a thin track filled with the accent
-      colour up to the thumb. :cpp:enumerator:`TrackBarVisualStyle::compact <gui_forms::TrackBarVisualStyle::compact>` draws the filled
+      color up to the thumb. :cpp:enumerator:`TrackBarVisualStyle::compact <gui_forms::TrackBarVisualStyle::compact>` draws the filled
       track with a smaller thumb and no tick marks.
 
    .. cpp:member:: double thumb_extent
@@ -223,11 +240,21 @@ gui_forms::TrackBar
 
    .. cpp:function:: Rect track_bounds() const noexcept
 
+      The painted groove in local coordinates. It shares the value span's
+      extent along the axis: in the classic style it is the whole value span;
+      in the filled and compact styles it is a 2-unit groove centered in the
+      span.
+
    .. cpp:function:: Rect fill_bounds() const noexcept
 
       The value portion of the groove; empty in the classic style.
 
    .. cpp:function:: Rect thumb_bounds() const noexcept
+
+      The thumb's square in local coordinates, centered on the value's
+      position along the value span: 14 units in the classic style, 12 filled,
+      8 compact, or :cpp:member:`thumb_extent <gui_forms::TrackBar::thumb_extent>` when that is greater than zero. A mirrored
+      horizontal bar runs from the right.
 
    .. cpp:function:: Rect ticks_bounds() const noexcept
 
@@ -235,45 +262,106 @@ gui_forms::TrackBar
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole control; ``track``, ``fill`` (empty in the
+      classic style), ``ticks`` (empty when no ticks are drawn) and ``thumb``, as
+      their bounds members give them; and ``focus``, which is the thumb: the
+      track bar shows focus on its thumb. The thumb is also pressed and
+      captured during a drag.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``, and ``pressed`` and ``captured``
+      while the user drags the thumb (which clears ``normal``).
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static const std::array<PropertyEntry, track_bar_property_count>& track_bar_property_entries() noexcept
 
+      The property table of :cpp:class:`TrackBar <gui_forms::TrackBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own
+      three, :cpp:member:`tick_frequency <gui_forms::TrackBar::tick_frequency>`, :cpp:member:`visual_style <gui_forms::TrackBar::visual_style>` and :cpp:member:`thumb_extent <gui_forms::TrackBar::thumb_extent>`. A derived
+      type joins its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_capture_changed() override
 
@@ -285,11 +373,21 @@ gui_forms::TrackBar
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t track_bar_property_count
 
@@ -297,7 +395,7 @@ gui_forms::TrackBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supported, 0 deferred, 1 excluded, 29 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TrackBar``. Members declared here and by the counterpart: 15 supported, 2 deferred, 9 excluded, 16 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -315,11 +413,11 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - property
      - ``LargeChange``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Maximum``
      - ``maximum``
@@ -331,19 +429,19 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - property
      - ``Orientation``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Padding``
      - ``padding``
      - unclassified (untested)
    * - property
      - ``RightToLeftLayout``
-     - none
-     - unclassified (unmatched)
+     - ``layout_direction``
+     - unclassified (untested)
    * - property
      - ``SmallChange``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``TickFrequency``
      - ``tick_frequency``
@@ -351,7 +449,7 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - property
      - ``TickStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Value``
      - ``value``
@@ -363,11 +461,11 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``Click``
      - ``click``
@@ -379,15 +477,15 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - event
      - ``FontChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`TrackBar\` shows no text and has no font; Windows Forms hides this event too.
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no fore color change event; only an override of \`Control::on_fore_color_changed\` observes the change.
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - event
      - ``MouseClick``
      - ``mouse_click``
@@ -399,15 +497,15 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``Scroll``
      - ``scroll``
@@ -415,7 +513,7 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`TrackBar\` shows no text; Windows Forms hides this event too.
    * - event
      - ``ValueChanged``
      - ``value_changed``
@@ -431,11 +529,11 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 12 supp
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``OnScroll``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`scroll\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnValueChanged``
      - ``on_value_changed``

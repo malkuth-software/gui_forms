@@ -45,21 +45,29 @@ gui_forms::Sparkline
          Whether the band under the line is shaded.
 
       **values** : ``plots::SeriesSpans<double>``, read-only
-         The values kept now, oldest first.
+         The values kept, oldest first.
 
       **latest** : ``stxlib::Optional<double>``, read-only
          The newest finite value, or none.
 
       **extent** : ``plots::PlotRange``, read-only
-         The finite extent of the values kept now; an invalid range when there
+         The finite extent of the values kept; an invalid range when there
          are none.
 
       **plot_bounds** : ``Rect``, read-only
          The rectangle the line is drawn in, in local coordinates.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole control; ``plot``, the rectangle the
+         line is drawn in (:cpp:func:`plot_bounds <gui_forms::Sparkline::plot_bounds>`); ``series``, the same rectangle, present
+         while any value is kept; and ``marker``, the 4-unit column on the plot's
+         right edge where the newest value's dot sits, present while :cpp:func:`latest <gui_forms::Sparkline::latest>` has
+         a value.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled`` and
+         ``disabled``. A sparkline takes no focus and no pointer state.
 
    :Inherited:
 
@@ -74,11 +82,11 @@ gui_forms::Sparkline
       * - :cpp:func:`push <gui_forms::Sparkline::push>`
         - Appends a value, dropping the oldest past the capacity.
       * - :cpp:func:`push_values <gui_forms::Sparkline::push_values>`
-        -  
+        - Appends the values in order, dropping the oldest past :cpp:member:`capacity <gui_forms::Sparkline::capacity>`, as repeated :cpp:func:`push <gui_forms::Sparkline::push>` calls would.
       * - :cpp:func:`clear_values <gui_forms::Sparkline::clear_values>`
         - Removes every value.
       * - :cpp:func:`sparkline_property_entries <gui_forms::Sparkline::sparkline_property_entries>`
-        -  
+        - The property table of :cpp:class:`Sparkline <gui_forms::Sparkline>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own two, :cpp:member:`capacity <gui_forms::Sparkline::capacity>` and :cpp:member:`fill <gui_forms::Sparkline::fill>`.
 
    .. seealso::
 
@@ -123,7 +131,7 @@ gui_forms::Sparkline
 
    .. cpp:function:: plots::SeriesSpans<double> values() const noexcept
 
-      The values kept now, oldest first.
+      The values kept, oldest first.
 
    .. cpp:function:: stxlib::Optional<double> latest() const noexcept
 
@@ -131,7 +139,7 @@ gui_forms::Sparkline
 
    .. cpp:function:: plots::PlotRange extent() const noexcept
 
-      The finite extent of the values kept now; an invalid range when there
+      The finite extent of the values kept; an invalid range when there
       are none.
 
    .. cpp:function:: Rect plot_bounds() const noexcept
@@ -140,7 +148,17 @@ gui_forms::Sparkline
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole control; ``plot``, the rectangle the
+      line is drawn in (:cpp:func:`plot_bounds <gui_forms::Sparkline::plot_bounds>`); ``series``, the same rectangle, present
+      while any value is kept; and ``marker``, the 4-unit column on the plot's
+      right edge where the newest value's dot sits, present while :cpp:func:`latest <gui_forms::Sparkline::latest>` has
+      a value.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled`` and
+      ``disabled``. A sparkline takes no focus and no pointer state.
 
 
    .. rubric:: Methods
@@ -153,30 +171,61 @@ gui_forms::Sparkline
 
    .. cpp:function:: void push_values(std::span<const double> values)
 
+      Appends the values in order, dropping the oldest past :cpp:member:`capacity <gui_forms::Sparkline::capacity>`, as
+      repeated :cpp:func:`push <gui_forms::Sparkline::push>` calls would. NaN is a gap in the line. Any infinity
+      among them throws ``std::invalid_argument`` before anything is appended.
+      An empty span does nothing.
+
    .. cpp:function:: void clear_values()
 
       Removes every value.
 
    .. cpp:function:: static const std::array<PropertyEntry, sparkline_property_count>& sparkline_property_entries() noexcept
 
+      The property table of :cpp:class:`Sparkline <gui_forms::Sparkline>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      two, :cpp:member:`capacity <gui_forms::Sparkline::capacity>` and :cpp:member:`fill <gui_forms::Sparkline::fill>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t sparkline_property_count
 

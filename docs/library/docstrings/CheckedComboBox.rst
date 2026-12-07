@@ -36,6 +36,12 @@ checked_ids
 text
     The checked items' texts joined by the separator; empty while none is
     checked.
+parts
+    The box's parts and where they lie, in local coordinates after layout:
+    ``region``; ``well``, the field's ground; ``label``, its text;
+    ``actuator``, the drop-down button; ``glyph``, the button's arrow; and
+    ``focus``, over the well. The parts draw in the box's states, `open`
+    while the list is.
 
 Events
 ------
@@ -64,6 +70,11 @@ show_drop_down
     items.
 close_drop_down
     Closes the open list. Returns false when it is not open.
+checked_combo_box_property_entries
+    The property table of `CheckedComboBox`: `Control`'s entries, then its
+    own three (`separator`, `placeholder_text` and `max_drop_down_items`).
+    `property_table` returns it; `.form` files and property tools read and
+    write those properties by name through it.
 
 See Also
 --------

@@ -67,7 +67,7 @@ gui_forms::TabPage
       :widths: 35 65
 
       * - :cpp:func:`tab_page_property_entries <gui_forms::TabPage::tab_page_property_entries>`
-        -  
+        - The property table of :cpp:class:`TabPage <gui_forms::TabPage>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own one, :cpp:member:`text <gui_forms::TabPage::text>`.
 
    .. seealso::
 
@@ -75,7 +75,7 @@ gui_forms::TabPage
          The control that holds and selects pages.
 
       :cpp:class:`Panel <gui_forms::Panel>`
-         The container behaviour a page inherits.
+         The container behavior a page inherits.
 
    .. rubric:: Notes
 
@@ -110,7 +110,7 @@ gui_forms::TabPage
       (*fonts).add_child(sample);
       (*fonts).auto_scroll = true;   // scroll the page, not the tab control
       (*tabs).add_page(fonts);
-      (*fonts).text = "Fonts and colours";   // the tab shows the new caption
+      (*fonts).text = "Fonts and colors";   // the tab shows the new caption
 
 
    .. rubric:: Construction
@@ -144,14 +144,25 @@ gui_forms::TabPage
 
    .. cpp:function:: static const std::array<PropertyEntry, tab_page_property_count>& tab_page_property_entries() noexcept
 
+      The property table of :cpp:class:`TabPage <gui_forms::TabPage>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own one,
+      :cpp:member:`text <gui_forms::TabPage::text>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t tab_page_property_count
 
@@ -159,7 +170,7 @@ gui_forms::TabPage
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TabPage``. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 17 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TabPage``. Members declared here and by the counterpart: 6 supported, 2 deferred, 7 excluded, 7 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -181,19 +192,19 @@ Counterpart: ``TabPage``. Members declared here and by the counterpart: 5 suppor
    * - property
      - ``ImageIndex``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ImageKey``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Location``
      - none
-     - unclassified (unmatched)
+     - excluded: The TabControl places its pages; their position, size, dock and tab order are not set by the program.
    * - property
      - ``PreferredSize``
      - none
-     - unclassified (unmatched)
+     - excluded: The TabControl places its pages; their position, size, dock and tab order are not set by the program.
    * - property
      - ``TabIndex``
      - ``tab_index``
@@ -209,7 +220,7 @@ Counterpart: ``TabPage``. Members declared here and by the counterpart: 5 suppor
    * - property
      - ``UseVisualStyleBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme paints the page ground; there are no visual styles to opt into.
    * - property
      - ``Visible``
      - ``visible``
@@ -221,7 +232,7 @@ Counterpart: ``TabPage``. Members declared here and by the counterpart: 5 suppor
    * - event
      - ``DockChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The TabControl places its pages; their position, size, dock and tab order are not set by the program.
    * - event
      - ``EnabledChanged``
      - ``enabled_changed``
@@ -229,19 +240,19 @@ Counterpart: ``TabPage``. Members declared here and by the counterpart: 5 suppor
    * - event
      - ``LocationChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The TabControl places its pages; their position, size, dock and tab order are not set by the program.
    * - event
      - ``TabIndexChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The TabControl places its pages; their position, size, dock and tab order are not set by the program.
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The TabControl places its pages; their position, size, dock and tab order are not set by the program.
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: TabPage raises no text change event; a write to its \`text\` updates its tab.
    * - event
      - ``VisibleChanged``
      - ``visible_changed``
@@ -249,7 +260,7 @@ Counterpart: ``TabPage``. Members declared here and by the counterpart: 5 suppor
    * - method
      - ``GetTabPageOfComponent``
      - none
-     - unclassified (unmatched)
+     - deferred: No query finds the TabPage that holds a control; walk \`Control::parent\`.
    * - property
      - ``Control.Text``
      - ``text``

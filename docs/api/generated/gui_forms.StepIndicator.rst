@@ -49,6 +49,12 @@ gui_forms::StepIndicator
          Whether the indicator agrees with itself (state hunt, 2026-11-23): the current step names one of the steps, or is 0 with none. For tests and diagnostics.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout; each joins one piece per step into the rectangle that
+         holds them all: ``region``, the client rectangle; ``chip``, the step
+         circles; ``glyph``, the circles of the completed steps (before
+         :cpp:member:`current_step <gui_forms::StepIndicator::current_step>`), which show a check; ``divider``, the connectors between
+         steps; and ``caption``, the step names.
 
    :Events:
 
@@ -71,7 +77,7 @@ gui_forms::StepIndicator
       * - :cpp:func:`step_at <gui_forms::StepIndicator::step_at>`
         - The step whose chip or name contains a local point, or none.
       * - :cpp:func:`step_indicator_property_entries <gui_forms::StepIndicator::step_indicator_property_entries>`
-        -  
+        - The property table of :cpp:class:`StepIndicator <gui_forms::StepIndicator>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own one, :cpp:member:`current_step <gui_forms::StepIndicator::current_step>`.
 
    .. seealso::
 
@@ -119,6 +125,13 @@ gui_forms::StepIndicator
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout; each joins one piece per step into the rectangle that
+      holds them all: ``region``, the client rectangle; ``chip``, the step
+      circles; ``glyph``, the circles of the completed steps (before
+      :cpp:member:`current_step <gui_forms::StepIndicator::current_step>`), which show a check; ``divider``, the connectors between
+      steps; and ``caption``, the step names.
+
 
    .. rubric:: Events
 
@@ -139,28 +152,61 @@ gui_forms::StepIndicator
 
    .. cpp:function:: static const std::array<PropertyEntry, step_indicator_property_count>& step_indicator_property_entries() noexcept
 
+      The property table of :cpp:class:`StepIndicator <gui_forms::StepIndicator>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      one, :cpp:member:`current_step <gui_forms::StepIndicator::current_step>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t step_indicator_property_count
 

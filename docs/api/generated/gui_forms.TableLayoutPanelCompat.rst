@@ -83,7 +83,7 @@ gui_forms::TableLayoutPanelCompat
          :cpp:member:`track_spacing <gui_forms::TableLayoutPanelCompat::track_spacing>` gaps. Changing it does not affect layout.
 
       **track_spacing** : ``Size``, default ``{0.0, 0.0}``
-         Space left between neighbouring columns (``width``) and rows (``height``),
+         Space left between neighboring columns (``width``) and rows (``height``),
          but not outside the outer tracks. Each value must be finite and between
          0 and 256.
 
@@ -126,6 +126,12 @@ gui_forms::TableLayoutPanelCompat
          for it.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts, and
+         ``cell_grid``, the extent the cell borders rule (every track and the
+         spacing between them, from the padding origin), present while
+         :cpp:member:`cell_border_style <gui_forms::TableLayoutPanelCompat::cell_border_style>` is not :cpp:enumerator:`TableCellBorderStyle::none <gui_forms::TableCellBorderStyle::none>` and the table
+         has tracks.
 
    :Inherited:
 
@@ -142,7 +148,7 @@ gui_forms::TableLayoutPanelCompat
       :widths: 35 65
 
       * - :cpp:func:`table_child_property_entries <gui_forms::TableLayoutPanelCompat::table_child_property_entries>`
-        -  
+        - The child properties the panel gives its direct children, as Windows Forms' ``TableLayoutPanel`` extender properties and WPF's attached properties do: :cpp:member:`cell <gui_forms::TableLayoutPanelCompat::cell>` first, since a span needs it, then :cpp:member:`column_span <gui_forms::TableLayoutPanelCompat::column_span>` and :cpp:member:`row_span <gui_forms::TableLayoutPanelCompat::row_span>` (Windows Forms' ``SetCellPosition``, ``SetColumnSpan`` and ``SetRowSpan``).
       * - :cpp:func:`cell_position <gui_forms::TableLayoutPanelCompat::cell_position>`
         - The cell the last layout placed ``child`` in: its explicit cell, or the one automatic placement found.
       * - :cpp:func:`clear_cell <gui_forms::TableLayoutPanelCompat::clear_cell>`
@@ -152,7 +158,7 @@ gui_forms::TableLayoutPanelCompat
       * - :cpp:func:`control_from_position <gui_forms::TableLayoutPanelCompat::control_from_position>`
         - The visible child whose cell or span covers the given column and row, or null.
       * - :cpp:func:`table_layout_panel_compat_property_entries <gui_forms::TableLayoutPanelCompat::table_layout_panel_compat_property_entries>`
-        -  
+        - The property table of :cpp:class:`TableLayoutPanelCompat <gui_forms::TableLayoutPanelCompat>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own seven, :cpp:member:`grow_style <gui_forms::TableLayoutPanelCompat::grow_style>`, :cpp:member:`cell_border_style <gui_forms::TableLayoutPanelCompat::cell_border_style>`, :cpp:member:`track_spacing <gui_forms::TableLayoutPanelCompat::track_spacing>`, :cpp:member:`column_count <gui_forms::TableLayoutPanelCompat::column_count>`, :cpp:member:`row_count <gui_forms::TableLayoutPanelCompat::row_count>`, :cpp:func:`column_styles <gui_forms::TableLayoutPanelCompat::column_styles>` and :cpp:func:`row_styles <gui_forms::TableLayoutPanelCompat::row_styles>`.
       * - :cpp:func:`set_column_style <gui_forms::TableLayoutPanelCompat::set_column_style>`
         - ``set_column_style(column, style)`` sets how one column is sized.
       * - :cpp:func:`set_row_style <gui_forms::TableLayoutPanelCompat::set_row_style>`
@@ -322,7 +328,7 @@ gui_forms::TableLayoutPanelCompat
 
    .. cpp:member:: Size track_spacing
 
-      Space left between neighbouring columns (``width``) and rows (``height``),
+      Space left between neighboring columns (``width``) and rows (``height``),
       but not outside the outer tracks. Each value must be finite and between
       0 and 256.
 
@@ -382,10 +388,24 @@ gui_forms::TableLayoutPanelCompat
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts, and
+      ``cell_grid``, the extent the cell borders rule (every track and the
+      spacing between them, from the padding origin), present while
+      :cpp:member:`cell_border_style <gui_forms::TableLayoutPanelCompat::cell_border_style>` is not :cpp:enumerator:`TableCellBorderStyle::none <gui_forms::TableCellBorderStyle::none>` and the table
+      has tracks.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: static const std::array<ChildPropertyEntry, table_child_property_count>& table_child_property_entries() noexcept
+
+      The child properties the panel gives its direct children, as Windows
+      Forms' ``TableLayoutPanel`` extender properties and WPF's attached
+      properties do: :cpp:member:`cell <gui_forms::TableLayoutPanelCompat::cell>` first, since a span needs it, then :cpp:member:`column_span <gui_forms::TableLayoutPanelCompat::column_span>`
+      and :cpp:member:`row_span <gui_forms::TableLayoutPanelCompat::row_span>` (Windows Forms' ``SetCellPosition``, ``SetColumnSpan`` and
+      ``SetRowSpan``). Each is stored per child and has no change event.
+      ``child_property_table`` returns this table.
 
    .. cpp:function:: stxlib::Optional<TableLayoutCellPosition> cell_position(const Control& child) const
 
@@ -411,6 +431,10 @@ gui_forms::TableLayoutPanelCompat
 
    .. cpp:function:: static const std::array<PropertyEntry, table_layout_panel_compat_property_count>& table_layout_panel_compat_property_entries() noexcept
 
+      The property table of :cpp:class:`TableLayoutPanelCompat <gui_forms::TableLayoutPanelCompat>`: :cpp:class:`Control <gui_forms::Control>`'s entries,
+      then its own seven, :cpp:member:`grow_style <gui_forms::TableLayoutPanelCompat::grow_style>`, :cpp:member:`cell_border_style <gui_forms::TableLayoutPanelCompat::cell_border_style>`, :cpp:member:`track_spacing <gui_forms::TableLayoutPanelCompat::track_spacing>`,
+      :cpp:member:`column_count <gui_forms::TableLayoutPanelCompat::column_count>`, :cpp:member:`row_count <gui_forms::TableLayoutPanelCompat::row_count>`, :cpp:func:`column_styles <gui_forms::TableLayoutPanelCompat::column_styles>` and :cpp:func:`row_styles <gui_forms::TableLayoutPanelCompat::row_styles>`.
+
    .. cpp:function:: void set_column_style(std::size_t column, TableLayoutStyle style)
 
       ``set_column_style(column, style)`` sets how one column is sized.
@@ -434,25 +458,49 @@ gui_forms::TableLayoutPanelCompat
 
    .. cpp:function:: std::span<const ChildPropertyEntry> child_property_table() const noexcept override
 
+      Overrides ``Control::child_property_table``: The properties this type provides to its direct children (attached properties: study sections 10 and 15.4), stored here per child. Empty by default; a container returns its constant child table (join_property_tables puts a base's entries first).
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void child_leaving(const Control& child) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::child_leaving``: Called by remove_child and by the child's disposal while ``child`` is still this control's child, just before it leaves: a container erases what it stores for the child (its child property values), so a child added again starts from the defaults. It may not mutate the tree.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t table_child_property_count
 
@@ -464,7 +512,7 @@ gui_forms::TableLayoutPanelCompat
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TableLayoutPanel``. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 26 unclassified; 13 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TableLayoutPanel``. Members declared here and by the counterpart: 15 supported, 2 deferred, 1 excluded, 17 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -482,7 +530,7 @@ Counterpart: ``TableLayoutPanel``. Members declared here and by the counterpart:
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: TableLayoutPanelCompat has no border style; \`cell_border_style\` draws the cell lines.
    * - property
      - ``CellBorderStyle``
      - ``cell_border_style``
@@ -497,16 +545,16 @@ Counterpart: ``TableLayoutPanel``. Members declared here and by the counterpart:
      - supported
    * - property
      - ``Controls``
-     - none
-     - unclassified (unmatched)
+     - ``children``
+     - supported
    * - property
      - ``GrowStyle``
      - ``grow_style``
      - unclassified (untested)
    * - property
      - ``LayoutSettings``
-     - none
-     - unclassified (unmatched)
+     - ``column_styles``
+     - supported
    * - property
      - ``RowCount``
      - ``row_count``
@@ -518,78 +566,70 @@ Counterpart: ``TableLayoutPanel``. Members declared here and by the counterpart:
    * - event
      - ``CellPaint``
      - none
-     - unclassified (unmatched)
+     - deferred: The panel raises no per-cell paint event; \`cell_border_style\` draws the cell lines.
    * - method
      - ``GetCellPosition``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``GetColumn``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``GetColumnSpan``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``GetColumnWidths``
-     - none
-     - unclassified (unmatched)
+     - ``column_widths``
+     - supported
    * - method
      - ``GetControlFromPosition``
-     - none
-     - unclassified (unmatched)
+     - ``control_from_position``
+     - supported
    * - method
      - ``GetPositionFromControl``
-     - none
-     - unclassified (unmatched)
+     - ``cell_position``
+     - supported
    * - method
      - ``GetRow``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``GetRowHeights``
-     - none
-     - unclassified (unmatched)
+     - ``row_heights``
+     - supported
    * - method
      - ``GetRowSpan``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``OnCellPaint``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``SetCellPosition``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetColumn``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetColumnSpan``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetRow``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetRowSpan``
      - none
-     - unclassified (unmatched)
-   * - property
-     - GUI.Forms-only
-     - ``column_widths``
-     - supported
+     - unclassified (untested-mapped)
    * - property
      - GUI.Forms-only
      - ``layout_overflowed``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``row_heights``
      - supported
    * - property
      - GUI.Forms-only
@@ -601,15 +641,7 @@ Counterpart: ``TableLayoutPanel``. Members declared here and by the counterpart:
      - unclassified (untested)
    * - method
      - GUI.Forms-only
-     - ``cell_position``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``clear_cell``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``control_from_position``
      - supported
    * - method
      - GUI.Forms-only

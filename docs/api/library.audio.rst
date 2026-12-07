@@ -7,8 +7,20 @@ Audio
 
 PCM clips, Ogg decoding and the audio engine in ``GUIForms::Audio``.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>`
+     - A command queue that switches looping music clips on bar boundaries, with a crossfade, and reports each command's outcome.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.AudioLoopTransport
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
@@ -28,8 +40,6 @@ Types
      -  
    * - :cpp:class:`AudioLoopReceipt <gui_forms::AudioLoopReceipt>`
      -  
-   * - :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>`
-     - Development profile: fixed-rate stereo 48 kHz loops, no seek or pitch.
    * - :cpp:class:`AudioVoice <gui_forms::AudioVoice>`
      -  
 
@@ -176,40 +186,6 @@ Types
    .. cpp:member:: std::uint64_t id
 
       Default: ``{}, epoch{}, admission_frame{}, application_frame{}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: AudioLoopTransport final
-
-   ``#include <gui_forms/audio/loop_transport/loop_transport.hpp>`` (:src:`source <include/gui_forms/audio/loop_transport/loop_transport.hpp>`)
-
-   Development profile: fixed-rate stereo 48 kHz loops, no seek or pitch. One control thread creates, commands, polls and destroys this owner. Commands are enqueued, then admitted at an audio read boundary; poll distinguishes them. The current source grid selects the first boundary strictly after admission+ lead, including its actual loop end. A new source starts at frame zero there. Pause freezes transport time, but commands still process. Empty unpaused time advances. Stop preserves pause/time; only a new engine transport gets an epoch. 16 commands, 32 retained clip slots, 64 bounded receipts. Full admission leaves prior work unchanged. Poll/command calls reclaim retired clips on this thread. Clip lengths are 1..28,800,000 frames; bar is 1..incoming clip length, lead 0..480,000 and fade 0..48,000. For N>=2 the old track gains 1-j/(N-1) on samples j=0..N-1 while the new track has full gain. N=0/1 cuts immediately. Mixing overlap can clip. A change during a fade replaces only the pending request, preserves its original admission+lead cutoff and waits for fade end. Poll observes engine failure for unfinished receipts without rewriting their phase or timing. Device loss/interruption and mixer errors report backend_error; closed remains distinct. Already-terminal receipts preserve their outcome. Applied is terminal at the first incoming sample; cancellation then is too late. Expired receipt history gives expired_target, not an inferred result. Destruction and move assignment require the creating control thread. No public offline AudioEngine::render may overlap control or device operations.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: AudioLoopTransport()
-
-   .. cpp:function:: AudioLoopTransport(AudioLoopTransport&&) noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: AudioLoopCommand change(std::shared_ptr<const AudioClip> clip, AudioLoopChange timing)
-
-   .. cpp:function:: AudioLoopCommand pause()
-
-   .. cpp:function:: AudioLoopCommand resume()
-
-   .. cpp:function:: AudioLoopCommand stop()
-
-   .. cpp:function:: AudioLoopCommand cancel(std::uint64_t id)
-
-   .. cpp:function:: AudioLoopReceipt poll(std::uint64_t id)
-
-   .. cpp:function:: AudioLoopStatus close()
-
-   .. cpp:function:: AudioLoopCommand set_gain(double gain)
 
 .. cpp:namespace:: gui_forms
 

@@ -1,12 +1,13 @@
 The File tab's full page: a column of commands and topics beside the topic's page.
 
-A Backstage view (stage RB, phase 6; owner decisions 3 and 26, after Office
-2010) shows a column down its left of fast commands, which run their
+A Backstage view, modeled on the Backstage view of Microsoft Office, shows a
+column down its left of fast commands, which run their
 `Command`, and topics, which show their page beside the column. Pages are
 child controls the application made. A `Ribbon` given a Backstage view
 (`Ribbon::set_backstage`) opens it from the File tab over everything below
 its tab row; Escape, the File tab, another tab or a definitive command
-returns to the document. The view itself only asks to close.
+returns to the document. The view itself only asks to close. Windows Forms
+has no counterpart.
 
 Parameters
 ----------
@@ -33,14 +34,21 @@ column_width : default ``132``
     `set_column_width` throws `std::invalid_argument` outside 48 to 480.
 realized_items
     The column's entries, their parts and states.
+parts
+    The view's parts, in local coordinates after layout: ``region``, the
+    whole view; ``column``, the entries' band down the left edge,
+    `column_width` wide (at most the view's width); ``page``, the rest, where the selected topic's page shows; and
+    ``focus``, which covers the column. ``column`` and ``page`` record the
+    states they were drawn in.
 
 Events
 ------
 topic_changed
     Raised after the selected topic changes.
 close_requested
-    Raised for Escape and after a definitive command ran; the owner closes
-    the view.
+    Raised for Escape and after a definitive command ran. The `Ribbon` that
+    holds the view closes it; a view used on its own is closed by the
+    application.
 
 Methods
 -------
@@ -63,10 +71,10 @@ texts activate them.
 
 The view publishes ``region``, ``column``, ``page`` and ``focus``, and the
 ``backstage_item`` item system (``item_face``, ``item_icon``, ``item_label``,
-``item_focus``; hot, pressed, selected, disabled, focus_visible). The column
-and page are told apart by their surfaces (decision 26): the column on the
-card family and the page on the window family, until the default theme (T4)
-gives the column its own. To accessibility the view is a group whose
+``item_focus``; hot, pressed, selected, disabled, focus_visible). The page
+paints on the window surface and the column on the card surface; a theme's
+``backstage-view::part(column)`` and ``part(page)`` rules restyle them. To
+accessibility the view is a group whose
 entries are positioned buttons (commands) and tabs (topics, selected while
 shown).
 

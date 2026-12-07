@@ -64,7 +64,7 @@ Command : The shared identity and state.
 
 Notes
 -----
-The value commands that follow (spinner, combo box, colour and font) take
+The value commands that follow (spinner, combo box, color and font) take
 the same shape: a shared `Command`, one typed value, `set_value` for the
 program's changes, `commit` for the user's choice, and a refused commit while
 the command is disabled. Only the gallery command has previews (owner
@@ -74,7 +74,7 @@ Events arrive on the UI thread, in this order: previews and their
 cancellation as the user moves; on a commit, `value_changed` and then the
 command's `invoked`, so a handler of `invoked` reads the new value. A preview
 is never an undo step: the application shows it and restores the document
-when it is cancelled.
+when it is canceled.
 
 Examples
 --------

@@ -22,6 +22,15 @@ gui_forms::DockEdit
    each sets the fields its kind reads. The subject of a moving edit is a
    :cpp:class:`DockSubject <gui_forms::DockSubject>`: one panel (a tab drag) or a whole stack (a caption drag).
 
+   :cpp:func:`set_frame_bounds <gui_forms::DockEdit::set_frame_bounds>`, :cpp:func:`set_frame_state <gui_forms::DockEdit::set_frame_state>` and :cpp:func:`set_frame_icon_slot <gui_forms::DockEdit::set_frame_icon_slot>` name a
+   document docked in the main site's document area; they are refused with
+   ``not_placed`` for a document in no stack and ``not_in_main_site`` for one
+   elsewhere. They are accepted in either presentation, so a program can place
+   frames before showing them, and they give a document a default frame
+   (cascaded, in front) when it has none. These three and
+   :cpp:func:`set_document_presentation <gui_forms::DockEdit::set_document_presentation>` move no panel, so a workspace lock does not
+   refuse them.
+
    .. rubric:: Methods
 
    .. list-table::
@@ -43,7 +52,7 @@ gui_forms::DockEdit
       * - :cpp:func:`hide <gui_forms::DockEdit::hide>`
         - Takes a panel out of its stack and keeps its placeholder.
       * - :cpp:func:`show <gui_forms::DockEdit::show>`
-        - Places a hidden or never-placed panel: where it was last (its stack and index, else beside the same neighbour; its floating frame; its edge), else at its descriptor's default placement.
+        - Places a hidden or never-placed panel: where it was last (its stack and index, else beside the same neighbor; its floating frame; its edge), else at its descriptor's default placement.
       * - :cpp:func:`close <gui_forms::DockEdit::close>`
         - Takes a panel out.
       * - :cpp:func:`move <gui_forms::DockEdit::move>`
@@ -55,13 +64,13 @@ gui_forms::DockEdit
       * - :cpp:func:`set_floating_frame <gui_forms::DockEdit::set_floating_frame>`
         - Sets a floating site's frame and monitor, as the window moves.
       * - :cpp:func:`set_document_presentation <gui_forms::DockEdit::set_document_presentation>`
-        - The frames presentation (DK decisions 60 to 63).
+        - Shows the main site's documents as tabs in document stacks (:cpp:enumerator:`DockDocumentPresentation::tabs <gui_forms::DockDocumentPresentation::tabs>`) or each in its own overlapping frame inside the document area (:cpp:enumerator:`DockDocumentPresentation::frames <gui_forms::DockDocumentPresentation::frames>`, a multiple document interface).
       * - :cpp:func:`set_frame_bounds <gui_forms::DockEdit::set_frame_bounds>`
-        - The frame's normal bounds (finite, positive size; else invalid_frame).
+        - Sets a document frame's normal bounds, in the document area's coordinates, as Windows Forms' ``Form.Bounds`` on an MDI child.
       * - :cpp:func:`set_frame_state <gui_forms::DockEdit::set_frame_state>`
-        - Minimizing takes the first icon slot no other minimized frame of the area holds; restoring and maximizing keep the normal bounds.
+        - Sets a document frame to :cpp:enumerator:`DockFrameState::normal <gui_forms::DockFrameState::normal>`, ``minimized`` or ``maximized`` (Windows Forms' :cpp:enum:`FormWindowState <gui_forms::FormWindowState>` on an MDI child).
       * - :cpp:func:`set_frame_icon_slot <gui_forms::DockEdit::set_frame_icon_slot>`
-        -  
+        - Sets the place a document's frame takes in the row of minimized icons, 0 first.
 
    .. seealso::
 
@@ -150,7 +159,7 @@ gui_forms::DockEdit
    .. cpp:function:: static DockEdit show(DockPanelId panel)
 
       Places a hidden or never-placed panel: where it was last (its stack and
-      index, else beside the same neighbour; its floating frame; its edge),
+      index, else beside the same neighbor; its floating frame; its edge),
       else at its descriptor's default placement.
 
    .. cpp:function:: static DockEdit close(DockPanelId panel)
@@ -176,17 +185,36 @@ gui_forms::DockEdit
 
    .. cpp:function:: static DockEdit set_document_presentation(DockDocumentPresentation presentation)
 
-      The frames presentation (DK decisions 60 to 63). The frame edits name a document docked in the main site's document area (not_placed when it is in no stack, not_in_main_site when it is elsewhere); they are accepted in either presentation, so a program may place frames before showing them, and give the document a frame memory when it has none. None of them moves a panel, so the docking lock does not refuse them.
+      Shows the main site's documents as tabs in document stacks
+      (:cpp:enumerator:`DockDocumentPresentation::tabs <gui_forms::DockDocumentPresentation::tabs>`) or each in its own overlapping frame
+      inside the document area (:cpp:enumerator:`DockDocumentPresentation::frames <gui_forms::DockDocumentPresentation::frames>`, a
+      multiple document interface). The tree of document stacks is the same
+      in both.
 
    .. cpp:function:: static DockEdit set_frame_bounds(DockPanelId panel, Rect bounds)
 
-      The frame's normal bounds (finite, positive size; else invalid_frame).
+      Sets a document frame's normal bounds, in the document area's
+      coordinates, as Windows Forms' ``Form.Bounds`` on an MDI child. The size
+      must be finite and positive, else the edit is refused with
+      ``invalid_frame``. A minimized or maximized frame keeps these bounds for
+      its restore.
 
    .. cpp:function:: static DockEdit set_frame_state(DockPanelId panel, DockFrameState state)
 
-      Minimizing takes the first icon slot no other minimized frame of the area holds; restoring and maximizing keep the normal bounds.
+      Sets a document frame to :cpp:enumerator:`DockFrameState::normal <gui_forms::DockFrameState::normal>`, ``minimized`` or
+      ``maximized`` (Windows Forms' :cpp:enum:`FormWindowState <gui_forms::FormWindowState>` on an MDI child).
+      Minimizing gives the frame the first icon slot that no other minimized
+      frame of the area holds; restoring and maximizing keep the normal
+      bounds.
 
    .. cpp:function:: static DockEdit set_frame_icon_slot(DockPanelId panel, std::uint32_t slot)
+
+      Sets the place a document's frame takes in the row of minimized icons,
+      0 first. The slot is kept while the frame is not minimized, and the
+      edit does not check whether another frame holds it.
+      ``DockWorkspace::arrange_frames`` with
+      :cpp:enumerator:`DockFrameArrangement::arrange_icons <gui_forms::DockFrameArrangement::arrange_icons>` numbers the minimized frames
+      from 0 with these edits.
 
    .. cpp:member:: DockEditKind kind
 

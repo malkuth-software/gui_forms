@@ -12,8 +12,19 @@ is validated before a byte is read, a refused frame leaves the last good one
 on screen, and a watchdog marks content that falls silent as stale. It does
 not govern what the consumer's own code does in the process.
 
+Parameters
+----------
+stable_id
+    Identity of the surface, unique within its window. Logs, automation and
+    semantic actions address it by this ID.
+
 Properties
 ----------
+content_open
+    Whether the surface holds a channel: from `open_content`,
+    `start_program` or `start_hosted_content` until `close_content`. A
+    channel that `terminate` or a finished program revoked still counts, so
+    the last good frame stays on screen; its sink refuses everything.
 status
     Where the content is in its life (`ContentSurfaceStatus`):
     `disconnected` without content, `waiting` before the first frame, `live`,
@@ -45,6 +56,17 @@ failure
     What a program the surface ran threw, while the status is `failed`.
 program_running
     Whether a program the surface started has not yet been reaped.
+parts
+    The geometry of the published parts, as fields, in local coordinates:
+    `region`; `content`, the composed frame, present while there is a
+    `live_surface`; `veil`, over the whole region, and `caption`, the status
+    caption inset 8 units from the top left corner and one and a half lines
+    high, both present only while the status is `stale`, `abandoned` or
+    `failed` (the caption also needs nonempty text); and `focus`.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused`, `focus_visible`, and `interrupted` while the veil
+    is drawn.
 
 Events
 ------
@@ -72,7 +94,12 @@ check_watchdog
     does.
 set_status_caption
     `set_status_caption(status, caption)` sets the text the veil shows for a
-    status.
+    status. An empty caption hides the text; the veil is still drawn. A
+    status outside the enumeration throws `std::invalid_argument`.
+status_caption
+    The text the veil shows for a status. The defaults are "Not responding"
+    for `stale`, "Stopped" for `abandoned` and "Failed" for `failed`; every
+    other status has an empty caption and no veil.
 
 See Also
 --------

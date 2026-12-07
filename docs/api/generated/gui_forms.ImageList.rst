@@ -354,17 +354,29 @@ gui_forms::ImageList
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ImageList``. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 14 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ImageList``. Members declared here and by the counterpart: 17 supported, 0 deferred, 6 excluded, 6 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -382,19 +394,19 @@ Counterpart: ``ImageList``. Members declared here and by the counterpart: 16 sup
    * - property
      - ``ColorDepth``
      - none
-     - unclassified (unmatched)
+     - excluded: Images are full-color rasters with alpha in the window's resources; there is no GDI color depth to choose.
    * - property
      - ``Handle``
      - none
-     - unclassified (unmatched)
+     - excluded: The Win32 image list handle; GUI.Forms images live in the window's resources and are named by \`ImageId\`.
    * - property
      - ``HandleCreated``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms creates no Win32 image list handle; images live in the window's resources.
    * - property
      - ``Images``
-     - none
-     - unclassified (unmatched)
+     - ``resolve``
+     - supported
    * - property
      - ``ImageSize``
      - ``image_size``
@@ -402,7 +414,7 @@ Counterpart: ``ImageList``. Members declared here and by the counterpart: 16 sup
    * - property
      - ``ImageStream``
      - none
-     - unclassified (unmatched)
+     - excluded: Designer serialization of the images; GUI.Forms adds images from PNG data with \`ImageList::add_png\`.
    * - property
      - ``Tag``
      - ``tag``
@@ -410,15 +422,15 @@ Counterpart: ``ImageList``. Members declared here and by the counterpart: 16 sup
    * - property
      - ``TransparentColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Transparency comes from each PNG's alpha channel; there is no GDI color key.
    * - event
      - ``RecreateHandle``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms has no Win32 image list handle to recreate; \`ImageList::changed\` reports changes to the images.
    * - method
      - ``Draw``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - GUI.Forms-only
      - ``bound_window``
@@ -478,10 +490,6 @@ Counterpart: ``ImageList``. Members declared here and by the counterpart: 16 sup
    * - method
      - GUI.Forms-only
      - ``remove_by_key``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``resolve``
      - supported
    * - method
      - GUI.Forms-only

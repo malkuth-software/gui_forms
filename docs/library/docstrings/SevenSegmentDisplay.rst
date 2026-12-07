@@ -47,6 +47,12 @@ Events
 text_changed
     Raised after `text` changes, with the new reading.
 
+Methods
+-------
+seven_segment_display_property_entries
+    The property table of `SevenSegmentDisplay`: `Control`'s entries, then
+    its own three, `text`, `digit_count` and `ghost_segments`.
+
 See Also
 --------
 LinearGauge : A value against a scale, with alarm limits.

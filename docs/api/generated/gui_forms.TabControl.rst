@@ -91,8 +91,8 @@ gui_forms::TabControl
          The number of pages.
 
       **style** : ``BasicControlStyle``
-         Kept for compatibility: the control paints by role from the window's
-         theme and no longer reads it.
+         Accepted and stored; the control paints by role from the window's theme
+         and does not read it.
 
       **display_bounds** : ``Rect``, read-only
          The area given to the selected page, in the control's coordinates. With
@@ -103,6 +103,11 @@ gui_forms::TabControl
          Whether the tabs do not all fit, so the scroll and list buttons show.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face``, the
+         band behind the tabs (``header_bounds``); and ``display``, the area the
+         pages sit on (:cpp:func:`display_bounds <gui_forms::TabControl::display_bounds>`). The tabs are an item system with their
+         own parts.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The items currently realized, in paint order (owner decision 5).
@@ -149,7 +154,7 @@ gui_forms::TabControl
          ``Selected``), before :cpp:func:`selected_index_changed <gui_forms::TabControl::selected_index_changed>`. The first page added, and
          the page that replaces a removed selected page, raise only
          :cpp:func:`selected_index_changed <gui_forms::TabControl::selected_index_changed>`. Windows Forms raises ``Deselected`` before
-         ``Selecting``; here both cancellable events come first, so a cancelled
+         ``Selecting``; here both cancelable events come first, so a canceled
          change raises nothing after them.
 
    :Inherited:
@@ -372,8 +377,8 @@ gui_forms::TabControl
 
    .. cpp:function:: const BasicControlStyle& style() const noexcept
 
-      Kept for compatibility: the control paints by role from the window's
-      theme and no longer reads it.
+      Accepted and stored; the control paints by role from the window's theme
+      and does not read it.
 
    .. cpp:function:: void set_style(BasicControlStyle style)
 
@@ -390,6 +395,12 @@ gui_forms::TabControl
       Whether the tabs do not all fit, so the scroll and list buttons show.
 
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face``, the
+      band behind the tabs (``header_bounds``); and ``display``, the area the
+      pages sit on (:cpp:func:`display_bounds <gui_forms::TabControl::display_bounds>`). The tabs are an item system with their
+      own parts.
 
    .. cpp:function:: std::vector<Item> realized_items() const
 
@@ -444,7 +455,7 @@ gui_forms::TabControl
       ``Selected``), before :cpp:func:`selected_index_changed <gui_forms::TabControl::selected_index_changed>`. The first page added, and
       the page that replaces a removed selected page, raise only
       :cpp:func:`selected_index_changed <gui_forms::TabControl::selected_index_changed>`. Windows Forms raises ``Deselected`` before
-      ``Selecting``; here both cancellable events come first, so a cancelled
+      ``Selecting``; here both cancelable events come first, so a canceled
       change raises nothing after them.
 
 
@@ -486,47 +497,100 @@ gui_forms::TabControl
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
+
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -538,7 +602,7 @@ gui_forms::TabControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TabControl``. Members declared here and by the counterpart: 16 supported, 1 deferred, 2 excluded, 38 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 supported, 8 deferred, 14 excluded, 10 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -556,31 +620,31 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 16 su
    * - property
      - ``Alignment``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Appearance``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DrawMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``HotTrack``
      - none
-     - unclassified (unmatched)
+     - excluded: Tabs always show the hot state the GUI.Forms theme draws.
    * - property
      - ``ImageList``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``ItemSize``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Multiline``
      - none
-     - deferred: Multiline wrapping is deferred by the owner (2026-10-28); tabs that do not fit scroll.
+     - deferred: Tabs do not wrap to more rows; tabs that do not fit scroll.
    * - property
      - ``Padding``
      - ``padding``
@@ -588,47 +652,47 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 16 su
    * - property
      - ``RightToLeftLayout``
      - none
-     - unclassified (unmatched)
+     - excluded: RightToLeftLayout folds into the control-wide \`right_to_left\`.
    * - property
      - ``RowCount``
      - none
-     - unclassified (unmatched)
+     - deferred: The tabs sit in one row, which scrolls when they do not fit; multiline tabs are not provided.
    * - property
      - ``SelectedIndex``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``SelectedTab``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowToolTips``
      - none
-     - excluded: A TabPage's own tooltip text shows over its header; there is no switch (owner, 2026-10-28).
+     - excluded: A TabPage's own tooltip text shows over its header; there is no switch.
    * - property
      - ``SizeMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TabCount``
-     - none
-     - unclassified (unmatched)
+     - ``page_count``
+     - supported
    * - property
      - ``TabPages``
-     - none
-     - unclassified (unmatched)
+     - ``pages``
+     - supported
    * - event
      - ``BackColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no back color change event; a control type overrides \`Control::on_back_color_changed\`.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``Deselected``
      - ``deselected``
@@ -639,20 +703,20 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 16 su
      - supported
    * - event
      - ``DrawItem``
-     - none
-     - unclassified (unmatched)
+     - ``draw_item_content``
+     - supported
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no fore color change event; a control type overrides \`Control::on_fore_color_changed\`.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: The tabs are painted by role from the GUI.Forms theme; owner drawing goes through \`TabControl::draw_item_content\`.
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: RightToLeftLayout folds into the control-wide \`right_to_left\`.
    * - event
      - ``Selected``
      - ``selected``
@@ -668,67 +732,67 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 16 su
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A TabControl shows no text of its own.
    * - method
      - ``DeselectTab``
      - none
-     - unclassified (unmatched)
+     - deferred: TabControl has no deselect call; write \`selected_index\` to choose another page.
    * - method
      - ``GetControl``
-     - none
-     - unclassified (unmatched)
+     - ``page_at``
+     - supported
    * - method
      - ``GetItems``
-     - none
-     - unclassified (unmatched)
+     - ``pages``
+     - supported
    * - method
      - ``GetTabRect``
-     - none
-     - unclassified (unmatched)
+     - ``tab_bounds``
+     - supported
    * - method
      - ``GetToolTipText``
-     - none
-     - unclassified (unmatched)
+     - ``tool_tip_text``
+     - supported
    * - method
      - ``OnDeselected``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`deselected\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDeselecting``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`deselecting\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDrawItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``OnSelected``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`selected\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectedIndexChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`selected_index_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelecting``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`selecting\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``RemoveAll``
      - none
-     - unclassified (unmatched)
+     - deferred: Pages are removed one at a time with \`remove_page\`.
    * - method
      - ``SelectTab``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``UpdateTabSelection``
      - none
-     - unclassified (unmatched)
+     - excluded: TabControl shows the selected page itself when the selection changes; there is no protected refresh.
    * - property
      - GUI.Forms-only
      - ``display_bounds``
@@ -739,24 +803,12 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 16 su
      - supported
    * - property
      - GUI.Forms-only
-     - ``page_count``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``pages``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``realized_items``
      - supported
    * - property
      - GUI.Forms-only
      - ``style``
      - unclassified (untested)
-   * - event
-     - GUI.Forms-only
-     - ``draw_item_content``
-     - supported
    * - method
      - GUI.Forms-only
      - ``add_page``
@@ -767,13 +819,5 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 16 su
      - unclassified (untested)
    * - method
      - GUI.Forms-only
-     - ``page_at``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``remove_page``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``tab_bounds``
      - supported

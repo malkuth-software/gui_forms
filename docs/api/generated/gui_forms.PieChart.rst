@@ -19,8 +19,8 @@ gui_forms::PieChart
       :alt: A PieChart as the stock specimen shows it, in the windows-professional theme.
 
    A pie chart shows records described by :cpp:class:`PieSlice <gui_forms::PieSlice>`: a stable ID, a label, a
-   value and an optional colour. Slices run clockwise from :cpp:member:`start_angle <gui_forms::PieChart::start_angle>` in the
-   order given; a slice without a colour takes the theme's series colour for
+   value and an optional color. Slices run clockwise from :cpp:member:`start_angle <gui_forms::PieChart::start_angle>` in the
+   order given; a slice without a color takes the theme's series color for
    its position, as :cpp:class:`PlotView <gui_forms::PlotView>`'s series do, so the chart follows the theme. A
    doughnut is a pie with a hole: set :cpp:member:`doughnut_radius <gui_forms::PieChart::doughnut_radius>` to the hole's radius as
    a percentage of the pie's. It is the plots package's counterpart of Windows
@@ -48,7 +48,7 @@ gui_forms::PieChart
          nowhere (Windows Forms' ``PieLabelStyle``).
 
       **legend_visible** : ``bool``, default ``true``
-         Whether the legend beside the pie lists the slices with their colours
+         Whether the legend beside the pie lists the slices with their colors
          and shares.
 
       **font** : ``FontSpec``
@@ -69,6 +69,12 @@ gui_forms::PieChart
          none, and throws ``std::out_of_range`` for an unknown slice.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole control; ``plot``, the pie's field;
+         ``legend``, the column at the end (the left under right-to-left layout),
+         empty while :cpp:member:`legend_visible <gui_forms::PieChart::legend_visible>` is false or there are no slices; and
+         ``focus``, the selected slice's legend entry, or the plot while no slice
+         is selected or its entry is not shown.
 
       **realized_slices** : ``std::vector<Slice>``, read-only
          Every slice's parts and states, in the order given.
@@ -101,7 +107,7 @@ gui_forms::PieChart
       * - :cpp:func:`slice_at <gui_forms::PieChart::slice_at>`
         - The slice under a point in local coordinates, on the pie or its legend entry, or none.
       * - :cpp:func:`pie_chart_property_entries <gui_forms::PieChart::pie_chart_property_entries>`
-        -  
+        - The property table of :cpp:class:`PieChart <gui_forms::PieChart>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own four, :cpp:member:`doughnut_radius <gui_forms::PieChart::doughnut_radius>`, :cpp:member:`start_angle <gui_forms::PieChart::start_angle>`, :cpp:member:`label_style <gui_forms::PieChart::label_style>` and :cpp:member:`legend_visible <gui_forms::PieChart::legend_visible>`.
       * - :cpp:func:`set_slice_value <gui_forms::PieChart::set_slice_value>`
         - Sets one slice's value.
 
@@ -116,7 +122,7 @@ gui_forms::PieChart
    each named by its label with its value and share as its value. Its parts
    are ``plot``, ``legend`` and ``focus``; each slice publishes ``slice``,
    ``slice_label``, ``legend_swatch`` and ``legend_label``, with the states
-   hot, selected and focus_visible. A selected slice moves out from the centre.
+   hot, selected and focus_visible. A selected slice moves out from the center.
 
 
    .. rubric:: Construction
@@ -143,7 +149,7 @@ gui_forms::PieChart
 
    .. cpp:member:: bool legend_visible
 
-      Whether the legend beside the pie lists the slices with their colours
+      Whether the legend beside the pie lists the slices with their colors
       and shares.
 
    .. cpp:member:: FontSpec font
@@ -176,6 +182,13 @@ gui_forms::PieChart
       Sets :cpp:func:`selected_id <gui_forms::PieChart::selected_id>`; see the property's description above.
 
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole control; ``plot``, the pie's field;
+      ``legend``, the column at the end (the left under right-to-left layout),
+      empty while :cpp:member:`legend_visible <gui_forms::PieChart::legend_visible>` is false or there are no slices; and
+      ``focus``, the selected slice's legend entry, or the plot while no slice
+      is selected or its entry is not shown.
 
    .. cpp:function:: std::vector<Slice> realized_slices() const
 
@@ -213,6 +226,10 @@ gui_forms::PieChart
 
    .. cpp:function:: static const std::array<PropertyEntry, pie_chart_property_count>& pie_chart_property_entries() noexcept
 
+      The property table of :cpp:class:`PieChart <gui_forms::PieChart>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      four, :cpp:member:`doughnut_radius <gui_forms::PieChart::doughnut_radius>`, :cpp:member:`start_angle <gui_forms::PieChart::start_angle>`, :cpp:member:`label_style <gui_forms::PieChart::label_style>` and
+      :cpp:member:`legend_visible <gui_forms::PieChart::legend_visible>`.
+
    .. cpp:function:: void set_slice_value(std::string_view slice_id, double value)
 
       Sets one slice's value. Throws ``std::out_of_range`` for an unknown slice
@@ -223,57 +240,121 @@ gui_forms::PieChart
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_font_changed()
 

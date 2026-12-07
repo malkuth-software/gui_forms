@@ -7,8 +7,23 @@ Data binding
 
 Bindings between control properties and data sources, currency management and binding events.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`BindingTable <gui_forms::BindingTable>`
+     - The built-in in-memory data provider: rows of values against a schema, each row with a stable ID, an editable flag and optional error texts.
+   * - :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>`
+     - A property's default value as compile-time data, for a :cpp:class:`PropertySpec <gui_forms::PropertySpec>` in a control's property table.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.BindingTable
+   generated/gui_forms.PropertyDefault
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
@@ -17,7 +32,7 @@ Types
    * - :cpp:class:`BindingColumn <gui_forms::BindingColumn>`
      - BindingColumn declares one provider column: canonical name, value kind (null for untyped) and read-only flag.
    * - :cpp:class:`BindingCompleteEvent <gui_forms::BindingCompleteEvent>`
-     - BindingCompleteEvent reports binding identity, transfer direction, closed outcome, diagnostic text, and cancellable acceptance.
+     - BindingCompleteEvent reports binding identity, transfer direction, closed outcome, diagnostic text, and cancelable acceptance.
    * - :cpp:class:`BindingContextChange <gui_forms::BindingContextChange>`
      - BindingContextChange identifies one BindingSource entering or leaving a Window currency context.
    * - :cpp:class:`BindingConvertEvent <gui_forms::BindingConvertEvent>`
@@ -50,8 +65,6 @@ Types
      - BindingSortKey names one sort column and its direction; equal keys keep the provider order.
    * - :cpp:class:`BindingSourceSnapshot <gui_forms::BindingSourceSnapshot>`
      - BindingSourceSnapshot reports currency, revision, reset/field/position/suspension counters, edit state, and event publication policy.
-   * - :cpp:class:`BindingTable <gui_forms::BindingTable>`
-     - BindingTable is the built-in column-store provider: row-major cells, stable IDs, edit flags and sparse error texts, reporting its own mutations through the link.
    * - :cpp:class:`BindingWriteResult <gui_forms::BindingWriteResult>`
      - BindingWriteResult reports a provider's acceptance or refusal of a write, with its reason.
    * - :cpp:class:`ChildPropertyEntry <gui_forms::ChildPropertyEntry>`
@@ -82,8 +95,6 @@ Types
      - PropertyCollectionData is shared immutable item type/kind plus a bounded homogeneous value sequence.
    * - :cpp:class:`PropertyCollectionValue <gui_forms::PropertyCollectionValue>`
      - PropertyCollectionValue is a cheap immutable shared handle over a validated bounded homogeneous property sequence.
-   * - :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>`
-     -  
    * - :cpp:class:`PropertyDescriptor <gui_forms::PropertyDescriptor>`
      - PropertyDescriptor exposes renderer/language-neutral schema, serialization, mutability, invalidation, enum, standard-value, converter, and editor metadata without executable callbacks.
    * - :cpp:class:`PropertyEntry <gui_forms::PropertyEntry>`
@@ -163,7 +174,7 @@ Types
 
    ``#include <gui_forms/binding/types/binding_contract_types.hpp>`` (:src:`source <include/gui_forms/binding/types/binding_contract_types.hpp>`)
 
-   BindingCompleteEvent reports binding identity, transfer direction, closed outcome, diagnostic text, and cancellable acceptance.
+   BindingCompleteEvent reports binding identity, transfer direction, closed outcome, diagnostic text, and cancelable acceptance.
 
    .. cpp:member:: Binding* binding
 
@@ -642,106 +653,6 @@ Types
    .. cpp:member:: bool raise_list_changed_events
 
       Default: ``{true}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: BindingTable final : public BindingProvider
-
-   ``#include <gui_forms/binding/binding_table/binding_table.hpp>`` (:src:`source <include/gui_forms/binding/binding_table/binding_table.hpp>`)
-
-   BindingTable is the built-in column-store provider: row-major cells, stable IDs, edit flags and sparse error texts, reporting its own mutations through the link.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit BindingTable(BindingSchema schema = {})
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const BindingSchema& table_schema() const noexcept
-
-   .. cpp:function:: std::size_t count() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: std::size_t add_column(BindingColumn column)
-
-      Appends a column (untyped columns take any kind); every row gets null in it. Reports a reset, so the source re-reads the schema.
-
-   .. cpp:function:: std::size_t find_or_add_column(std::string_view name)
-
-      The column named name, appended untyped when the table has none.
-
-   .. cpp:function:: std::size_t append(BindingRow row)
-
-   .. cpp:function:: std::size_t insert(std::size_t row, BindingRow values)
-
-   .. cpp:function:: std::size_t remove(std::size_t row, std::size_t count)
-
-      Removes rows [row, row + count) clamped to the end; returns how many.
-
-   .. cpp:function:: void move(std::size_t row, std::size_t count, std::size_t target)
-
-      Moves rows [row, row + count) so the first stands at target afterwards (target <= count() - count); reports moved. Throws std::out_of_range, changing nothing, for a block or target past the rows.
-
-   .. cpp:function:: void clear()
-
-   .. cpp:function:: void assign(std::vector<BindingRow> rows)
-
-      Replaces every row, checked whole first.
-
-   .. cpp:function:: const BindingValue& value(std::size_t row, std::size_t column) const
-
-   .. cpp:function:: const std::string& stable_id(std::size_t row) const
-
-   .. cpp:function:: bool editable(std::size_t row) const
-
-   .. cpp:function:: stxlib::Optional<std::size_t> find(std::string_view stable_id) const
-
-      The row's index, found by a linear search.
-
-   .. cpp:function:: std::string error(std::size_t row, std::size_t column) const
-
-   .. cpp:function:: bool set_value(std::size_t row, std::size_t column, BindingValue value)
-
-      Writes a cell; false when it already held value.
-
-   .. cpp:function:: void set_editable(std::size_t row, bool editable)
-
-   .. cpp:function:: void set_error(std::size_t row, std::size_t column, std::string text)
-
-      An error text for a cell, or for the row with binding_whole_row; an empty text clears it. Kept by stable ID, so it follows the row.
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: BindingSchema schema() const override
-
-      BindingProvider.
-
-   .. cpp:function:: BindingProviderCapabilities capabilities() const override
-
-   .. cpp:function:: std::size_t row_count() override
-
-   .. cpp:function:: bool read_cell(std::size_t row, std::size_t column, BindingValue& value) override
-
-   .. cpp:function:: bool read_stable_id(std::size_t row, std::string& stable_id) override
-
-   .. cpp:function:: BindingWriteResult write_cell(std::size_t row, std::size_t column, const BindingValue& value) override
-
-   .. cpp:function:: bool cell_read_only(std::size_t row, std::size_t column) override
-
-   .. cpp:function:: bool read_error(std::size_t row, std::size_t column, std::string& text) override
-
-   .. cpp:function:: BindingWriteResult insert_row(std::size_t row, const BindingRow& values) override
-
-   .. cpp:function:: BindingWriteResult remove_rows(std::size_t row, std::size_t count) override
-
-   .. cpp:function:: void attach(const BindingProviderLink& link) override
-
-   .. cpp:function:: void detach() noexcept override
 
 .. cpp:namespace:: gui_forms
 
@@ -1271,59 +1182,6 @@ Types
    .. cpp:function:: const PropertyCollectionData* data() const noexcept
 
       Returns the immutable backing record pointer.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: PropertyDefault final
-
-   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: constexpr PropertyDefault() noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: constexpr const Form& form() const noexcept
-
-      The stored form, for property_default_value.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static constexpr PropertyDefault none() noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault null() noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault boolean(bool value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault signed_integer(std::int64_t value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault unsigned_integer(std::uint64_t value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault number(double value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault text(std::string_view value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault point(Point value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault size(Size value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault rectangle(Rect value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault insets(Insets value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault color(Color value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault image(ImageId value) noexcept
-
-   .. cpp:function:: static constexpr PropertyDefault enumerator(std::string_view type_name, std::string_view name, std::int64_t value) noexcept
-
-   .. cpp:type:: Form = std::variant<PropertyNoDefault, PropertyNullDefault, bool, std::int64_t, std::uint64_t, double, PropertyTextDefault, Point, Size, Rect, Insets, Color, ImageId, PropertyEnumeratorDefault, PropertyMadeDefault>
-
-   .. cpp:member:: constexpr PropertyDefault made(BindingValue (*make)()) noexcept
 
 .. cpp:namespace:: gui_forms
 

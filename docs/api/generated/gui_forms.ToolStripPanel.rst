@@ -25,7 +25,9 @@ gui_forms::ToolStripPanel
    no more than the row has left, and the last takes the rest, so a strip
    alone fills its row. A row is as thick as its thickest strip, and the panel
    as its rows together; it has no thickness without strips. A
-   :cpp:class:`ToolStripContainer <gui_forms::ToolStripContainer>` owns four of them.
+   :cpp:class:`ToolStripContainer <gui_forms::ToolStripContainer>` owns four of them. It corresponds to Windows Forms'
+   :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>`, with :cpp:func:`join <gui_forms::ToolStripPanel::join>`, :cpp:func:`insert <gui_forms::ToolStripPanel::insert>` and :cpp:func:`join_row <gui_forms::ToolStripPanel::join_row>` in place of the
+   ``Join`` overloads.
 
    *Status:* stable. *Windows Forms counterpart:* ``ToolStripPanel``.
 
@@ -54,6 +56,9 @@ gui_forms::ToolStripPanel
          How many rows the panel has.
 
       **parts** : ``Parts``, read-only
+         The panel's parts, in local coordinates after layout: ``region`` and
+         ``face`` both cover the whole panel, and ``face`` records the states it
+         was drawn in.
 
    :Inherited:
 
@@ -131,6 +136,10 @@ gui_forms::ToolStripPanel
 
    .. cpp:function:: Parts parts() const
 
+      The panel's parts, in local coordinates after layout: ``region`` and
+      ``face`` both cover the whole panel, and ``face`` records the states it
+      was drawn in.
+
 
    .. rubric:: Methods
 
@@ -164,21 +173,44 @@ gui_forms::ToolStripPanel
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 8 supported, 0 deferred, 1 excluded, 17 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 8 supported, 3 deferred, 7 excluded, 8 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -196,31 +228,31 @@ Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 8
    * - property
      - ``AutoScrollMargin``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`ToolStripPanel\` does not scroll; it grows with its rows.
    * - property
      - ``AutoScrollMinSize``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`ToolStripPanel\` does not scroll; it grows with its rows.
    * - property
      - ``Locked``
      - none
-     - unclassified (unmatched)
+     - deferred: A panel cannot refuse strips dragged into it or keep its strips from being dragged out.
    * - property
      - ``Orientation``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Renderer``
      - none
-     - unclassified (unmatched)
+     - excluded: ToolStripRenderer is replaced by the GUI.Forms theme; there is no renderer object.
    * - property
      - ``RenderMode``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws the panel; there is no render mode or renderer object.
    * - property
      - ``RowMargin``
      - none
-     - unclassified (unmatched)
+     - deferred: A panel's rows have no margin setting.
    * - property
      - ``Rows``
      - ``rows``
@@ -240,19 +272,19 @@ Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 8
    * - event
      - ``RendererChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: ToolStripRenderer is replaced by the GUI.Forms theme; there is no renderer object.
    * - event
      - ``TabIndexChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``TabStopChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`ToolStripPanel\` shows no text.
    * - method
      - ``BeginInit``
      - ``begin_init``
@@ -268,11 +300,11 @@ Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 8
    * - method
      - ``OnRendererChanged``
      - none
-     - excluded: ToolStripRenderer is replaced by the theme engine; there is no renderer object (On\* hooks (d) list)
+     - excluded: ToolStripRenderer is replaced by the theme engine; there is no renderer object.
    * - method
      - ``PointToRow``
      - none
-     - unclassified (unmatched)
+     - deferred: No method finds the row under a point; during a drag \`ToolStripContainer::drag_target\` names the target row.
    * - property
      - GUI.Forms-only
      - ``row_count``

@@ -25,8 +25,9 @@ gui_forms::TreeListView
    column: it indents each level and shows an expander on nodes that can be
    expanded. Only the rows in view (nodes not hidden under a collapsed node)
    are laid out, painted and described to accessibility, so a tree of a
-   million nodes costs a screenful. It is a GUI.Forms control; Windows Forms
-   has no equivalent.
+   million nodes costs a screenful. In virtual mode (:cpp:func:`set_row_source <gui_forms::TreeListView::set_row_source>`) the
+   view keeps no nodes at all: a :cpp:class:`TreeListRowSource <gui_forms::TreeListRowSource>` gives the rows it shows.
+   It is a GUI.Forms control; Windows Forms has no equivalent.
 
    *Status:* provisional.
 
@@ -89,9 +90,12 @@ gui_forms::TreeListView
          deeper); the old nodes then stay.
 
       **virtual_mode** : ``bool``, read-only
+         Whether the rows come from a :cpp:class:`TreeListRowSource <gui_forms::TreeListRowSource>` (:cpp:func:`set_row_source <gui_forms::TreeListView::set_row_source>`)
+         rather than from nodes.
 
       **row_count** : ``std::size_t``, read-only
-         The number of rows: the nodes not hidden under a collapsed node.
+         The number of rows: the nodes not hidden under a collapsed node, or in
+         virtual mode the source's row count.
 
       **top_row** : ``std::size_t``
          The first row in view. :cpp:func:`set_top_row <gui_forms::TreeListView::set_top_row>` scrolls a row to the top, clamped
@@ -110,6 +114,11 @@ gui_forms::TreeListView
          The order the siblings are shown in.
 
       **parts** : ``Parts``, read-only
+         The view's parts and where they lie, in local coordinates after layout,
+         mirrored right to left: ``region``, ``well`` and ``focus``, the view's
+         field; ``header``, the column header row; and ``vertical_scroll_bar``,
+         ``horizontal_scroll_bar`` and ``scroll_corner``. Its states are
+         :cpp:class:`Control <gui_forms::Control>`'s.
 
       **realized_rows** : ``std::vector<Row>``, read-only
          The visible rows' parts and states, in paint order.
@@ -167,7 +176,7 @@ gui_forms::TreeListView
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::TreeListView::initialize_control_tree>`
-        - Creates the scroll bars.
+        - Creates the two scroll bars, which scroll with the pointer and take no focus.
       * - :cpp:func:`move_column <gui_forms::TreeListView::move_column>`
         - Moves a column to a display position.
       * - :cpp:func:`index_of <gui_forms::TreeListView::index_of>`
@@ -179,9 +188,9 @@ gui_forms::TreeListView
       * - :cpp:func:`check_state <gui_forms::TreeListView::check_state>`
         - A node's check state.
       * - :cpp:func:`splice_rows <gui_forms::TreeListView::splice_rows>`
-        - Tells the view the source replaced ``removed`` rows at ``first`` with ``inserted`` rows (a bulk insertion or removal the application made).
+        - Tells a virtual view that the source replaced ``removed`` rows at ``first`` with ``inserted`` rows, a bulk insertion or removal the application made.
       * - :cpp:func:`refresh_rows <gui_forms::TreeListView::refresh_rows>`
-        - Re-reads the row count and drops every kept height (the rows were rebuilt).
+        - Tells a virtual view that the source rebuilt its rows: it reads the row count again and drops every kept row height.
       * - :cpp:func:`row_of <gui_forms::TreeListView::row_of>`
         - The row showing a node, or none when it is hidden or unknown.
       * - :cpp:func:`row_node_id <gui_forms::TreeListView::row_node_id>`
@@ -191,7 +200,7 @@ gui_forms::TreeListView
       * - :cpp:func:`node_id_at <gui_forms::TreeListView::node_id_at>`
         - The node under a point in window coordinates, or none.
       * - :cpp:func:`tree_list_view_property_entries <gui_forms::TreeListView::tree_list_view_property_entries>`
-        -  
+        - The property table of :cpp:class:`TreeListView <gui_forms::TreeListView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own two, :cpp:member:`check_boxes <gui_forms::TreeListView::check_boxes>` and :cpp:member:`cascading_checks <gui_forms::TreeListView::cascading_checks>`.
       * - :cpp:func:`set_column_width <gui_forms::TreeListView::set_column_width>`
         - Sets one column's width in logical units.
       * - :cpp:func:`set_cell_text <gui_forms::TreeListView::set_cell_text>`
@@ -201,7 +210,7 @@ gui_forms::TreeListView
       * - :cpp:func:`set_check_state <gui_forms::TreeListView::set_check_state>`
         - Sets a node's check state, cascading when :cpp:member:`cascading_checks <gui_forms::TreeListView::cascading_checks>` is on.
       * - :cpp:func:`set_row_source <gui_forms::TreeListView::set_row_source>`
-        - -- virtual rows ------------------------------------------------------------ Shows the source's rows instead of nodes (a null source returns to an empty node model).
+        - Shows a source's rows instead of nodes; a null source returns to an empty node model.
       * - :cpp:func:`set_sort <gui_forms::TreeListView::set_sort>`
         - Orders every node's children, and the roots, by one column's text (ASCII case folded, then byte order; equal texts keep the order given), or returns to the order given with no column or :cpp:enumerator:`TreeListSortOrder::none <gui_forms::TreeListSortOrder::none>`.
 
@@ -229,9 +238,10 @@ gui_forms::TreeListView
    the by-role paint path (``paint_part``). The view publishes ``region``,
    ``well``, ``header``, ``vertical_scroll_bar``, ``horizontal_scroll_bar``,
    ``scroll_corner`` and ``focus``. Three item systems describe the visible
-   rows: ``row`` (``row``, ``row_face``, ``expander``, ``icon``, ``text`` and
-   ``row_focus``, with the states selected, hot, current, open, closed,
-   disabled and focus_visible), ``cell`` (``cell`` and ``cell_text``, selected
+   rows: ``row`` (``row``, ``row_face``, ``expander``, ``check_well``,
+   ``check``, ``icon``, ``text`` and ``row_focus``, with the states selected,
+   hot, current, open, closed, disabled, focus_visible, checked and
+   indeterminate), ``cell`` (``cell`` and ``cell_text``, selected
    and disabled) and ``column`` (named as ListView's and ObjectView's:
    ``column_header``, ``column_label``, ``sort_glyph``, ``column_divider`` and
    ``column_grip``, hot, pressed and captured, with the custom states
@@ -266,9 +276,24 @@ gui_forms::TreeListView
    text. Rows offer the focus, select, press, and expand or collapse actions;
    cells offer none.
 
-   Not supported yet: multiple selection, check boxes, label editing, owner
-   drawing, a virtual node source, an insertion mark while a header is
-   dragged, moving the tree column, and type-ahead over hidden nodes.
+   In virtual mode the source is the model. The view asks it for the rows it
+   shows (``retrieve_row``), for a row's height once when the row is first
+   shown, and to expand or collapse a row (``set_row_expanded``, which returns
+   the rows it spliced in or out); row heights live in a height-indexed tree,
+   so a jump, a re-measure or a bulk splice costs O(log n) and nothing measures
+   every row. The selection and the current node are kept by row and follow
+   splices. The node-model calls (:cpp:func:`set_nodes <gui_forms::TreeListView::set_nodes>`, :cpp:func:`nodes <gui_forms::TreeListView::nodes>`, :cpp:func:`index_of <gui_forms::TreeListView::index_of>`,
+   :cpp:func:`set_cell_text <gui_forms::TreeListView::set_cell_text>`) are refused or empty; sorting raises :cpp:func:`sort_changed <gui_forms::TreeListView::sort_changed>` and
+   reads the rows again, the source sorting in its handler; :cpp:func:`ensure_visible <gui_forms::TreeListView::ensure_visible>`
+   and :cpp:member:`selected_id <gui_forms::TreeListView::selected_id>` find rows through the source's ``find_row`` and do not
+   expand ancestors. Check boxes write through the source's
+   ``set_row_check_state``, which refuses by default, and type-ahead asks its
+   ``find_prefix``, which finds nothing by default.
+
+   Limits: the view selects one node at a time, has no label editing or owner
+   drawing, shows no insertion mark while a header is dragged, keeps the tree
+   column first, and type-ahead searches the shown rows only, not nodes under
+   a collapsed node.
 
    .. rubric:: Examples
 
@@ -367,9 +392,13 @@ gui_forms::TreeListView
 
    .. cpp:function:: bool virtual_mode() const noexcept
 
+      Whether the rows come from a :cpp:class:`TreeListRowSource <gui_forms::TreeListRowSource>` (:cpp:func:`set_row_source <gui_forms::TreeListView::set_row_source>`)
+      rather than from nodes.
+
    .. cpp:function:: std::size_t row_count() const noexcept
 
-      The number of rows: the nodes not hidden under a collapsed node.
+      The number of rows: the nodes not hidden under a collapsed node, or in
+      virtual mode the source's row count.
 
    .. cpp:function:: std::size_t top_row() const
 
@@ -401,6 +430,12 @@ gui_forms::TreeListView
       The order the siblings are shown in.
 
    .. cpp:function:: Parts parts() const
+
+      The view's parts and where they lie, in local coordinates after layout,
+      mirrored right to left: ``region``, ``well`` and ``focus``, the view's
+      field; ``header``, the column header row; and ``vertical_scroll_bar``,
+      ``horizontal_scroll_bar`` and ``scroll_corner``. Its states are
+      :cpp:class:`Control <gui_forms::Control>`'s.
 
    .. cpp:function:: std::vector<Row> realized_rows() const
 
@@ -463,8 +498,8 @@ gui_forms::TreeListView
 
    .. cpp:function:: void initialize_control_tree()
 
-      Creates the scroll bars. ``make_control`` calls it; do not call it
-      yourself.
+      Creates the two scroll bars, which scroll with the pointer and take no
+      focus. ``make_control`` calls it; do not call it yourself.
 
    .. cpp:function:: void move_column(std::size_t column, std::size_t display_position)
 
@@ -491,11 +526,19 @@ gui_forms::TreeListView
 
    .. cpp:function:: void splice_rows(std::size_t first, std::size_t removed, std::size_t inserted)
 
-      Tells the view the source replaced ``removed`` rows at ``first`` with ``inserted`` rows (a bulk insertion or removal the application made). Selection, current row and scroll follow their rows; those inside the removed range are dropped. Throws std::logic_error outside virtual mode or when the source's count does not match, std::out_of_range for a range past the rows.
+      Tells a virtual view that the source replaced ``removed`` rows at
+      ``first`` with ``inserted`` rows, a bulk insertion or removal the
+      application made. The selection, the current row and the scroll follow
+      their rows; those inside the removed range are dropped. Throws
+      ``std::logic_error`` outside virtual mode or when the source's count does
+      not match, and ``std::out_of_range`` for a range past the rows.
 
    .. cpp:function:: void refresh_rows()
 
-      Re-reads the row count and drops every kept height (the rows were rebuilt). Selection and current row stay by row when below the count. Throws std::logic_error outside virtual mode.
+      Tells a virtual view that the source rebuilt its rows: it reads the row
+      count again and drops every kept row height. The selection and the
+      current row stay by row while below the count. Throws
+      ``std::logic_error`` outside virtual mode.
 
    .. cpp:function:: stxlib::Optional<std::size_t> row_of(std::string_view node_id) const
 
@@ -515,6 +558,11 @@ gui_forms::TreeListView
       The node under a point in window coordinates, or none.
 
    .. cpp:function:: static const std::array<PropertyEntry, tree_list_view_property_count>& tree_list_view_property_entries() noexcept
+
+      The property table of :cpp:class:`TreeListView <gui_forms::TreeListView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      two, :cpp:member:`check_boxes <gui_forms::TreeListView::check_boxes>` and :cpp:member:`cascading_checks <gui_forms::TreeListView::cascading_checks>`. ``property_table`` returns it;
+      ``.form`` files and property tools read and write those properties by
+      name through it.
 
    .. cpp:function:: void set_column_width(std::size_t column, double width)
 
@@ -542,7 +590,11 @@ gui_forms::TreeListView
 
    .. cpp:function:: void set_row_source(std::shared_ptr<TreeListRowSource> source)
 
-      -- virtual rows ------------------------------------------------------------ Shows the source's rows instead of nodes (a null source returns to an empty node model). Drops the nodes, the selection (raising selection_changed when there was one) and the scroll. Throws std::invalid_argument when the source has more than maximum_nodes rows.
+      Shows a source's rows instead of nodes; a null source returns to an
+      empty node model. Drops the nodes, the selection (raising
+      :cpp:func:`selection_changed <gui_forms::TreeListView::selection_changed>` when there was one) and the scroll. Throws
+      ``std::invalid_argument`` when the source has more than ``maximum_nodes``
+      rows. The view holds the source by shared pointer until it is replaced.
 
    .. cpp:function:: void set_sort(stxlib::Optional<std::size_t> column, TreeListSortOrder order)
 
@@ -557,71 +609,150 @@ gui_forms::TreeListView
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 
+      Overrides ``Control::on_text_input``: Override to receive committed or composing text while this control has
+      focus.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
 
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_font_changed()
 

@@ -71,9 +71,14 @@ gui_forms::UpDownBase
 
    .. cpp:function:: virtual void down_button() = 0
 
+      Steps the value down once, as a press of the lower spin button does:
+      :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>` subtracts its increment within the range, :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`
+      moves to the next item. Focus does not move. Windows Forms'
+      ``UpDownBase.DownButton``. A derived class implements it with ``up_button``.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 supported, 0 deferred, 5 excluded, 23 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 supported, 3 deferred, 12 excluded, 12 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -103,35 +108,35 @@ Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 sup
    * - property
      - ``ChangingText``
      - none
-     - unclassified (unmatched)
+     - excluded: It is a flag of Windows Forms' text update; each \`UpDownBase\` subclass watches and writes its own editor's text.
    * - property
      - ``DockPadding``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``InterceptArrowKeys``
      - none
-     - unclassified (unmatched)
+     - deferred: The up-down controls have no setting that stops the arrow keys from stepping.
    * - property
      - ``PreferredHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: The up-down controls compute no font-based preferred height; \`Control::get_preferred_size\` returns the requested size.
    * - property
      - ``ReadOnly``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TextAlign``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``UpDownAlign``
      - none
-     - unclassified (unmatched)
+     - deferred: The up-down controls have no setting for the side of their arrows.
    * - property
      - ``UserEdit``
      - none
-     - unclassified (unmatched)
+     - excluded: It is a flag of Windows Forms' text update; each \`UpDownBase\` subclass watches and writes its own editor's text.
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -139,11 +144,11 @@ Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 sup
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``MouseEnter``
      - ``mouse_enter``
@@ -167,31 +172,31 @@ Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 sup
    * - method
      - ``OnChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnTextBoxKeyDown``
      - none
-     - excluded: relay of UpDownBase's inner text box; editor() is public, subscribe to it (On\* hooks (d) list)
+     - excluded: Relay of UpDownBase's inner text box; editor() is public, subscribe to it.
    * - method
      - ``OnTextBoxKeyPress``
      - none
-     - excluded: relay of UpDownBase's inner text box; editor() is public, subscribe to it (On\* hooks (d) list)
+     - excluded: Relay of UpDownBase's inner text box; editor() is public, subscribe to it.
    * - method
      - ``OnTextBoxLostFocus``
      - none
-     - excluded: relay of UpDownBase's inner text box; editor() is public, subscribe to it (On\* hooks (d) list)
+     - excluded: Relay of UpDownBase's inner text box; editor() is public, subscribe to it.
    * - method
      - ``OnTextBoxResize``
      - none
-     - excluded: relay of UpDownBase's inner text box; editor() is public, subscribe to it (On\* hooks (d) list)
+     - excluded: Relay of UpDownBase's inner text box; editor() is public, subscribe to it.
    * - method
      - ``OnTextBoxTextChanged``
      - none
-     - excluded: relay of UpDownBase's inner text box; editor() is public, subscribe to it (On\* hooks (d) list)
+     - excluded: Relay of UpDownBase's inner text box; editor() is public, subscribe to it.
    * - method
      - ``Select``
-     - none
-     - unclassified (unmatched)
+     - ``editor``
+     - supported
    * - method
      - ``UpButton``
      - ``up_button``
@@ -199,12 +204,8 @@ Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 sup
    * - method
      - ``UpdateEditText``
      - none
-     - unclassified (unmatched)
+     - excluded: Each derived class writes its editor's text itself; \`UpDownBase\` declares only \`up_button\` and \`down_button\`.
    * - method
      - ``ValidateEditText``
      - none
-     - unclassified (unmatched)
-   * - property
-     - GUI.Forms-only
-     - ``editor``
-     - supported
+     - excluded: Each derived class checks its editor's text itself; \`UpDownBase\` declares only \`up_button\` and \`down_button\`.

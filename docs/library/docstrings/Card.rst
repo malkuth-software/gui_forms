@@ -63,6 +63,10 @@ pressed_visual : default ``false``
     Enter.
 focused_visual : default ``false``
     Whether the card has focus.
+states
+    The published anatomy states, as fields: those of `ScrollableControl`,
+    plus `hot` under the pointer and `pressed` while `pressed_visual`
+    (either clears `normal`), and `selected` while `selected` is set.
 
 Events
 ------

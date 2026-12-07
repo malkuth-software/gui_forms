@@ -1,7 +1,7 @@
 What a list, a page or a search shows when it has nothing to show, such as
 "No messages" in an empty mailbox.
 
-The control draws a column centred in itself: the `image`, the `title`,
+The control draws a column centered in itself: the `image`, the `title`,
 the `description` and the optional action control, each only when it has
 something to show. It draws no face of its own, so the container's ground
 shows through.
@@ -27,6 +27,18 @@ action
     description, or null. `set_action(Control::Ptr control)` installs one
     and returns the detached predecessor; a control that already has a
     parent throws `std::logic_error`.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout, each empty when it has nothing to show: `region`, the
+    client rectangle; `icon`, the 48-unit picture; `caption`, the title's
+    line; `label`, the description's line; and `content`, the action
+    control. They stack in that order, centered as one column.
+
+Methods
+-------
+empty_state_property_entries
+    The property table of `EmptyState`: `Control`'s entries, then its own
+    three, `image`, `title` and `description`.
 
 See Also
 --------
@@ -35,7 +47,7 @@ InfoBanner : A message strip across a form or a page.
 Notes
 -----
 The parts take the theme's ``panel`` family. The title and the description
-are single lines, centred; text wider than the control is clipped. The
+are single lines, centered; text wider than the control is clipped. The
 control publishes the accessibility role `group`, named by its title and
 described by its description, with the action inside it. It takes no focus
 or pointer input of its own.

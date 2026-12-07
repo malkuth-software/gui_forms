@@ -377,17 +377,29 @@ gui_forms::ErrorProvider
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14 supported, 0 deferred, 0 excluded, 17 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14 supported, 0 deferred, 1 excluded, 13 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -405,11 +417,11 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
    * - property
      - ``BlinkRate``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``BlinkStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ContainerControl``
      - ``container_control``
@@ -417,11 +429,11 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
    * - property
      - ``DataMember``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DataSource``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``HasErrors``
      - ``has_errors``
@@ -429,15 +441,15 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
    * - property
      - ``Icon``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RightToLeft``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Tag``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``RightToLeftChanged``
      - ``right_to_left_changed``
@@ -456,20 +468,20 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
      - supported
    * - method
      - ``GetError``
-     - none
-     - unclassified (unmatched)
+     - ``error``
+     - supported
    * - method
      - ``GetIconAlignment``
-     - none
-     - unclassified (unmatched)
+     - ``icon_alignment``
+     - unclassified (untested)
    * - method
      - ``GetIconPadding``
-     - none
-     - unclassified (unmatched)
+     - ``icon_padding``
+     - unclassified (untested)
    * - method
      - ``OnRightToLeftChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`right_to_left_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``SetError``
      - ``set_error``
@@ -506,18 +518,6 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
      - GUI.Forms-only
      - ``assign``
      - supported
-   * - method
-     - GUI.Forms-only
-     - ``error``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``icon_alignment``
-     - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``icon_padding``
-     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``read``

@@ -88,11 +88,14 @@ gui_forms::Label
          :cpp:member:`text_style_role <gui_forms::Label::text_style_role>`, before the window's text scale.
 
       **foreground** : ``Color``, read-only
-         The text colour in use: :cpp:class:`Control <gui_forms::Control>`'s ``fore_color`` cell when set, or else
-         the theme's text colour. Writing ``std::nullopt`` to ``fore_color`` returns
-         to the theme's colour.
+         The text color in use: :cpp:class:`Control <gui_forms::Control>`'s ``fore_color`` cell when set, or else
+         the theme's text color. Writing ``std::nullopt`` to ``fore_color`` returns
+         to the theme's color.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``, the client
+         area, and ``label``, the block the laid-out lines fill. The label's states
+         are :cpp:class:`Control <gui_forms::Control>`'s.
 
    :Events:
 
@@ -110,7 +113,7 @@ gui_forms::Label
       :widths: 35 65
 
       * - :cpp:func:`label_property_entries <gui_forms::Label::label_property_entries>`
-        -  
+        - The property table of :cpp:class:`Label <gui_forms::Label>`: :cpp:class:`Control <gui_forms::Control>`'s entries with ``fore_color`` replaced by the resolved color (neither bindable nor nullable; a write or reset goes to :cpp:class:`Control <gui_forms::Control>`'s cell), then its own six: :cpp:member:`text <gui_forms::Label::text>`, :cpp:member:`font <gui_forms::Label::font>`, :cpp:member:`alignment <gui_forms::Label::alignment>`, :cpp:member:`vertical_alignment <gui_forms::Label::vertical_alignment>`, :cpp:member:`text_wrapping <gui_forms::Label::text_wrapping>` and :cpp:member:`maximum_lines <gui_forms::Label::maximum_lines>`.
 
    .. seealso::
 
@@ -241,11 +244,15 @@ gui_forms::Label
 
    .. cpp:function:: Color foreground() const
 
-      The text colour in use: :cpp:class:`Control <gui_forms::Control>`'s ``fore_color`` cell when set, or else
-      the theme's text colour. Writing ``std::nullopt`` to ``fore_color`` returns
-      to the theme's colour.
+      The text color in use: :cpp:class:`Control <gui_forms::Control>`'s ``fore_color`` cell when set, or else
+      the theme's text color. Writing ``std::nullopt`` to ``fore_color`` returns
+      to the theme's color.
 
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields: ``region``, the client
+      area, and ``label``, the block the laid-out lines fill. The label's states
+      are :cpp:class:`Control <gui_forms::Control>`'s.
 
 
    .. rubric:: Events
@@ -259,22 +266,49 @@ gui_forms::Label
 
    .. cpp:function:: static const std::array<PropertyEntry, label_property_count>& label_property_entries() noexcept
 
+      The property table of :cpp:class:`Label <gui_forms::Label>`: :cpp:class:`Control <gui_forms::Control>`'s entries with ``fore_color``
+      replaced by the resolved color (neither bindable nor nullable; a write
+      or reset goes to :cpp:class:`Control <gui_forms::Control>`'s cell), then its own six: :cpp:member:`text <gui_forms::Label::text>`, :cpp:member:`font <gui_forms::Label::font>`,
+      :cpp:member:`alignment <gui_forms::Label::alignment>`, :cpp:member:`vertical_alignment <gui_forms::Label::vertical_alignment>`, :cpp:member:`text_wrapping <gui_forms::Label::text_wrapping>` and
+      :cpp:member:`maximum_lines <gui_forms::Label::maximum_lines>`. A derived label joins its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 
@@ -286,15 +320,26 @@ gui_forms::Label
 
       *Protected.*
 
-      A requested width or height of 0 is the text's (coordinator ruling, exhibit gap E12): wrapped lines at the arranged width with word wrap, one line otherwise.
+      Returns true: a requested width or height of 0 takes the text's
+      extent, the wrapped lines at the arranged width with word wrap and one
+      line otherwise.
 
    .. cpp:function:: virtual std::string display_text() const
 
       *Protected.*
 
+      The text as drawn: :cpp:member:`text <gui_forms::Label::text>` without the mnemonic marker while
+      :cpp:member:`use_mnemonic <gui_forms::Label::use_mnemonic>` is set, then upper- or lowercased in ASCII by
+      :cpp:member:`text_case_transform <gui_forms::Label::text_case_transform>`. A derived label overrides it to show other text.
+
    .. cpp:function:: void paint_label_text(Painter& painter, std::string_view shown) const
 
       *Protected.*
+
+      Paints the given text as the label does: laid out in the arranged
+      bounds by :cpp:member:`alignment <gui_forms::Label::alignment>`, :cpp:member:`vertical_alignment <gui_forms::Label::vertical_alignment>`, :cpp:member:`text_wrapping <gui_forms::Label::text_wrapping>` and
+      :cpp:member:`maximum_lines <gui_forms::Label::maximum_lines>`, in :cpp:func:`resolved_font <gui_forms::Label::resolved_font>`, each line a piece of the ``label``
+      part drawn in ``fore_color`` when set, else the theme's label color.
 
    .. cpp:function:: TextLayout layout_label_text(std::string_view shown, Painter* painter) const
 
@@ -306,21 +351,33 @@ gui_forms::Label
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual void on_text_changed()
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      Called after a changed write of :cpp:member:`text <gui_forms::Label::text>`, as Windows Forms'
+      ``OnTextChanged``. The base raises :cpp:func:`text_changed <gui_forms::Label::text_changed>`; an override calls the
+      base.
 
    .. cpp:function:: virtual void on_font_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`font <gui_forms::Label::font>`, as Windows Forms'
+      ``OnFontChanged``. The base does nothing.
+
    .. cpp:function:: virtual void on_alignment_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`alignment <gui_forms::Label::alignment>`, as Windows Forms'
+      ``OnTextAlignChanged``. The base does nothing.
 
    .. cpp:member:: constexpr std::size_t label_property_count
 
@@ -328,7 +385,7 @@ gui_forms::Label
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Label``. Members declared here and by the counterpart: 7 supported, 0 deferred, 1 excluded, 36 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Label``. Members declared here and by the counterpart: 9 supported, 5 deferred, 11 excluded, 18 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -346,15 +403,15 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 7 supporte
    * - property
      - ``AutoEllipsis``
      - none
-     - unclassified (unmatched)
+     - deferred: \`Label::maximum_lines\` cuts the text by lines, but no setting ends cut-off text with an ellipsis.
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: \`Label\` draws no border.
    * - property
      - ``FlatStyle``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws every control face, so there is no flat or system style.
    * - property
      - ``Image``
      - on ``LinkLabel``
@@ -362,7 +419,7 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 7 supporte
    * - property
      - ``ImageAlign``
      - none
-     - unclassified (unmatched)
+     - deferred: \`Label\` shows no image, so it has no image alignment.
    * - property
      - ``ImageIndex``
      - on ``LinkLabel``
@@ -378,39 +435,39 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 7 supporte
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - property
      - ``LiveSetting``
      - none
-     - unclassified (unmatched)
+     - deferred: \`Label\` has no live-region setting for assistive technology.
    * - property
      - ``PreferredHeight``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``PreferredWidth``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``RenderTransparent``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - property
      - ``TabStop``
      - ``tab_stop``
      - unclassified (untested)
    * - property
      - ``TextAlign``
-     - none
-     - unclassified (unmatched)
+     - ``alignment``
+     - unclassified (untested)
    * - property
      - ``UseCompatibleTextRendering``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms draws all text with its own text engine, so there is no GDI or GDI+ rendering choice.
    * - property
      - ``UseMnemonic``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -418,15 +475,15 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 7 supporte
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - event
      - ``KeyDown``
      - ``key_down``
@@ -442,27 +499,23 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 7 supporte
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`Label\` takes no focus, so its tab stop has no effect; Windows Forms hides this event too.
    * - event
      - ``TextAlignChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`Label\` raises no alignment change event; only an override of \`Label::on_alignment_changed\` observes the change.
    * - method
      - ``CalcImageRenderBounds``
      - none
-     - unclassified (unmatched)
+     - excluded: It is a GDI+ image placement helper; \`Label\` shows no image, and GUI.Forms draws through \`Painter\`.
    * - method
      - ``DrawImage``
      - none
-     - unclassified (unmatched)
+     - excluded: It draws through a GDI+ \`Graphics\`; \`Label\` shows no image, and GUI.Forms draws through \`Painter\`.
    * - method
      - ``OnTextAlignChanged``
      - none
-     - unclassified (hook)
-   * - property
-     - GUI.Forms-only
-     - ``alignment``
-     - unclassified (untested)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - property
      - ``Control.Font``
      - ``font``

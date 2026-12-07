@@ -25,7 +25,7 @@ gui_forms::ScaledGroupBox
    Use it for fixed compositions, such as a control panel drawn to a design,
    that must survive resizing without per-child anchors. Use a :cpp:class:`GroupBox <gui_forms::GroupBox>` when
    children should keep their own sizes, and a :cpp:class:`ScaledPanel <gui_forms::ScaledPanel>` for the same
-   behaviour without a caption.
+   behavior without a caption.
 
    *Status:* stable.
 
@@ -70,7 +70,7 @@ gui_forms::ScaledGroupBox
       * - :cpp:func:`design_bounds <gui_forms::ScaledGroupBox::design_bounds>`
         - The child's slot in design coordinates, or empty if it has none.
       * - :cpp:func:`scaled_group_box_property_entries <gui_forms::ScaledGroupBox::scaled_group_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`ScaledGroupBox <gui_forms::ScaledGroupBox>`: :cpp:class:`GroupBox <gui_forms::GroupBox>`'s entries, then its own one, :cpp:member:`aspect <gui_forms::ScaledGroupBox::aspect>`.
       * - :cpp:func:`set_design_bounds <gui_forms::ScaledGroupBox::set_design_bounds>`
         - Moves an existing child to a new slot.
 
@@ -145,6 +145,9 @@ gui_forms::ScaledGroupBox
 
    .. cpp:function:: static const std::array<PropertyEntry, scaled_group_box_property_count>& scaled_group_box_property_entries() noexcept
 
+      The property table of :cpp:class:`ScaledGroupBox <gui_forms::ScaledGroupBox>`: :cpp:class:`GroupBox <gui_forms::GroupBox>`'s entries, then its
+      own one, :cpp:member:`aspect <gui_forms::ScaledGroupBox::aspect>`.
+
    .. cpp:function:: void set_design_bounds(const Control& child, Rect design_bounds)
 
       Moves an existing child to a new slot. A child of another parent throws
@@ -161,6 +164,8 @@ gui_forms::ScaledGroupBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: stxlib::Optional<double> applied_viewport_scale() const noexcept override
 
       Its children are mapped from its design space (Control::design_size, 1 x 1 while that is zero) to its arranged size, so its design content always fills its viewport: an explicit stretch, recorded (stage VA, decision 10). :cpp:member:`aspect <gui_forms::ScaledGroupBox::aspect>` chooses a stretch per axis (the default) or a uniform scale that keeps the design's proportions, aligned by viewport_fit's alignment. Reports the smaller axis ratio; none while design_size is zero or it has no extent.
@@ -170,6 +175,8 @@ gui_forms::ScaledGroupBox
       True: the stretch above is this control's own mapping (decision 10).
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t scaled_group_box_property_count
 

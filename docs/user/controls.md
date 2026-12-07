@@ -48,6 +48,8 @@ lab
   (not provided), excluded (left out by design) or unclassified (no decision
   recorded).
   Each control's API reference page lists its own.
+- **Windows Forms types and members not in GUI.Forms** lists every Windows
+  Forms type and member GUI.Forms does not provide, by type, with the reason.
 - [Custom controls](custom-controls) is the guide for when none of them
   fits: how to search for one first, and how to write your own.
 - The [API reference](../api/index) lists every public type, member and
@@ -61,6 +63,7 @@ lab
 ../controls/generated/schema
 ../controls/generated/winforms-divergences
 ../controls/generated/members
+../controls/generated/not-covered
 ```
 
 ## Conventions shared by every control

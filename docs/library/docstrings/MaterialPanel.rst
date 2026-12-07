@@ -1,7 +1,7 @@
 A panel that paints a surface material of your choosing behind its children.
 
 A material panel paints a `SurfaceMaterial`: up to eight fill layers (solid
-colours, linear and radial gradients, stretched, tiled or nine-patch
+colors, linear and radial gradients, stretched, tiled or nine-patch
 images), shadows, a border or per-edge borders, keylines and a corner
 radius. Its children are added and arranged as in any `Panel`, and are
 drawn over the material. Use it for banners, cards with a custom look and

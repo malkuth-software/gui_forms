@@ -99,12 +99,22 @@ page_list_open
 page_list_items
     The list's rows while it is open, one per page in order; the rows of
     pages without a tab are italic.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region` and `focus`, the client rectangle; `rail`, the
+    band behind the tabs; `scroll_back` and `scroll_forward` with their
+    glyphs, and `list_button` with `list_glyph` and `list_count` (the
+    hidden-page count under `shrink_then_list`), each present only while the
+    strip overflows and carrying its button's hot and pressed states; and
+    `insertion_mark`, the gap bar shown while a page is dropped into the
+    strip, in the state `drop_accepted`. The tabs themselves are the `page`
+    item system's parts.
 
 Events
 ------
 draw_item_content
-    Raised while the strip paints in the owner-draw mode (owner decision
-    W-Q6), once per painted tab that has an icon or a label, with an
+    Raised while the strip paints in the owner-draw mode, once per painted
+    tab that has an icon or a label, with an
     `ItemContentPaint`: the tab's position, its page's ID, and its icon and
     label area as the content rectangle, to which the painter is clipped.
     The tab's plate, close button, pin, modified mark and focus cue stay
@@ -116,7 +126,7 @@ page_invoked
     Raised when a tab is clicked, chosen with the keyboard, by its mnemonic,
     from the page list or through accessibility, after its page is selected
     (it may have been selected already). It is not raised for a programmatic
-    selection, nor when a handler of the set's ``selecting`` cancelled.
+    selection, nor when a handler of the set's ``selecting`` canceled.
 page_close_requested
     Raised once when a closable page's close is asked for: by its close
     button (cause ``pointer``), a middle click released over the tab it
@@ -212,7 +222,7 @@ scrolled into view; its place in the order does not change. Under
 visible position: the strip selects it and moves it there in one
 `PageSet` batch, so the set publishes one change of each kind, the pages
 before that position keep their places and the pinned boundary holds. A
-cancelled selection moves nothing. A hidden page selected any other way (a
+canceled selection moves nothing. A hidden page selected any other way (a
 key, a program) is shown in the last place without being moved.
 
 Dragging. A press on a tab arms a drag; past the threshold the strip raises
@@ -241,7 +251,7 @@ closes nothing.
 
 A press on a tab selects first and then focuses the strip. The order of
 events is the set's ``selecting``, its ``selected_page_changed``, then
-`page_invoked`; a cancelled selection raises nothing more and leaves the
+`page_invoked`; a canceled selection raises nothing more and leaves the
 keyboard's tab where it was. Ctrl+PageDown and Ctrl+PageUp select the next
 and previous page while the strip has focus, and Ctrl+Shift+PageDown and
 Ctrl+Shift+PageUp move the selected page within its group, and Shift+F10 or

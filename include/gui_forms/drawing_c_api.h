@@ -124,64 +124,64 @@ extern "C" {
 #define GD_ABI_VERSION_1_1 UINT32_C(0x00010001)
 
 typedef struct gd_handle {
-    uint32_t slot;
-    uint32_t generation;
+    uint32_t slot; /* the object's slot; 0 with generation 0 is the null handle */
+    uint32_t generation; /* advanced each time the slot is reused, skipping 0 */
 } gd_handle;
 
 typedef struct gd_string_view {
-    const char* data;
-    uint64_t size;
+    const char* data; /* UTF-8, not terminated; NUL bytes are refused */
+    uint64_t size; /* the length in bytes */
 } gd_string_view;
 
 typedef struct gd_color {
-    uint32_t argb;
-    uint32_t is_empty;
+    uint32_t argb; /* 0xAARRGGBB */
+    uint32_t is_empty; /* 1 for the empty color (System.Drawing's Color.Empty), else 0 */
 } gd_color;
 
 typedef struct gd_point {
-    double x;
-    double y;
+    double x; /* the horizontal coordinate */
+    double y; /* the vertical coordinate */
 } gd_point;
 
 typedef struct gd_size {
-    double width;
-    double height;
+    double width; /* the horizontal extent */
+    double height; /* the vertical extent */
 } gd_size;
 
 typedef struct gd_rect {
-    double x;
-    double y;
-    double width;
-    double height;
+    double x; /* the left edge */
+    double y; /* the top edge */
+    double width; /* the horizontal extent */
+    double height; /* the vertical extent */
 } gd_rect;
 
 /* One string of recorder_draw_strings: UTF-8 text (borrowed for the call),
    its origin and its colour. */
 typedef struct gd_text_item {
-    gd_string_view text;
-    gd_point origin;
-    gd_color color;
+    gd_string_view text; /* UTF-8, borrowed for the call */
+    gd_point origin; /* where the string starts */
+    gd_color color; /* the string's color */
 } gd_text_item;
 
 typedef struct gd_rect_i {
-    int32_t x;
-    int32_t y;
-    int32_t width;
-    int32_t height;
+    int32_t x; /* the left pixel column */
+    int32_t y; /* the top pixel row */
+    int32_t width; /* in pixels */
+    int32_t height; /* in pixels */
 } gd_rect_i;
 
 typedef struct gd_color_remap {
-    gd_color old_color;
-    gd_color new_color;
+    gd_color old_color; /* the color to replace */
+    gd_color new_color; /* the color drawn instead */
 } gd_color_remap;
 
 typedef struct gd_matrix {
-    double m11;
-    double m12;
-    double m21;
-    double m22;
-    double dx;
-    double dy;
+    double m11; /* row 1, column 1 of the 3 x 2 affine matrix (System.Drawing's Matrix) */
+    double m12; /* row 1, column 2 */
+    double m21; /* row 2, column 1 */
+    double m22; /* row 2, column 2 */
+    double dx; /* the x translation */
+    double dy; /* the y translation */
 } gd_matrix;
 
 typedef enum gd_result {
@@ -306,32 +306,32 @@ typedef enum gd_fill_direction {
    non-negative). An empty colour or a zero width draws nothing of that
    part. */
 typedef struct gd_marker_style {
-    uint32_t shape;
-    double size;
-    gd_color fill;
-    gd_color edge;
-    double edge_width;
+    uint32_t shape; /* the marker's shape */
+    double size; /* its full width, finite, positive */
+    gd_color fill; /* its inside; empty draws none */
+    gd_color edge; /* its outline; empty draws none */
+    double edge_width; /* finite, non-negative; zero draws no outline */
 } gd_marker_style;
 
 /* A world-aligned grid: lines spacing apart (at least 2) through origin,
    every major_every-th line (1 or more) in major and the rest in minor,
    each line_width wide (finite, positive). */
 typedef struct gd_grid_pattern {
-    gd_point origin;
-    double spacing;
-    uint32_t major_every;
-    gd_color minor;
-    gd_color major;
-    double line_width;
+    gd_point origin; /* a point every line set passes through */
+    double spacing; /* the distance between lines, at least 2 */
+    uint32_t major_every; /* every major_every-th line is major, 1 or more */
+    gd_color minor; /* the minor lines' color */
+    gd_color major; /* the major lines' color */
+    double line_width; /* finite, positive */
 } gd_grid_pattern;
 
 /* A rounded rectangle's corner radii, finite and non-negative; each is held
    to half the rectangle's shorter side. */
 typedef struct gd_corner_radii {
-    double top_left;
-    double top_right;
-    double bottom_right;
-    double bottom_left;
+    double top_left; /* finite, non-negative */
+    double top_right; /* finite, non-negative */
+    double bottom_right; /* finite, non-negative */
+    double bottom_left; /* finite, non-negative */
 } gd_corner_radii;
 
 /* font_create's style: a combination of these bits (other bits refused). */
@@ -451,33 +451,33 @@ typedef enum gd_native_surface_kind {
 } gd_native_surface_kind;
 
 typedef struct gd_bitmap_lock_view {
-    const void* data;
-    void* writable_data;
-    uint64_t row_bytes;
-    uint32_t width;
-    uint32_t height;
-    uint32_t pixel_format;
-    uint64_t token;
+    const void* data; /* the first row's first pixel, readable */
+    void* writable_data; /* the same pixels, writable in WRITE and READ_WRITE modes */
+    uint64_t row_bytes; /* the distance between rows, in bytes */
+    uint32_t width; /* in pixels */
+    uint32_t height; /* in pixels */
+    uint32_t pixel_format; /* GD_PIXEL_BGRA32_PREMULTIPLIED */
+    uint64_t token; /* returned to bitmap_unlock */
 } gd_bitmap_lock_view;
 
 typedef struct gd_bitmap_edit_view {
-    const void* data;
-    void* writable_data;
-    uint64_t row_bytes;
-    gd_rect_i bounds;
-    uint32_t pixel_format;
-    uint64_t token;
+    const void* data; /* the rectangle's top-left pixel */
+    void* writable_data; /* the same pixels, writable */
+    uint64_t row_bytes; /* the bitmap's stride, in bytes */
+    gd_rect_i bounds; /* the leased rectangle */
+    uint32_t pixel_format; /* GD_PIXEL_BGRA32_PREMULTIPLIED */
+    uint64_t token; /* given once to bitmap_edit_commit or bitmap_edit_cancel */
 } gd_bitmap_edit_view;
 
 typedef struct gd_bitmap_damage_summary {
-    uint64_t from_generation;
-    uint64_t to_generation;
-    uint32_t history_complete;
+    uint64_t from_generation; /* the generation asked from */
+    uint64_t to_generation; /* the bitmap's generation now */
+    uint32_t history_complete; /* 0 when the history no longer reaches back; the rectangle is then the whole bitmap */
 } gd_bitmap_damage_summary;
 
 typedef struct gd_error_view {
-    uint32_t code;
-    gd_string_view message;
+    uint32_t code; /* the failure's gd_result */
+    gd_string_view message; /* the failure's text */
 } gd_error_view;
 
 /*
@@ -513,14 +513,14 @@ typedef enum gd_font_mapping {
  * the calling thread.
  */
 typedef struct gd_font_resolution {
-    uint32_t struct_size;
-    uint32_t source;
-    uint32_t mapping;
-    uint32_t requested_style;
-    uint32_t face_style;
-    uint32_t face_loaded;
-    gd_string_view family;
-    gd_string_view face_file;
+    uint32_t struct_size; /* the caller's sizeof this record */
+    uint32_t source; /* how the family was found (gd_font_source) */
+    uint32_t mapping; /* how close the mapping is (gd_font_mapping) */
+    uint32_t requested_style; /* the bold (1) and italic (2) bits asked for */
+    uint32_t face_style; /* the bits of the face drawn */
+    uint32_t face_loaded; /* 1 when the face is registered for drawing on the calling thread */
+    gd_string_view family; /* the family drawn; empty for UNMAPPED and HOST */
+    gd_string_view face_file; /* the face's file; empty for UNMAPPED and HOST */
 } gd_font_resolution;
 
 /*
@@ -537,37 +537,68 @@ typedef struct gd_raster_service_v0 gd_raster_service_v0;
 struct gf_paint_target;
 
 typedef struct gd_api_v0 {
-    uint32_t struct_size;
-    uint32_t abi_version;
+    uint32_t struct_size; /* the table size the library wrote */
+    uint32_t abi_version; /* the version the library wrote, major << 16 | minor */
 
+    /* Writes the calling thread's most recent failure into error; meaningful
+       only right after a call that failed. */
     gd_result (*last_error)(gd_error_view* error);
+    /* Adds one reference to the handle's object. */
     gd_result (*retain)(gd_handle handle);
+    /* Removes one reference; at zero the object ends and the handle goes
+       stale. */
     gd_result (*release)(gd_handle handle);
+    /* Ends the object at once; the handle stays valid, and later calls fail
+       GD_ERROR_DISPOSED, until its last release. */
     gd_result (*dispose)(gd_handle handle);
+    /* Writes alive, disposing or disposed (gd_object_state) into state. */
     gd_result (*object_state)(gd_handle handle, uint32_t* state);
+    /* Writes the object's gd_object_kind into kind. */
     gd_result (*object_kind)(gd_handle handle, uint32_t* kind);
 
+    /* A brush filling with one color (System.Drawing's SolidBrush). */
     gd_result (*solid_brush_create)(gd_color color, gd_handle* brush);
+    /* A pen of a color and a width in the recorder's units (System.Drawing's
+       Pen). */
     gd_result (*pen_create)(gd_color color, double width, gd_handle* pen);
+    /* Sets the pen's width in the recorder's units. */
     gd_result (*pen_set_width)(gd_handle pen, double width);
+    /* Sets the pen's dash style (gd_dash_style). */
     gd_result (*pen_set_dash_style)(gd_handle pen, uint32_t style);
+    /* Sets a custom dash pattern of count (1 to 256) positive dash and gap
+       lengths; the dash style becomes custom. */
     gd_result (*pen_set_dash_pattern)(gd_handle pen,
                                       const double* entries,
                                       uint64_t count);
+    /* A font of a family, a size in unit (gd_font_unit), style bits
+       (gd_font_style) and a Windows charset kept with it (System.Drawing's
+       Font). */
     gd_result (*font_create)(gd_string_view family, double size,
                              uint32_t style, uint32_t unit,
                              uint32_t charset, gd_handle* font);
+    /* A string format with GD_STRING_FORMAT_* flags (System.Drawing's
+       StringFormat). */
     gd_result (*string_format_create)(uint32_t flags, gd_handle* format);
+    /* Sets the format's alignment across and down (gd_string_alignment),
+       trimming (gd_string_trimming) and flags. */
     gd_result (*string_format_set)(gd_handle format,
                                    uint32_t alignment,
                                    uint32_t line_alignment,
                                    uint32_t trimming,
                                    uint32_t flags);
 
+    /* An empty recorder: a list of drawing commands that recorder_execute or
+       recorder_paint_target draws later (the role of System.Drawing's
+       Graphics). */
     gd_result (*recorder_create)(gd_handle* recorder);
+    /* Saves the state in force (transform, clip, quality) and writes a token
+       for recorder_restore (Graphics.Save). */
     gd_result (*recorder_save)(gd_handle recorder, uint64_t* token);
+    /* Brings back the state saved under token (Graphics.Restore). */
     gd_result (*recorder_restore)(gd_handle recorder, uint64_t token);
+    /* Moves the transform in force by x and y (Graphics.TranslateTransform). */
     gd_result (*recorder_translate)(gd_handle recorder, double x, double y);
+    /* Replaces the transform in force. */
     gd_result (*recorder_set_transform)(gd_handle recorder, gd_matrix transform);
     /* set_clip replaces the clip in force; it does not intersect with it.
        The clip is the axis-aligned bounds of the rectangle under the
@@ -576,22 +607,34 @@ typedef struct gd_api_v0 {
        records it and recorder_restore brings back the one saved. Every
        command is drawn within the clip in force when it was recorded. */
     gd_result (*recorder_set_clip)(gd_handle recorder, gd_rect clip);
+    /* Removes the clip in force (Graphics.ResetClip). */
     gd_result (*recorder_reset_clip)(gd_handle recorder);
+    /* Sets the smoothing, interpolation, pixel offset, compositing and
+       compositing quality modes in force, in that order. */
     gd_result (*recorder_set_quality)(gd_handle recorder,
                                       uint32_t smoothing,
                                       uint32_t interpolation,
                                       uint32_t pixel_offset,
                                       uint32_t compositing,
                                       uint32_t compositing_quality);
+    /* Writes 1 into visible when point lies inside the clip in force, else 0
+       (Graphics.IsVisible). */
     gd_result (*recorder_is_visible)(gd_handle recorder, gd_point point,
                                      uint32_t* visible);
+    /* Records a clear of the target to color; the recording is not emptied
+       (Graphics.Clear). */
     gd_result (*recorder_clear)(gd_handle recorder, gd_color color);
+    /* Records rect filled with brush. */
     gd_result (*recorder_fill_rectangle)(gd_handle recorder, gd_handle brush,
                                          gd_rect rect);
+    /* Records rect's outline drawn with pen. */
     gd_result (*recorder_draw_rectangle)(gd_handle recorder, gd_handle pen,
                                          gd_rect rect);
+    /* Records a line from `from` to `to` drawn with pen. */
     gd_result (*recorder_draw_line)(gd_handle recorder, gd_handle pen,
                                     gd_point from, gd_point to);
+    /* Records text in font and brush at origin, laid out by format (null for
+       defaults). */
     gd_result (*recorder_draw_string)(gd_handle recorder, gd_string_view text,
                                       gd_handle font, gd_handle brush,
                                       gd_point origin, gd_handle format);
@@ -599,7 +642,10 @@ typedef struct gd_api_v0 {
        records nothing, until recorder_reset (ABI 0.5). recorder_clear
        records a clear of the target; it does not empty the recording. */
     gd_result (*recorder_close)(gd_handle recorder);
+    /* Writes the number of commands recorded into count. */
     gd_result (*recorder_command_count)(gd_handle recorder, uint64_t* count);
+    /* Copies a text listing of the recorded commands into buffer;
+       required_size receives its size. */
     gd_result (*recorder_trace)(gd_handle recorder,
                                 char* buffer,
                                 uint64_t capacity,
@@ -607,35 +653,59 @@ typedef struct gd_api_v0 {
 
     /* Appended M11e vocabulary; preserves the original ABI 0.1 prefix. */
     gd_result (*graphics_path_create)(uint32_t fill_mode, gd_handle* path);
+    /* Empties the path. */
     gd_result (*graphics_path_reset)(gd_handle path);
+    /* Starts a new figure without closing the current one
+       (GraphicsPath.StartFigure). */
     gd_result (*graphics_path_start_figure)(gd_handle path);
+    /* Closes the current figure back to its first point
+       (GraphicsPath.CloseFigure). */
     gd_result (*graphics_path_close_figure)(gd_handle path);
+    /* Appends a line from `from` to `to` to the current figure. */
     gd_result (*graphics_path_add_line)(gd_handle path, gd_point from, gd_point to);
+    /* Appends a rectangle as a closed figure of its own. */
     gd_result (*graphics_path_add_rectangle)(gd_handle path, gd_rect rectangle);
+    /* Appends the ellipse inscribed in bounds as a closed figure of its own. */
     gd_result (*graphics_path_add_ellipse)(gd_handle path, gd_rect bounds);
+    /* Writes the path's bounding rectangle into bounds. */
     gd_result (*graphics_path_bounds)(gd_handle path, gd_rect* bounds);
+    /* An image identity (stable id, size, pixel format, generation) that
+       recorder_draw_image names; it holds no pixels. */
     gd_result (*image_reference_create)(uint64_t stable_id,
                                         uint32_t width,
                                         uint32_t height,
                                         uint32_t pixel_format,
                                         uint64_t generation,
                                         gd_handle* image);
+    /* Image attributes with no adjustment (System.Drawing's
+       ImageAttributes). */
     gd_result (*image_attributes_create)(gd_handle* attributes);
+    /* Sets a 5 x 5 color matrix; count must be 25. */
     gd_result (*image_attributes_set_color_matrix)(gd_handle attributes,
                                                    const double* entries,
                                                    uint64_t count);
+    /* Removes the color matrix. */
     gd_result (*image_attributes_reset)(gd_handle attributes);
+    /* Records the outline of the ellipse inscribed in bounds, drawn with
+       pen. */
     gd_result (*recorder_draw_ellipse)(gd_handle recorder, gd_handle pen,
                                        gd_rect bounds);
+    /* Records the ellipse inscribed in bounds, filled with brush. */
     gd_result (*recorder_fill_ellipse)(gd_handle recorder, gd_handle brush,
                                        gd_rect bounds);
+    /* Records the polygon through count points filled with brush, by
+       fill_mode (gd_fill_mode). */
     gd_result (*recorder_fill_polygon)(gd_handle recorder, gd_handle brush,
                                        const gd_point* points, uint64_t count,
                                        uint32_t fill_mode);
+    /* Records path stroked with pen. */
     gd_result (*recorder_draw_path)(gd_handle recorder, gd_handle pen,
                                     gd_handle path);
+    /* Records path filled with brush, by the path's fill mode. */
     gd_result (*recorder_fill_path)(gd_handle recorder, gd_handle brush,
                                     gd_handle path);
+    /* Records the source rectangle of image drawn into destination, adjusted
+       by attributes (null for none). */
     gd_result (*recorder_draw_image)(gd_handle recorder, gd_handle image,
                                      gd_rect destination, gd_rect source,
                                      gd_handle attributes);
@@ -643,23 +713,36 @@ typedef struct gd_api_v0 {
     /* Owned CPU bitmap and pixel-lease operations appended by M11f. */
     gd_result (*bitmap_create)(uint32_t width, uint32_t height,
                                uint32_t pixel_format, gd_handle* bitmap);
+    /* Writes the bitmap's width, height, pixel format and generation. */
     gd_result (*bitmap_dimensions)(gd_handle bitmap, uint32_t* width,
                                    uint32_t* height, uint32_t* pixel_format,
                                    uint64_t* generation);
+    /* Writes the color of the pixel at x, y into color. */
     gd_result (*bitmap_get_pixel)(gd_handle bitmap, uint32_t x, uint32_t y,
                                   gd_color* color);
+    /* Sets the pixel at x, y to color. */
     gd_result (*bitmap_set_pixel)(gd_handle bitmap, uint32_t x, uint32_t y,
                                   gd_color color);
+    /* Leases the bitmap's pixels in mode (gd_bitmap_lock_mode) until
+       bitmap_unlock returns the view's token (Bitmap.LockBits). */
     gd_result (*bitmap_lock)(gd_handle bitmap, uint32_t mode,
                              gd_bitmap_lock_view* view);
+    /* Ends the lease bitmap_lock gave under token (Bitmap.UnlockBits). */
     gd_result (*bitmap_unlock)(gd_handle bitmap, uint64_t token);
+    /* A new bitmap holding a copy of the source rectangle. */
     gd_result (*bitmap_clone)(gd_handle bitmap, gd_rect_i source,
                               gd_handle* clone);
+    /* Makes every pixel of the key color transparent
+       (Bitmap.MakeTransparent). */
     gd_result (*bitmap_make_transparent)(gd_handle bitmap, gd_color key);
+    /* A new bitmap of width by height, scaled from this one. */
     gd_result (*bitmap_thumbnail)(gd_handle bitmap, uint32_t width,
                                   uint32_t height, gd_handle* thumbnail);
+    /* A new bitmap: this one's pixels adjusted by attributes. */
     gd_result (*bitmap_adjusted)(gd_handle bitmap, gd_handle attributes,
                                  gd_handle* adjusted);
+    /* Records the source rectangle of bitmap drawn into destination,
+       adjusted by attributes (null for none). */
     gd_result (*recorder_draw_bitmap)(gd_handle recorder, gd_handle bitmap,
                                       gd_rect destination, gd_rect source,
                                       gd_handle attributes);
@@ -667,63 +750,102 @@ typedef struct gd_api_v0 {
     /* M11f retained path, image-adjustment, and brush vocabulary. */
     gd_result (*graphics_path_add_arc)(gd_handle path, gd_rect bounds,
                                        double start_angle, double sweep_angle);
+    /* Appends another path; with GD_PATH_CONNECT its first figure joins the
+       path's last one. */
     gd_result (*graphics_path_add_path)(gd_handle path, gd_handle appended,
                                         uint32_t connect);
+    /* Maps every point of the path by transform. */
     gd_result (*graphics_path_transform)(gd_handle path, gd_matrix transform);
+    /* Writes 1 into visible when point lies inside the path by its fill
+       mode, else 0. */
     gd_result (*graphics_path_is_visible)(gd_handle path, gd_point point,
                                           uint32_t* visible);
+    /* Copies the path's points into points; required_count receives their
+       number. */
     gd_result (*graphics_path_points)(gd_handle path, gd_point* points,
                                       uint64_t capacity, uint64_t* required_count);
+    /* A new path holding a copy of this one. */
     gd_result (*graphics_path_clone)(gd_handle path, gd_handle* clone);
+    /* Sets a color remap table of count entries: each old color drawn as its
+       new color. */
     gd_result (*image_attributes_set_remap_table)(gd_handle attributes,
                                                   const gd_color_remap* entries,
                                                   uint64_t count);
+    /* Removes the color remap table. */
     gd_result (*image_attributes_reset_remap_table)(gd_handle attributes);
+    /* A brush filling with a hatch style (gd_hatch_style) in foreground over
+       background (System.Drawing's HatchBrush). */
     gd_result (*hatch_brush_create)(uint32_t style, gd_color foreground,
                                     gd_color background, gd_handle* brush);
+    /* A linear gradient from first to second across bounds at angle degrees,
+       wrapped by wrap_mode (System.Drawing's LinearGradientBrush). */
     gd_result (*linear_gradient_brush_create)(gd_rect bounds, gd_color first,
                                               gd_color second, double angle,
                                               uint32_t wrap_mode,
                                               gd_handle* brush);
+    /* Sets the blend: count (2 to 4,096) factors at ascending positions. */
     gd_result (*linear_gradient_set_blend)(gd_handle brush,
                                            const double* factors,
                                            const double* positions,
                                            uint64_t count);
+    /* Sets count colors at ascending positions from 0 to 1
+       (LinearGradientBrush.InterpolationColors). */
     gd_result (*linear_gradient_set_interpolation)(gd_handle brush,
                                                    const gd_color* colors,
                                                    const double* positions,
                                                    uint64_t count);
+    /* Sets how the gradient repeats outside bounds (gd_wrap_mode). */
     gd_result (*linear_gradient_set_wrap_mode)(gd_handle brush,
                                                uint32_t wrap_mode);
+    /* A gradient filling the polygon through count points, wrapped by
+       wrap_mode (System.Drawing's PathGradientBrush). */
     gd_result (*path_gradient_brush_create)(const gd_point* points,
                                             uint64_t count,
                                             uint32_t wrap_mode,
                                             gd_handle* brush);
+    /* Sets the color at the center point. */
     gd_result (*path_gradient_set_center_color)(gd_handle brush, gd_color color);
+    /* Sets the point the gradient radiates from. */
     gd_result (*path_gradient_set_center_point)(gd_handle brush, gd_point point);
+    /* Sets the colors at the polygon's points. */
     gd_result (*path_gradient_set_surround_colors)(gd_handle brush,
                                                    const gd_color* colors,
                                                    uint64_t count);
+    /* Sets count colors at ascending positions from the edge to the center. */
     gd_result (*path_gradient_set_interpolation)(gd_handle brush,
                                                  const gd_color* colors,
                                                  const double* positions,
                                                  uint64_t count);
+    /* A region of one rectangle (System.Drawing's Region). */
     gd_result (*region_create_rectangle)(gd_rect rectangle, gd_handle* region);
+    /* A region of the area path encloses. */
     gd_result (*region_create_path)(gd_handle path, gd_handle* region);
+    /* Adds a rectangle to the region. */
     gd_result (*region_union_rectangle)(gd_handle region, gd_rect rectangle);
+    /* Adds the area a path encloses to the region. */
     gd_result (*region_union_path)(gd_handle region, gd_handle path);
+    /* Removes a rectangle from the region. */
     gd_result (*region_exclude_rectangle)(gd_handle region, gd_rect rectangle);
+    /* Writes 1 into visible when point lies inside the region, else 0. */
     gd_result (*region_is_visible)(gd_handle region, gd_point point,
                                    uint32_t* visible);
+    /* Writes the region's bounding rectangle into bounds. */
     gd_result (*region_bounds)(gd_handle region, gd_rect* bounds);
     /* Private to the raster module (gd_raster_service_v0 above); not 1.0. */
     gd_result (*raster_service_install)(const gd_raster_service_v0* service);
+    /* Draws the whole recording into bitmap; commands_executed receives the
+       number drawn. Needs the raster service. */
     gd_result (*recorder_execute)(gd_handle recorder, gd_handle bitmap,
                                   uint64_t* commands_executed);
+    /* Encodes the bitmap as PNG into buffer; required_size receives its
+       size. Needs the raster service. */
     gd_result (*bitmap_encode_png)(gd_handle bitmap, void* buffer,
                                    uint64_t capacity, uint64_t* required_size);
+    /* A new bitmap decoded from size bytes of PNG at data. Needs the raster
+       service. */
     gd_result (*bitmap_decode_png)(const void* data, uint64_t size,
                                    gd_handle* bitmap);
+    /* A new image attributes object holding a copy of this one. */
     gd_result (*image_attributes_clone)(gd_handle attributes,
                                         gd_handle* clone);
     /* D8 platform extension. Returned HBITMAP ownership transfers to caller. */
@@ -740,6 +862,8 @@ typedef struct gd_api_v0 {
     /* D8 tokenized bitmap-backed HDC lease. */
     gd_result (*bitmap_acquire_hdc)(gd_handle bitmap, uintptr_t* hdc,
                                     uint64_t* lease_token);
+    /* Ends the HDC lease bitmap_acquire_hdc gave under lease_token. Windows
+       only. */
     gd_result (*bitmap_release_hdc)(gd_handle bitmap, uint64_t lease_token);
     /* M11g renderer-owned glyph metrics; a zero format handle means defaults. */
     gd_result (*measure_string)(gd_string_view text, gd_handle font,
@@ -752,9 +876,15 @@ typedef struct gd_api_v0 {
     /* M12-P26 transactional rectangular edit and multi-consumer damage query. */
     gd_result (*bitmap_edit_begin)(gd_handle bitmap, gd_rect_i bounds,
                                    gd_bitmap_edit_view* view);
+    /* Ends the edit bitmap_edit_begin gave under token, keeping its pixels,
+       and writes the bitmap's new generation; damage covers the pixels that
+       changed. */
     gd_result (*bitmap_edit_commit)(gd_handle bitmap, uint64_t token,
                                     uint64_t* generation);
+    /* Ends the edit under token and restores the leased rectangle exactly. */
     gd_result (*bitmap_edit_cancel)(gd_handle bitmap, uint64_t token);
+    /* Copies the rectangles changed since generation into rectangles and
+       fills summary; required_count receives their number. */
     gd_result (*bitmap_changes_since)(gd_handle bitmap, uint64_t generation,
                                       gd_rect_i* rectangles, uint64_t capacity,
                                       uint64_t* required_count,
@@ -779,21 +909,26 @@ typedef struct gd_api_v0 {
      * the contrast rule, and rounded path rectangles.
      */
     gd_result (*pen_set_line_join)(gd_handle pen, uint32_t join, double miter_limit);
+    /* Sets the pen's line cap (gd_line_cap). */
     gd_result (*pen_set_line_cap)(gd_handle pen, uint32_t cap);
     /* An open polyline through count (2 or more) points. */
     gd_result (*recorder_draw_lines)(gd_handle recorder, gd_handle pen,
                                      const gd_point* points, uint64_t count);
+    /* Records count rectangles filled with brush, as one command. */
     gd_result (*recorder_fill_rectangles)(gd_handle recorder, gd_handle brush,
                                           const gd_rect* rects, uint64_t count);
     /* Independent segments: count is even, each pair one segment. */
     gd_result (*recorder_draw_line_segments)(gd_handle recorder, gd_handle pen,
                                              const gd_point* points, uint64_t count);
+    /* Records a marker of style centered on each of count points, as one
+       command. */
     gd_result (*recorder_draw_markers)(gd_handle recorder, const gd_point* centers,
                                        uint64_t count, const gd_marker_style* style);
     /* A sweep of one full turn clockwise (y down) from start_angle degrees. */
     gd_result (*conic_gradient_brush_create)(gd_point center, double start_angle,
                                              gd_color first, gd_color second,
                                              gd_handle* brush);
+    /* Sets count colors at ascending positions around the turn. */
     gd_result (*conic_gradient_set_interpolation)(gd_handle brush,
                                                   const gd_color* colors,
                                                   const double* positions,
@@ -801,6 +936,7 @@ typedef struct gd_api_v0 {
     /* Square cells cell_size wide, a first cell's corner at the origin. */
     gd_result (*checker_brush_create)(double cell_size, gd_color first,
                                       gd_color second, gd_handle* brush);
+    /* Records the grid filling rect. */
     gd_result (*recorder_fill_grid_pattern)(gd_handle recorder, gd_rect rect,
                                             const gd_grid_pattern* grid);
     /* The part of track proportion (clamped to [0, 1]) covers from
@@ -821,6 +957,8 @@ typedef struct gd_api_v0 {
        a tie). */
     gd_result (*contrasting_text_color)(gd_color background, gd_color light,
                                         gd_color dark, gd_color* chosen);
+    /* Appends a rectangle with rounded corners as a closed figure of its
+       own. */
     gd_result (*graphics_path_add_rounded_rectangle)(gd_handle path, gd_rect rectangle,
                                                      gd_corner_radii radii);
     /*
@@ -907,6 +1045,7 @@ typedef struct gd_api_v0 {
                                        double sweep_angle);
     /* 0 alternate (even-odd), 1 winding (non-zero). */
     gd_result (*graphics_path_set_fill_mode)(gd_handle path, uint32_t fill_mode);
+    /* Writes the path's fill mode: 0 alternate, 1 winding. */
     gd_result (*graphics_path_fill_mode)(gd_handle path, uint32_t* fill_mode);
     /*
      * ABI 0.7, text at any angle.
@@ -955,21 +1094,28 @@ typedef struct gd_api_v0 {
                                                  const double* factors,
                                                  const double* positions,
                                                  uint64_t count);
+    /* The same function as linear_gradient_set_interpolation. */
     gd_result (*linear_gradient_brush_set_interpolation)(gd_handle brush,
                                                          const gd_color* colors,
                                                          const double* positions,
                                                          uint64_t count);
+    /* The same function as linear_gradient_set_wrap_mode. */
     gd_result (*linear_gradient_brush_set_wrap_mode)(gd_handle brush,
                                                      uint32_t wrap_mode);
+    /* The same function as path_gradient_set_center_color. */
     gd_result (*path_gradient_brush_set_center_color)(gd_handle brush, gd_color color);
+    /* The same function as path_gradient_set_center_point. */
     gd_result (*path_gradient_brush_set_center_point)(gd_handle brush, gd_point point);
+    /* The same function as path_gradient_set_surround_colors. */
     gd_result (*path_gradient_brush_set_surround_colors)(gd_handle brush,
                                                          const gd_color* colors,
                                                          uint64_t count);
+    /* The same function as path_gradient_set_interpolation. */
     gd_result (*path_gradient_brush_set_interpolation)(gd_handle brush,
                                                        const gd_color* colors,
                                                        const double* positions,
                                                        uint64_t count);
+    /* The same function as conic_gradient_set_interpolation. */
     gd_result (*conic_gradient_brush_set_interpolation)(gd_handle brush,
                                                         const gd_color* colors,
                                                         const double* positions,
@@ -1035,6 +1181,7 @@ typedef struct gd_api_v0 {
      * outside the enumeration fails GD_ERROR_INVALID_ARGUMENT.
      */
     gd_result (*texture_brush_create)(gd_handle bitmap, uint32_t wrap_mode, gd_handle* brush);
+    /* Sets how the texture repeats outside the bitmap (gd_wrap_mode). */
     gd_result (*texture_brush_set_wrap_mode)(gd_handle brush, uint32_t wrap_mode);
     /* The map from the bitmap's pixel units to the recorder's units; every
        element finite. */

@@ -1,4 +1,4 @@
-A form of labelled rows: a caption column beside a column of controls.
+A form of labeled rows: a caption column beside a column of controls.
 
 Each row is as tall as its control (or its caption, if taller), or as the
 height `add_row` gave it. The caption column is as wide as the widest
@@ -20,7 +20,7 @@ caption_width : default ``0``
     caption's. A value that is not finite or outside 0 to 4096 throws
     `std::invalid_argument`.
 caption_alignment : default ``HorizontalAlignment::start``
-    Where each caption sits in the caption column: at its start, centre, or
+    Where each caption sits in the caption column: at its start, center, or
     end (beside the control).
 row_spacing : default ``6``
     The space between rows in logical units, from 0 to 256; outside that
@@ -49,6 +49,10 @@ forget_empty_rows
     Removes every empty row and its caption, and returns how many.
 caption_of
     The caption of the row holding a control, or null.
+form_layout_property_entries
+    The property table of `FormLayout`: `Panel`'s entries, then its own
+    four, `caption_width`, `caption_alignment`, `row_spacing` and
+    `column_spacing`.
 
 See Also
 --------

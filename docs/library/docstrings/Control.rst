@@ -89,14 +89,14 @@ dock : default ``DockStyle::none``
 anchor : default ``AnchorStyles::top | AnchorStyles::left``
     For an undocked control, the parent edges whose distance stays fixed
     when the parent resizes. Anchored to both left and right, the control
-    stretches; anchored to neither, it keeps its centre offset.
+    stretches; anchored to neither, it keeps its center offset.
 justify_self : default ``SelfAlignment::automatic``
     Where the control sits along the inline axis of the region a layout
     owner gives it: `start`, `center`, `end` or `stretch`, as CSS
     `justify-self`; `automatic` takes the owner's default for its items.
-    The base dock and anchor layout ignores it, and so, for now, does every
-    stock panel: `GridPanel` still takes each child's alignment from its
-    own `GridItemLayout`.
+    The base dock and anchor layout ignores it, and so does every stock
+    panel: `GridPanel` takes each child's alignment from its own
+    `GridItemLayout`.
 align_self : default ``SelfAlignment::automatic``
     The same along the block axis, as CSS `align-self`.
 auto_size_mode : default ``AutoSizeMode::grow_only``
@@ -158,7 +158,7 @@ hit_test_transparent : default ``false``
     Whether pointer input passes through the control to what lies beneath.
     The control is still painted, and its children are still hit tested.
 classes : default empty
-    The style classes a theme's class rules select (T2 cascade), in the order
+    The style classes a theme's class rules select, in the order
     they were added, each once. A name is 1 to 64 lowercase ASCII letters,
     digits, '-' and '_', starting with a letter. Assigning a list replaces
     them, drops repeated names and throws `std::invalid_argument`, changing
@@ -166,7 +166,7 @@ classes : default empty
     A change repaints the control.
 ceremonial : default ``false``
     Whether the application marks the control's surface ceremonial, as an
-    installer's or a first run's world (T2, decision B3-1). On it and its
+    installer's or a first run's world. On it and its
     descendants the theme engine's ambient effects may cover more than the
     everyday 10 % of the window; nothing else changes. A theme never sets
     it. A change repaints the control and its descendants.
@@ -187,7 +187,7 @@ tool_tip_text
     Short help text about the control, shown by its window's one tooltip
     presenter when the pointer rests on the control, or below the control
     when keyboard focus reaches it with the focus cue showing. Controls you
-    type into show it as grey hint text in their empty field while they
+    type into show it as gray hint text in their empty field while they
     have focus instead, unless a placeholder is set. Empty by default, and
     empty text never shows. It must be valid UTF-8, or
     `std::invalid_argument` is thrown. It is bindable and published as the
@@ -232,6 +232,117 @@ visual_status : default ``ControlVisualStatus::normal``
     `ControlVisualStatus::pending` or `ControlVisualStatus::invalid` change
     how stock controls paint and what state they report to assistive
     technology.
+top
+    `requested_bounds` y, in logical units from the parent's top edge.
+width
+    `requested_bounds` width, in logical units.
+height
+    `requested_bounds` height, in logical units.
+right
+    `left` plus `width`: the requested right edge in the parent's
+    coordinates. Windows Forms' `Right`.
+bottom
+    `top` plus `height`: the requested bottom edge in the parent's
+    coordinates. Windows Forms' `Bottom`.
+hit_absolute_bounds
+    `absolute_bounds` for a hit test or placement read that must not throw:
+    none when the control is disposed. It reads committed geometry and never
+    runs pending layout.
+fore_color_warned
+    Whether `fore_color` has been set on this control. The first write logs
+    the warning W404 `inline_colour` once, because color belongs in the
+    theme; `back_color_warned` reports the same for `back_color`.
+effective_locale_generation
+    A counter that advances whenever the attached window's application
+    locale changes, 0 while detached. A control that caches text formatted
+    with `effective_locale` keys the cache by it.
+authored_surface_material
+    The `SurfaceMaterial` the application set for the control's background,
+    or none, so the theme's surface stands. `on_paint_background` paints
+    it. `set_authored_surface_material` validates it and throws
+    `std::invalid_argument` for an invalid material;
+    `clear_authored_surface_material` removes it. Either change repaints
+    the control.
+ambient_fore_color
+    The foreground color in effect for the control: its own `fore_color`,
+    else its nearest ancestor's, else none (the theme's colors stand), as
+    Windows Forms' ambient `ForeColor`. `ambient_back_color` is the
+    background's counterpart.
+owned_decorations
+    Up to eight decorations the control paints with its own content: each a
+    sized, optionally rotated set of `MaterialBorder` edges, offset from one
+    horizontal and one vertical edge of the control, before or after the
+    content (`OwnerDecorationLayer`). `set_owned_decorations` takes a
+    pointer and a count and throws `std::invalid_argument` for more than
+    eight, an offset beyond 4096 units, a non-finite value or an empty
+    border; `clear_owned_decorations` removes them all.
+active_border
+    The animated border the control paints after its content and its owned
+    decorations, or none. `set_active_border` validates it first and throws
+    `std::invalid_argument` for an invalid border, changing nothing. Its
+    reach widens `visual_outsets`. A change repaints the control.
+active_border_animating
+    Whether the active border's timer runs. The timer runs only while the
+    border's pose moves and repaints the control on a
+    timer gated by the window's painting.
+specimen_states
+    The anatomy states shown on top of the control's real ones, for theme
+    palettes and tests, which draw a control hot, pressed or focused without
+    sending input. `set_specimen_states` throws `std::invalid_argument` for
+    a state the control's anatomy does not declare; an empty set ends the
+    presentation. No event is raised, and focus, capture, values and
+    semantics stay as they are.
+has_composite_look
+    Whether a `CompositeControl` definition's look styles this control. The
+    look's rules apply beside the theme in effect.
+effective_cursor_images
+    The custom cursor images in effect: those set with `set_custom_cursor`
+    on this control or on the nearest ancestor that sets a `cursor`, or
+    null, in which case the stock `effective_cursor` shape shows.
+tool_tip_presentation : default ``ToolTipPresentation::bubble``
+    Where `tool_tip_text` shows. `bubble` shows a bubble near the resting
+    pointer, or below the control when keyboard focus reaches it;
+    `field_hint` (text fields) shows the text as gray hint text inside the
+    empty field on keyboard focus; `owner_item` shows it only over the
+    owning control's item that stands for this one, such as a `TabPage`'s
+    tab header. A control type chooses it in its constructor.
+has_relative_pointer
+    Whether this control holds its window's relative pointer mode, started
+    with `request_relative_pointer`.
+display_chunk_info
+    The generation, paint plane, logical bounds and command count of the
+    display chunk the window last recorded for the control, or none before
+    its first recording. For inspection and tests.
+content_effect
+    A `PaintGroupEffect` (color stages, blur, masks) applied to what the
+    control and its descendants paint, as one image, or null. An effect set
+    here wins over the theme's `filter` and `mask-*`; the damage of the
+    control and its descendants grows by the effect's reach.
+    `set_content_effect` throws `std::invalid_argument` for an effect
+    `valid_paint_group_effect` refuses. Under forced high contrast the
+    window drops the color stages.
+gesture_input : default ``false``
+    Whether the control handles touchpad gestures (pinch, rotate, smart
+    magnify, swipe). A control that overrides `on_gesture` or subscribes to
+    `gesture` sets it with `set_gesture_input(true)`, so that its window
+    asks the host for gestures; on Windows that engages DirectManipulation.
+bindable_property_names
+    The names of the properties `property_descriptors` marks bindable, in
+    the same order.
+property_descriptors
+    A descriptor for every property the control exposes by name: the
+    instance registry's (`define_bindable_property`) first, then the type's
+    property table's entries that no registration replaces. The property
+    grid, form documents and bindings read it, as Windows Forms reads a
+    `PropertyDescriptorCollection`.
+parts
+    The geometry of the parts every control publishes, as fields: `region`
+    and `focus`, in local coordinates after layout. A type with its own
+    anatomy hides it with its own record.
+states
+    The anatomy states every control publishes, as fields: `normal`,
+    `enabled`, `disabled`, `focused` and `focus_visible`. A type with its own
+    anatomy hides it with its own record.
 
 Events
 ------
@@ -252,7 +363,7 @@ validating
     focus then stays where it was. Not raised when `causes_validation` is
     false.
 validated
-    Raised after `validating` when no handler cancelled.
+    Raised after `validating` when no handler canceled.
 tool_tip_text_changed
     Raised after `tool_tip_text` changes, with the new text.
 focus_observed
@@ -276,6 +387,77 @@ initialization_completed
 help_requested
     Raised when a `HelpProvider` requests help for this control. Set
     `handled` on the event to stop the provider's own event.
+mouse_up
+    Windows Forms' `MouseUp`: raised when a pointer button is released over
+    the control or while the control holds the capture. It comes before
+    `click` and `mouse_click`, where Windows Forms raises it after them; at
+    this point the button is up and the capture released. A handler that
+    sets `suppress_click` cancels the release's clicks and the activation.
+mouse_move
+    Windows Forms' `MouseMove`: raised for each pointer move over the control,
+    or anywhere while it holds the capture, with the position in local and
+    window coordinates.
+mouse_wheel
+    Windows Forms' `MouseWheel`: raised for a wheel turn or a precise scroll
+    over the control. `wheel_delta` is positive away from the user and to the
+    right, in the unit `wheel_unit` names (lines or logical pixels).
+mouse_enter
+    Windows Forms' `MouseEnter`: raised when the pointer moves onto the
+    control, before the first `mouse_move` over it. It carries no
+    arguments; `pointer_location` reads where the crossing happened.
+mouse_hover
+    Windows Forms' `MouseHover`: raised once per entry, after the pointer
+    rests within the hover rectangle for the hover time. The window arms the
+    hover timer only for a control with a subscriber or a rule on this event.
+mouse_leave
+    Windows Forms' `MouseLeave`: raised when the pointer moves to another
+    control or out of the window, before the move's own route.
+mouse_capture_changed
+    Windows Forms' `MouseCaptureChanged`: raised on the control that loses
+    the pointer capture, after its `mouse_up` and its clicks.
+click
+    Windows Forms' `Click`: raised on a release over the control the same
+    button pressed, after `mouse_up` and before `mouse_click`. Needs
+    `ControlStyles::standard_click`. A primary click is followed by
+    `on_activate`; `ButtonBase` raises it for the primary button only.
+mouse_click
+    Windows Forms' `MouseClick`: raised right after `click`, with the button,
+    click count and position.
+double_click
+    Windows Forms' `DoubleClick`: raised on the second release of a
+    double-click, after `mouse_up`, on a control with
+    `ControlStyles::standard_double_click`. A double-click is not an
+    activation. Without that style the second release raises `click` again.
+mouse_double_click
+    Windows Forms' `MouseDoubleClick`: raised right after `double_click`, with
+    the button, click count and position.
+context_menu_requested
+    Raised when the host asks for the control's context menu, by the
+    secondary button, the menu key or a touch hold, after
+    `on_context_menu_requested`. Setting `handled` stops the request; an
+    unhandled request goes on to the parent. `origin` tells a pointer
+    request from a keyboard request, which carries the control's own origin
+    as its location.
+key_down
+    Windows Forms' `KeyDown`: raised on the focused control for a key press,
+    after the window's own `key_down` and the preview route. Setting
+    `handled` ends the key's route and keeps it from the control's own
+    handling, accelerators and dialog keys; `suppress_key_press` also drops
+    the key's text.
+key_press
+    Windows Forms' `KeyPress`: raised on the focused control with the text a
+    key produced, after the window's `key_press`. A `key_down` that set
+    `suppress_key_press` cancels it. Text an input method is still
+    composing raises none.
+key_up
+    Windows Forms' `KeyUp`: raised on the focused control when a key is
+    released. When the window loses activation it raises `key_up` for every
+    held key with `released_by_deactivation` set.
+relative_pointer_ended
+    Raised once when the control's relative pointer mode ends, after the last
+    `relative_pointer` sample. `reason` gives the first trigger: released,
+    Escape, focus lost, deactivated, a modal, detached, the press released or
+    superseded by another control.
 
 Methods
 -------
@@ -370,7 +552,7 @@ end_init
 begin_invoke
     Queues a callback to run on the window's UI thread in a later dispatch
     turn, from any thread, and returns a `DispatchOperation`. The callback is
-    cancelled if the control is detached or disposed before its turn. Throws
+    canceled if the control is detached or disposed before its turn. Throws
     `std::logic_error` if the control is not attached.
 invoke
     Runs a callback on the window's UI thread and waits for it. On the UI
@@ -444,6 +626,334 @@ require_mutable
     on the window's UI thread. Call it first in a custom setter.
 data_bindings
     The control's `ControlBindingsCollection`, created on first use.
+child_at
+    The child at an index in `children` order (back to front) as a shared
+    copy, or null past the end. A walk that calls code which may edit the
+    tree indexes with `child_count` and `child_at`, and re-reads
+    `child_count` after each call.
+hit_point_from_window
+    `point_from_window` for a path that must not throw: none when the
+    control is disposed.
+hit_rectangle_from_window
+    `rectangle_from_window` for a path that must not throw: none when the
+    control is disposed.
+snap_text_baseline
+    Rounds a baseline position, in logical units, to a whole device pixel at
+    the control's surface scale. Only the final placement moves; line
+    measurement and the font stay as they are.
+clear_authored_surface_material
+    Removes `authored_surface_material`, so the theme's surface shows again,
+    and repaints the control.
+clear_owned_decorations
+    Removes every owned decoration; the same as
+    `set_owned_decorations(nullptr, 0)`.
+visual_context
+    The state a stock paint routine draws in, as a `ControlVisualContext`:
+    disabled, invalid, pending, pressed, hot or deactivated (in that
+    precedence), selected, focused and defaulted, with the window's high
+    contrast and dark scheme. The `VisualInteraction` argument adds the
+    pointer and selection facts the caller tracks; `specimen_states` join
+    them.
+remove_class
+    Removes one style class and returns true, or returns false when the
+    control does not have it. A change repaints the control.
+release_relative_pointer
+    Ends this control's relative pointer mode and returns true, or returns
+    false when the control holds none. `relative_pointer_ended` is raised
+    with the reason `released`.
+warp_pointer
+    Moves the pointer to a position in local coordinates while the control
+    holds the relative pointer mode. Returns false when the control holds no
+    mode or the host cannot move the pointer.
+control_property_entries
+    The property table of `Control` itself: the 42 entries of its property
+    capabilities. A derived type joins its own table after it
+    (`join_property_tables`) and returns the joined table from
+    `property_table`.
+property_descriptor
+    The descriptor of one property by name (registered snake_case or
+    kebab-case spelling), or none when the control has no such property. An
+    instance registration replaces a table entry of the same name.
+property_value
+    The current value of a named property as a `BindingValue`, or none when
+    the property does not exist or is not readable. Throws
+    `std::logic_error` on a disposed control or off the UI thread; an
+    exception from a registered getter reaches the caller.
+subscribe_property_changed
+    Calls `changed` whenever the named property changes, for as long as
+    `owner` lives, and returns the subscription's token. Throws
+    `std::invalid_argument` for an unknown name. An empty token comes back
+    for a registered property with no change notification.
+should_serialize_property
+    Whether a designer or form writer should save the named property:
+    false for a hidden property, else the property's own decision, else
+    whether its value differs from its default. Windows Forms'
+    `ShouldSerialize<Name>`. Throws `std::invalid_argument` for an unknown
+    name.
+property_value_origin
+    Where the named property's value comes from (`PropertyValueOrigin`):
+    `defaulted`, `local` (written on this control), `inherited`, `ambient`
+    or `computed`. Distinct from `should_serialize_property`: an inherited
+    value can differ from the default without being a local write.
+    Throws `std::invalid_argument` for an unknown name.
+should_serialize_child_property
+    Whether a form writer should save `child`'s value of a child property
+    this container provides: false for an unknown property, else whether it
+    differs from its default. Throws `std::invalid_argument` when `child` is
+    not a live direct child.
+set_property_value
+    Writes a named property from a `BindingValue`, converted to the
+    property's kind. Throws `std::invalid_argument` for an unknown name or a
+    value that does not convert, and `std::logic_error` for a read-only
+    property; an exception from a registered setter reaches the caller.
+display_rectangle
+    The area children are laid out in, in local coordinates. The base
+    returns `client_rectangle`; `ScrollableControl` returns the scrolled
+    display area, as Windows Forms' `DisplayRectangle`.
+last_baseline
+    The baseline of the control's last line box at a width, as an offset
+    from its top edge, or none. An inline item in `BlockPanel` aligns by it,
+    as an inline-block does; `first_baseline` is the first line's. The base
+    answers none, and the container synthesizes a baseline from the border
+    box.
+sizes_children_from_content
+    Whether this control sizes its children from their measured size. With
+    `size_depends_on_content`, it decides whether a descendant's measure
+    change marks this control for measure; when both are false the control
+    is a layout boundary and only arranges again. The base answers true.
+fold_content_regions
+    For a control that owns `ContentRegion` members: returns the union of
+    every region's pending invalidation kinds, drawing nothing. The window
+    calls it on a full redraw and on detach. The base returns no flags.
+on_pointer_bubble
+    The bubble phase of the pointer route: called on each ancestor of the
+    target, parent first, after the target's raiser, until a handler sets
+    `handled`. The base does nothing.
+on_key_preview
+    The preview phase of the key route: called on each control from the root
+    down to the focused control before the focused control's `on_key_down`
+    or `on_key_up`. Setting `handled` ends the route. The base does nothing.
+on_key_bubble
+    The bubble phase of the key route: called on each ancestor of the focused
+    control, parent first, after its raiser, while the key is unhandled. The
+    base does nothing.
+semantic_virtual_children
+    Override to publish semantic nodes for parts that are not controls, such
+    as list rows or tab headers, to assistive technology and automation. The
+    base returns none.
+on_semantic_action
+    Override to perform a `SemanticAction` that assistive technology or
+    automation sends to the control: press, select, increment, decrement,
+    expand, collapse, show_menu, set_value, close or focus. Return true when
+    it was performed. The base performs `SemanticAction::focus` on a
+    focusable attached control and refuses everything else.
+on_semantic_child_action
+    The same for one of the control's semantic virtual children, named by its
+    stable ID. The base returns false.
+on_drag_preview
+    The preview phase of a drag over the window: called on each control from
+    the root down to the target. The base does nothing.
+on_drag
+    The target phase of a drag: called on the control under the drag. An
+    override sets the accepted effect and `handled`. The base does nothing.
+on_drag_bubble
+    The bubble phase of a drag: called on each ancestor of the target,
+    parent first. The base does nothing.
+realized_item_anatomy_states
+    Override in a list, tree or grid to report the anatomy states of one
+    realized (visible) item. Throws `std::out_of_range` past
+    `realized_item_count`; an override keeps that rule. The base reports no
+    states.
+surface_active
+    Whether the control's surface (its window, or a sub-surface) is active.
+    False while no surface holds the control.
+surface_focus_cue_visible
+    Whether the control's surface shows the keyboard focus cue. False while
+    no surface holds the control.
+surface_presentation
+    The `PresentationSettings` of the control's surface (scale, color scheme,
+    high contrast and the rest); the defaults while no surface holds it.
+on_enabled_changed
+    Called after a changed write of `enabled`, once its invalidation and side
+    effects are done, as Windows Forms' `OnEnabledChanged`. The base raises
+    `enabled_changed`; an override calls the base.
+on_auto_size_changed
+    Called after a changed write of `auto_size`. The base raises
+    `auto_size_changed`; an override calls the base.
+on_causes_validation_changed
+    Called after a changed write of `causes_validation`. The base raises
+    `causes_validation_changed`; an override calls the base.
+on_cursor_changed
+    Called after a changed write of `cursor`, as Windows Forms'
+    `OnCursorChanged`. The base does nothing.
+on_back_color_changed
+    Called after a changed write of `back_color`, as Windows Forms'
+    `OnBackColorChanged`. The base does nothing.
+on_fore_color_changed
+    Called after a changed write of `fore_color`, as Windows Forms'
+    `OnForeColorChanged`. The base does nothing.
+on_margin_changed
+    Called after a changed write of `margin`. The base does nothing.
+on_padding_changed
+    Called after a changed write of `padding`. The base does nothing.
+on_dock_changed
+    Called after a changed write of `dock`. The base does nothing.
+on_layout_direction_changed
+    Called after a changed write of the control's own `layout_direction`.
+    The base does nothing; `on_right_to_left_changed` runs on every control
+    whose resolved direction changed.
+on_tab_index_changed
+    Called after a changed write of `tab_index`. The base does nothing.
+on_tab_stop_changed
+    Called after a changed write of `tab_stop`. The base does nothing.
+on_mouse_up
+    Windows Forms' `OnMouseUp`: the target phase of a release. The window's
+    `MouseUp` rules run in the base, then the base raises `mouse_up`. Set
+    `suppress_click` to cancel the clicks and the activation that would
+    follow; `handled` only ends the route.
+on_mouse_move
+    Windows Forms' `OnMouseMove`: the target phase of a move. The base raises
+    `mouse_move`.
+on_mouse_wheel
+    Windows Forms' `OnMouseWheel`: the target phase of a wheel turn. The base
+    raises `mouse_wheel`; set `handled` to keep the wheel from the ancestors.
+on_mouse_enter
+    Windows Forms' `OnMouseEnter`. The base raises `mouse_enter`.
+on_mouse_hover
+    Windows Forms' `OnMouseHover`, called only when `mouse_hover` has a
+    subscriber or a rule. The base raises `mouse_hover`.
+on_mouse_leave
+    Windows Forms' `OnMouseLeave`. The base raises `mouse_leave`.
+on_mouse_capture_changed
+    Windows Forms' `OnMouseCaptureChanged`, on the control losing the
+    capture. The base raises `mouse_capture_changed`.
+on_click
+    Windows Forms' `OnClick`. The window offers its `Click` rules first.
+    The base raises `click`.
+on_double_click
+    Windows Forms' `OnDoubleClick`. The base raises `double_click`.
+on_mouse_click
+    Windows Forms' `OnMouseClick`. The base raises `mouse_click`.
+on_mouse_double_click
+    Windows Forms' `OnMouseDoubleClick`. The base raises `mouse_double_click`.
+on_key_press
+    Windows Forms' `OnKeyPress`, for the committed text a key produced. The
+    base raises `key_press`.
+on_key_up
+    Windows Forms' `OnKeyUp`. The base raises `key_up` and turns
+    `suppress_key_press` into `handled`; a control's own handling runs after
+    the base call while `handled` is clear, and skips a key released by
+    deactivation.
+on_got_focus
+    Windows Forms' `OnGotFocus`, after `on_enter` and `on_focus_changed(true)`.
+    The base raises `focus_observed(true)`.
+on_lost_focus
+    Windows Forms' `OnLostFocus`, after `on_focus_changed(false)` and before
+    `on_leave`. The base raises `focus_observed(false)`.
+on_leave
+    Windows Forms' `OnLeave`, the last call when the control loses focus. It
+    runs on the focused control only, not on containers whose subtree loses
+    focus. The base does nothing.
+on_validating
+    Windows Forms' `OnValidating`, run from the window's validation before
+    focus moves. The base raises `validating`; a handler that sets `cancel`
+    keeps focus where it was.
+on_validated
+    Windows Forms' `OnValidated`, after `on_validating` when nothing canceled.
+    The base raises `validated`.
+on_drag_over
+    Windows Forms' `OnDragOver`: a drag moving over a control that allows
+    drops, after `on_drag` at the target phase. An override may set the
+    accepted effect and `handled`. The base does nothing and raises no event.
+on_drag_drop
+    Windows Forms' `OnDragDrop`: data dropped on a control that allows drops.
+    The base does nothing and raises no event.
+on_drag_leave
+    Windows Forms' `OnDragLeave`: a drag left the control. The base does
+    nothing and raises no event.
+published_realized_item_geometry
+    The part geometry `publish_realized_item_geometry` produces for one
+    realized item of the dynamic type, as a buffer.
+window
+    The `Window` that presents the control's surface root, or null while the
+    control is detached or inside a sub-surface. `surface_root` is non-null
+    in both of the latter cases once attached.
+outsets_follow_window
+    Declares, from the constructor with the declaring class's own type, that
+    the type's `visual_outsets` depend on the window's client size and the
+    control's place in it. The window then repaints the control when the
+    client size changes and samples its outsets after each layout. Off by
+    default.
+is_current_layout_child
+    Whether a control is still a live direct child of this one in the same
+    window. A layout container calls it for each entry of
+    `snapshot_layout_children` after a callback that may have changed the
+    tree.
+set_child_layout_collapsed
+    For a layout container: collapses or reveals a direct child, as a closed
+    section of an expandable list. A collapsed child is hidden from layout,
+    paint, input and semantics without changing its `visible`. Throws
+    `std::invalid_argument` for a control that is not a live direct child.
+set_containing_block_dependencies
+    For a container of absolutely positioned children: registers the
+    controls whose arrangement moves its children's containing block, so
+    that their arrangement arranges this container again. An empty list
+    withdraws the registration. Does nothing while detached.
+notify_positioning_changed
+    For a container: reports that a direct child's positioning changed, so
+    that the containers that resolved a containing block through it arrange
+    again. Does nothing while detached.
+prepare_command_activation
+    For a control activated as a command (a button's `perform_click`): true
+    when the control is alive, initialized, effectively visible and enabled,
+    and its window's validation allows the activation.
+focus_next_after_self
+    Moves focus to the next control in Tab order after this one and returns
+    true, or false while detached. A `Label` or `GroupBox` mnemonic uses it
+    to focus the control that follows, as in Windows Forms.
+perform_dialog_command
+    Override to perform the control's command when the window's accept or
+    cancel key (Enter, Escape) targets it. Returns whether it was performed.
+    `ButtonBase` performs a click. The base returns false.
+supports_dialog_command
+    Whether the control can serve as the window's accept or cancel button.
+    `SurfaceRoot::set_accept_button` and `set_cancel_button` refuse a
+    control that answers false. The base answers false; `ButtonBase` true.
+command_dialog_result
+    The `DialogResult` the control gives its window when activated as a
+    dialog command. The base returns `DialogResult::none`; `Button` returns
+    its `dialog_result`.
+assign_cancel_dialog_result
+    Called when the control becomes the window's cancel button. `Button`
+    sets its `dialog_result` to `DialogResult::cancel` when it is `none`, as
+    Windows Forms' `CancelButton` does. The base does nothing.
+mnemonic_matches
+    Override to report whether a mnemonic character is the control's
+    access key, the character after `&` in its text. The window
+    collects the matching controls in Tab order and offers each the
+    character through `process_mnemonic_self`. The base answers false.
+process_mnemonic_self
+    Override to act on a matching mnemonic: a button clicks, a label focuses
+    the next control. Return true when handled. The base returns false.
+notify_default
+    Called when the control becomes or stops being the window's accept
+    button. `Button` sets `default_button`, so it draws and announces itself
+    as the default. The base does nothing.
+define_bindable_property
+    Registers a property of this instance by name, with its descriptor and
+    getter, setter, reset and change connector, so that bindings, the
+    property grid and form documents reach it. A registration replaces an
+    earlier one, or a table entry, of the same name.
+on_attachment_committed
+    Called after the whole attachment of the control to a window has been
+    committed, when nothing can undo it any more. It must not throw. The
+    base does nothing.
+layout_key
+    The key a kept layout (wrapped text, measured rows) was made under: the
+    process's property-write epoch, the control's layout revision, its client
+    rectangle and its text scale. A kept layout whose key differs from the
+    current one is made again; `advance_layout_revision` changes the key
+    after a write to a field the layout reads.
 
 See Also
 --------

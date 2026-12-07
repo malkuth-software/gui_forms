@@ -23,7 +23,9 @@ gui_forms::ToolStripContainer
    are as tall as their strips; the left and right panels fill the height
    between them and are as wide as their (vertical) strips; the content panel
    takes the rest. Join strips to a panel and put the window's controls in the
-   content panel.
+   content panel. It corresponds to Windows Forms' :cpp:class:`ToolStripContainer <gui_forms::ToolStripContainer>`, with
+   its ``TopToolStripPanel``, ``BottomToolStripPanel``, ``LeftToolStripPanel``,
+   ``RightToolStripPanel`` and ``ContentPanel``.
 
    Strips are dragged by their grips with the docking drag's mechanics: a press
    on a grip that moves 4 units drags the strip, whose stamp (its picture,
@@ -67,21 +69,29 @@ gui_forms::ToolStripContainer
          set 1 to 64; ``std::out_of_range`` otherwise.
 
       **top_panel** : ``std::shared_ptr<ToolStripPanel>``, read-only
-         The top :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>`. :cpp:func:`bottom_panel <gui_forms::ToolStripContainer::bottom_panel>`, :cpp:func:`left_panel <gui_forms::ToolStripContainer::left_panel>` and :cpp:func:`right_panel <gui_forms::ToolStripContainer::right_panel>`
-         are the others.
+         The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the top edge, named ``<stable_id>.top``. It
+         spans the container's width and is as tall as its strips.
 
       **bottom_panel** : ``std::shared_ptr<ToolStripPanel>``, read-only
+         The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the bottom edge, named ``<stable_id>.bottom``.
+         It spans the container's width below the content; a :cpp:class:`StatusStrip <gui_forms::StatusStrip>` goes
+         here.
 
       **left_panel** : ``std::shared_ptr<ToolStripPanel>``, read-only
+         The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the left edge, named ``<stable_id>.left``. It
+         fills the height between the top and bottom panels, and its strips are
+         vertical.
 
       **right_panel** : ``std::shared_ptr<ToolStripPanel>``, read-only
+         The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the right edge, named ``<stable_id>.right``,
+         laid out as :cpp:func:`left_panel <gui_forms::ToolStripContainer::left_panel>` on the other side.
 
       **content_panel** : ``std::shared_ptr<Panel>``, read-only
          The :cpp:class:`Panel <gui_forms::Panel>` between the strip panels.
 
       **drag_phase** : ``ToolStripDragPhase``, read-only
-         Where a strip drag stands: ``idle``, ``armed`` (pressed on a grip, not
-         yet moved the threshold), ``dragging`` or ``settling`` (the stamp moving
+         Where a strip drag stands: ``idle``, ``armed`` (pressed on a grip, the
+         pointer still within :cpp:member:`drag_threshold <gui_forms::ToolStripContainer::drag_threshold>`),``dragging`` or ``settling`` (the stamp moving
          into the strip's place).
 
       **dragged_strip** : ``std::shared_ptr<ToolStrip>``, read-only
@@ -100,8 +110,18 @@ gui_forms::ToolStripContainer
          Whether Ctrl is suppressing the targets.
 
       **keyboard_moving** : ``bool``, read-only
+         Whether a keyboard move started by :cpp:func:`begin_keyboard_move <gui_forms::ToolStripContainer::begin_keyboard_move>` or the
+         ``move_panel`` key is under way. :cpp:func:`drag_phase <gui_forms::ToolStripContainer::drag_phase>` is ``dragging`` meanwhile.
 
       **parts** : ``Parts``, read-only
+         The container's parts, in local coordinates after layout: ``region``;
+         ``top_panel``, ``bottom_panel``, ``left_panel``, ``right_panel`` and
+         ``content_panel``, each the bounds of that child; and, while a strip is
+         dragged or settling, ``drag_stamp`` and ``drag_stamp_image`` (the stamp,
+         and the strip's picture in it where the window could take one) and,
+         while a target is chosen, ``drop_marker`` (the insertion line, 3 units
+         thick). A hidden or empty panel and the parts of a drag not under way
+         are absent.
 
    :Events:
 
@@ -121,7 +141,7 @@ gui_forms::ToolStripContainer
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::ToolStripContainer::initialize_control_tree>`
-        -  
+        - Creates the four panels, the content panel and the layer the drag paints on.
       * - :cpp:func:`move_strip <gui_forms::ToolStripContainer::move_strip>`
         - Moves a strip joined to one of the panels into a new row of the panel on an edge (rows counted without the strip), as a drop would, and raises :cpp:func:`strip_moved <gui_forms::ToolStripContainer::strip_moved>`.
       * - :cpp:func:`move_strip_into_row <gui_forms::ToolStripContainer::move_strip_into_row>`
@@ -129,7 +149,7 @@ gui_forms::ToolStripContainer
       * - :cpp:func:`cancel_drag <gui_forms::ToolStripContainer::cancel_drag>`
         - Ends an armed drag, or a drag under way as Escape does; false when there is none.
       * - :cpp:func:`begin_keyboard_move <gui_forms::ToolStripContainer::begin_keyboard_move>`
-        - Moves a strip joined here by keys (owner decision DK-59): the host key map's move_panel command (Ctrl+Alt+Shift+M by default), pressed with the focus in a strip, starts it, as for a docking panel.
+        - Starts a keyboard move of a strip joined to a shown panel here, as the ``move_panel`` key does (see Notes).
 
    .. seealso::
 
@@ -165,7 +185,9 @@ gui_forms::ToolStripContainer
    Escape cancels. Pointer input is ignored meanwhile, and the focus returns
    to the strip when the move ends.
 
-   Not supported yet: rafting panels outside a container.
+   Strips move only between the panels of one container; a :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>`
+   placed on its own offers no drag. Windows Forms rafts strips between any
+   :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` controls on a form, inside a container or not.
 
    .. rubric:: Examples
 
@@ -215,14 +237,25 @@ gui_forms::ToolStripContainer
 
    .. cpp:function:: const std::shared_ptr<ToolStripPanel>& top_panel() const noexcept
 
-      The top :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>`. :cpp:func:`bottom_panel <gui_forms::ToolStripContainer::bottom_panel>`, :cpp:func:`left_panel <gui_forms::ToolStripContainer::left_panel>` and :cpp:func:`right_panel <gui_forms::ToolStripContainer::right_panel>`
-      are the others.
+      The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the top edge, named ``<stable_id>.top``. It
+      spans the container's width and is as tall as its strips.
 
    .. cpp:function:: const std::shared_ptr<ToolStripPanel>& bottom_panel() const noexcept
 
+      The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the bottom edge, named ``<stable_id>.bottom``.
+      It spans the container's width below the content; a :cpp:class:`StatusStrip <gui_forms::StatusStrip>` goes
+      here.
+
    .. cpp:function:: const std::shared_ptr<ToolStripPanel>& left_panel() const noexcept
 
+      The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the left edge, named ``<stable_id>.left``. It
+      fills the height between the top and bottom panels, and its strips are
+      vertical.
+
    .. cpp:function:: const std::shared_ptr<ToolStripPanel>& right_panel() const noexcept
+
+      The :cpp:class:`ToolStripPanel <gui_forms::ToolStripPanel>` along the right edge, named ``<stable_id>.right``,
+      laid out as :cpp:func:`left_panel <gui_forms::ToolStripContainer::left_panel>` on the other side.
 
    .. cpp:function:: const std::shared_ptr<Panel>& content_panel() const noexcept
 
@@ -230,8 +263,8 @@ gui_forms::ToolStripContainer
 
    .. cpp:function:: ToolStripDragPhase drag_phase() const noexcept
 
-      Where a strip drag stands: ``idle``, ``armed`` (pressed on a grip, not
-      yet moved the threshold), ``dragging`` or ``settling`` (the stamp moving
+      Where a strip drag stands: ``idle``, ``armed`` (pressed on a grip, the
+      pointer still within :cpp:member:`drag_threshold <gui_forms::ToolStripContainer::drag_threshold>`),``dragging`` or ``settling`` (the stamp moving
       into the strip's place).
 
    .. cpp:function:: std::shared_ptr<ToolStrip> dragged_strip() const
@@ -255,7 +288,19 @@ gui_forms::ToolStripContainer
 
    .. cpp:function:: bool keyboard_moving() const noexcept
 
+      Whether a keyboard move started by :cpp:func:`begin_keyboard_move <gui_forms::ToolStripContainer::begin_keyboard_move>` or the
+      ``move_panel`` key is under way. :cpp:func:`drag_phase <gui_forms::ToolStripContainer::drag_phase>` is ``dragging`` meanwhile.
+
    .. cpp:function:: Parts parts() const
+
+      The container's parts, in local coordinates after layout: ``region``;
+      ``top_panel``, ``bottom_panel``, ``left_panel``, ``right_panel`` and
+      ``content_panel``, each the bounds of that child; and, while a strip is
+      dragged or settling, ``drag_stamp`` and ``drag_stamp_image`` (the stamp,
+      and the strip's picture in it where the window could take one) and,
+      while a target is chosen, ``drop_marker`` (the insertion line, 3 units
+      thick). A hidden or empty panel and the parts of a drag not under way
+      are absent.
 
 
    .. rubric:: Events
@@ -271,6 +316,9 @@ gui_forms::ToolStripContainer
 
    .. cpp:function:: void initialize_control_tree()
 
+      Creates the four panels, the content panel and the layer the drag
+      paints on. ``make_control`` calls it; do not call it yourself.
+
    .. cpp:function:: bool move_strip(const ToolStrip& strip, ToolStripPanelEdge edge, std::size_t row)
 
       Moves a strip joined to one of the panels into a new row of the panel on
@@ -279,7 +327,7 @@ gui_forms::ToolStripContainer
       there afterwards (also when it already was, which raises nothing); false,
       changing nothing, for a strip not joined here, an invalid edge, a row
       past the end, or a :cpp:class:`StatusStrip <gui_forms::StatusStrip>` sent to the left or right. A drag under
-      way is cancelled first.
+      way is canceled first.
 
    .. cpp:function:: bool move_strip_into_row(const ToolStrip& strip, ToolStripPanelEdge edge, std::size_t row, std::size_t position)
 
@@ -293,14 +341,23 @@ gui_forms::ToolStripContainer
 
    .. cpp:function:: bool begin_keyboard_move(const ToolStrip& strip)
 
-      Moves a strip joined here by keys (owner decision DK-59): the host key map's move_panel command (Ctrl+Alt+Shift+M by default), pressed with the focus in a strip, starts it, as for a docking panel. The stamp stands over the chosen place, starting at the strip's own: the arrows across the panel's rows step between rows (a new row, then joining that row, in turn), the arrows along them between positions in a joined row, Tab and Shift+Tab to the next or previous shown panel that admits the strip; Enter drops, Escape cancels, and the focus goes back to where it was. False, starting nothing, while a drag is under way or for a strip not joined to a shown panel here.
+      Starts a keyboard move of a strip joined to a shown panel here, as the
+      ``move_panel`` key does (see Notes). False, starting nothing, while a
+      drag is under way or for a strip not joined to a shown panel.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
+
+      Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
@@ -308,39 +365,72 @@ gui_forms::ToolStripContainer
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -348,7 +438,7 @@ gui_forms::ToolStripContainer
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStripContainer``. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 25 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStripContainer``. Members declared here and by the counterpart: 17 supported, 0 deferred, 6 excluded, 14 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -366,11 +456,11 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - property
      - ``AutoScrollMargin``
      - none
-     - unclassified (unmatched)
+     - excluded: The container does not scroll; its content panel (\`ToolStripContainer::content_panel\`) does.
    * - property
      - ``AutoScrollMinSize``
      - none
-     - unclassified (unmatched)
+     - excluded: The container does not scroll; its content panel (\`ToolStripContainer::content_panel\`) does.
    * - property
      - ``BackColor``
      - ``back_color``
@@ -378,15 +468,15 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - property
      - ``BackgroundImage``
      - none
-     - unclassified (unmatched)
+     - excluded: Backgrounds come from the GUI.Forms theme; a control has no background image.
    * - property
      - ``BottomToolStripPanel``
-     - none
-     - unclassified (unmatched)
+     - ``bottom_panel``
+     - supported
    * - property
      - ``BottomToolStripPanelVisible``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CausesValidation``
      - ``causes_validation``
@@ -397,52 +487,52 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
      - supported
    * - property
      - ``ContextMenuStrip``
-     - none
-     - unclassified (unmatched)
+     - ``context_menu_requested``
+     - unclassified (untested)
    * - property
      - ``Controls``
-     - none
-     - unclassified (unmatched)
+     - ``children``
+     - supported
    * - property
      - ``ForeColor``
      - ``fore_color``
      - unclassified (untested)
    * - property
      - ``LeftToolStripPanel``
-     - none
-     - unclassified (unmatched)
+     - ``left_panel``
+     - supported
    * - property
      - ``LeftToolStripPanelVisible``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RightToolStripPanel``
-     - none
-     - unclassified (unmatched)
+     - ``right_panel``
+     - supported
    * - property
      - ``RightToolStripPanelVisible``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TopToolStripPanel``
-     - none
-     - unclassified (unmatched)
+     - ``top_panel``
+     - supported
    * - property
      - ``TopToolStripPanelVisible``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``BackColorChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Backgrounds come from the GUI.Forms theme; a control has no background image.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Backgrounds come from the GUI.Forms theme; a control has no background image.
    * - event
      - ``CausesValidationChanged``
      - ``causes_validation_changed``
@@ -450,19 +540,15 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - event
      - ``ContextMenuStripChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: There is no menu property to change; \`Control::context_menu_requested\` asks for a menu each time.
    * - event
      - ``CursorChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``ForeColorChanged``
-     - none
-     - unclassified (unmatched)
-   * - property
-     - GUI.Forms-only
-     - ``bottom_panel``
-     - supported
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``drag_phase``
@@ -486,18 +572,6 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - property
      - GUI.Forms-only
      - ``keyboard_moving``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``left_panel``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``right_panel``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``top_panel``
      - supported
    * - event
      - GUI.Forms-only

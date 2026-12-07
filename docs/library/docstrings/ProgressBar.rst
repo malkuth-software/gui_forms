@@ -28,7 +28,7 @@ stripe_width : default ``7.0``
     Width of the stripes, between 2 and 32; other values throw
     `std::invalid_argument`.
 animation_appearance : default ``ProgressBarAnimationAppearance{}``
-    Colours and extents of the pulse, stripe and laser effects. Out-of-range
+    Colors and extents of the pulse, stripe and laser effects. Out-of-range
     extents throw `std::invalid_argument`.
 animation_enabled : default ``true``
     Whether animated styles move. When false they are drawn still and the
@@ -49,6 +49,23 @@ animation_period : default ``std::chrono::milliseconds(1400)``
     `std::invalid_argument`.
 animation_phase
     Position in the current animation cycle, from 0 up to 1.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region` and `track`, the whole bar; `fill`, the completed
+    portion, present in every determinate style even at the minimum; and
+    `activity`, the moving block, present only in
+    `ProgressBarVisualStyle::marquee`, where `fill` is absent.
+states
+    The published anatomy states, as fields: `normal`, `enabled` and
+    `disabled`; `indeterminate` in the marquee style; and `reduced_motion`
+    while the effective motion policy asks for reduced motion.
+
+Methods
+-------
+progress_bar_property_entries
+    The property table of `ProgressBar`: `RangeControl`'s entries, then its
+    own four, `visual_style`, `effect`, `effect_seed` and `effect_input`. A
+    derived type joins its table after it.
 
 See Also
 --------
@@ -75,7 +92,7 @@ ticks every frame; marching stripes about 20 times a second at the default
 period). Each tick repaints only what moved: the activity band, the pulse band
 or the fill. A bar that is hidden, or not painted since the last tick, stops
 its timer at that tick and starts it again when it is next painted. The bar paints from the theme's progress
-colours; the inherited `RangeControl` `style` does not change its look.
+colors; the inherited `RangeControl` `style` does not change its look.
 
 The control publishes the accessibility role `progress_bar`, with the value
 as text and as a number together with the minimum and maximum. It reports busy

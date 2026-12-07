@@ -94,7 +94,7 @@ gui_forms::PageSet
       * - :cpp:func:`move <gui_forms::PageSet::move>`
         - Moves a page to a position inside its own group.
       * - :cpp:func:`select <gui_forms::PageSet::select>`
-        - Raises :cpp:func:`selecting <gui_forms::PageSet::selecting>`, then selects the page unless a handler cancelled.
+        - Raises :cpp:func:`selecting <gui_forms::PageSet::selecting>`, then selects the page unless a handler canceled.
       * - :cpp:func:`set_pinned <gui_forms::PageSet::set_pinned>`
         - Pins a page (it moves to the end of the pinned group) or unpins it (to the start of the ordinary pages).
       * - :cpp:func:`set_title <gui_forms::PageSet::set_title>`
@@ -136,7 +136,7 @@ gui_forms::PageSet
    When the selected page leaves, the ``neighbour`` fallback selects the page that
    took its position, else the one before it (the strip policy); ``most_recent``
    selects the most recently selected page still in the set (the document
-   policy), or the neighbour when there is none.
+   policy), or the neighbor when there is none.
 
    For one edit the order is: :cpp:func:`selecting <gui_forms::PageSet::selecting>` (for :cpp:func:`select <gui_forms::PageSet::select>` only, before anything
    changes), the edit, the destruction of a removed page's content, then
@@ -302,7 +302,7 @@ gui_forms::PageSet
 
    .. cpp:function:: PageEditStatus select(const PageId& id, PageSelectionCause cause)
 
-      Raises :cpp:func:`selecting <gui_forms::PageSet::selecting>`, then selects the page unless a handler cancelled.
+      Raises :cpp:func:`selecting <gui_forms::PageSet::selecting>`, then selects the page unless a handler canceled.
 
    .. cpp:function:: PageEditStatus set_pinned(const PageId& id, bool pinned)
 
