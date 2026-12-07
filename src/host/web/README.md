@@ -66,15 +66,20 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
 - **Fallback faces on demand.** With `GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND`
   the Noto fallback faces are not in the module: the site carries them in
   `gui_forms/fonts/` (the files `GUI_FORMS_ON_DEMAND_FONT_FILES` names), and
-  the font set fetches one with `fetch_page_file` the first time text needs a
-  character only it covers. The coverage tables are compiled in, so nothing
-  is fetched until such text appears; the fetch blocks the program's thread
-  (never the page's), and the face is checked against the manifest's size
-  and SHA-256 before it is used.
-- **Files on demand.** `gui_forms::fetch_page_file` (`gui_forms/platform/page_files.hpp`)
-  reads a file of the site, relative to the page, with one blocking request
-  on the program's thread: a program fetches what the user chose (Plan
-  Paint's translations) instead of packing everything into its asset pack.
+  the font set requests one with `request_page_file` the first time text needs
+  a character only it covers. The coverage tables are compiled in, so nothing
+  is fetched until such text appears. Until the face arrives the text draws
+  missing-glyph boxes; the face is checked against the manifest's size and
+  SHA-256 before it is used.
+- **Files on demand.** `gui_forms::request_page_file` (`gui_forms/platform/page_files.hpp`)
+  asks for a file of the site, relative to the page, and never waits: the
+  page's main thread runs the browser's fetch and retries a failure on a timer
+  (250 ms, doubling to 60 s), writing each failure to the console. The
+  arrival is stored, then posted to the window manager like a font group's,
+  and every window lays out again (`ApplicationResources::relayout_for_arrived_content`),
+  so text that fell back is shaped again with the face. `await_page_file`
+  waits for an arrival before a program's first window (Plan Paint's chosen
+  translation); the wait is on the event, not on a fetch.
 
 What a page cannot do is reported in `web_capabilities()`, not imitated:
 - accessibility publication;

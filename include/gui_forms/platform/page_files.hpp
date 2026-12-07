@@ -2,7 +2,9 @@
 
 #include "gui_forms/export/application_export.hpp"
 
+#include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
@@ -14,30 +16,49 @@ namespace gui_forms {
 // fetches its own fallback faces this way (GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND);
 // a program fetches its own files, such as the translation the user chose.
 //
-// On the web: the bytes of `path`, relative to the page (such as
-// "languages/de-de.json"), read from the site with one blocking request on
-// the calling thread. The program's thread may block (a GUI.Forms page runs
-// the program on a worker, PROXY_TO_PTHREAD); the page's main thread never
-// does, so a call there answers empty. Empty as well when the server has no
-// such file or the request fails, for a file over 64 MiB, and for a path
-// that is not plainly relative: empty, absolute, with a scheme, a `..` part,
-// or a character other than ASCII letters, digits, `.`, `_`, `-` and `/`.
-// A server that sends the file gzip-encoded is decoded by the browser.
-// Elsewhere always empty: a desktop program reads its files beside it.
-// The caller keeps what it needs; no bytes are cached.
-//
-// A failure never stays for the run. Within one call a failure that may pass
-// (no answer, 408, 429, 5xx) is retried twice, after 250 ms and 1 s. A call
-// that still fails puts the path in a back-off of 2 s, doubling with each
-// failure up to 60 s: a call inside the window answers empty at once, and the
-// first call after it asks the site again. A success ends the back-off. Each
-// failed request is written to stderr (the page's console).
-[[nodiscard]] GUI_FORMS_API std::vector<std::byte> fetch_page_file(std::string_view path);
+// No fetch holds the program's thread. A request starts the browser's fetch
+// on the page's main thread (which never waits on it) and answers at once:
+// pending until the file has arrived. The page retries a failed fetch on a
+// timer, after 250 ms and then twice as long each time up to 60 s, for as
+// long as the file is wanted, and writes each failure to the console. An
+// arrival is a change: every window of the program lays out again
+// (ApplicationResources::relayout_for_arrived_content), so text that drew a
+// missing face is shaped again with it at the next settle, and a requester
+// asked again then gets the bytes.
+enum class PageFileStatus : std::uint8_t {
+    arrived,     // `bytes` holds the file, handed over to the caller
+    pending,     // requested; asked again after the arrival, it is there
+    unavailable, // never on this platform, an unusable path, or over 64 MiB
+};
 
-// For a caller that refuses what fetch_page_file answered (a digest that does
-// not match, a file that does not parse): counts as a failure of `path` for
-// its back-off and is logged, so the next request after the window fetches it
-// again. Nothing off the web.
+struct GUI_FORMS_API PageFileAnswer final {
+    PageFileStatus status{PageFileStatus::unavailable};
+    std::vector<std::byte> bytes{};
+};
+
+// On the web: the file at `path`, relative to the page (such as
+// "languages/de-de.json"), when it has arrived; otherwise pending, and the
+// fetch is started if it is not under way. The bytes are handed over once:
+// a later request fetches the file again. Unavailable for a path that is
+// not plainly relative: empty, absolute, with a scheme, a `..` part, or a
+// character other than ASCII letters, digits, `.`, `_`, `-` and `/`; for a
+// file over 64 MiB; and off the web, where a program reads its files beside
+// it. A server that sends the file gzip-encoded is decoded by the browser.
+// Any thread.
+[[nodiscard]] GUI_FORMS_API PageFileAnswer request_page_file(std::string_view path);
+
+// request_page_file, then, while pending, waits up to `limit` for the
+// arrival. For a program's start, before its first window, when the first
+// window needs the file (Plan Paint's chosen translation): the wait is on
+// the arrival event, never on a fetch, which runs and retries on the page's
+// timers meanwhile. Never on a window's thread once windows are shown, and
+// never on the page's main thread (answered pending at once there).
+[[nodiscard]] GUI_FORMS_API PageFileAnswer await_page_file(std::string_view path, std::chrono::milliseconds limit);
+
+// For a caller that refuses what arrived (a digest that does not match, a
+// file that does not parse): logged, and the file is fetched again after a
+// back-off of 2 s, doubling with each refusal up to 60 s; its arrival lays
+// the windows out again as any arrival does. Nothing off the web.
 GUI_FORMS_API void report_unusable_page_file(std::string_view path, std::string_view why);
 
 } // namespace gui_forms

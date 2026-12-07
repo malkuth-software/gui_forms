@@ -457,6 +457,8 @@ private:
     // when it changed.
     FontSpec layout_font_{};
     const TextMetricsProvider* layout_provider_{};
+    // layout_provider_'s measurement_identity when the page was laid out.
+    std::uint64_t layout_measurement_{};
     double layout_scale_{};
     // True while arrange runs: a layout there states its extent itself, so
     // it marks no arrange.

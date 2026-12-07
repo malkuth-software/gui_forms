@@ -848,6 +848,9 @@ private:
         double text_scale{};
         const Theme* theme{};
         const TextMetricsProvider* provider{};
+        // The provider's measurement_identity: it changes when the faces it
+        // measures with change (a fallback face that arrived on demand).
+        std::uint64_t measurement{};
         FontSpec font{};
         // What the theme's rules are matched against beside the theme: the
         // window's media facts (its colour scheme among them), its user
@@ -861,7 +864,8 @@ private:
 
         friend bool operator==(const ScalingKey& left, const ScalingKey& right) noexcept {
             return left.content == right.content && left.text_scale == right.text_scale &&
-                   left.theme == right.theme && left.provider == right.provider && left.font == right.font &&
+                   left.theme == right.theme && left.provider == right.provider && left.measurement == right.measurement &&
+                   left.font == right.font &&
                    left.media == right.media && left.user_rules == right.user_rules &&
                    left.look_rules == right.look_rules && left.inline_rules == right.inline_rules;
         }

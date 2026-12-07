@@ -199,6 +199,10 @@ Related types
 
    .. rubric:: Methods
 
+   .. cpp:function:: void relayout_for_arrived_content()
+
+      Content arrived after the windows were shown (a page file such as a fallback face fetched on demand, page_files.hpp): every window sharing these resources is measured, arranged and painted again at its next settle, so text that drew a missing face is shaped again. GUI.Forms calls it when the host announces an arrival.
+
    .. cpp:function:: bool theme_variant_missing_reported(std::string_view theme_id, ColourScheme scheme) const noexcept
 
       Whether the warning W403 ``theme_variant_missing`` has been written for ``theme_id`` in ``scheme`` by these resources' windows.

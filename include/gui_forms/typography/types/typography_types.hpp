@@ -203,6 +203,12 @@ public:
     [[nodiscard]] virtual TextExtent shape_in_workspace_utf8(
         ShapingWorkspace& workspace, std::string_view utf8, FontSpec effective_font);
 
+protected:
+    // A number from the same count as metrics_identity, never handed out
+    // before: for a provider whose measurements change (its faces did) to
+    // answer a new measurement_identity.
+    [[nodiscard]] static std::uint64_t fresh_measurement_identity() noexcept;
+
 private:
     std::uint64_t metrics_identity_{};
 };

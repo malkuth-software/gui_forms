@@ -215,6 +215,11 @@ public:
     [[nodiscard]] TextResolutionStatus fill_cluster_advances_utf8(
         std::string_view utf8, FontSpec font, std::span<double> advances);
     [[nodiscard]] std::size_t face_count() const noexcept;
+    // Advances whenever the faces text may shape with change: a face added,
+    // a lazy face opened or given up, a face given a language. A cache of
+    // shaped text or of its layout holds while this is unchanged (a lazy
+    // face that opens leaves face_count as it was).
+    [[nodiscard]] std::uint64_t face_revision() const noexcept;
     // Nullopt for an unknown ID. Registered faces are never removed, so the
     // span stays valid while the returned owner is held.
     [[nodiscard]] std::optional<FontFaceSource> face_source(FontFaceId id) const;

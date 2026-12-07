@@ -695,6 +695,7 @@ add_library(gui_forms_core STATIC
     src/core/engine/light_planes/light_planes.cpp
     src/core/resources/bundled_images/bundled_images.cpp
     src/core/resources/theme_bakes/theme_bakes.cpp
+    src/core/resources/page_files/content_arrival.cpp
     src/core/resources/page_files/page_files.cpp
     ${GUI_FORMS_THEME_PACKAGE_RECORDS}
     src/core/engine/primitives/procedural/procedural_pattern.cpp

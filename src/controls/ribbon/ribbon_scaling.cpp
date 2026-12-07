@@ -262,6 +262,7 @@ Ribbon::ScalingKey Ribbon::current_scaling_key() const {
     key.theme = &product::theme_of(*this);
     const Window* const host = attached_window();
     key.provider = host != nullptr ? (*host).text_metrics_provider() : nullptr;
+    key.measurement = key.provider != nullptr ? (*key.provider).measurement_identity() : 0U;
     key.font = font.read();
     if (host != nullptr) {
         key.media = window_media_facts(*host);

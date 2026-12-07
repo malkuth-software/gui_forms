@@ -148,7 +148,7 @@ public:
 struct ShapedTextMemo final : public RetainedDrawMemo {
 public:
     std::weak_ptr<const bool> engine;
-    std::size_t face_count{};
+    std::uint64_t face_revision{};
     FontSpec font{};
     std::size_t text_bytes{};
     // The text's hash beside its length (N58): a cache handed a different
@@ -170,11 +170,11 @@ public:
 };
 
 // Whether `memo` holds the shaping of `text` in `font` by the engine whose
-// identity is `engine`, holding `face_count` faces.
+// identity is `engine`, at face revision `face_revision` (TextShapeEngine::face_revision).
 [[nodiscard]] inline bool shaping_current(const ShapedTextMemo& memo, const std::shared_ptr<const bool>& engine,
-                                          const std::size_t face_count, const FontSpec font,
+                                          const std::uint64_t face_revision, const FontSpec font,
                                           const std::string_view text, const std::size_t text_hash) {
-    const bool current = memo.engine.lock() == engine && memo.face_count == face_count && memo.font == font &&
+    const bool current = memo.engine.lock() == engine && memo.face_revision == face_revision && memo.font == font &&
                          memo.text_bytes == text.size() && memo.text_hash == text_hash;
     return current;
 }
@@ -225,7 +225,7 @@ struct OrientedRunKey final {
 struct OrientedTextMemo final : public RetainedDrawMemo {
 public:
     std::weak_ptr<const bool> engine;
-    std::size_t face_count{};
+    std::uint64_t face_revision{};
     FontSpec font{};
     std::size_t text_bytes{};
     std::size_t text_hash{};
@@ -240,13 +240,13 @@ public:
 };
 
 // Whether `memo` holds the shaping of this run (text, font, turn) by the
-// engine whose identity is `engine`, holding `face_count` faces.
+// engine whose identity is `engine`, at face revision `face_revision` (TextShapeEngine::face_revision).
 [[nodiscard]] inline bool oriented_shaping_current(const OrientedTextMemo& memo,
                                                    const std::shared_ptr<const bool>& engine,
-                                                   const std::size_t face_count, const FontSpec font,
+                                                   const std::uint64_t face_revision, const FontSpec font,
                                                    const std::string_view text, const std::size_t text_hash,
                                                    const TextOrientation orientation, const double degrees) {
-    const bool current = memo.engine.lock() == engine && memo.face_count == face_count && memo.font == font &&
+    const bool current = memo.engine.lock() == engine && memo.face_revision == face_revision && memo.font == font &&
                          memo.text_bytes == text.size() && memo.text_hash == text_hash &&
                          memo.orientation == orientation && memo.degrees == degrees;
     return current;

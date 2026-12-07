@@ -353,7 +353,8 @@ void RichTextBox::rebuild_rows(double width) {
     const double scale = surface_scale();
     const TextMetricsProvider* provider = owner == nullptr ? nullptr : (*owner).text_metrics_provider();
     if (!rows_.empty() && layout_revision_ == content_revision_ && layout_font_ == font &&
-        layout_width_ == width && layout_provider_ == provider && layout_scale_ == scale &&
+        layout_width_ == width && layout_provider_ == provider && layout_measurement_ == (provider == nullptr ? 0U : (*provider).measurement_identity()) &&
+        layout_scale_ == scale &&
         layout_wrap_ == word_wrap.read()) {
         return;
     }
@@ -373,6 +374,7 @@ void RichTextBox::rebuild_rows(double width) {
     layout_font_ = font;
     layout_width_ = width;
     layout_provider_ = provider;
+    layout_measurement_ = (provider == nullptr ? 0U : (*provider).measurement_identity());
     layout_scale_ = scale;
     layout_wrap_ = word_wrap.read();
     reveal_pending_ = true;
@@ -412,7 +414,8 @@ bool RichTextBox::layout_current() const {
     const double scale = surface_scale();
     const TextMetricsProvider* provider = owner == nullptr ? nullptr : (*owner).text_metrics_provider();
     const bool current = !rows_.empty() && layout_width_ >= 0.0 && layout_revision_ == content_revision_ &&
-        layout_font_ == font && layout_provider_ == provider && layout_scale_ == scale &&
+        layout_font_ == font && layout_provider_ == provider && layout_measurement_ == (provider == nullptr ? 0U : (*provider).measurement_identity()) &&
+        layout_scale_ == scale &&
         layout_wrap_ == word_wrap.read() && layout_client_ == client && layout_scroll_ == auto_scroll.read() &&
         layout_bar_ == control_bar_visible.read();
     return current;

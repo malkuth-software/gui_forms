@@ -8,6 +8,7 @@
 #include "gui_forms/window.hpp"
 
 #include "../../control/control/inline_restyle.hpp"
+#include "../page_files/content_arrival.hpp"
 #include "../../theme/theme_compiler/control_inline_style.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
@@ -50,9 +51,17 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     // lookups answer with no vectors, which their callers handle.
     const StockIconLoad load = load_stock_icons();
     if (!load.loaded) stock_icons_refusal_ = load.refusal;
+    detail::register_content_arrival(*this);
 }
 
-ApplicationResources::~ApplicationResources() = default;
+ApplicationResources::~ApplicationResources() { detail::unregister_content_arrival(*this); }
+
+void ApplicationResources::relayout_for_arrived_content() {
+    require_access("arrived content");
+    for (std::size_t index = 0U; index < windows_.size(); ++index) {
+        detail::SurfaceResourceAccess::relayout_for_resource_content(*windows_[index]);
+    }
+}
 
 void ApplicationResources::require_access(const char* operation) const {
     if (check_access()) return;

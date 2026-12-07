@@ -542,9 +542,10 @@ sk_sp<SkData> read_font_file(const char* path) {
 }
 
 // N56/S4: shaped runs and resolved layouts kept across measure and draw.
-// A result depends on the text, the FontSpec and the faces the engine holds;
-// faces are only ever added, so a table is cleared whenever face_count
-// changes, as ShapedTextMemo is. Each table is bounded in entries and in
+// A result depends on the text, the FontSpec and the faces the engine holds,
+// so a table is cleared whenever the engine's face_revision changes (a face
+// added, a lazy face opened, as when a fallback face fetched on demand
+// arrives), as ShapedTextMemo is. Each table is bounded in entries and in
 // the text length it keeps, and is cleared, not evicted, when full: a frame
 // asks for the same few hundred strings again, and clearing costs one
 // reshape of each.
@@ -1102,12 +1103,16 @@ public:
     // Identity of text_engine for shaped-text memos. A memo holding an
     // expired or different identity was shaped by another raster.
     std::shared_ptr<const bool> text_engine_identity{gui_forms::detail::make_library_shared<const bool>(true)};
-    // Kept shaped runs and resolved layouts (N56/S4), valid while the engine
-    // holds kept_face_count faces. References returned by shaped_text and
-    // resolved_layout stay valid until the next call to either.
+    // Kept shaped runs and resolved layouts (N56/S4), valid while the
+    // engine's face_revision is kept_face_revision. References returned by
+    // shaped_text and resolved_layout stay valid until the next call to
+    // either.
     std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
     std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
-    std::size_t kept_face_count{};
+    std::uint64_t kept_face_revision{};
+    // measurement_identity's answer and the face revision it was taken at.
+    std::uint64_t measured_face_revision{};
+    std::uint64_t measured_identity{};
     // Clears both tables when the engine's faces have changed since they were filled.
     void refresh_kept_text();
     [[nodiscard]] const text::ShapedText& shaped_text(std::string_view text, FontSpec font);
@@ -3447,11 +3452,11 @@ bool SkiaRaster::Impl::fill_glyph_line(const GlyphRunsView& view) {
 
 
 void SkiaRaster::Impl::refresh_kept_text() {
-    const std::size_t faces = text_engine.face_count();
-    if (faces == kept_face_count) return;
+    const std::uint64_t revision = text_engine.face_revision();
+    if (revision == kept_face_revision) return;
     kept_shapes.clear();
     kept_layouts.clear();
-    kept_face_count = faces;
+    kept_face_revision = revision;
 }
 
 const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view text, const FontSpec font) {
@@ -3464,8 +3469,8 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
     const std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
         kept_shapes.find(probe);
     if (found != kept_shapes.end()) return (*found).second;
-    // Shaping may open a lazy face; that does not change face_count, and the
-    // run it gives is the run every later shaping gives.
+    // Shaping may open a lazy face, which advances face_revision: the next
+    // call clears the table, and the text is shaped again with every face.
     text::ShapedText shaped = text_engine.shape(text, font);
     if (kept_shapes.size() >= maximum_kept_text_entries) kept_shapes.clear();
     KeptTextKey key{std::string(text), font};
@@ -3506,11 +3511,11 @@ void SkiaRaster::draw_retained_text_utf8(const Point origin, const std::string_v
     // The memo is read, never written, here: one absent or of other text
     // draws as draw_text_utf8 (shaped and rasterized for this draw, nothing
     // kept); prepare_commands makes it.
-    const std::size_t face_count = (*impl_).text_engine.face_count();
+    const std::uint64_t face_revision = (*impl_).text_engine.face_revision();
     const std::size_t text_hash = std::hash<std::string_view>{}(text);
     const ShapedTextMemo* const memo = shaped_text_memo(*cache);
     if (memo == nullptr ||
-        !shaping_current(*memo, (*impl_).text_engine_identity, face_count, font_spec, text, text_hash)) {
+        !shaping_current(*memo, (*impl_).text_engine_identity, face_revision, font_spec, text, text_hash)) {
         (*impl_).retained_misses = (*impl_).retained_misses + 1U;
         draw_text_utf8(origin, text, font_spec, color);
         return;
@@ -3548,13 +3553,13 @@ void SkiaRaster::draw_retained_text_utf8(const Point origin, const std::string_v
 void SkiaRaster::Impl::prepare_text(const SkMatrix& matrix, const Point origin, const std::string_view text,
                                     const FontSpec font, RetainedDrawCache& cache) {
     if (text.empty()) return;
-    const std::size_t face_count = text_engine.face_count();
+    const std::uint64_t face_revision = text_engine.face_revision();
     const std::size_t text_hash = std::hash<std::string_view>{}(text);
     ShapedTextMemo* memo = dynamic_cast<ShapedTextMemo*>(cache.memo.get());
-    if (memo == nullptr || !shaping_current(*memo, text_engine_identity, face_count, font, text, text_hash)) {
+    if (memo == nullptr || !shaping_current(*memo, text_engine_identity, face_revision, font, text, text_hash)) {
         std::unique_ptr<ShapedTextMemo> replacement = std::make_unique<ShapedTextMemo>();
         (*replacement).engine = text_engine_identity;
-        (*replacement).face_count = face_count;
+        (*replacement).face_revision = face_revision;
         (*replacement).font = font;
         (*replacement).text_bytes = text.size();
         (*replacement).text_hash = text_hash;
@@ -3851,10 +3856,10 @@ void SkiaRaster::draw_retained_oriented_text_utf8(const Point origin, const std:
     // The memo is read, never written, here: one absent or of another run
     // draws as draw_rotated_text_utf8 or draw_turned_text_utf8 (shaped and
     // rasterized for this draw, nothing kept); prepare_commands makes it.
-    const std::size_t face_count = (*impl_).text_engine.face_count();
+    const std::uint64_t face_revision = (*impl_).text_engine.face_revision();
     const std::size_t text_hash = std::hash<std::string_view>{}(text);
     const OrientedTextMemo* const memo = cache ? oriented_text_memo(*cache) : nullptr;
-    if (memo == nullptr || !oriented_shaping_current(*memo, (*impl_).text_engine_identity, face_count, font_spec,
+    if (memo == nullptr || !oriented_shaping_current(*memo, (*impl_).text_engine_identity, face_revision, font_spec,
                                                      text, text_hash, orientation, degrees)) {
         if (cache) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
         if (rotated) {
@@ -3910,14 +3915,14 @@ void SkiaRaster::Impl::prepare_oriented_text(const SkMatrix& matrix, const Point
         (!rotated && orientation == TextOrientation::horizontal)) {
         return;
     }
-    const std::size_t face_count = text_engine.face_count();
+    const std::uint64_t face_revision = text_engine.face_revision();
     const std::size_t text_hash = std::hash<std::string_view>{}(text);
     OrientedTextMemo* memo = dynamic_cast<OrientedTextMemo*>(cache.memo.get());
     if (memo == nullptr ||
-        !oriented_shaping_current(*memo, text_engine_identity, face_count, font, text, text_hash, orientation, degrees)) {
+        !oriented_shaping_current(*memo, text_engine_identity, face_revision, font, text, text_hash, orientation, degrees)) {
         std::unique_ptr<OrientedTextMemo> replacement = std::make_unique<OrientedTextMemo>();
         (*replacement).engine = text_engine_identity;
-        (*replacement).face_count = face_count;
+        (*replacement).face_revision = face_revision;
         (*replacement).font = font;
         (*replacement).text_bytes = text.size();
         (*replacement).text_hash = text_hash;
@@ -3969,6 +3974,15 @@ Size SkiaRaster::measure_text_utf8(std::string_view text,
     const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
     const Size measured{std::max(0.0, shaped.width), std::max(0.0, shaped.height)};
     return measured;
+}
+
+std::uint64_t SkiaRaster::measurement_identity() const noexcept {
+    const std::uint64_t revision = (*impl_).text_engine.face_revision();
+    if (revision != (*impl_).measured_face_revision || (*impl_).measured_identity == 0U) {
+        (*impl_).measured_face_revision = revision;
+        (*impl_).measured_identity = fresh_measurement_identity();
+    }
+    return (*impl_).measured_identity;
 }
 
 ResolvedTextLayout SkiaRaster::resolve_text_layout_utf8(

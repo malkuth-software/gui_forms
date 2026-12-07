@@ -122,6 +122,12 @@ public:
     // (UserThemePolicy::replaces_program_sheet), the program's theme is
     // kept (program_theme) and the windows keep the user theme.
     void set_theme(std::shared_ptr<const Theme> theme);
+    // Content arrived after the windows were shown (a page file such as a
+    // fallback face fetched on demand, page_files.hpp): every window sharing
+    // these resources is measured, arranged and painted again at its next
+    // settle, so text that drew a missing face is shaped again. GUI.Forms
+    // calls it when the host announces an arrival.
+    void relayout_for_arrived_content();
     // The program's own theme: theme() but while a user theme replaces it.
     [[nodiscard]] const Theme& program_theme() const noexcept { return *program_theme_; }
     // The program's theme shared, for other resources (a window of the same

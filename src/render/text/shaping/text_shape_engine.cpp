@@ -3,6 +3,7 @@
 #include "bounded_shape_workspace.hpp"
 #include "reusable_shape_workspace.hpp"
 #include "../../../core/resources/fonts/program_typefaces.hpp"
+#include "../../../core/resources/page_files/content_arrival.hpp"
 #include "../textlayout/text_analysis.hpp"
 #include "../../../core/text/unicode/unicode_grapheme.hpp"
 #include "../../../core/types/restrict/restrict.hpp"
@@ -566,6 +567,16 @@ public:
     std::size_t next_kept_candidates{};
     // Zero is never a face revision, so an empty entry never matches.
     std::uint64_t face_revision{1U};
+
+    // What shaped text depends on beyond its text and font: the faces
+    // (face_revision) and the content that arrived since (a fallback face
+    // fetched on demand, content_arrival.hpp). An arrival changes it before
+    // the windows lay out, so text shaped while the face was missing is
+    // shaped again, and asks for the face, rather than read from a cache.
+    [[nodiscard]] std::uint64_t shaping_revision() const noexcept {
+        const std::uint64_t arrivals = gui_forms::detail::content_arrival_generation();
+        return face_revision + (arrivals << 32U);
+    }
 
     [[nodiscard]] static bool same_order(const FontFamilyOrder& left, const FontFamilyOrder& right) noexcept {
         if (left.count != right.count) return false;
@@ -1562,7 +1573,7 @@ std::unique_ptr<ReusableShapeWorkspace> TextShapeEngine::create_reusable_workspa
 GlyphSource TextShapeEngine::glyph_source() const noexcept {
     GlyphSource source{};
     source.engine = (*impl_).identity;
-    source.generation = static_cast<std::uint64_t>((*impl_).faces.size());
+    source.generation = (*impl_).shaping_revision();
     return source;
 }
 
@@ -1594,7 +1605,7 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
     if (!validation.valid()) return refused_extent();
     std::array<Impl::Face*, maximum_faces> candidates{};
     const std::size_t candidate_count = (*impl_).fill_candidates(font, candidates);
-    const std::uint64_t generation = static_cast<std::uint64_t>((*impl_).faces.size());
+    const std::uint64_t generation = (*impl_).shaping_revision();
     TextExtent extent{};
     // As resolve(): without a primary face nothing is measured.
     if (!(*impl_).has_primary(font.role) || candidate_count == 0U) {
@@ -1646,6 +1657,11 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
 std::size_t TextShapeEngine::face_count() const noexcept {
     const std::size_t count = (*impl_).faces.size();
     return count;
+}
+
+std::uint64_t TextShapeEngine::face_revision() const noexcept {
+    const std::uint64_t revision = (*impl_).shaping_revision();
+    return revision;
 }
 
 std::optional<FontFaceSource> TextShapeEngine::face_source(const FontFaceId id) const {

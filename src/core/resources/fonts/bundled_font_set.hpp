@@ -155,9 +155,9 @@ enum class FontSetError : std::uint8_t {
     page_failure,    // the pages could not be reserved or made read-only
     pack_refused,    // the font pack, or the face's group in it, failed its checks
                      // (bundled_font_pack_refusal says how)
-    not_fetched_yet, // a face the page fetches on demand did not arrive, or arrived
-                     // unusable; not kept, so a later request asks the site again
-                     // (after fetch_page_file's back-off)
+    not_fetched_yet, // a face the page fetches on demand has not arrived yet (or
+                     // arrived unusable and is fetched again); not kept, so a
+                     // request after its arrival gets it
 };
 
 // A face request's result: the shared face, or why there is none.

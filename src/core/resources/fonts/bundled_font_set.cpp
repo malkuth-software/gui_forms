@@ -708,24 +708,26 @@ FontFaceLoad BundledFontSet::load_from_pack(std::size_t index) {
 }
 
 // A browser build that leaves the fallback faces out of the pack
-// (GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND) fetches one from the page's site,
+// (GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND) asks the page for one,
 // gui_forms/fonts/<file>, the first time text needs a character only it
-// covers (its coverage table says so without the face), on the thread that
-// shapes that text; the set's lock is held for the fetch, as for a decode.
-// The bytes are checked against the manifest's size and SHA-256 as a
-// directory's face is, then sealed. A fetch that fails, or bytes that fail
-// the check (reported to fetch_page_file's back-off as unusable), answer
-// not_fetched_yet, which face() does not keep: the text draws missing-glyph
-// boxes for now, and a later request for the face fetches it again once the
-// back-off allows (2 s, doubling to 60 s), for the whole run. Every other
-// build: unreadable.
+// covers (its coverage table says so without the face). The request never
+// waits: the page fetches and retries on its own timers, and until the face
+// has arrived the answer is not_fetched_yet, which face() does not keep, so
+// the text draws missing-glyph boxes for now. The arrival lays every window
+// out again (page_files.hpp), and the text, shaped again, asks again and
+// gets the face. The bytes are checked against the manifest's size and
+// SHA-256 as a directory's face is, then sealed; bytes that fail are
+// refused to the page, which fetches the file again after a back-off.
+// Every other build: unreadable.
 FontFaceLoad BundledFontSet::load_from_page(std::size_t index) const {
 #if defined(GUI_FORMS_FALLBACK_FONTS_ON_DEMAND)
     const BundledFaceRecord& record = manifest_[index];
     std::string path = "gui_forms/fonts/";
     path.append(record.file_name);
-    const std::vector<std::byte> fetched = fetch_page_file(path);
-    if (fetched.empty()) return FontFaceLoad::failed(FontSetError::not_fetched_yet);
+    const PageFileAnswer answer = request_page_file(path);
+    if (answer.status == PageFileStatus::pending) return FontFaceLoad::failed(FontSetError::not_fetched_yet);
+    if (answer.status != PageFileStatus::arrived) return FontFaceLoad::failed(FontSetError::unreadable);
+    const std::vector<std::byte>& fetched = answer.bytes;
     if (fetched.size() != record.size_bytes) {
         report_unusable_page_file(path, "its size is not the manifest's");
         return FontFaceLoad::failed(FontSetError::not_fetched_yet);

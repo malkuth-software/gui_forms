@@ -110,6 +110,11 @@ std::uint64_t take_metrics_identity() noexcept {
 
 TextMetricsProvider::TextMetricsProvider() noexcept : metrics_identity_(take_metrics_identity()) {}
 
+std::uint64_t TextMetricsProvider::fresh_measurement_identity() noexcept {
+    const std::uint64_t taken = take_metrics_identity();
+    return taken;
+}
+
 TextMetricsProvider::TextMetricsProvider(const TextMetricsProvider&) noexcept
     : metrics_identity_(take_metrics_identity()) {}
 

@@ -4,6 +4,7 @@
 #include "surface_manager_internal.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "../../../core/resources/page_files/content_arrival.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
 #include "../../../render/skia/raster/skia_splash_bake.hpp"
@@ -1899,7 +1900,10 @@ void Runtime::handle(SurfaceInputRecord& record) {
         break;
 #endif
     case SurfaceInputKind::fonts: {
-        // A font group arrived: text that fell back may now find its face.
+        // Content arrived (a font group, a page file such as a fallback face
+        // fetched on demand): a change, so every window lays out again and
+        // text that fell back is shaped with the face it may now find.
+        gui_forms::detail::announce_content_arrival();
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
         for (std::size_t index = 0U; index < snapshot.size(); ++index) {
             NativeWindow& candidate = *snapshot[index];
