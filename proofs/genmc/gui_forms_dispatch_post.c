@@ -16,7 +16,9 @@
 //     an acquire exchange of the head with null), reversed into the held
 //     list.
 //   turn (SurfaceRoot::drain_posted_work): take, then each held work
-//     popped (pop_front: a relaxed subtraction from `pending`) and run only
+//     popped (pop_front: give_back, an acq_rel exchange of the work's
+//     `slot_returned` with 1, and, when it found 0, a relaxed subtraction
+//     from `pending`) and run only
 //     if its state goes from pending to running by compare-exchange
 //     (acq_rel); a work found cancelled is skipped.
 //   cancel (DispatchOperation::cancel, revoke_invokes): a compare-exchange
@@ -24,6 +26,9 @@
 //   close (SurfaceRoot::close_dispatcher, DispatchPostQueue::close):
 //     BatchQueue::close (an acquire exchange of the head with the seal),
 //     then every held work popped and cancelled.
+// A post whose host wake failed withdraws its work (a cancel) and gives its
+// place back by the same give_back, which the exchange makes once with the
+// pop's; the wake's failure is outside the model with the wake.
 // The host's wake is under the dispatcher's mutex and outside the model: a
 // wake asked is a wake the host will answer with another turn, so a work
 // the turn missed while the flag is asked is not stranded.
@@ -102,6 +107,7 @@ static _Atomic int link_of[WORKS];
 static _Atomic int data_of[WORKS];
 static _Atomic int state_of[WORKS];
 static _Atomic int pending;
+static _Atomic int slot_returned[WORKS];
 static _Atomic int wake_asked;
 #ifdef BROKEN_FLAG_CLOSE
 static _Atomic int closed_flag;
@@ -180,11 +186,17 @@ static void take(void) {
     hold(atomic_exchange_explicit(&head, NONE, memory_order_acquire));
 }
 
+// DispatchPostQueue::give_back.
+static void give_back(int work) {
+    if (atomic_exchange_explicit(&slot_returned[work], 1, memory_order_acq_rel) != 0) return;
+    atomic_fetch_sub_explicit(&pending, 1, memory_order_relaxed);
+}
+
 // DispatchPostQueue::pop_front.
 static int pop_front(void) {
     int work = held[held_first];
     ++held_first;
-    atomic_fetch_sub_explicit(&pending, 1, memory_order_relaxed);
+    give_back(work);
     return work;
 }
 

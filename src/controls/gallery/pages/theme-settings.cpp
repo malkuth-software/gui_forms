@@ -214,7 +214,7 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     ColorValueEditor& seed = *document_.gallery_theme_settings_preview_seed;
     seed.value = PerceptualSeed{}.accent;
     // Following the host's accent by default: the program theme follows it
-    // (ApplicationResources::follow_host_accent), and the editor waits.
+    // (ApplicationResources::install_host_accent_theme), and the editor waits.
     seed.enabled = !host_accent_.get();
     on(seed.value_changed(), *this, &ThemeSettingsPage::on_seed_changed);
     on(tint_.changed(), *this, &ThemeSettingsPage::on_tint_changed);
@@ -534,7 +534,7 @@ void ThemeSettingsPage::on_host_accent(const bool follow) {
 // is rebuilt from the host's accent while following, else from its own
 // colour, and set on the resources, so every window shows what the switch
 // says. Without this the resources kept re-seeding it from the host
-// (ApplicationResources::follow_host_accent) whatever the switch showed.
+// (ApplicationResources::install_host_accent_theme) whatever the switch showed.
 void ThemeSettingsPage::reseed_running(const bool follow) {
     Window* const target = window();
     if (target == nullptr) return;

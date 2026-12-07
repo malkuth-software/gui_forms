@@ -341,8 +341,17 @@ void ThemeDiagnosticList::add(ThemeDiagnostic diagnostic) {
     }
     if (records_.size() < maximum_diagnostic_records) {
         records_.push_back(std::move(diagnostic));
-    } else {
-        ++dropped_;
+        return;
+    }
+    ++dropped_;
+    if (severity != DiagnosticSeverity::error) return;
+    // A full list gives its latest warning's place to an error, so the
+    // error refusing a sheet is never the one lost behind its warnings.
+    for (std::size_t index = records_.size(); index > 0U; --index) {
+        if (diagnostic_severity(records_[index - 1U].code) == DiagnosticSeverity::error) continue;
+        records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+        records_.push_back(std::move(diagnostic));
+        return;
     }
 }
 

@@ -756,10 +756,30 @@ SkBlendMode group_blend_mode(const PaintGroupComposite composite) noexcept {
 // writes and reads them).
 namespace {
 
+// The mask filter's sigma for `blur_radius` (half of it, in device pixels),
+// or empty for a radius no filter takes: zero or negative, NaN, infinite,
+// or a sigma past float range, whose conversion to SkScalar would be
+// undefined (a program's or theme's blur is unchecked: 1.0e39 reached
+// here as 5e38). Such a blur draws no shadow, never a sharp one.
+[[nodiscard]] stxlib::Optional<SkScalar> blur_sigma(const double blur_radius) noexcept {
+    stxlib::Optional<SkScalar> result{};
+    const double sigma = blur_radius * 0.5;
+    if (!(sigma > 0.0) || !(sigma <= static_cast<double>(std::numeric_limits<SkScalar>::max()))) return result;
+    result.set(static_cast<SkScalar>(sigma));
+    return result;
+}
+
+// A retained shadow's coverage mask past this extent (device pixels, each
+// side) is not kept; the shadow draws directly. The checks against it also
+// keep the mask's conversions to int in range.
+constexpr double largest_kept_shadow_extent = 16384.0;
+
 // The blur margin of a retained shadow's mask, in device pixels: room for
-// every pixel the blur of sigma reaches, and two more.
-[[nodiscard]] std::int32_t shadow_mask_margin(const double sigma) noexcept {
-    const std::int32_t margin = static_cast<std::int32_t>(std::ceil(sigma * 3.0) + 2.0);
+// every pixel the blur of sigma reaches, and two more. A double: a sigma
+// the filter takes can still give a margin past int's range, so the caller
+// checks it against largest_kept_shadow_extent before converting.
+[[nodiscard]] double shadow_mask_margin(const double sigma) noexcept {
+    const double margin = std::ceil(sigma * 3.0) + 2.0;
     return margin;
 }
 
@@ -772,7 +792,10 @@ namespace {
 // move an edge lying within rounding of a whole pixel.
 [[nodiscard]] bool shadow_nine_patch_congruent(const SkMatrix& matrix, const SkRRect& local, const double sigma) {
     const SkRect device = matrix.mapRect(local.rect());
-    const std::int32_t margin = shadow_mask_margin(sigma);
+    const double margin_extent = shadow_mask_margin(sigma);
+    // A margin no kept mask has (NaN fails too) is no congruent nine patch.
+    if (!(margin_extent <= largest_kept_shadow_extent)) return false;
+    const std::int32_t margin = static_cast<std::int32_t>(margin_extent);
     const SkScalar move_x = static_cast<SkScalar>(margin) - std::floor(device.left());
     const SkScalar move_y = static_cast<SkScalar>(margin) - std::floor(device.top());
     SkMatrix moved = matrix;
@@ -809,20 +832,23 @@ std::unique_ptr<ShadowMaskMemo> make_shadow_memo(const SkMatrix& matrix, const S
     const SkScalar origin_y = std::floor(device.top());
     // The mask filter's sigma is in device pixels (respectCTM is false).
     const double sigma = blur_radius * 0.5;
-    const double margin_extent = static_cast<double>(shadow_mask_margin(sigma));
+    const stxlib::Optional<SkScalar> filter_sigma = blur_sigma(blur_radius);
+    if (filter_sigma.absent()) return nullptr;
+    const double margin_extent = shadow_mask_margin(sigma);
     const double width_extent =
         std::ceil(static_cast<double>(device.right()) - static_cast<double>(origin_x)) + margin_extent * 2.0;
     const double height_extent =
         std::ceil(static_cast<double>(device.bottom()) - static_cast<double>(origin_y)) + margin_extent * 2.0;
-    // A coverage mask past this extent is not kept; the shadow draws
-    // directly. The checks also keep the conversions to int below in range
-    // (NaN fails them too).
-    constexpr double largest_kept_extent = 16384.0;
-    if (!(width_extent <= largest_kept_extent) || !(height_extent <= largest_kept_extent)) return nullptr;
+    // A coverage mask past largest_kept_shadow_extent is not kept; the
+    // shadow draws directly. The checks also keep the conversions to int
+    // below in range (NaN fails them too).
+    if (!(width_extent <= largest_kept_shadow_extent) || !(height_extent <= largest_kept_shadow_extent)) {
+        return nullptr;
+    }
     const std::int32_t margin = static_cast<std::int32_t>(margin_extent);
     const std::int32_t width = static_cast<std::int32_t>(width_extent);
     const std::int32_t height = static_cast<std::int32_t>(height_extent);
-    SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, static_cast<SkScalar>(sigma), false);
+    SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *filter_sigma.value(), false);
     if (!blur.filter) return nullptr;
     sk_sp<SkSurface> coverage = SkSurfaces::Raster(SkImageInfo::MakeA8(width, height));
     if (!coverage) return nullptr;
@@ -3050,10 +3076,11 @@ void SkiaRaster::draw_box_shadow(Rect rect, double corner_radius, Point offset,
     if (shadow.empty()) return;
     SkPaint paint = make_paint(color);
     if (blur_radius > 0.0) {
-        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(
-            kNormal_SkBlurStyle, static_cast<SkScalar>(blur_radius * 0.5), false);
-        // A blur the filter refuses (a radius past float range) draws no shadow, never a
-        // sharp one.
+        // A blur the filter refuses (a radius past float range, infinite)
+        // draws no shadow, never a sharp one.
+        const stxlib::Optional<SkScalar> sigma = blur_sigma(blur_radius);
+        if (sigma.absent()) return;
+        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *sigma.value(), false);
         if (!blur.filter) return;
         paint.setMaskFilter(std::move(blur.filter));
     }
@@ -3133,7 +3160,10 @@ void SkiaRaster::Impl::prepare_box_shadow(const SkMatrix& matrix, const Rect rec
     // The draw's own tests (draw_retained_box_shadow): only a blurred,
     // rounded shadow under a positive scale and translation keeps a mask.
     const bool square = !(corner_radius + spread > 0.0);
-    if (rect.empty() || color.alpha == 0U || !(blur_radius > 0.0) || square || !matrix.isScaleTranslate() ||
+    // A blur the filter refuses keeps nothing (draw_retained_box_shadow
+    // then draws no shadow, as draw_box_shadow).
+    const stxlib::Optional<SkScalar> filter_sigma = blur_sigma(blur_radius);
+    if (rect.empty() || color.alpha == 0U || filter_sigma.absent() || square || !matrix.isScaleTranslate() ||
         matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
         return;
     }
@@ -3153,7 +3183,7 @@ void SkiaRaster::Impl::prepare_box_shadow(const SkMatrix& matrix, const Rect rec
     const stx_skia::kernels::DeviceMap map{matrix.getScaleX(), matrix.getScaleY(), matrix.getTranslateX(),
                                            matrix.getTranslateY()};
     std::unique_ptr<ShadowMaskMemo> made = std::make_unique<ShadowMaskMemo>();
-    const bool blurred = (*made).blur.prepare_rrect(map, local, to_sk_color(color), static_cast<SkScalar>(sigma));
+    const bool blurred = (*made).blur.prepare_rrect(map, local, to_sk_color(color), *filter_sigma.value());
     if (blurred && (*made).blur.route() == stx_skia::kernels::BlurRoute::nine_patch &&
         shadow_nine_patch_congruent(matrix, local, sigma)) {
         (*made).scale_x = matrix.getScaleX();
@@ -3239,8 +3269,9 @@ std::unique_ptr<InsetShadowMemo> make_inset_memo(const SkMatrix& matrix, const R
         !(height_extent <= largest_kept_extent)) {
         return nullptr;
     }
-    SkBlurMaskFilterResult blur =
-        SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, static_cast<SkScalar>(blur_radius * 0.5), false);
+    const stxlib::Optional<SkScalar> sigma = blur_sigma(blur_radius);
+    if (sigma.absent()) return nullptr;
+    SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *sigma.value(), false);
     if (!blur.filter) return nullptr;
     sk_sp<SkSurface> coverage = SkSurfaces::Raster(
         SkImageInfo::MakeA8(static_cast<std::int32_t>(width_extent), static_cast<std::int32_t>(height_extent)));
@@ -3282,9 +3313,10 @@ void SkiaRaster::draw_inset_box_shadow(
     const SkPath complement = inset_complement(rect, corner_radius, offset, blur_radius, spread);
     SkPaint paint = make_paint(color);
     if (blur_radius > 0.0) {
-        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(
-            kNormal_SkBlurStyle, static_cast<SkScalar>(blur_radius * 0.5), false);
         // As for draw_box_shadow: a refused blur draws no shadow, never a sharp one.
+        const stxlib::Optional<SkScalar> sigma = blur_sigma(blur_radius);
+        if (sigma.absent()) return;
+        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *sigma.value(), false);
         if (!blur.filter) return;
         paint.setMaskFilter(std::move(blur.filter));
     }

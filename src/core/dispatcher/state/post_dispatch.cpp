@@ -86,6 +86,11 @@ DispatchPost DispatchPostQueue::post(const std::shared_ptr<DispatchWork>& work) 
     return result;
 }
 
+void DispatchPostQueue::give_back(DispatchWork& work) noexcept {
+    if (work.slot_returned.exchange(1U, stxlib::MemoryOrder::acquire_release) != 0U) return;
+    static_cast<void>(pending_.fetch_sub(1U, stxlib::MemoryOrder::relaxed));
+}
+
 bool DispatchPostQueue::ask_wake() noexcept {
     const std::uint32_t asked = wake_asked_.exchange(1U, stxlib::MemoryOrder::acquire_release);
     const bool result = asked == 0U;
@@ -128,7 +133,7 @@ std::shared_ptr<DispatchWork> DispatchPostQueue::pop_front() noexcept {
     if (held_first_ == nullptr) held_last_ = nullptr;
     first.batch_next = nullptr;
     --held_count_;
-    static_cast<void>(pending_.fetch_sub(1U, stxlib::MemoryOrder::relaxed));
+    give_back(first);
     std::shared_ptr<DispatchWork> result = std::move(first.queued);
     first.queued.reset();
     return result;
@@ -153,7 +158,7 @@ std::size_t DispatchPostQueue::remove_cancelled() noexcept {
         if (held_last_ == work) held_last_ = before;
         (*work).batch_next = nullptr;
         --held_count_;
-        static_cast<void>(pending_.fetch_sub(1U, stxlib::MemoryOrder::relaxed));
+        give_back(*work);
         if ((*work).withdrawn.load(stxlib::MemoryOrder::relaxed) == 0U) ++counted;
         (*work).callback = {};
         // Last: the work may go with its own reference.
@@ -221,6 +226,7 @@ bool withdraw(DispatcherState& state, DispatchWork& work, const bool synchronous
         return false;
     }
     work.state.notify_all();
+    state.posts.give_back(work);
     state.posted.subtract();
     if (synchronous) {
         state.synchronous_invocations.subtract();
