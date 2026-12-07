@@ -3,8 +3,7 @@
 # CheckAllocatorBoundary). Included, never run.
 #
 # Two listings are read, since CMAKE_OBJDUMP is GNU objdump in a MinGW
-# binutils toolchain and llvm-objdump in the pinned CLANG64 one (whose
-# objdump.exe is llvm-objdump too):
+# binutils toolchain and llvm-objdump in an LLVM one:
 #
 #   exports, GNU:   [Ordinal/Name Pointer] Table
 #                   	[   0] gf_get_api

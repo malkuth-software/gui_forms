@@ -276,7 +276,7 @@ void operator delete[](void* const block, const std::nothrow_t&) noexcept {
 }
 
 // The sized forms: STXlib's allocator finds a block's size itself. Defined
-// even where libc++ declares no sized deallocation (MinGW clang64's), so a
+// even where libc++ declares no sized deallocation (MinGW-w64's), so a
 // compiler that calls them never reaches libc++'s.
 void operator delete(void* const block, const std::size_t) noexcept {
     release_block(block);

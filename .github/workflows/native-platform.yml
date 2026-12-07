@@ -24,10 +24,6 @@ on:
         description: Restore no compiler cache or object seed (measures a cold build)
         type: boolean
         default: false
-      package_windows_toolchain:
-        description: Install and package a new Windows toolchain when none is published for the harness's windows_toolchain.json
-        type: boolean
-        default: false
       docs_only:
         description: A documentation-only pull request (tools/ci_docs_only.py) builds nothing
         type: boolean
@@ -145,29 +141,13 @@ jobs:
         if: steps.promotion.outputs.reused == 'true'
         shell: bash
         run: python template_harness/harness/ci_promote.py archive
-      # Stdlib zstd packs and extracts the Windows toolchain; the build keeps its Python.
-      - uses: actions/setup-python@v5
-        id: toolchain-python
-        if: runner.os == 'Windows'
-        with:
-          python-version: '3.14'
-          update-environment: false
-      - name: Fetch the Windows toolchain recorded by the promoted cache
-        if: steps.promotion.outputs.reused == 'true' && runner.os == 'Windows'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TOOLCHAIN_PYTHON: ${{ steps.toolchain-python.outputs.python-path }}
-        run: '"$TOOLCHAIN_PYTHON" template_harness/harness/windows_toolchain.py fetch-recorded'
-      - name: Restore the published Windows toolchain without MSYS2 mirrors
+      # The Windows tools template_harness pins (harness/windows_toolchain.json: LLVM's, CMake's,
+      # Ninja's and ccache's own release archives, native on both hosts), from an Actions cache named
+      # by the pins or their releases, checked by sha256 either way, onto PATH.
+      - name: Restore the pinned Windows tools
         id: toolchain
         if: steps.promotion.outputs.reused != 'true' && runner.os == 'Windows'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TOOLCHAIN_PYTHON: ${{ steps.toolchain-python.outputs.python-path }}
-          GUI_FORMS_PACKAGE_WINDOWS_TOOLCHAIN: ${{ inputs.package_windows_toolchain }}
-        run: '"$TOOLCHAIN_PYTHON" template_harness/harness/windows_toolchain.py restore'
+        uses: ./template_harness/.github/actions/windows-tools
       - name: Install macOS dependencies
         if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS')
         env:
@@ -206,37 +186,6 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: ${{ steps.linux-packages.outputs.cache-primary-key }}
-      # The MSYS2 mirrors carry only the current LLVM, so they are reached
-      # only when a run dispatched with package_windows_toolchain finds no
-      # published toolchain for the harness's windows_toolchain.json (a deliberate
-      # specification change). Otherwise the restore step above fails with
-      # ToolchainUnavailable, and packing refuses an LLVM the spec does not pin.
-      - uses: msys2/setup-msys2@v2
-        id: msys2
-        if: steps.promotion.outputs.reused != 'true' && runner.os == 'Windows' && steps.toolchain.outputs.restored != 'true'
-        with:
-          msystem: CLANG64
-          update: true
-          path-type: inherit
-          install: ${{ steps.toolchain.outputs.packages }}
-      - name: Package the newly installed Windows toolchain before building
-        id: toolchain-package
-        if: steps.msys2.outcome == 'success'
-        shell: bash
-        env:
-          TOOLCHAIN_PYTHON: ${{ steps.toolchain-python.outputs.python-path }}
-          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
-        run: '"$TOOLCHAIN_PYTHON" template_harness/harness/windows_toolchain.py pack --root "$MSYS2_LOCATION"'
-      - uses: actions/upload-artifact@v4
-        if: steps.toolchain-package.outcome == 'success'
-        with:
-          name: ${{ steps.toolchain-package.outputs.artifact-name }}
-          overwrite: true
-          path: |
-            gui-forms-toolchain-windows-x64.tar.zst
-            gui-forms-toolchain-windows-x64.json
-          compression-level: 0
-          retention-days: 30
       # The patched ld64.lld (template_harness harness/toolchain.lock;
       # docs/patched-linker.md there): an Actions cache keyed by the asset's
       # SHA-256, then pinned_lld.py, which downloads it from the public
@@ -343,12 +292,12 @@ jobs:
       - name: Configure compiler cache
         if: steps.promotion.outputs.reused != 'true'
         run: |
-          cache_dir="$PWD/.ccache"
           cache_base="$PWD"
-          if command -v cygpath >/dev/null; then
-            cache_dir="$(cygpath -m "$cache_dir")"
-            cache_base="$(cygpath -m "$cache_base")"
+          if [ "$RUNNER_OS" = Windows ]; then
+            # As Windows programs read it (D:/a/x), not as Git Bash spells it (/d/a/x).
+            cache_base="$(pwd -W)"
           fi
+          cache_dir="$cache_base/.ccache"
           echo "CCACHE_DIR=$cache_dir" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$cache_base" >> "$GITHUB_ENV"
           echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
@@ -465,8 +414,8 @@ jobs:
       # Windows builds x86_64-pc-windows-msvc (windows-arm64:
       # aarch64-pc-windows-msvc, HARNESS_WINDOWS_ARCH above) on STXlib's own runtime
       # (owner, 2026-11-24: no MinGW, Visual C++ tools or Windows SDK; cmake/
-      # llvm22-windows-msvc-own.cmake). The MSYS2 CLANG64 package above gives
-      # only the compiler binaries (clang, lld) and the shell; tools/
+      # llvm22-windows-msvc-own.cmake). The pinned LLVM archive above gives
+      # only the compiler binaries (clang, lld); tools/
       # own_runtime.py builds static libc++ 22.1.8 and STXlib's C and Windows
       # runtime from the STXlib commit stx pins, and sets the toolchain's
       # three locations in the environment. Cached per pin and recipe: the key
@@ -544,7 +493,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then
             sampler_stop=.ci/windows-resources.stop
             rm -f "$sampler_stop"
-            "$(cygpath -u "$SYSTEMROOT")/System32/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+            powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
               -File gui_forms/tools/windows_resource_sampler.ps1 \
               -Log .ci/windows-resources.tsv -Stop "$sampler_stop" -IntervalSeconds 30 &
             sampler_pid=$!

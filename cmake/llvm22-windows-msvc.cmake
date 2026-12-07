@@ -41,8 +41,8 @@
 # GUI_FORMS_WINDOWS_ARCH, x64 or arm64: the cache entry, else the
 # environment's GUI_FORMS_WINDOWS_ARCH or HARNESS_WINDOWS_ARCH (CI sets one
 # for every Windows job), else the host's native machine as the harness
-# recorded it (HARNESS_WINDOWS_NATIVE_ARCH; on an arm64 host the MSYS2 tools,
-# cmake.exe included, are x64 programs under emulation and cannot tell),
+# recorded it (HARNESS_WINDOWS_NATIVE_ARCH; an x64 cmake.exe on an arm64 host
+# runs under emulation and cannot tell),
 # else x64. Environment variables as well as the cache entry, so that
 # try_compile's projects see the same target. No -march: windows-arm64 builds
 # clang's armv8-a, as our other arm64 targets (owner, 2026-12-05, D3).
@@ -109,7 +109,7 @@ get_filename_component(_gf_llvm_bin "${_gf_clang}" DIRECTORY)
 # lld-link, in this order: a preset cache value (-D_gf_lld_link=<path>, or a
 # wrapper toolchain file's cache entry, as tools/own_runtime.py writes on a
 # cross build); the GUI_FORMS_LLD_LINK environment variable; clang's own bin
-# directory (MSYS2 CLANG64 on Windows CI, LLVM's own packages); Homebrew's
+# directory (LLVM's own release archive on Windows CI, LLVM's own packages); Homebrew's
 # lld@22 keg beside llvm@22, where Homebrew keeps lld since it split it out of
 # llvm (LLVM 22); then PATH.
 if(NOT _gf_lld_link AND DEFINED ENV{GUI_FORMS_LLD_LINK})
@@ -137,7 +137,7 @@ find_program(_gf_lld_link NAMES lld-link HINTS ${_gf_lld_hints} NO_DEFAULT_PATH)
 find_program(_gf_lld_link NAMES lld-link)
 if(NOT _gf_lld_link)
     message(FATAL_ERROR "No lld-link from LLVM 22 beside ${_gf_clang}, in Homebrew's lld@22 or on PATH. "
-                        "Install lld 22 (Homebrew: lld@22; MSYS2: the CLANG64 lld package), or name it with "
+                        "Install lld 22 (Homebrew: lld@22; Windows: LLVM's own release archive), or name it with "
                         "-D_gf_lld_link=<path> or the GUI_FORMS_LLD_LINK environment variable.")
 endif()
 # The driver finds lld-link beside itself, then on PATH; when it lives

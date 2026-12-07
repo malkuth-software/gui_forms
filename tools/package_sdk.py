@@ -212,10 +212,10 @@ def network_inputs(root: Path) -> list[dict[str, Any]]:
 PREBUILT_INPUTS: tuple[dict[str, Any], ...] = (
     {"name": "llvm-22.1-toolchain",
      "platforms": ["macos-arm64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64"],
-     "source": "macOS: Homebrew llvm@22; Linux: apt.llvm.org clang-22; Windows: MSYS2 CLANG64 with the "
-               "packages in template_harness harness/windows_toolchain.json (the commit harness.lock pins); "
-               "windows-arm64 hosts add LLVM's own aarch64-pc-windows-msvc 22.1.8 archive "
-               "(harness/windows_llvm_native.json, sha256-pinned) for the compiler",
+     "source": "macOS: Homebrew llvm@22; Linux: apt.llvm.org clang-22; Windows: LLVM's own "
+               "<x86_64|aarch64>-pc-windows-msvc 22.1.8 archive with CMake's, Ninja's and ccache's own "
+               "releases, sha256-pinned in template_harness harness/windows_toolchain.json (the commit "
+               "harness.lock pins)",
      "note": "cmake/llvm22.cmake requires LLVM 22.1; CMake 3.25 or newer, Ninja, Git and Python 3.12 or "
              "newer are installed beside it"},
 )

@@ -203,12 +203,10 @@ def stx_source_directory(build_dir: Path | None, explicit: Path | None) -> Path 
 
 
 def copy_notices(platform: str, build_dir: Path | None, destination: Path, runtime: Path | None = None,
-                 runtime_dir: Path | None = None, stx_source: Path | None = None,
-                 log: Callable[[str], None] = print) -> None:
+                 stx_source: Path | None = None, log: Callable[[str], None] = print) -> None:
     """Copy packaging/licenses.json's notices for platform into destination.
 
-    runtime is the macOS LLVM runtime prefix ($GUI_FORMS_LLVM_RUNTIME),
-    runtime_dir the Windows runtime directory (its parent is $MSYS_PREFIX);
+    runtime is the macOS LLVM runtime prefix ($GUI_FORMS_LLVM_RUNTIME);
     $STX and $STXLIB resolve through stx_source_directory and
     stxlib_license_directory. A missing optional notice is logged and
     skipped; a missing required one raises FileNotFoundError.
@@ -217,7 +215,6 @@ def copy_notices(platform: str, build_dir: Path | None, destination: Path, runti
     data = json.loads(LICENSES_PATH.read_text(encoding="utf-8"))
     prefix_env: dict[str, Path | None] = {
         "$GUI_FORMS_LLVM_RUNTIME": runtime,
-        "$MSYS_PREFIX": (runtime_dir.parent if runtime_dir else None),
         STX_PREFIX: stx_source_directory(build_dir, stx_source),
         STXLIB_PREFIX: stxlib_license_directory(build_dir),
     }

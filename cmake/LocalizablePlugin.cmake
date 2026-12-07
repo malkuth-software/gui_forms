@@ -14,8 +14,10 @@
 # GUI_FORMS_LLVM_ROOT (about 400 files, listed by tools/localizable_plugin/
 # header_closure.py) and, on Windows, the import libraries of the
 # libclang-cpp and libLLVM-22 DLLs the compiler loads; no CMake package
-# (Homebrew llvm@22; on Linux llvm-22-dev and libclang-22-dev; in MSYS2's
-# clang64 mingw-w64-clang-x86_64-llvm beside the compiler's packages). The
+# (Homebrew llvm@22; on Linux llvm-22-dev and libclang-22-dev). On Windows
+# the pinned LLVM release (template_harness harness/windows_toolchain.json)
+# keeps no LLVM headers and its clang.exe loads no shared LLVM, so the plugin
+# is skipped there. The
 # headers can still be present but unusable, so the main configure proves the
 # plugin usable before relying on it: it configures and builds the plugin
 # project and compiles a probe unit with it, and the build uses the plugin

@@ -338,7 +338,8 @@ cmake -S notes -B notes/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build notes/build
 ```
 
-On Windows, run these in the MSYS2 CLANG64 shell the SDK was built in. Then
+On Windows, run these in Git Bash with the pinned Windows tools on `PATH`
+(`restore_local.py toolchain`, then `restore_local.py env`). Then
 start `notes/build/notes` (`notes.exe` on Windows). Type a note and press
 **Add**, Enter or Ctrl+Enter.
 

@@ -72,7 +72,7 @@ Font provenance (commits and byte hashes) is in `fonts/ATTRIBUTION.md`.
   (MIT OR Apache-2.0, MIT taken), whose notice STXlib's source carries
   (`src/hosted/windows/api/NOTICE`). No compiler-rt
   builtin is linked: the build needs none on x86_64.
-- The MinGW-w64 build (CLANG64), which links winpthreads and the MinGW-w64
+- The MinGW-w64 build, which links winpthreads and the MinGW-w64
   runtime, is no longer packaged or released; GUI.Forms 1.0 ships the
   own-runtime build only.
 

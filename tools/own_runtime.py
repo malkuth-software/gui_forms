@@ -6,8 +6,8 @@ ruling of 2026-12-05 (the windows-arm64 study), aarch64-pc-windows-msvc,
 with STXlib's runtime
 (cmake/llvm22-windows-msvc-own.cmake; owner, 2026-11-24: no MinGW, no
 Visual C++ tools, no Windows SDK). Only the compiler binaries come from the
-pinned LLVM 22.1.8 toolchain (CI: the MSYS2 CLANG64 package's clang and
-lld); every header and library comes from what this tool builds:
+pinned LLVM 22.1.8 toolchain (CI: LLVM's own Windows release archive, which
+template_harness harness/windows_toolchain.json pins); every header and library comes from what this tool builds:
 
   build     fetches STXlib at the commit stx pins (stx's stxlib.lock at the
             commit gui_forms' stx.lock names) and the LLVM 22.1.8 source
@@ -73,10 +73,10 @@ STAMP_INPUTS: tuple[str, ...] = ('cmake/llvm22-windows-msvc.cmake', 'cmake/llvm2
 # The Windows targets (owner, 2026-12-05): architecture -> (triple, CMAKE_SYSTEM_PROCESSOR).
 ARCHES: dict[str, tuple[str, str]] = {'x64': ('x86_64-pc-windows-msvc', 'AMD64'),
                                       'arm64': ('aarch64-pc-windows-msvc', 'ARM64')}
-# Folder names a header or library of a build may never come from.
+# Folder names a header or library of a build may never come from: MinGW-w64 and MSYS2 trees (Git for
+# Windows' mingw64 among them), the Windows SDK and Visual C++.
 FORBIDDEN_FOLDERS: re.Pattern[str] = re.compile(
-    r'mingw|msys64|clang64[/\\](?!lib[/\\]clang[/\\])|windows kits|microsoft visual studio|vc[/\\]tools[/\\]msvc',
-    re.IGNORECASE)
+    r'mingw|msys64|clang64|windows kits|microsoft visual studio|vc[/\\]tools[/\\]msvc', re.IGNORECASE)
 
 
 def run(*command: str | Path, cwd: Path | None = None, environment: dict[str, str] | None = None) -> None:

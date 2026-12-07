@@ -65,7 +65,7 @@ if(WIN32)
     # (MinGW-w64's headers define them for C only).
     add_compile_definitions(_WIN32_WINNT=0x0A00 WINVER=0x0A00 NOMINMAX)
 endif()
-# The Windows targets: MinGW-w64 (MINGW, the MSYS2 CLANG64 toolchain,
+# The Windows targets: MinGW-w64 (MINGW, a MinGW-w64 clang with
 # cmake/llvm22.cmake) or the MSVC target, x86_64-pc-windows-msvc, compiled by
 # the same clang with its GNU command line (cmake/llvm22-windows-msvc.cmake).
 # CMake sets MSVC only for an MSVC-style command line (cl, clang-cl), so the
@@ -3158,7 +3158,7 @@ endif()
 # package installs (THIRD_PARTY_NOTICES.md). A MinGW-w64 build, which is not
 # packaged, embeds the LLVM runtimes, winpthreads and the MinGW-w64 CRT
 # (add_link_options(-static) above); their licences come from the toolchain
-# prefix, the directory above the compiler's bin (the CLANG64 tree). The LLVM
+# prefix, the directory above the compiler's bin (the MinGW-w64 tree). The LLVM
 # exception does not require them for embedded runtime code, and they are
 # installed anyway.
 if(GUI_FORMS_MSVC_RUNTIME STREQUAL "OWN" AND EXISTS "${GUI_FORMS_LIBCXX_PREFIX}/LICENSE.TXT")

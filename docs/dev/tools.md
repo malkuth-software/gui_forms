@@ -508,11 +508,12 @@ gui_forms_devkit's `programs/tools/package_programs.py`
 ## Windows and Wine
 
 `tools/windows_toolchain.py`
-: Packs, fetches and restores the exact MSYS2 CLANG64 tree recorded in
-  `tools/windows_toolchain.json`, whose `clang.exe` is the compiler the cache
-  manifests record. Only its LLVM binaries (clang, lld, the LLVM tools),
-  CMake, Ninja and shell are used: no header or library of the tree.
-  Requires Python 3.14.
+: Restores the Windows tools template_harness pins in
+  `harness/windows_toolchain.json` for the host's architecture: LLVM's own
+  `clang+llvm-22.1.8-<arch>-pc-windows-msvc` archive (clang, lld, the LLVM
+  tools and clang's resource headers), CMake, Ninja and ccache, each checked
+  by size and sha256, and puts them on `PATH`. The steps around them run on
+  the runner's Git Bash.
   `python tools/windows_toolchain.py restore`
 
 `tools/own_runtime.py`
