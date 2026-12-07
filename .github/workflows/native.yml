@@ -777,13 +777,15 @@ jobs:
   # runner's four cores (gui_forms #501, job 143451295569: 45m30s with 20 %
   # hits after an STXlib bump), over the 30-minute budget. About 100 of those
   # minutes are the objects the build-time tools link (core, controls,
-  # drawing), which need no generated header. On a pull request two jobs
+  # drawing), which need no generated header. On a pull request three jobs
   # configure the same tree (tools/ci_build.py --compile-shard, the same
-  # options, paths and compiler) and each compiles half of those objects
+  # options, paths and compiler) and each compiles a third of those objects
   # into its compiler cache (tools/ci_compile_shard.py); native-linux-x64
-  # adds both caches to its own (native-platform.yml shard_caches) and
-  # compiles only the rest. Expected cold: a shard about 19 minutes (setup
-  # 3, configure with the stx package 3, compiles 12.5, packing 1), then the
+  # adds their caches to its own (native-platform.yml shard_caches) and
+  # compiles only the rest. Three shards since step 13: with two, a cold
+  # build after an stx.lock move reached 513 of 586 objects in the 18-minute
+  # step. Expected cold: a shard about 16 minutes (setup 3, configure with
+  # the stx package 3, compiles about 9, packing 1), then the
   # build job about 22 (setup and configure 4, the other 50 minutes of
   # compiles 13, examples and packing 5). Warm, a shard is about 5 minutes
   # of hits, which the build job then waits for. A shard is only a head
@@ -793,7 +795,7 @@ jobs:
   # such job per platform. Pushes, merge groups, the schedule and dispatches
   # restore validated caches or measure cold builds, and run no shards.
   compile-shards-linux-x64:
-    name: compile-shard (linux-x64, ${{ matrix.shard }}/2)
+    name: compile-shard (linux-x64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
     if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -802,7 +804,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     permissions:
       contents: read
       actions: read
@@ -893,7 +895,7 @@ jobs:
           GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
         run: |
           ccache --zero-stats
-          python gui_forms/tools/ci_build.py --jobs 4 --compile-shard "${{ matrix.shard }}/2"
+          python gui_forms/tools/ci_build.py --jobs 4 --compile-shard "${{ matrix.shard }}/3"
           ccache --show-stats
       # This shard's working set only (hits and new entries), after a failed
       # compile too: ccache stores no failed compile.
