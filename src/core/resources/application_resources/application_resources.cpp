@@ -29,6 +29,20 @@
 #include <vector>
 
 namespace gui_forms {
+
+namespace detail {
+
+// The resources' lifetime cell: names the resources until their destructor
+// clears it, so a call-out into a window (whose handler may destroy the
+// last window holding the resources) can tell afterwards whether the
+// resources survived (call_out.hpp's rule: nothing of the caller is read
+// after a call-out that destroyed it).
+struct ResourcesLifetime final {
+    const ApplicationResources* resources{};
+};
+
+} // namespace detail
+
 namespace {
 // Whether `window` is in `windows`.
 bool listed(const std::vector<SurfaceRoot*>& windows, const SurfaceRoot* window) noexcept {

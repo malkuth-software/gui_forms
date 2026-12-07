@@ -74,10 +74,14 @@ void VectorStroker::close_polygon() {
 
 void VectorStroker::arc(const Point centre, const Point from, const double sweep) {
     // The chord of an arc of radius r over angle a lies r (1 - cos(a / 2))
-    // from it: the widest angle within the tolerance.
+    // from it: the widest angle within the tolerance, and never past a
+    // quarter of a half turn, so a round join or cap of a thin stroke (whose
+    // radius is near the tolerance) keeps its apex and never flattens to
+    // its chord, the bevel.
     const double radius = shape_.half_width;
     const double ratio = std::clamp(1.0 - shape_.tolerance / radius, -1.0, 1.0);
-    const double widest = std::max(2.0 * stxlib::math::acos(ratio), std::numbers::pi / maximum_half_turn_chords);
+    const double within = std::min(2.0 * stxlib::math::acos(ratio), std::numbers::pi / 4.0);
+    const double widest = std::max(within, std::numbers::pi / maximum_half_turn_chords);
     const double chords = std::min(std::ceil(std::fabs(sweep) / widest), 2.0 * maximum_half_turn_chords);
     const std::size_t steps = static_cast<std::size_t>(std::max(chords, 1.0));
     const double start = stxlib::math::atan2(from.y, from.x);

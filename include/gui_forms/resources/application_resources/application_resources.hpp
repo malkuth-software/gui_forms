@@ -28,17 +28,10 @@ class ThemeLibrary;
 class Window;
 class SurfaceRoot;
 class SubSurface;
-class ApplicationResources;
 namespace detail {
 class SurfaceFrameAccess;
-// The resources' lifetime cell: names the resources until their destructor
-// clears it, so a call-out into a window (whose handler may destroy the
-// last window holding the resources) can tell afterwards whether the
-// resources survived (call_out.hpp's rule: nothing of the caller is read
-// after a call-out that destroyed it).
-struct ResourcesLifetime final {
-    const ApplicationResources* resources{};
-};
+// The resources' lifetime cell (application_resources.cpp).
+struct ResourcesLifetime;
 }
 struct DeferredThemeRequest;
 struct ThemeCompileOptions;
