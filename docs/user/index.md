@@ -53,11 +53,14 @@ svg
 
 how-gui-forms-works
 the-window-loop
+time-threads-and-first-frame
 order-of-events-in-a-window
+focus-key-and-press-order
 marks-and-frame-bits
 update-scopes-and-dirtiness
 painting-and-damage
 generation
+generation-frame-and-kernels
 surfaces
 live-surfaces
 sub-surfaces
