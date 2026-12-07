@@ -46,7 +46,7 @@ Related types
    * - :cpp:class:`ScrollableControl::Parts <gui_forms::ScrollableControl::Parts>`
      - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ScrollableControl::States <gui_forms::ScrollableControl::States>`
-     - The states it publishes, as dot members (see Control::States).
+     - The anatomy states of a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ScrollableControlCapabilities <gui_forms::ScrollableControlCapabilities>`
      - Every ScrollableControl capability, in the order the declaring class takes them.
    * - :cpp:class:`ScrollAxisSnapshot <gui_forms::ScrollAxisSnapshot>`
@@ -54,7 +54,7 @@ Related types
    * - :cpp:class:`ScrollBar::Parts <gui_forms::ScrollBar::Parts>`
      - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ScrollBar::States <gui_forms::ScrollBar::States>`
-     - The states it publishes, as dot members (see Control::States).
+     - The anatomy states of a :cpp:class:`ScrollBar <gui_forms::ScrollBar>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ScrollBarButtonExtentCapability <gui_forms::ScrollBarButtonExtentCapability>`
      - The arrow buttons' extent along the axis, 8 to 64 pixels (else std::invalid_argument).
    * - :cpp:class:`ScrollBarCapabilities <gui_forms::ScrollBarCapabilities>`
@@ -87,7 +87,7 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollCapability& capability, bool incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``auto_scroll``; ``(*control).auto_scroll = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, AutoScrollCapability<Declaring>> auto_scroll
 
@@ -106,7 +106,7 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollMarginCapability& capability, Size incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``auto_scroll_margin``; ``(*control).auto_scroll_margin = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Size, AutoScrollMarginCapability<Declaring>> auto_scroll_margin
 
@@ -125,7 +125,7 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollMinSizeCapability& capability, Size incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``auto_scroll_min_size``; ``(*control).auto_scroll_min_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Size, AutoScrollMinSizeCapability<Declaring>> auto_scroll_min_size
 
@@ -144,7 +144,11 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollPositionCapability& capability, Point incoming)
 
+      Writes ``auto_scroll_position``; ``(*control).auto_scroll_position = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+
    .. cpp:function:: static Point read(const AutoScrollPositionCapability& capability)
+
+      Returns the current ``auto_scroll_position``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).auto_scroll_position.read()`` calls it.
 
    .. cpp:member:: PropertyView<Point, AutoScrollPositionCapability<Declaring>> auto_scroll_position
 
@@ -210,7 +214,7 @@ Related types
 
    ``#include <gui_forms/controls/scrollable_control.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control.hpp>`)
 
-   The states it publishes, as dot members (see Control::States).
+   The anatomy states of a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
 
    .. cpp:member:: bool normal
 
@@ -347,7 +351,7 @@ Related types
 
    ``#include <gui_forms/controls/scroll_bar.hpp>`` (:src:`source <include/gui_forms/controls/scroll_bar.hpp>`)
 
-   The states it publishes, as dot members (see Control::States).
+   The anatomy states of a :cpp:class:`ScrollBar <gui_forms::ScrollBar>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
 
    .. cpp:member:: bool normal
 
@@ -390,7 +394,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarButtonExtentCapability& capability, double incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``button_extent``; ``(*control).button_extent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The arrow buttons' extent along the axis, 8 to 64 pixels (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<double, ScrollBarButtonExtentCapability<Declaring>> button_extent
 
@@ -436,7 +440,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarInitialRepeatDelayCapability& capability, FrameInterval incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``initial_repeat_delay``; ``(*control).initial_repeat_delay = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. How long a held part waits before it repeats, 100ms to 2s (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<FrameInterval, ScrollBarInitialRepeatDelayCapability<Declaring>> initial_repeat_delay
 
@@ -455,7 +459,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarMinimumThumbExtentCapability& capability, double incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``minimum_thumb_extent``; ``(*control).minimum_thumb_extent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The thumb's least extent, 8 to 128 pixels (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<double, ScrollBarMinimumThumbExtentCapability<Declaring>> minimum_thumb_extent
 
@@ -474,7 +478,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarRepeatIntervalCapability& capability, FrameInterval incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``repeat_interval``; ``(*control).repeat_interval = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The interval between a held part's repeats, 16ms to 500ms (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<FrameInterval, ScrollBarRepeatIntervalCapability<Declaring>> repeat_interval
 
@@ -612,7 +616,7 @@ Related types
 
    .. cpp:function:: static void assign(WheelScrollsCapability& capability, bool incoming)
 
-      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+      Writes ``wheel_scrolls``; ``(*control).wheel_scrolls = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, WheelScrollsCapability<Declaring>> wheel_scrolls
 
