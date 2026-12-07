@@ -107,7 +107,7 @@ struct PageStripCloseButtonsCapability {
     }
 };
 
-// Whether `&` in a title marks a mnemonic that selects the page (on for strips; the document preset turns it off, DK-38). When off, a title is shown as written.
+// Whether `&` in a title marks a mnemonic that selects the page. When off, a title is shown as written.
 template <typename Declaring>
 struct PageStripMnemonicsEnabledCapability {
     PropertyCell<bool, PageStripMnemonicsEnabledCapability<Declaring>> mnemonics_enabled{true};
@@ -120,7 +120,7 @@ struct PageStripMnemonicsEnabledCapability {
     }
 };
 
-// Whether an unclaimed drag reorders tabs live (owner decision DK-39): off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.
+// Whether an unclaimed drag reorders tabs live: off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.
 template <typename Declaring>
 struct PageStripReorderEnabledCapability {
     PropertyCell<bool, PageStripReorderEnabledCapability<Declaring>> reorder_enabled{};
@@ -146,7 +146,7 @@ struct PageStripImageListCapability {
     }
 };
 
-// Content-only owner drawing (owner decision W-Q6; TabControl's OwnerDrawFixed with DrawItem): in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.
+// Content-only owner drawing: in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.
 template <typename Declaring>
 struct PageStripDrawModeCapability {
     PropertyCell<ItemDrawMode, PageStripDrawModeCapability<Declaring>> draw_mode{ItemDrawMode::normal};

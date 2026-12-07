@@ -1,6 +1,6 @@
 #pragma once
 
-// The progress bar's effect programs (design note §8): its stripes, pulse
+// The progress bar's effect programs: its stripes, pulse
 // and laser, which replace the legacy painting in range_control_rendering
 // (T4's thirteen calls), and two new ones, the randomly woven stripes and
 // bubbles with rising steam. Each is a kind of progress bar

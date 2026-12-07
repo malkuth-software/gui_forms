@@ -34,7 +34,7 @@ namespace gui_forms {
 // color scheme resolves their light records); macos-style has a dark
 // floor sheet too, from Puppertino's dark appearance. High contrast is
 // derived from the role model, as for every theme. `windows-professional`
-// is the stock Windows-familiar theme (owner, 2026-11-10): a blend of
+// is the stock Windows-familiar theme: a blend of
 // Windows 2000, Office 2003 and Office 2007 touched toward Windows 10,
 // light and dark (its sheets: src/core/theme/familiar_themes/
 // windows_professional_sheets.hpp). windows_professional_theme_definition()
@@ -69,14 +69,14 @@ enum class FamiliarTheme : std::uint8_t {
     // and dark, correct by construction. This entry is its default seed;
     // build_perceptual_theme builds it from any color.
     lodestone,
-    // `candy`: one dye washed over white paper (owner, 2026-11-29), fitted
+    // `candy`: one dye washed over white paper, fitted
     // to a 2009 desktop messenger's lavender chrome: every surface is the
     // accent at a strength, the washes receding under content. This entry
     // is its default (the messenger's dye, #675884); build_candy_theme
     // builds any flavour, and as a program theme it follows the host's
     // accent. Light only.
     candy,
-    // `gui-material`: gui.material (owner, 2026-11-29), one near-neutral
+    // `gui-material`: gui.material, one near-neutral
     // plane with a faint GOST 397 blue-green bias, shelves sunk into it whose
     // rims are drawn by the dithered bulge law, and illuminated keys lit by a
     // soft green lamp; light and dark.
@@ -144,7 +144,7 @@ struct GUI_FORMS_API PerceptualThemeBuild final {
 // 1: 0.5 to 1.5 times the measured strengths; 0.5 is the reference).
 struct GUI_FORMS_API CandySeed final {
     // The messenger lavender's purple, the dye a flavour not following the
-    // host takes (owner 2026-11-29).
+    // host takes.
     Color accent{Color::rgba(0x66, 0x41, 0xbf)};
     double tint_strength{0.5};
     // As PerceptualSeed::follows_host.

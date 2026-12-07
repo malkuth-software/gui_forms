@@ -214,7 +214,7 @@ public:
     // off the UI thread, after shutdown, and for a request that is not an
     // open dialog's.
     bool publish_dialog_help(const HostDialogHelpEvent& event);
-    // Applies a window's backdrop grant to the native window (stage T5).
+    // Applies a window's backdrop grant to the native window.
     // The window calls it only when its granted backdrop changes. `opaque`
     // needs no capability, and an adapter must not fail it; `transparent`
     // needs transparent_windows, and the two materials window_backdrops. A

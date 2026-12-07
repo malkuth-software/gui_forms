@@ -25,7 +25,7 @@ namespace gui_forms {
 
 // The look of one sparkline drawn by paint_sparkline.
 struct GUI_FORMS_API SparklineStyle final {
-    // The line's colour; the band and the newest dot take it too.
+    // The line's color; the band and the newest dot take it too.
     Color line{};
     // The line's width in local units (finite and positive).
     double line_width{1.0};
@@ -85,7 +85,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry plot;

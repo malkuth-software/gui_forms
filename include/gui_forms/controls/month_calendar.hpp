@@ -100,7 +100,7 @@ public:
     // The provider and the first day of the week the calendar shows: its
     // window's locale's (Control::effective_locale) while each follows the
     // host locale, else the format_provider and first_day_of_week
-    // properties (exhibit gap E11). Each follows from construction until
+    // properties. Each follows from construction until
     // its property is written with a change; follow_host_locale() returns
     // both to following. The provider reference stays valid until the next
     // call on the calendar.
@@ -124,7 +124,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; the control's states are Control's.
+    // The parts it publishes, as dot members; the control's states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;
@@ -267,9 +267,9 @@ private:
     // property_codemod begin MonthCalendar (tools/property_families/month_calendar.json; generated, do not edit)
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_font_changed();
 
 private:

@@ -65,8 +65,8 @@ protected:
         const stxlib::Optional<std::size_t> structural_from = capability.rows.take_dirty(replaced);
         return structural_from;
     }
-    // The owner operations (CollectionCell): in-place field writes, marked
-    // first, and the store of a reordering.
+    // The rows' revision (CollectionCell::revision): how many edits and
+    // owner stores the rows have seen.
     [[nodiscard]] static std::uint64_t rows_revision(const DataGridViewRowsCapability& capability) noexcept {
         const std::uint64_t revision = capability.rows.revision();
         return revision;

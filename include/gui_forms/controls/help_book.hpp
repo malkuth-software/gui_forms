@@ -196,7 +196,7 @@ public:
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry paper;

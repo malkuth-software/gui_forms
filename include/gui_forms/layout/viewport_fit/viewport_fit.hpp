@@ -83,7 +83,7 @@ struct GUI_FORMS_API ViewportFit final {
     }
 };
 
-// The defaults per kind of owner (section 8; owner decision 4). Control's
+// The defaults per kind of owner. Control's
 // own default is clip, recorded: a control that places parts of its own
 // answers its overflow itself (strips, the ribbon, navigation).
 // Windows Forms panels (Panel and its kinds, UserControl, SplitterPanel)

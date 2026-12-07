@@ -139,7 +139,7 @@ struct GUI_FORMS_API MaterialKeyline final {
                left.width == right.width && left.inset == right.inset;
     }
 };
-// What a reflection copies (stage T5, PLAN.md §4.4).
+// What a reflection copies.
 enum class MaterialReflectionSource : std::uint8_t {
     // The part's finished face within its box (fills, borders, keylines,
     // glows, filters and mask, as the engine baked them; text is not
@@ -150,7 +150,7 @@ enum class MaterialReflectionSource : std::uint8_t {
     // plane, or a window that lends no backplane, draws no reflection.
     backplane,
 };
-// A reflection (stage T5, C7; owner T5-Q14, T5-Q15): `source` within the
+// A reflection: `source` within the
 // part's box, mirrored about the box's `edge`, `gap` logical units beyond
 // it, for `reach` units, faded by a linear opacity from `start_opacity`
 // next to the edge to `end_opacity` at the far end. gap + reach is at most
@@ -473,7 +473,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
     // The material's clip path (MaterialClipPath); none by default.
     std::optional<MaterialClipPath> clip_path;
     // A gradient's transitions drawn as a coarse ordered dither, in cells of
-    // this many logical units (`gradient-stucco`, owner 2026-11-29): where two
+    // this many logical units: where two
     // stops meet, the deeper color scatters over the lighter one in square
     // cells by a 4 x 4 Bayer threshold, instead of blending smoothly, as a
     // dry-brush edge breaks one wash into another. 0 draws gradients smooth.

@@ -5,14 +5,14 @@
 
 namespace gui_forms {
 
-// DK's own small split solver (DK decisions 5 and 18), which stage L may
+// DK's own small split solver, which stage L may
 // adopt or replace. It divides one span between the two children of a split.
 struct GUI_FORMS_API DockSplitSizes final {
     double first{};
     double second{};
     // False when the span is smaller than the two minimums together; the
     // children are then sized in proportion to their minimums and the caller
-    // decides what to collapse (DK decision 23).
+    // decides what to collapse.
     bool minimums_met{true};
 
     friend bool operator==(const DockSplitSizes& left, const DockSplitSizes& right) noexcept {

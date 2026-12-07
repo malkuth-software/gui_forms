@@ -14,7 +14,7 @@
 
 namespace gui_forms::host {
 
-// The browser host (Emscripten; owner decisions, 2026-11-15). The program
+// The browser host. The program
 // runs on a worker thread (the page is linked with PROXY_TO_PTHREAD), so its
 // event loop, nested modal loops included, blocks there as on a desktop,
 // while the page's main thread keeps the browser's events, the canvas and

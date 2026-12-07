@@ -32,7 +32,7 @@ public sealed class ModelToolSpec
         this.description = description;
     }
 
-    /// <summary>1 to 64 ASCII letters, digits, '_', '-' and '.', starting with a letter.</summary>
+    /// <summary>1 to 64 ASCII letters, digits, '_' and '-', starting with a letter (no '.').</summary>
     public string name { get; }
     public string description { get; }
     public string title { get; init; } = "";

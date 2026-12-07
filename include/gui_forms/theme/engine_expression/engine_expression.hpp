@@ -10,7 +10,7 @@
 
 namespace gui_forms {
 
-// Bounded expressions (T2 plan, phase E5; brief item 6): the small programs
+// Bounded expressions: the small programs
 // theme data uses to derive a value from the engine's inputs, a part's
 // states and its primitive's parameters, such as a sheen's position from
 // the pointer. T3 parses them from theme documents; until then they are C++

@@ -78,7 +78,7 @@ public:
     void own_subscription(SubscriptionToken subscription);
     [[nodiscard]] std::size_t owned_subscription_count() const noexcept;
 
-    // The interactions the dynamic type raises (stage T1): one record per
+    // The interactions the dynamic type raises: one record per
     // public event, its base types' first.
     [[nodiscard]] std::vector<InteractionDeclaration> interactions() const;
 

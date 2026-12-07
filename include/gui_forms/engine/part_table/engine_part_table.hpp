@@ -63,7 +63,7 @@ namespace gui_forms {
 // its own premultiplied alpha when it is composited. Releasing or evicting a
 // record releases its raster.
 //
-// The shared bakes (E7r, owner 2026-10-22): rasters the table owns and
+// The shared bakes: rasters the table owns and
 // every part may use, keyed by the request that drew them, held within
 // shared_bake_budget_bytes with the least recently used evicted first. A
 // theme change (invalidate_rasters) drops them all; invalidating one part
@@ -446,7 +446,7 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::uint64_t shared_evictions{};
     std::size_t shared_rasters{};
     std::size_t shared_bytes{};
-    // Image faces' sized variants (owner, 2026-10-22): made from their
+    // Image faces' sized variants: made from their
     // images, lent from those held, and held now. Each is made once while
     // it is held; a theme change or a change to the window's images drops
     // them all.
@@ -466,9 +466,9 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     // their bound before they were made, or made and not held. A refused
     // layer is drawn without (an image) or as its ground (a pattern).
     std::uint64_t variant_refusals{};
-    // The window's backplane images (E9-B, owner 2026-10-22): made, lent
+    // The window's backplane images: made, lent
     // from those held, and held now; those of them the window's renderer
-    // replayed whole (stage T5, C6); and the backplane commands their
+    // replayed whole; and the backplane commands their
     // making skipped. Without a renderer that replays, the core bakes a
     // backplane image from the window's backplane material and the
     // backplane plane's engine part rasters alone (option 1), so text and
@@ -633,7 +633,7 @@ public:
     // unchanged.
     [[nodiscard]] PartRecordAcquisition acquire(std::string_view control_id, const PartKey& key);
     // The same record, found by the part's owner key and identity on the
-    // engine's paths (stage B, 2.4): a fixed part (no item, no index) is
+    // engine's paths: a fixed part (no item, no index) is
     // found by `owner` and its interned part name, with no text built; the
     // first acquire of a part under an owner goes through the text-keyed
     // acquire above and remembers the record under the key. An item's part

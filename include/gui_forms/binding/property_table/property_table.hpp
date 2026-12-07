@@ -106,7 +106,7 @@ namespace detail {
 
 } // namespace detail
 
-// A derived type's refinement of base entries (study section 14, G3): the
+// A derived type's refinement of base entries: the
 // base's table with each entry of `overrides` replacing the base entry of
 // the same name, in the base entry's slot. An override that names no base
 // entry calls detail::fail_property_override, which is not constexpr: in a
@@ -147,7 +147,7 @@ struct GUI_FORMS_API PropertyOperations final {
 [[nodiscard]] GUI_FORMS_API PropertyDescriptor property_table_descriptor(PropertyDescriptor descriptor,
                                                            PropertyOperations operations);
 
-// Table access for any property owner (study section 14, G7): the entry
+// Table access for any property owner: the entry
 // of `owner`'s table with the registered name `registered`, or null. The
 // operations below apply one entry's rules (a null operation's default
 // included) and check the values against its descriptor; they do not check

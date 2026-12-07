@@ -13,7 +13,7 @@
 
 namespace gui_forms {
 
-// A form of labelled rows (the ImGui-class demonstrator's I9): a caption
+// A form of labeled rows (the ImGui-class demonstrator's I9): a caption
 // column beside a column of controls, each row as tall as its control (or
 // its caption, if taller) or as the height add_row gave it. The caption
 // column is as wide as the widest caption, or caption_width when set; the

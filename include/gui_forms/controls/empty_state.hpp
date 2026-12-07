@@ -38,7 +38,7 @@ public:
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `icon` is the
+    // The parts it publishes, as dot members (see Control::Parts). `icon` is the
     // picture, `caption` the title, `label` the description and `content`
     // the action's slot; each is absent while it has nothing to show.
     struct GUI_FORMS_API Parts final {

@@ -42,7 +42,7 @@ public:
     [[nodiscard]] double pointer_angle() const noexcept;
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). The arcs
+    // The parts it publishes, as dot members (see Control::Parts). The arcs
     // publish the square their circle is inscribed in, the needle the
     // square inside the knob it turns in; `value_arc` is absent without
     // show_arc or at the minimum.
@@ -79,7 +79,7 @@ protected:
 private:
     // The scale and the knob in local coordinates: `arc` the square the
     // scale arc is inscribed in, `mark_radius` the circle the marks, `mark`
-    // units across, are centred on, and `knob` the knob's side.
+    // units across, are centered on, and `knob` the knob's side.
     struct Face final {
         Point centre{};
         Rect arc{};

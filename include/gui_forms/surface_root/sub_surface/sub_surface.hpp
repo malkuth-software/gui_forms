@@ -28,7 +28,7 @@ class SubSurfaceAlertRequester;
 }
 
 // One change of a sub-surface's content that must agree with its parent's
-// chrome in the same visible frame (design note section 2, redraw-all): made
+// chrome in the same visible frame: made
 // on the parent's thread, carried with a configuration
 // (SubSurfaceHost::redraw_all), handed to SubSurfaceContent::apply_update on
 // the sub-surface's thread after that configuration is applied and before
@@ -89,7 +89,7 @@ struct GUI_FORMS_API SubSurfaceConfiguration final {
     // change reconfigures the LiveSurface (its buffer count follows
     // frames_in_flight). SubSurfaceThread::configure refuses an invalid one.
     LivePacingPolicy pacing{};
-    // The environment (design note sections 3 and 6): the parent's
+    // The environment: the parent's
     // application theme, an immutable snapshot shared, never mutated, across
     // the threads (null keeps the one in force), and the parent's
     // presentation settings (text scale, color scheme, reduced motion and
@@ -179,7 +179,7 @@ public:
     virtual void return_unhandled_key(const KeyEvent& event, std::uint64_t sequence) = 0;
 };
 
-// What a sub-surface asks its parent to show (design note section 15): a
+// What a sub-surface asks its parent to show: a
 // sub-surface borrows its region from its parent and never shows anything
 // beyond it itself, so a tooltip is asked for, and the parent root decides
 // whether and where it shows.
@@ -284,7 +284,7 @@ enum class SubSurfaceState : std::uint8_t {
     failed,
 };
 
-// Counters of one sub-surface (design note section 8, rules), written by its
+// Counters of one sub-surface, written by its
 // thread and read by its parent under the channel's lock.
 struct GUI_FORMS_API SubSurfaceStatistics final {
     std::uint64_t configurations_received{};
@@ -316,13 +316,13 @@ struct GUI_FORMS_API SubSurfaceStatistics final {
     // or a due frame request. An idle sub-surface does not turn (no
     // perpetual redraw loop).
     std::uint64_t loop_turns{};
-    // Display pacing (design note section 8): frames rendered because the
+    // Display pacing: frames rendered because the
     // window did not show the previous one within one and a half refreshes,
     // and the refreshes those waits missed. Frames shown are in the
     // LiveSurface's presentation record.
     std::uint64_t deadline_wakes{};
     std::uint64_t missed_frames{};
-    // Input (design note section 4): events posted, events the tree
+    // Input: events posted, events the tree
     // dispatched (in posting order), the sequence of the newest dispatched,
     // and the unhandled keys sent back to the parent. A queued pointer move
     // replaced by a newer one of the same pointer is coalesced (received
@@ -335,14 +335,14 @@ struct GUI_FORMS_API SubSurfaceStatistics final {
     std::uint64_t inputs_rejected{};
     std::uint64_t last_input_sequence{};
     std::uint64_t keys_returned{};
-    // Requests (design note section 15): posted to the parent, revoked by
+    // Requests: posted to the parent, revoked by
     // the sub-surface, outcomes received, and outcomes for a request the
     // sub-surface had already revoked (dropped).
     std::uint64_t requests_posted{};
     std::uint64_t requests_revoked{};
     std::uint64_t outcomes_received{};
     std::uint64_t outcomes_stale{};
-    // Accessibility (design note section 5): semantic snapshots published
+    // Accessibility: semantic snapshots published
     // (one per turn in which the tree's semantic generation moved and a
     // snapshot was wanted: see take_semantics), and the posted semantic
     // actions the tree performed and refused.
@@ -352,7 +352,7 @@ struct GUI_FORMS_API SubSurfaceStatistics final {
 };
 
 // A SurfaceRoot whose output is a LiveSurface and whose host is a control of
-// its parent window (design note section 2). Made, run and destroyed by a
+// its parent window. Made, run and destroyed by a
 // SubSurfaceThread on the thread it owns; every member is that thread's
 // (SurfaceRoot::check_access). Controls inside see window() null.
 class GUI_FORMS_API SubSurface final : public SurfaceRoot {
@@ -385,7 +385,7 @@ public:
     // valid for renderer-neutral inspection; a native host must require it.
     stxlib::Optional<PaintReceipt> paint(
         Painter& painter, Rect requested_damage = {});
-    // Damage-preserving paint (stage DP): one lease and one receipt for a
+    // Damage-preserving paint: one lease and one receipt for a
     // bounded set of rectangles, each painted under its own clip so pixels
     // between them are untouched. Rectangles that overlap or nearly touch are
     // merged first; more than DamageRegion::maximum_rectangles collapse to
@@ -431,7 +431,7 @@ public:
     // if not null, is the parent's user theme under the layered policy
     // (ApplicationResources::user_theme_ptr), selected in the sub-surface's
     // resources before its root exists, so its rules reach every part there
-    // as they do in the parent (design note section 14); a user theme
+    // as they do in the parent; a user theme
     // replacing the program's arrives as `theme` itself. Null content,
     // surface or theme, or a `layered_user_theme` not compiled as a user
     // theme, is std::invalid_argument; a thread the system refuses is
@@ -468,7 +468,7 @@ public:
     // the window that owns this object) to `target`, held weakly. Replaces
     // any earlier target; an empty `target` returns keys to no one.
     void set_key_return(WindowDispatcher parent, std::weak_ptr<SubSurfaceKeyReturn> target);
-    // Where requests go (design note section 15): posted through `parent`
+    // Where requests go: posted through `parent`
     // to `target`, held weakly. Replaces any earlier target; an empty one
     // receives nothing and the sub-surface posts nothing.
     void set_request_target(WindowDispatcher parent, std::weak_ptr<SubSurfaceRequestTarget> target);

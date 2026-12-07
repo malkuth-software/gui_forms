@@ -13,7 +13,7 @@
 
 namespace gui_forms {
 
-// The default theme `gui-forms` (stage T4, decisions T4-2 and T4-3): Plan
+// The default theme `gui-forms`: Plan
 // Paint's light chrome (malkuth-software/plan-paint at 5e28a5e) as a floor
 // of built-in recipes, which every control painting from its family's
 // recipe draws, and a light sheet in the theme language, compiled onto the

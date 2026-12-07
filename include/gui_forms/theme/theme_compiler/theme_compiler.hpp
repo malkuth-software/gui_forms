@@ -1,6 +1,6 @@
 #pragma once
 
-// Theme packages compiled into themes (stage T3, PLAN.md P10): the one
+// Theme packages compiled into themes: the one
 // public seam of the theme language. A package is a `theme.json` manifest
 // and the files it lists, given as bytes; nothing is read from a file
 // system or a network. Compiling a package gives a Theme, or a refusal with
@@ -93,11 +93,11 @@ private:
     std::unique_ptr<State> state_;
 };
 
-// The built-in theme a program theme is compiled onto (stage T4 phase 6):
+// The built-in theme a program theme is compiled onto:
 // its recipes are the floor every rule the sheets leave unset falls back
 // to.
 // - windows_professional: the stock Windows-familiar theme,
-//   `windows-professional` (owner, 2026-11-10): its floor's recipes, light
+//   `windows-professional`: its floor's recipes, light
 //   and authored dark, and its parts sheet (named
 //   `windows-professional/parts.css` in diagnostics) placed first in the
 //   cascade, so the package's sheets override it.

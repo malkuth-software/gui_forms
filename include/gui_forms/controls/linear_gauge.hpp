@@ -28,7 +28,7 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `alarm_zone`
+    // The parts it publishes, as dot members (see Control::Parts). `alarm_zone`
     // spans the alarm segments and is absent without alarm limits inside
     // the range; `caption` is absent while show_value is clear.
     struct GUI_FORMS_API Parts final {

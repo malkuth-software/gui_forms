@@ -49,7 +49,7 @@ public:
     [[nodiscard]] bool paint_depends_on_size() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members: the scrollable parts, a face and an edge.
+    // The parts it publishes, as dot members: the scrollable parts, a face and an edge.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;

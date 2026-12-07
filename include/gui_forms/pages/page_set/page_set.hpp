@@ -54,7 +54,7 @@ class PageSetBatch;
 //
 // Single-threaded: the set and its events belong to one UI thread.
 //
-// Overflow (decision 37, P13): a page chosen from a strip's overflow list
+// Overflow: a page chosen from a strip's overflow list
 // takes the last visible position. The visible count is the strip's layout
 // state, so the strip computes that position and calls `move` (in a batch with
 // `select`); `move` holds the pinned boundary for that path as for any other.

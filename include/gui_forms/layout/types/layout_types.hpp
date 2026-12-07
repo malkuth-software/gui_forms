@@ -30,7 +30,7 @@ private:
     double value_{};
 };
 
-// What a measure query asks of one axis (stage L, PLAN section 3.1).
+// What a measure query asks of one axis.
 enum class AvailableExtentKind : std::uint8_t {
     // Lay out to exactly this extent: a final or stretched size.
     definite,

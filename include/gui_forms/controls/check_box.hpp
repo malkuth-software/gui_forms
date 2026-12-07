@@ -31,7 +31,7 @@ public:
     void on_activate() override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;
@@ -82,8 +82,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event; an override calls the base. Only the
-    // properties with a Windows Forms On<Property>Changed have one.
+    // raises the property's change event, if it has one; an override calls
+    // the base. Only the properties with a Windows Forms On<Property>Changed
+    // have one.
     virtual void on_check_state_changed();
     virtual void on_checked_changed();
     virtual void on_appearance_changed();

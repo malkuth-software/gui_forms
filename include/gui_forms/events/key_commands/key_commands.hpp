@@ -30,7 +30,7 @@ struct GUI_FORMS_API KeyChord final {
 };
 
 // The keyboard commands whose keys a host chooses and an application may
-// rebind (owner decision DK-30, interview G5-1 and G6-1). A control asks its
+// rebind. A control asks its
 // window's key map whether a key event is one of these commands instead of
 // naming the keys itself; the keys of moving within a control (arrows, Home,
 // End, Space, Enter, Escape ending a drag) stay the control's own.
@@ -40,19 +40,19 @@ struct GUI_FORMS_API KeyChord final {
 // map in HostCapabilities::key_map: the macOS host binds close_document to
 // Cmd+W and keeps the rest (interview G5-1).
 enum class KeyCommand : std::uint8_t {
-    // Ctrl+F4: close the selected document or closable page (DK-38).
+    // Ctrl+F4: close the selected document or closable page.
     close_document,
     // Ctrl+PageDown and Ctrl+PageUp: select the next or previous tab, in
-    // every view (DK-38).
+    // every view.
     next_tab,
     previous_tab,
     // Ctrl+Shift+PageDown and Ctrl+Shift+PageUp: move the selected tab one
-    // place later or earlier (DK-38).
+    // place later or earlier.
     move_tab_later,
     move_tab_earlier,
     // Ctrl+Tab and Ctrl+Shift+Tab. The most local owner takes them (G1-2): a
     // TabControl with focus inside it, or a PageView whose Ctrl+Tab policy
-    // selects; otherwise docking's navigator (stage DK, phase D2).
+    // selects; otherwise docking's navigator.
     cycle_forward,
     cycle_backward,
     // Docking's keys (G2-1, G7-1), which DockSite takes: Ctrl+F6 and Ctrl+Shift+F6

@@ -117,7 +117,7 @@ public:
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
 
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry plot;

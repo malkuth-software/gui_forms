@@ -49,9 +49,9 @@ class RibbonApplicationMenu;
 // - combo_box, numeric_up_down, check_box and text_box hold a real
 //   ComboBox, NumericUpDown, CheckBox or TextBox child control;
 // - gallery holds the application's in-ribbon RibbonGallery, which gives up
-//   one column at a time as the ribbon narrows (decision 8);
+//   one column at a time as the ribbon narrows;
 // - font_control and color_picker hold the application's RibbonFontControl
-//   or RibbonColorPicker, each bound to its value command (phase 6);
+//   or RibbonColorPicker, each bound to its value command;
 // - label is plain text in a row, such as a hint beside the commands it
 //   explains (Plan Paint's placement and picker hints; the label item of
 //   ToolStrip and the study's command model): it takes no Command, image
@@ -76,7 +76,7 @@ enum class RibbonCommandKind : std::uint8_t {
 // A button-family command's image size: large (a 32-unit icon over its
 // label, the group's full height) or compact (a 16-unit icon beside its label,
 // stacked in rows). `RibbonCommandSpec::size` is the size at the group's
-// largest layout; the group's layouts may make it compact (phase 2b).
+// largest layout; the group's layouts may make it compact.
 enum class RibbonCommandSize : std::uint8_t { large, compact };
 
 // One command record. `stable_id` is unique within the ribbon (across tabs,
@@ -86,7 +86,7 @@ enum class RibbonCommandSize : std::uint8_t { large, compact };
 // A button, toggle or split takes its text (when `text` is empty), enabled,
 // visible and checked state from its required `command`, and runs it on a
 // click; a drop-down's command is optional. `text` may carry a mnemonic
-// ("&Paste"). Labels are always shown (owner decision 6); a compact command
+// ("&Paste"). Labels are always shown; a compact command
 // with an image may leave its label out (`show_label` false: an authored
 // icon-only command, decision 30). `drop_down` is the menu of a split or
 // drop-down command. A hosted command's `text` is its control's accessible
@@ -98,7 +98,7 @@ enum class RibbonCommandSize : std::uint8_t { large, compact };
 // unlabelled field. A gallery
 // command's `gallery` is an in-ribbon RibbonGallery the application made and
 // configured; the ribbon adds it as its child and sets its column count. A
-// font control's `font_control` and a colour picker's `color_picker` are,
+// font control's `font_control` and a color picker's `color_picker` are,
 // likewise, the application's controls, which the ribbon adds and places on
 // one row.
 //
@@ -129,20 +129,20 @@ struct GUI_FORMS_API RibbonCommandSpec final {
 
 // A group's size in one of its layouts, named after the Windows Ribbon
 // Framework's group sizes, largest first. A collapsed group shows one button
-// (its icon, caption and a chevron, owner decision 27) that opens the group
+// that opens the group
 // at its largest layout in an overlay.
 enum class RibbonGroupSize : std::uint8_t { large, medium, compact, collapsed };
 
-// One layout of a group (the WPF/MFC model, owner decision 5): the image size
+// One layout of a group: the image size
 // of each command and how many compact commands stack in a column. Labels
-// never drop (decision 6), so a layout only changes image sizes and rows.
+// never drop, so a layout only changes image sizes and rows.
 // `command_sizes` holds one size per command of the group, in command order,
 // or is empty for the commands' own sizes (`RibbonCommandSpec::size`);
 // entries for hosted and gallery commands are ignored. A collapsed layout
 // has no sizes. `rows` (1 to 3) is the number of compact and hosted command
 // rows per column. The rows stand from the top of the plane at the
 // three-row pitch, so a column of one or two rows aligns with the tops of
-// the large commands beside it rather than centring in the plane.
+// the large commands beside it rather than centering in the plane.
 struct GUI_FORMS_API RibbonGroupLayout final {
     RibbonGroupSize size{RibbonGroupSize::large};
     std::vector<RibbonCommandSize> command_sizes{};
@@ -178,9 +178,9 @@ struct GUI_FORMS_API RibbonGroupSpec final {
     std::uint32_t modes{ribbon_all_modes};
 };
 
-// One authored step of a tab's reduction order (owner decisions 5, 29):
+// One authored step of a tab's reduction order:
 // `group` (a group's stable ID on the same tab) moves to its next layout, or
-// its gallery gives up one column (decision 8).
+// its gallery gives up one column.
 enum class RibbonReductionKind : std::uint8_t { layout, gallery_column };
 struct GUI_FORMS_API RibbonReductionStep final {
     std::string group{};
@@ -190,7 +190,7 @@ struct GUI_FORMS_API RibbonReductionStep final {
 // A tab. `text` may carry a mnemonic ("&Home"). `reduction_order` is the
 // order in which its groups shrink as the ribbon narrows; after it (or
 // without it) every group that can still shrink does so one step at a time,
-// right to left, repeating (WPF's cycle, decision 32). `tab_set` names the
+// right to left, repeating. `tab_set` names the
 // contextual tab set the tab belongs to (empty: a core tab); `modes` are the
 // application modes it shows in. `width` is an authored width in logical
 // units, scaled with the text as the tab row is (none: the label's width,
@@ -219,10 +219,10 @@ struct GUI_FORMS_API RibbonTabSpec final {
     bool enabled{true};
 };
 
-// A contextual tab set (stage RB, phase 5): tabs that show while the
+// A contextual tab set: tabs that show while the
 // application makes the set available, such as while a picture is selected.
 // A shown set is marked by a tint from the theme's accent ramp on its tabs
-// and on the command plane of its selected tab (owner decisions 14, 22, 25),
+// and on the command plane of its selected tab,
 // with no captioned band; `caption` ("Picture Tools") names the set to
 // accessibility.
 struct GUI_FORMS_API RibbonTabSetSpec final {
@@ -284,7 +284,7 @@ struct GUI_FORMS_API RibbonDropDownInvocation final {
     MenuItemInvocation choice{};
 };
 
-// One item of the application menu's recent pane (stage RB, phase 6): a
+// One item of the application menu's recent pane: a
 // recently used document, shown numbered under the pane's caption, with its
 // `description` (a folder, say) for accessibility.
 struct GUI_FORMS_API RibbonRecentItem final {
@@ -319,42 +319,42 @@ struct GUI_FORMS_API RibbonTabChange final {
     std::string tab_id{};
 };
 
-// A ribbon (stage RB, phases 1 and 2b): the File tab and the core tabs on a
+// A ribbon: the File tab and the core tabs on a
 // tab row that is always visible, and the command plane of the selected tab
 // with its groups, captions, dividers, dialog launchers and commands.
 // Clicking the selected tab minimizes the command plane or shows it again
 // (owner decision 19); clicking another tab selects it and shows the plane.
-// The File tab opens the application menu over the ribbon (decisions 3, 23).
+// The File tab opens the application menu over the ribbon.
 // Commands are records bound to shared Commands, laid out as the "command"
 // item system; hosted editors and galleries are child controls placed by the
 // ribbon's layout. Every part is painted through the by-role paint path.
 //
-// Scaling (phase 2b): each tab has a reduction ladder, built from its
+// Scaling: each tab has a reduction ladder, built from its
 // groups' layouts and its reduction order and measured once per content,
 // font, text scale and theme; the plane shows the widest entry that fits,
 // and scrolls by whole groups when even the narrowest does not (decision
 // 35). The plane, never the tab row, hides when the document area under the
-// ribbon would fall below the minimum it declares (decisions 28, 34, 36).
+// ribbon would fall below the minimum it declares.
 //
-// Contextual tab sets and application modes (phase 5): sets show and hide by
+// Contextual tab sets and application modes: sets show and hide by
 // the application's availability calls, tinted from the theme's accent ramp,
 // with the built-in selection rules; modes choose the tabs and groups shown.
 //
-// The file area (phase 6): the File tab opens Backstage when the ribbon has
+// The file area: the File tab opens Backstage when the ribbon has
 // one, else the application menu, in two panes while there are recent items.
 //
 // Text and number fields show their text as a label part, at the field's
 // left or above it in a one-row layout; a panel tab shows the application's
 // control as its command plane; the ribbon and its overlays follow the
-// window's theme and colour scheme as they change.
+// window's theme and color scheme as they change.
 //
 // The tab row may host the Quick Access Toolbar after the File tab (or on a
 // row of its own below) and a help button at its right end; while minimized,
-// a tab opens in a temporary popup over the document (roadmap 2.11).
+// a tab opens in a temporary popup over the document.
 //
-// Not yet: right-to-left mirroring and two-line large labels; in the
-// minimized popup, collapsed groups' overlays, drop-down menus and the
-// keyboard's stops (the popup's hosted controls take focus as usual).
+// Limits: no right-to-left mirroring and no two-line large labels; the
+// minimized popup has no collapsed groups' overlays, drop-down menus or
+// keyboard stops (the popup's hosted controls take focus as usual).
 // ic: gui_forms::Ribbon: generated from include/gui_forms/controls/ribbon.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API Ribbon final : public Control, public RibbonCapabilities<Ribbon> {
@@ -366,10 +366,10 @@ public:
     static constexpr std::size_t maximum_layouts_per_group = 8U;
     static constexpr std::size_t maximum_reduction_steps = 1024U;
     // How far, in logical units, the document area must clear its minimum
-    // before a hidden command plane shows again (owner decision 36).
+    // before a hidden command plane shows again.
     static constexpr double hide_hysteresis = 8.0;
     // How far, in logical units, the plane must clear the narrowest ladder
-    // entry before scrolling ends (owner decision 45).
+    // entry before scrolling ends.
     static constexpr double scroll_hysteresis = 8.0;
     // The widest authored tab width (RibbonTabSpec::width), in logical units.
     static constexpr double maximum_tab_width = 1024.0;
@@ -394,7 +394,7 @@ public:
     // in a group of one command, sizes that grow, a size count that is not
     // the command count, rows outside 1 to 3), a reduction step naming a
     // group not on its tab, shrinking a group past its last layout or its
-    // gallery past its minimum (owner decision 29), or more than the bounds.
+    // gallery past its minimum, or more than the bounds.
     //
     // Contextual tabs follow the core tabs: `sets` declares the tab sets, and
     // each set's tabs come after every core tab, together, in the sets'
@@ -402,7 +402,7 @@ public:
     // undeclared set, a set without tabs, tabs out of that order, a set ID
     // that is not unique in the ribbon's ID namespace, or zero modes. Sets
     // keep their availability across a set_tabs by ID. A disposed gallery,
-    // font control, colour picker or tab panel is refused the same way. If
+    // font control, color picker or tab panel is refused the same way. If
     // adding a hosted control fails after validation (a call from inside a
     // lifecycle notification), the exception reaches the caller and the
     // ribbon is left with no tabs. Throws std::logic_error while the ribbon
@@ -416,7 +416,7 @@ public:
     // last chosen by the user, if any, else its first tab; making it
     // available only shows it; making it not available while one of its
     // tabs is selected selects the core tab chosen last, else the first core
-    // tab shown (owner decision 14, F3-1). Throws std::out_of_range for an
+    // tab shown. Throws std::out_of_range for an
     // unknown set.
     [[nodiscard]] RibbonTabSetAvailability tab_set_availability(std::string_view set_id) const;
     void set_tab_set_availability(std::string_view set_id, RibbonTabSetAvailability availability);
@@ -428,7 +428,7 @@ public:
     // -- merging -------------------------------------------------------------------
     // Ribbon merging (an MDI child's ribbon into the main window's, as
     // Windows Forms merges an MDI child's menu strip into the parent's; the
-    // ribbon-merging behaviour of DockWorkspace::set_panel_ribbon). The
+    // ribbon-merging behavior of DockWorkspace::set_panel_ribbon). The
     // source's tabs move into this ribbon: a core tab whose text matches a
     // core tab here (ASCII case-insensitive, mnemonic marks ignored), when
     // neither is a panel tab, adds its groups after that tab's groups and
@@ -472,9 +472,9 @@ public:
     // The ladder entry the command plane shows, or none while it is hidden,
     // minimized or there is no tab.
     [[nodiscard]] stxlib::Optional<std::size_t> ladder_step() const;
-    // Whether the plane scrolls (owner decision 35): it starts when even the
+    // Whether the plane scrolls: it starts when even the
     // narrowest entry is wider than the plane and ends only once the plane is
-    // scroll_hysteresis wider than that entry (decision 45). The first group
+    // scroll_hysteresis wider than that entry. The first group
     // shown while it scrolls.
     [[nodiscard]] bool scrolling() const;
     [[nodiscard]] std::size_t first_visible_group() const noexcept { return first_group_; }
@@ -520,7 +520,7 @@ public:
     // otherwise the application menu below the File tab, in two panes while
     // there are recent items. False without items (or Backstage) or a window.
     bool show_application_menu(MenuOpenMode mode = MenuOpenMode::keyboard);
-    // The application menu's recent pane (phase 6): its items and caption
+    // The application menu's recent pane: its items and caption
     // ("Recent documents"). While there are recent items the application
     // menu takes only command and separator items. Throws
     // std::invalid_argument for an empty or repeated ID, invalid or
@@ -549,7 +549,7 @@ public:
     // diagnostics.
     [[nodiscard]] bool agrees_with_itself() const noexcept;
     // Opens a collapsed group of the selected tab in an overlay below the ribbon,
-    // at its largest layout (owner decision 27); the group's hosted controls
+    // at its largest layout; the group's hosted controls
     // move into the overlay while it is open. False for a group that is not
     // collapsed, not on the selected tab, or without a window. With
     // MenuOpenMode::keyboard focus goes to the overlay's first command.
@@ -610,7 +610,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry tab_rail;
@@ -847,7 +847,7 @@ private:
         const TextMetricsProvider* provider{};
         FontSpec font{};
         // What the theme's rules are matched against beside the theme: the
-        // window's media facts (its colour scheme among them), its user
+        // window's media facts (its color scheme among them), its user
         // theme's rules, the ribbon's look (Control::look_rules) and its
         // inline style; the tab row's
         // metrics come from them (RowMetrics).
@@ -866,14 +866,14 @@ private:
     // One command's widths at each image size, measured once. A hosted
     // command's row width is its compact width; a gallery's width depends on
     // its columns and is read from the gallery.
-    // A command's widths: as a large command (or a labelled field with its
+    // A command's widths: as a large command (or a labeled field with its
     // label above) and as a compact command (or a field with its label at its
     // left).
     struct CommandMetrics final {
         double large_width{};
         double small_width{};
     };
-    // A labelled field's command bounds split into its label and its field;
+    // A labeled field's command bounds split into its label and its field;
     // `label` is empty for an unlabelled field.
     struct FieldSplit final {
         Rect label{};
@@ -964,7 +964,7 @@ private:
     };
     [[nodiscard]] TabPosition position_among_shown(std::size_t tab) const noexcept;
     void refresh_accents();
-    // Theme following: the window's theme or colour scheme changed.
+    // Theme following: the window's theme or color scheme changed.
     void on_window_theme_changed(const Theme& theme);
     void on_presentation_changed(const PresentationSettings& settings);
     void follow_theme();
@@ -1101,7 +1101,7 @@ private:
     void paint_tab(Painter& painter, PartPaint& part, const Layout& placed, std::size_t tab) const;
     // `item` names the parts' place: empty for the ribbon's own plane and
     // scroll buttons, "popup" for the minimized ribbon's popup, whose parts
-    // are not the ribbon's in place (their keys carry it, stage C, 2.10).
+    // are not the ribbon's in place.
     void paint_plane(Painter& painter, PartPaint& part, const Layout& placed, const Parts& own,
                      std::string_view item) const;
     void paint_scroll_buttons(Painter& painter, PartPaint& part, const Parts& own, std::string_view item) const;
@@ -1119,7 +1119,7 @@ private:
     // tab, a group for its launcher or overflow button, a scroll button), in
     // the plane and, for its group, the open group overlay. Hover, press,
     // focus and a menu opening or closing change one part, never the whole
-    // ribbon (owner, 2026-11-09).
+    // ribbon.
     void repaint_part(Hit::Kind kind, std::size_t index, CommandAddress command);
     void repaint_stop(const stxlib::Optional<Stop>& stop);
     void set_stop(const Stop& stop);
@@ -1131,7 +1131,7 @@ private:
     void on_overlay_item_invoked(const MenuItemInvocation& invocation);
     void on_overlay_open_changed(bool open);
 
-    // The group overlay (owner decision 27), driven by its content control
+    // The group overlay, driven by its content control
     // (ribbon_group_overlay.cpp). `panel` is the group's rectangle in the
     // content control's local coordinates.
     void overlay_paint(Painter& painter, Rect panel) const;
@@ -1159,7 +1159,7 @@ private:
     // Ends `scope`, begun for an overlay that a focus handler closed (or
     // closed and opened again) while the scope began: beginning a scope
     // moves focus and runs the previous control's handlers before it
-    // returns (A-gf-controls-11-F2). Nothing when the ribbon has no window.
+    // returns. Nothing when the ribbon has no window.
     void end_abandoned_scope(FocusScopeId scope) noexcept;
     void on_group_layer_dismissed(OverlayDismissReason reason);
     void on_group_overlay_revoked();
@@ -1337,7 +1337,7 @@ private:
     // (follow_theme); disconnected on detach.
     SubscriptionToken theme_subscription_{};
     SubscriptionToken presentation_subscription_{};
-    // The theme and colour scheme follow_theme last followed, so that a
+    // The theme and color scheme follow_theme last followed, so that a
     // presentation change leaving both as they were rebuilds nothing.
     const Theme* followed_theme_{};
     ColourScheme followed_scheme_{ColourScheme::light};

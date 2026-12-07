@@ -29,7 +29,7 @@ enum class ChoiceIndicatorStyle : std::uint8_t {
     modern,
     // A sliding knob in a track.
     toggle,
-    // RadioButton only (owner, 2026-11-21): the mark is an indicator lamp,
+    // RadioButton only: the mark is an indicator lamp,
     // a lens in a round bezel that is dark while the option is not chosen
     // and lit while it is. The whole option row, lamp and legend, takes the
     // click; the lamp only shows which option is chosen. A CheckBox
@@ -87,7 +87,7 @@ public:
     [[nodiscard]] bool pressed_visual() const noexcept {
         return pointer_pressed_ || keyboard_pressed_;
     }
-    // Focus and hover as the framework keeps them (stage B, SB-9): the
+    // Focus and hover as the framework keeps them: the
     // surface's focused control, and its pointer-over fact, both set before
     // the button's own handlers run. The button family keeps no copy of
     // either, so a remembered specification (Control::
@@ -114,7 +114,7 @@ public:
     bool on_semantic_action(SemanticAction action,
                             std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;
@@ -151,7 +151,7 @@ protected:
     void activation_key_down(KeyEventArgs& arguments);
     void activation_key_up(KeyEventArgs& arguments);
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
-    // Text and image placement inside a button face (stage T1). Paint and
+    // Text and image placement inside a button face. Paint and
     // published geometry share it. Rectangles are at rest: the pressed
     // content offset and a theme's visual offset are presentation and are
     // applied only when painting.
@@ -182,7 +182,7 @@ protected:
     // The drawn facts of the themed path (paint_themed_button), for a face
     // that is the whole control: the face and cues at the recipe's visual
     // offset, the content offset as pressed, and the states each is drawn
-    // in (stage C, 2.10).
+    // in.
     void declare_themed_drawn(Parts& record, ControlVisualRole role, bool default_cue,
                               bool command_alignment, bool selected) const;
     // The drawn facts of the flat path (paint_flat_button).
@@ -197,7 +197,7 @@ protected:
     [[nodiscard]] AnatomyStateSet button_anatomy_states() const;
     [[nodiscard]] std::string display_text() const;
     // How a button's content is inked: the theme family and anatomy states
-    // its label and icon parts are drawn in, and the authored text colour,
+    // its label and icon parts are drawn in, and the authored text color,
     // or none (owner decision T4-1: it stands while the button is enabled
     // and outside forced high contrast).
     struct GUI_FORMS_API ButtonContentInk final {
@@ -213,8 +213,8 @@ protected:
     void paint_button_content(Painter& painter, const PartGeometry& icon_part,
                               const PartGeometry& label_part, std::string_view shown_text,
                               const ButtonContentInk& ink, bool selected) const;
-    // The colours a style override gives a themed button's face and text
-    // (owner decision T4-1; hot states, option 1).
+    // The colors a style override gives a themed button's face and text
+    //.
     struct GUI_FORMS_API AuthoredButtonColours final {
         Color face{};
         Color text{};
@@ -229,7 +229,7 @@ protected:
     // - `leading_mark`: a mark that leads the content, in a column of
     //   leading_mark_column units at the content's inline start; measure
     //   and content_box make room for it. It is the state's cue that does
-    //   not rest on colour.
+    //   not rest on color.
     struct GUI_FORMS_API FaceLayer final {
         stxlib::Optional<CustomStateIndex> state{};
         double level{1.0};
@@ -244,7 +244,7 @@ protected:
     // is the whole control, at the rectangles and in the states its part
     // declaration gives (declare_themed_drawn, called with the same
     // arguments). With a style override, `authored` (by default the
-    // override's face and text) colours the face and the enabled text.
+    // override's face and text) colors the face and the enabled text.
     void paint_themed_button(Painter& painter,
                              ControlVisualRole role, bool default_cue,
                              bool command_alignment = false,
@@ -253,7 +253,7 @@ protected:
     // A flat button (WinForms FlatStyle.Flat): the style override's face
     // (else none: the parent shows), a light veil while hot or pressed, a
     // border `border_width` logical pixels wide in the override's text
-    // colour (else the theme's border; none at 0), the focus cue and the
+    // color (else the theme's border; none at 0), the focus cue and the
     // content. No raised face and no default ring.
     void paint_flat_button(Painter& painter, Rect bounds, double border_width) const;
     [[nodiscard]] const ControlVisualRecipe& resolve_visual_recipe(
@@ -305,8 +305,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event; an override calls the base. Only the
-    // properties with a Windows Forms On<Property>Changed have one.
+    // raises the property's change event, if it has one; an override calls
+    // the base. Only the properties with a Windows Forms On<Property>Changed
+    // have one.
     virtual void on_text_changed();
     virtual void on_font_changed();
 

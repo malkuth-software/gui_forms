@@ -29,7 +29,7 @@ public:
     // viewport_fit's alignment. Reports the smaller axis ratio; none while
     // design_size is zero or it has no extent.
     [[nodiscard]] stxlib::Optional<double> applied_viewport_scale() const noexcept override;
-    // True: the stretch above is this control's own mapping (decision 10).
+    // True: the stretch above is this control's own mapping.
     [[nodiscard]] bool scales_design_space() const noexcept override;
 
 private:

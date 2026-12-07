@@ -107,7 +107,7 @@ extern "C" {
  * none (IC study decision 7): windows.lifecycle (gf_window_lifecycle) and
  * runtime.splashscreen_state (gf_splashscreen_state), additions only;
  * and the automation table's reply_cancelled, appended. The
- * behavioural constraints of every table are declared beside this header
+ * behavioral constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
 #define GF_ABI_MINOR 7u
@@ -225,11 +225,11 @@ typedef struct gf_error_detail {
 
 /*
  * The splashscreen (since 1.1; C++ Splashscreen, APP_WINDOW_RULES_DESIGN
- * Part S): a borderless window centred on the primary monitor, taking no
+ * Part S): a borderless window centered on the primary monitor, taking no
  * input, shown while the program loads, before any object or window and
  * before GF_TABLE_APPLICATION's create. It is the program's artwork plus one
  * status line and an optional progress bar in fixed built-in styling, with
- * no colours or geometry of the program's (owner ruling Q-S1 (a)). It
+ * no colors or geometry of the program's (owner ruling Q-S1 (a)). It
  * closes when the library's first window is ready (the handover), or at
  * splashscreen_close. One shows at a time.
  */
@@ -488,8 +488,8 @@ typedef struct gf_font {
 } gf_font;
 
 /*
- * Colour layouts (K5). Three layouts appear in this header, each where it
- * is named: a gf_value colour (and every rgba field) is one 32-bit word
+ * Color layouts (K5). Three layouts appear in this header, each where it
+ * is named: a gf_value color (and every rgba field) is one 32-bit word
  * 0xRRGGBBAA, red in the high byte, alpha in the low byte, not
  * premultiplied; pixel buffers (paint targets, surfaces, endpoints) are
  * premultiplied BGRA bytes, blue first in memory; and Windows Forms'
@@ -1138,7 +1138,7 @@ typedef uint32_t gf_window_property_flags;
  * a thin strip a window reserves along the edges of its client area,
  * drawn above everything the window draws and hitting nothing. Declaring
  * it reserves its widths at once and lays the window out again; nothing
- * the band shows afterwards (lit, flashing, cycling, a colour, a texture)
+ * the band shows afterwards (lit, flashing, cycling, a color, a texture)
  * lays anything out: only its strips repaint. Undeclaring it, a scale
  * change and full screen with GF_WINDOW_BAND_FULL_SCREEN_HIDES are the
  * other changes that lay the window out again. Widths are logical units,
@@ -1171,23 +1171,23 @@ typedef struct gf_window_band_options {
     gf_logical_insets edges; /* PER_EDGE: each side's width; 0 reserves nothing there */
 } gf_window_band_options;
 
-/* gf_window_band_state: what the band shows. REST draws the rest colour
+/* gf_window_band_state: what the band shows. REST draws the rest color
  * (transparent unless set, so a resting band is reserved space showing the
- * window's base or the texture); LIT the lit colour; FLASHING alternates
+ * window's base or the texture); LIT the lit color; FLASHING alternates
  * them; CYCLING blends between them along a cosine, starting lit. The
  * library's limiter holds every flash and cycle to at most 1 cycle a
  * second, never flashes a saturated red, and rests the band lit under
  * reduced motion, with ambient motion off and in an occluded window. High
- * contrast draws the high-contrast focus colour, solid, untextured. */
+ * contrast draws the high-contrast focus color, solid, untextured. */
 typedef uint32_t gf_window_band_state;
 #define GF_WINDOW_BAND_STATE_REST 0u
 #define GF_WINDOW_BAND_STATE_LIT 1u
 #define GF_WINDOW_BAND_STATE_FLASHING 2u
 #define GF_WINDOW_BAND_STATE_CYCLING 3u
 
-/* gf_window_band_role: the theme colour the band lights in when no lit
- * colour is given. THEME is the theme's band lit colour, else the focus
- * ring's; the others are the theme's colours of those names. */
+/* gf_window_band_role: the theme color the band lights in when no lit
+ * color is given. THEME is the theme's band lit color, else the focus
+ * ring's; the others are the theme's colors of those names. */
 typedef uint32_t gf_window_band_role;
 #define GF_WINDOW_BAND_ROLE_THEME 0u
 #define GF_WINDOW_BAND_ROLE_FOCUS 1u
@@ -1196,22 +1196,22 @@ typedef uint32_t gf_window_band_role;
 #define GF_WINDOW_BAND_ROLE_TEXT 4u
 #define GF_WINDOW_BAND_ROLE_BORDER 5u
 
-/* gf_window_band_appearance_flags: which colours gf_window_band_appearance
- * gives; a colour not given is the theme's. */
+/* gf_window_band_appearance_flags: which colors gf_window_band_appearance
+ * gives; a color not given is the theme's. */
 typedef uint32_t gf_window_band_appearance_flags;
 #define GF_WINDOW_BAND_REST_COLOUR 1u
 #define GF_WINDOW_BAND_LIT_COLOUR 2u
 
-/* gf_window_band_texture: a texture under the band's colour, one surface
+/* gf_window_band_texture: a texture under the band's color, one surface
  * per strip. NONE draws none. PROCEDURAL: texture_kind is a
  * GF_PROCEDURAL_PATTERN_*, texture_seed its seed (for HATCH, which has no
  * noise, its GF_HATCH_STYLE_* instead), texture_primary and
- * texture_secondary its ground and figure colours, texture_tile its tile
+ * texture_secondary its ground and figure colors, texture_tile its tile
  * (2 to 256 logical units; a hatch's tile is one cell of 8 by 8 squares)
  * and texture_strength its strength (0 to 1).
  * FINISH: texture_kind is a GF_FINISH_* (not the glint), texture_seed its
  * seed (as int32), texture_primary its paint and texture_secondary its
- * second colour (dust or weft), texture_tile its grain (0.5 to 4) and
+ * second color (dust or weft), texture_tile its grain (0.5 to 4) and
  * texture_strength its relief (0 to 4); its light and sheen are the
  * library's defaults. texture_opacity is 0 to 1. */
 typedef uint32_t gf_window_band_texture;
@@ -1243,7 +1243,7 @@ typedef uint32_t gf_window_band_texture;
 #define GF_FINISH_CLOTH_WEAVE 7u
 
 /* The band's appearance (windows.set_band_appearance). An input record:
- * struct_size at least its 1.5 size, 80; reserved is zero. Colours are
+ * struct_size at least its 1.5 size, 80; reserved is zero. Colors are
  * 0xRRGGBBAA. frequency is in cycles a second (finite, not negative; 0
  * holds the band lit), lowered to the limiter's 1. */
 typedef struct gf_window_band_appearance {
@@ -1278,7 +1278,7 @@ typedef uint32_t gf_window_band_status;
 
 /* The band's report (windows.band_report). An output record: struct_size
  * at least its 1.5 size, 72. edges are the reserved widths after snapping;
- * drawn_colour is the colour the strips draw now; frequency is the running
+ * drawn_colour is the color the strips draw now; frequency is the running
  * motion's after the limiter (0 when none runs); flash_changes and
  * cycle_frames count the strip repaints of each motion since the window was
  * made. */
@@ -1305,7 +1305,7 @@ typedef uint32_t gf_window_corner_preference;
  * on. HOST_ATTACHED: a host shows the window (the other host bits are zero
  * without it). CORNERS_REPORTED: GF_HOST_CAPABILITY_WINDOW_CORNERS.
  * STATE_REPORTED: GF_HOST_CAPABILITY_WINDOW_STATE_REPORTS. NATIVE_BORDER:
- * the host draws the band's colour itself outside the client area (no
+ * the host draws the band's color itself outside the client area (no
  * host yet). FULL_SCREEN: the host reported the window full screen.
  * COMPLIED: the corners are as the preference asked. */
 typedef uint32_t gf_window_shaping_flags;
@@ -1611,7 +1611,7 @@ typedef struct gf_windows_table {
     // ic: the host cannot open this window during a run), unchanged.
     gf_status (GF_CALL* show_owned)(gf_object root, const gf_owned_window_options* options);
     /* The window properties window's host applies (since 1.2): supported
-     * receives the GF_WINDOW_PROPERTY_* bits of those the host honours, 0
+     * receives the GF_WINDOW_PROPERTY_* bits of those the host honors, 0
      * before the window runs; applied the bits of the written properties
      * the host applied when each was last sent. Either output may be null.
      * UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a
@@ -2109,7 +2109,7 @@ typedef struct gf_schema_composite {
 } gf_schema_composite;
 
 /*
- * GF_TABLE_SCHEMA: the control schema (stage T1) and the engine it themes,
+ * GF_TABLE_SCHEMA: the control schema and the engine it themes,
  * as manifests/control-schema.json records them. Types are numbered from
  * zero in the registry's order; every other list from zero in its own. An
  * index past the end gives GF_STATUS_INVALID_ARGUMENT. The first call builds
@@ -2551,7 +2551,7 @@ typedef uint64_t gf_host_capability;
  * warns). HOST_SCROLL: a scroll moves the pixels already presented and only
  * the exposed band is copied, where the presentation policy selects it.
  * REFERENCE_PRESENTATION: the host is GUI.Forms' own window manager, the
- * reference behaviour for the others. Each is reported only where the host
+ * reference behavior for the others. Each is reported only where the host
  * implements it. */
 #define GF_HOST_CAPABILITY_DIRECT_BUFFERS 8796093022208ull
 #define GF_HOST_CAPABILITY_HOST_SCROLL 17592186044416ull
@@ -2659,7 +2659,7 @@ typedef uint32_t gf_dialog_choice;
 #define GF_DIALOG_CHOICE_RETRY 5u
 
 /* gf_dialog_flags: allow_multiple for an open-file dialog,
- * confirm_overwrite for a save-file dialog, allow_alpha for a colour
+ * confirm_overwrite for a save-file dialog, allow_alpha for a color
  * dialog; a flag the kind does not read is refused. The file checks
  * (Windows Forms' CheckFileExists, CheckPathExists and CreatePrompt) are
  * spelled so that no flag keeps each kind's default: an open-file dialog
@@ -2729,7 +2729,7 @@ typedef struct gf_dialog_request {
 } gf_dialog_request;
 
 /* How a dialog closed. An output record. choice is a message dialog's
- * button; rgba a colour dialog's colour; path_count the paths an accepted
+ * button; rgba a color dialog's color; path_count the paths an accepted
  * file or folder dialog chose (dialog_path_at) and chosen_filter the
  * request's filter in force when it was accepted, or GF_DIALOG_NO_FILTER. */
 typedef struct gf_dialog_result {
@@ -2803,7 +2803,7 @@ typedef struct gf_host_table {
  *
  * Shadow frames. Each thread keeps a stack of logical frames, which a
  * debugger or a crash report reads where the native frames say nothing a
- * program's author would recognise. The library opens a frame on entry to
+ * program's author would recognize. The library opens a frame on entry to
  * every function of the tables above except the runtime table, around each
  * event and posted callback it calls, and around a window's input dispatch,
  * layout and paint, and closes it on every way out. A callback never unwinds
@@ -3251,12 +3251,12 @@ typedef struct gf_relative_pointer_state {
  * descendants together, as the theme's filter and mask on a control rule
  * (C++ Control::set_content_effect, PaintGroupEffect). The control's chunk
  * and its descendants' chunks, a custom control's painted pixels among
- * them, draw into one group; the group's image passes the colour matrix,
- * then the colour table, then the blur, then the mask layers, and is
+ * them, draw into one group; the group's image passes the color matrix,
+ * then the color table, then the blur, then the mask layers, and is
  * composited where the control's window paints. A damage under an effect
  * spreads by its reach (ceil(1.5 x blur) + 3 logical units).
  *
- * gf_effect_mask_mode: how a mask layer's colour becomes its weight
+ * gf_effect_mask_mode: how a mask layer's color becomes its weight
  * (CSS mask-mode; the inverse modes are house extensions).
  * gf_effect_mask_composite: how a layer joins the layers beneath it
  * (CSS mask-composite).
@@ -3298,7 +3298,7 @@ typedef struct gf_effect_mask_layer {
 
 /*
  * A content effect. has_colour_matrix and has_colour_table are 0 or 1;
- * colour_matrix is row-major 4 x 5 on straight colour with channels in
+ * colour_matrix is row-major 4 x 5 on straight color with channels in
  * [0, 1] (rows red, green, blue, alpha; the fifth column a constant; each
  * result clamped), the identity when has_colour_matrix is 0 and only the
  * table is given; colour_table is 256 entries each of red, green, blue and
@@ -3469,7 +3469,7 @@ typedef struct gf_controls_table {
 
 /* gf_text_ink_role: a theme ink for decorated text (C++ TextInkRole): the
  * editor's content or secondary ink, or the link, visited link or notice
- * family's text colour. */
+ * family's text color. */
 typedef uint32_t gf_text_ink_role;
 #define GF_TEXT_INK_ROLE_TEXT 0u
 #define GF_TEXT_INK_ROLE_MUTED 1u
@@ -3496,7 +3496,7 @@ typedef uint32_t gf_text_decoration_fields;
 
 /*
  * One styled text run (since 1.2; C++ TextDecoration): UTF-8 byte offsets
- * [start, end) into the text and the look it gives that text. Colours are
+ * [start, end) into the text and the look it gives that text. Colors are
  * 0xRRGGBBAA; weight is 1 to 1000; italic is 0 or 1. tag belongs to the
  * caller and comes back unchanged. reserved is 0.
  */
@@ -3889,7 +3889,7 @@ typedef struct gf_custom_control_callbacks {
 
 /*
  * A custom control's layout callbacks (since 1.2), each optional (null
- * keeps the base's behaviour) and called as the gf_custom_control_callbacks
+ * keeps the base's behavior) and called as the gf_custom_control_callbacks
  * are, with their context: measure writes the control's preferred size for
  * available (each axis finite; 1e9 stands for unbounded) into preferred,
  * for auto-sizing layouts; hit_test writes 1 to hit when point (in the
@@ -5460,7 +5460,7 @@ typedef struct gf_dock_location {
 /*
  * A workspace's options, read during the call; struct_size at least the 1.1
  * size, reserved zero. flags (gf_dock_option_flags); area_background a
- * colour as 0xRRGGBBAA, read only with AREA_BACKGROUND.
+ * color as 0xRRGGBBAA, read only with AREA_BACKGROUND.
  */
 typedef struct gf_dock_options {
     uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
@@ -5784,7 +5784,7 @@ typedef struct gf_docking_table {
  * the face and the table as the failure's message), or
  * GF_STATUS_LIMIT_EXCEEDED once 256 families have been loaded in the
  * process; nothing is registered. A face that later fails to open, shape
- * or rasterise quarantines its family for the process: its text draws with
+ * or rasterize quarantines its family for the process: its text draws with
  * the font's bundled faces.
  *
  * unload_family unloads a family load_family gave: new text no longer
@@ -6041,7 +6041,7 @@ typedef uint32_t gf_content_status;
 #define GF_CONTENT_STATUS_STALE 3u
 /* A termination was asked for and the content has not finished. */
 #define GF_CONTENT_STATUS_TERMINATING 4u
-/* The content finished, or honoured a termination. */
+/* The content finished, or honored a termination. */
 #define GF_CONTENT_STATUS_ENDED 5u
 /* The content did not finish within the termination grace, or a hosted
  * program was killed. */
@@ -6788,7 +6788,8 @@ typedef struct gf_list_view_table {
  * library's MCP automation (C++ gui_forms/automation/marks/
  * automation_marks.hpp; notes:planning/studies/MCP_AUTOMATION_STUDY.md).
  * A program built with the automation serves its windows to a model over
- * MCP when started with --mcp; these marks say what a model may do there.
+ * MCP when started with --mcp-shared or --mcp-fcfs (--mcp shows the help
+ * panel); these marks say what a model may do there.
  * A build without the automation (a high-integrity build, or one configured
  * with GUI_FORMS_MCP off) keeps the marks and serves nothing:
  * capability_built answers 0. Any thread may set the stable-ID marks; the
@@ -6898,7 +6899,7 @@ typedef struct gf_automation_tool {
     gf_automation_tool_access access; /* read only or acting, as MCP's annotations tell the client */
     gf_automation_tool_flags flags; /* DESTRUCTIVE, ANY_THREAD and SETTLES marks */
     uint32_t reserved; /* zero */
-    gf_utf8_view name; /* 1 to 64 bytes: ASCII letters, digits, '_', '-' and '.', starting with a letter */
+    gf_utf8_view name; /* 1 to 64 bytes: ASCII letters, digits, '_' and '-', starting with a letter (no '.') */
     gf_utf8_view title; /* may be empty */
     gf_utf8_view description; /* what the tool does, for the model; at most 4096 bytes */
     gf_utf8_view input_schema; /* the arguments' JSON Schema, at most 16384 bytes; empty for any object */

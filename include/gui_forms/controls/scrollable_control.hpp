@@ -105,7 +105,7 @@ public:
                                   SemanticAction action,
                                   std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry viewport;
@@ -224,7 +224,7 @@ protected:
         return effective_viewport_rectangle();
     }
     // With auto scroll its scroll range reaches every child, so it answers
-    // an overflow of its viewport by scrolling (stage VA).
+    // an overflow of its viewport by scrolling.
     [[nodiscard]] bool content_scrolls() const noexcept override;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
     // The region, viewport, scroll axes and focus as currently laid out.

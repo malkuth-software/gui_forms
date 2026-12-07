@@ -306,7 +306,7 @@ struct GUI_FORMS_API MnemonicText final {
 //   below the control when keyboard focus reaches it.
 // - field_hint: a typed-text field (TextBox, NumericUpDown and the like).
 //   Hover shows the bubble; keyboard focus shows the text inside the empty
-//   field in light grey instead, as placeholder text, which the control
+//   field in light gray instead, as placeholder text, which the control
 //   paints itself. A placeholder the program set wins.
 // - owner_item: shown only over the item of an owning control that stands
 //   for this one, such as a TabPage's tab header; never over the control's
@@ -318,7 +318,7 @@ enum class ToolTipPresentation : std::uint8_t { bubble, field_hint, owner_item }
 // into visible partial painting. The values are Windows Forms' bit
 // positions; the Windows Forms styles the core never read (container,
 // user paint, opaque, fixed width and height, user mouse, transparent
-// back colour, all painting in one pass, cache text, notify message, text
+// back color, all painting in one pass, cache text, notify message, text
 // for accessibility) were removed (audit A17) and belong to a
 // compatibility facade.
 enum class ControlStyles : std::uint32_t {
@@ -545,7 +545,7 @@ public:
     // is window_frame().scale window units long.
     [[nodiscard]] ScaleFrame window_frame() const;
     // The frame the window applies to this control's children as the
-    // viewport owner carrying out a contain or cover (stage VA): their
+    // viewport owner carrying out a contain or cover: their
     // coordinates into this control's. The identity otherwise. Set by the
     // window's viewport check after each layout flush.
     [[nodiscard]] ScaleFrame content_frame() const noexcept;
@@ -623,25 +623,25 @@ public:
     // The theme the control is drawn in: the nearest override on the
     // control or an ancestor, else its window's application theme, else the
     // default theme; but GUI.Forms' own theme where that theme has no
-    // variant for the window's colour scheme (T4 theme variants).
+    // variant for the window's color scheme (T4 theme variants).
     [[nodiscard]] const Theme& effective_theme() const noexcept;
     // Whether the control is drawn in GUI.Forms' own theme in place of the
     // theme it was given (effective_theme): its back_color, fore_color,
-    // authored surface material and parts' authored colours are then not
+    // authored surface material and parts' authored colors are then not
     // applied, since they were chosen against the other theme. They apply
     // again when that theme is shown.
     [[nodiscard]] bool application_colours_suspended() const noexcept;
-    // The colours of the application colour role `name` (a role the theme
+    // The colors of the application color role `name` (a role the theme
     // package declares with `color-roles`, such as `syntax-keyword`) for
     // this control's window (window_media_facts; light, unforced while
     // detached): from effective_theme, else, where that is GUI.Forms' own
     // in place of the chosen theme, from the chosen theme. None where
-    // neither declares the role. Code draws program-meant colours through
+    // neither declares the role. Code draws program-meant colors through
     // this rather than hard-coding them (T4 theme variants).
     [[nodiscard]] stxlib::Optional<ThemeRoleColours> theme_role_colours(std::string_view name) const noexcept;
     // Whether back_color or fore_color has been set on this control, which
     // writes the warning W404 `inline_colour` once for each (T4 theme
-    // variants, stage A: colour belongs in the theme).
+    // variants, stage A: color belongs in the theme).
     [[nodiscard]] bool back_color_warned() const noexcept { return back_color_warned_; }
     [[nodiscard]] bool fore_color_warned() const noexcept { return fore_color_warned_; }
     // The attached window's key map (Window::key_map), or the PC
@@ -672,14 +672,14 @@ public:
     }
     void set_authored_surface_material(SurfaceMaterial material);
     void clear_authored_surface_material();
-    // The background and foreground colours the application authored for
+    // The background and foreground colors the application authored for
     // this control (WinForms' BackColor and ForeColor), or none: the theme's
-    // colours stand. They are the T4-1 authored colours of the control's
+    // colors stand. They are the T4-1 authored colors of the control's
     // parts (PartPaint::authored_background and authored_foreground), with
-    // the same rules: a part's own authored colour, the most specific,
+    // the same rules: a part's own authored color, the most specific,
     // stands over them; the theme's important declarations stand over them;
     // forced high contrast drops them; and a disabled part keeps the
-    // theme's disabled colours, so disabled text stays greyed.
+    // theme's disabled colors, so disabled text stays grayed.
     // - The background paints the control's bounds before its content, as
     //   WinForms' OnPaintBackground does, and fills the control's grounds
     //   (faces, wells, plates) flat, keeping their borders.
@@ -687,18 +687,18 @@ public:
     // They reach what a control paints through paint_part; a control that
     // draws its own text or surfaces directly reads ambient_back_color and
     // ambient_fore_color.
-    // Ambient inheritance, as WinForms: a control without its own colour
+    // Ambient inheritance, as WinForms: a control without its own color
     // takes its nearest ancestor's (ambient_back_color, ambient_fore_color),
-    // so a colour set on a container flows to every descendant that sets
+    // so a color set on a container flows to every descendant that sets
     // none. An inherited background is not painted again over the bounds
     // (the ancestor already painted it) and does not fill a well: an
-    // editor's or a list's well keeps the theme's window colour, as WinForms'
-    // text and list boxes keep SystemColors.Window under a coloured form.
-    // A check box's box is a well too: it keeps the theme's colour under an
+    // editor's or a list's well keeps the theme's window color, as WinForms'
+    // text and list boxes keep SystemColors.Window under a colored form.
+    // A check box's box is a well too: it keeps the theme's color under an
     // inherited background, but the check box's own background fills it,
     // where WinForms' box stays white. Writing one (std::nullopt clears it)
     // repaints the control and its descendants.
-    // This control's own colour, else its nearest ancestor's, else none.
+    // This control's own color, else its nearest ancestor's, else none.
     [[nodiscard]] stxlib::Optional<Color> ambient_back_color() const noexcept;
     [[nodiscard]] stxlib::Optional<Color> ambient_fore_color() const noexcept;
     [[nodiscard]] std::span<const OwnerDecorationRecipe>
@@ -814,7 +814,7 @@ public:
     // cascade (the owner's rule E1) an `!important` declaration wins
     // whichever side it is on, and where neither or both are important the
     // inline style wins; under forced high contrast only the inline
-    // `!important` declarations that are not colours stand. A refused style
+    // `!important` declarations that are not colors stand. A refused style
     // changes nothing: the control keeps its previous one, and the result
     // holds the diagnostics. Empty text clears the style. Its diagnostics
     // name the file `inline:<stable ID>`. A style defining custom
@@ -890,7 +890,7 @@ public:
     // A stock assignment clears the image override. Null images select fallback.
     void set_custom_cursor(CursorImagesPtr images, CursorKind fallback = CursorKind::arrow);
     [[nodiscard]] CursorImagesPtr effective_cursor_images() const noexcept;
-    // tool_tip_text, the control's plain tooltip (owner, 2026-10-28): text,
+    // tool_tip_text, the control's plain tooltip: text,
     // never markup,
     // that its window's tooltip presenter shows as tool_tip_presentation()
     // says, when the window's and the program's switches allow. Empty, the
@@ -908,9 +908,9 @@ public:
     // of authored parts (SemanticNode::tool_tip), as a strip's items and a
     // tab control's headers do. The tooltip presenter looks for a part's
     // tooltip only in such a control; a list of data items never sets it,
-    // with one exception (owner decision, 2026-11-02): DataGridView sets it
-    // for its error glyphs, which are the grid's interface, not data, and
-    // tooltip their error text. Its cells' contents still carry none.
+    // with one exception: DataGridView sets it for its error glyphs, which
+    // are the grid's interface, not data, and tooltip their error text, and
+    // for its cells and column headers while show_cell_tool_tips is on.
     [[nodiscard]] bool publishes_item_tool_tips() const noexcept {
         return publishes_item_tool_tips_;
     }
@@ -972,7 +972,7 @@ public:
     void set_paint_plane(PaintPlane plane);
     [[nodiscard]] stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept;
     // The control's content effect (capability review decision 1, owner
-    // 2026-11-16): PaintGroupEffect's colour stages, blur and masks applied
+    // 2026-11-16): PaintGroupEffect's color stages, blur and masks applied
     // to what this control and its descendants paint, as one image. The
     // window draws the control's display chunk and its descendants' chunks
     // in its paint plane inside one paint group carrying the effect, over
@@ -983,7 +983,7 @@ public:
     // control rule). Null for none. Throws std::invalid_argument, changing
     // nothing, for an effect valid_paint_group_effect refuses. Shared
     // read-only: the window's recordings keep it alive. Under forced high
-    // contrast the window paints it without its colour stages
+    // contrast the window paints it without its color stages
     // (SurfaceRoot::painted_content_effect).
     void set_content_effect(std::shared_ptr<const PaintGroupEffect> effect);
     [[nodiscard]] const std::shared_ptr<const PaintGroupEffect>& content_effect() const& noexcept {
@@ -1193,7 +1193,7 @@ public:
     // only itself (arrange_self) and publishes each child's slot with
     // set_child_layout; the pass then arranges the child in that slot.
     virtual void arrange(Rect final_bounds);
-    // The measure entry layout solvers call (stage L). It answers from this
+    // The measure entry layout solvers call. It answers from this
     // control's measure cache when an entry was stored under exactly this
     // constraint since the control last became measure-dirty, and otherwise
     // calls measure_intrinsic once and stores the answer. The cache holds
@@ -1219,7 +1219,7 @@ public:
     // stored under an earlier generation is never answered. Settles first
     // (see dirty()): a descendant's touch advances it at the settle.
     [[nodiscard]] std::uint64_t measure_generation() const;
-    // Layout boundaries (stage L, PLAN section 3.3). A descendant's measure
+    // Layout boundaries. A descendant's measure
     // dirtiness marks an ancestor for measure only while the ancestor's size
     // can depend on it: while the ancestor's own measure reads its children
     // (size_depends_on_content) or its parent sizes it from its measure
@@ -1237,7 +1237,7 @@ public:
     // child anyway). The nearest ancestor escalating a kind takes it, at
     // the settle. Constant per type. The default escalates nothing.
     [[nodiscard]] virtual Dirty child_touch_escalation() const noexcept;
-    // Content regions (property-capabilities study, decision 10). A control
+    // Content regions. A control
     // owning ContentRegion members overrides both. gather_content_regions
     // runs after the window's layout when one of its regions asked for it:
     // it turns each region's pending items into damage at their final
@@ -1260,14 +1260,14 @@ public:
     [[nodiscard]] virtual bool measures_children_in_arrange() const noexcept;
     // Whether a requested width or height of 0 means "from content" when
     // this control is placed by its parent's dock and anchor layout without
-    // AutoSize (coordinator ruling, cp32 return 1: exhibit gap E12). The
+    // AutoSize. The
     // parent then measures it once, at the requested width (else the
     // client's), and takes each zero axis from the answer: width first,
     // then the height at that width (the A8 rule), so one layout pass
     // converges. False by default, so a 0 stays 0 for every control that
     // does not say otherwise; Label answers true.
     [[nodiscard]] virtual bool sizes_unrequested_extents_from_content() const noexcept;
-    // The visible-area guarantee (stage VA). Whether this control scrolls
+    // The visible-area guarantee. Whether this control scrolls
     // its content: its scroll range reaches every part of what overflows
     // its viewport, so it answers an overflow by scrolling whatever its
     // viewport_fit says (OverflowAnswer::scroll). False by default;
@@ -1282,7 +1282,7 @@ public:
     // scale; ScaledPanel and ScaledGroupBox their stretch.
     [[nodiscard]] virtual stxlib::Optional<double> applied_viewport_scale() const noexcept;
     // Whether this control shows media (an image, a video, a canvas, a game
-    // in a sub-surface) rather than controls (stage VA, decision 5): a
+    // in a sub-surface) rather than controls: a
     // contain of media is bounded by its viewport_fit's minimum_scale
     // alone; one of controls also by the presentation settings' floor
     // (PresentationSettings::minimum_content_scale). False by default.
@@ -1303,7 +1303,7 @@ public:
     // part in a designed contain.
     [[nodiscard]] Rect content_layout_rectangle() const noexcept;
     // layout_direction stores the authored inline direction, `inherit` by
-    // default (stage L, PLAN section 4): Windows Forms' RightToLeft. The
+    // default: Windows Forms' RightToLeft. The
     // registry, the property grid and forms spell it `right_to_left` (No,
     // Yes, Inherit; RightToLeft in layout_types.hpp; owner ruling of
     // 2026-11-11); the `layout_direction` name is hidden there and refused
@@ -1320,7 +1320,7 @@ public:
     // Bounded decoration may paint outside arranged bounds without changing
     // layout or hit testing. Parents still clip descendants to their client
     // rectangle. The compositor uses these outsets for damage and replay.
-    // The contract for an override (stage C, 2.2): the answer is published,
+    // The contract for an override: the answer is published,
     // sampled by the root at the control's marks, at its arrange and after
     // its routines run, and read from the sample while painting; so it may
     // change only together with a mark on the control (an invalidate of
@@ -1406,7 +1406,7 @@ public:
     virtual bool on_semantic_child_action(std::string_view stable_id,
                                           SemanticAction action,
                                           std::string_view value);
-    // Editable text for hosts (owner decision A-T1, 12.13), reached only
+    // Editable text for hosts, reached only
     // through Window::semantic_text_layout and
     // Window::set_semantic_text_selection, which have already refused stale
     // identities and calls during paint. A control whose own node publishes
@@ -1473,7 +1473,7 @@ public:
     // ButtonBase answers true.
     [[nodiscard]] virtual bool clicks_primary_button_only() const noexcept;
 
-    // Anatomy (stage T1). A control type opts in by overriding anatomy(),
+    // Anatomy. A control type opts in by overriding anatomy(),
     // publish_part_geometry() and anatomy_states() together; the defaults
     // publish base_control_anatomy(). The anatomy describes the type, never
     // the instance: it is the same record for every object of the type.
@@ -1507,7 +1507,7 @@ public:
     [[nodiscard]] Parts parts() const;
     [[nodiscard]] States states() const;
 
-    // Repeated items (stage T1, owner decision 5). A list, tree or grid
+    // Repeated items. A list, tree or grid
     // publishes its realized (visible) items, each with the parts and states
     // of its item system in anatomy() and the stable ID of its semantic
     // virtual child. `item` counts realized items in paint order across
@@ -1685,7 +1685,7 @@ protected:
     // (Window::~Window).
     virtual void on_layout();
     // Paints the control's background, before its owned decorations and
-    // on_paint: the base paints the back colour and the authored surface.
+    // on_paint: the base paints the back color and the authored surface.
     // An override that does not call the base leaves the background
     // unpainted. No event.
     virtual void on_paint_background(PaintEventArgs& arguments);
@@ -1695,9 +1695,9 @@ protected:
     virtual void on_change_ui_cues(bool visible);
 
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
-    // Stops the application colours an ancestor authored (back_color and
-    // fore_color, the ambient colours paint_part applies) at this control:
-    // it and its descendants then take only their own authored colours and
+    // Stops the application colors an ancestor authored (back_color and
+    // fore_color, the ambient colors paint_part applies) at this control:
+    // it and its descendants then take only their own authored colors and
     // the theme's. For a layer drawn over the window rather than in it, such
     // as a tooltip's (cp29: a tooltip's ink and plate are the tool_tip
     // role's, as a Windows Forms ToolTip, which is no child control,
@@ -1709,7 +1709,7 @@ protected:
     // returns to the control's default unmarks it. Marked, text_font is
     // `own` scaled, whatever the theme declares.
     void set_font_from_code(bool from_code) noexcept;
-    // The opaque cover hint (owner, 2026-10-28). Called from a paint
+    // The opaque cover hint. Called from a paint
     // callback right after drawing an opaque solid fill of `local`, in this
     // control's coordinates, with nothing translated, clipped or grouped:
     // the control's display chunk then leaves `local` opaque whatever lay
@@ -1776,12 +1776,12 @@ protected:
         following_type_ = &declaring_type;
     }
     // Declares that this type's visual_outsets depend on the window: its
-    // client size, and this control's place in it (stage C, 2.2). The root
+    // client size, and this control's place in it. The root
     // then marks the control's paint when the client size changes and
     // samples its outsets again after each layout flush. Call it from the
     // constructor with the declaring class's own type, as
     // follow_framework_states. A type constant; off by default.
-    // Declines the enablement half of following (stage C, 2.6): a type that
+    // Declines the enablement half of following: a type that
     // follows the framework's states but whose look on an enablement change
     // is not a function of its states alone (Button restarts its danger
     // glow) has every enablement change marked paint. Call it from the
@@ -1789,7 +1789,7 @@ protected:
     void decline_enablement_following() noexcept { enablement_declined_ = true; }
     // Declares that this type's paint routine reads each part's rectangle
     // and states from its part declaration (parts(), drawn_bounds(),
-    // drawn_state_set()) and keys every part it draws (stage C, 2.10). Under
+    // drawn_state_set()) and keys every part it draws. Under
     // published checking each part entry its specification stores is then
     // compared with the declaration, and an unkeyed one fails. Call it from
     // the constructor with the declaring class's own type, as
@@ -1797,7 +1797,7 @@ protected:
     void paint_declared_parts(const std::type_info& declaring_type) noexcept {
         declared_parts_type_ = &declaring_type;
     }
-    // State-only mark (stage C, 2.6): this control's published states
+    // State-only mark: this control's published states
     // changed (its anatomy_states answer) and nothing else its routines
     // read did. Recorded on the control's pending touch and decided once at
     // the settle, from the control's final state: for a type that follows
@@ -1810,7 +1810,7 @@ protected:
     // invalidate(Dirty::paint). A change that starts a motion, or that any
     // routine reads besides the states, is a paint mark.
     void invalidate_states();
-    // Items moved (stage C, 2.9): a scroll changed only which of this list's
+    // Items moved: a scroll changed only which of this list's
     // items are shown and where, not any item's content, states or width. A
     // paint mark, in whose specification the routine may keep the rows it
     // specified before (PartItemScope::keep), unless any other paint mark
@@ -1820,7 +1820,7 @@ protected:
     void outsets_follow_window(const std::type_info& declaring_type) noexcept {
         window_outsets_type_ = &declaring_type;
     }
-    // The window frame from committed geometry (stage C, 2.2): this
+    // The window frame from committed geometry: this
     // control's frame in its window as the last finished layout placed it,
     // never forcing the layout read barrier (window_frame does). For an
     // override of visual_outsets, which the root samples while laying out
@@ -1830,7 +1830,7 @@ protected:
     // holds for this control: the root sets it before the control's enter
     // and leave handlers run. False while no segment indexes the control.
     [[nodiscard]] bool pointer_over_in_surface() const noexcept;
-    // The hint a typed-text field paints in light grey while it has focus,
+    // The hint a typed-text field paints in light gray while it has focus,
     // is empty and has no placeholder: its own tooltip text, else that of
     // the nearest enclosing field_hint control it edits for (a
     // NumericUpDown's or an editable ComboBox's TextBox). Empty when this
@@ -1883,7 +1883,7 @@ protected:
     // and hit testing are clipped to the local child viewport, letting a
     // retained scroll container reserve its bars without a platform HWND.
     virtual void on_paint_overlay(Painter& painter, Rect local_damage);
-    // Published as visual_outsets is (stage C, 2.2), under the same
+    // Published as visual_outsets is, under the same
     // contract: the answer may change only together with a mark on the
     // control or inside its arrange.
     [[nodiscard]] virtual Rect child_viewport_rectangle() const noexcept {
@@ -1969,7 +1969,7 @@ private:
     void warn_inline_colour(std::string_view property) const;
     // Writes W405 clear_control_paints_face: a control declared clear
     // painted a full-face fill of its own. Once per control: the presenter
-    // keeps whether it was written, in its slot of the record (stage C, 2.7).
+    // keeps whether it was written, in its slot of the record.
     void write_clear_face_warning() const noexcept;
     // After the control's classes or inline style change: advances the
     // control's style revision and generation. The caller's style mark
@@ -2035,7 +2035,7 @@ private:
     // window to gather this control's regions after its next layout. False,
     // asking nothing, while detached or initializing.
     [[nodiscard]] bool request_content_gather();
-    // The property capabilities (study section 14) reach the hooks below
+    // The property capabilities reach the hooks below
     // through ControlStorageAccess (control_storage_access.hpp).
     friend class detail::ControlStorageAccess;
     // The capabilities' hooks, one pair per property, chosen by the cell's
@@ -2161,7 +2161,7 @@ private:
     [[nodiscard]] bool initialization_blocked() const noexcept;
     void verify_dispose_thread() override;
     void paint_authored_surface(Painter& painter, Rect bounds) const;
-    // Fills `bounds` with this control's own background colour, unless it
+    // Fills `bounds` with this control's own background color, unless it
     // has none or the window is in forced high contrast.
     void paint_back_color(Painter& painter, Rect bounds) const;
     void paint_owned_decorations(Painter& painter, Rect bounds,
@@ -2188,7 +2188,7 @@ private:
         const SurfaceMaterial& material) const;
     void publish_change(const void* event_key,
                         std::function<void()> publication);
-    // A keyed publication called at once outside initialisation (audit S6):
+    // A keyed publication called at once outside initialization (audit S6):
     // only a publication kept for end_init is wrapped in std::function.
     // Publication is a named function object taking no arguments.
     template <typename Publication>
@@ -2255,8 +2255,8 @@ private:
     // The cursor property: "inherit" (no cursor of its own) or a kind.
     [[nodiscard]] BindingValue cursor_property_value() const;
     void set_cursor_property_value(const BindingValue& value);
-    // back_color and fore_color as nullable colour properties: null for no
-    // colour of the control's own, and setting null clears it.
+    // back_color and fore_color as nullable color properties: null for no
+    // color of the control's own, and setting null clears it.
     [[nodiscard]] BindingValue back_color_property_value() const;
     void set_back_color_property_value(const BindingValue& value);
     [[nodiscard]] BindingValue fore_color_property_value() const;
@@ -2320,7 +2320,7 @@ private:
     std::uint64_t added_at_revision_{};
     // The inherited values (audit N87), kept as of `generation`, a value of
     // the process-wide inherited-value generation (control.cpp), which
-    // every write of an input advances: visible, enabled, cursor, colours,
+    // every write of an input advances: visible, enabled, cursor, colors,
     // ceremonial, a theme override, layout collapse, a
     // disposal and every change of a parent. A read whose generation is
     // older computes them again from the parent's, so a read costs one
@@ -2380,7 +2380,7 @@ private:
     void sample_type_constants() noexcept;
     [[nodiscard]] const detail::tracker::TypeConstants& checked_type_constants() const noexcept;
     [[nodiscard]] detail::tracker::TypeConstants asked_type_constants() const noexcept;
-    // The published states (tracker::Own::states, stage B 2.5): sampled
+    // The published states: sampled
     // from anatomy_states() and the paint facts by the root at the settle of
     // a paint mark and at its hover and focus changes that mark no paint
     // (ControlTreeAccess::sample_published_states). Read by
@@ -2390,7 +2390,7 @@ private:
     // difference fails fast. A sample that throws leaves none held.
     void sample_published_states();
     [[nodiscard]] AnatomyStateSet published_anatomy_states() const;
-    // A remembered variant made current (stage B, 2.6): its sample becomes
+    // A remembered variant made current: its sample becomes
     // the published states, the routines not run.
     void adopt_published_states(AnatomyStateSet states) noexcept;
     // The geometry reports (tracker::Own::visual_outsets, child_viewport;
@@ -2402,13 +2402,13 @@ private:
     // virtuals; with published checking on, a sample read in the paint pass
     // is compared with the virtual and a difference fails fast.
     void sample_geometry_reports() noexcept;
-    // Published checking at the handover (stage C, 2.3): fails fast when a
+    // Published checking at the handover: fails fast when a
     // published fact held (the states, the outsets, the child viewport)
     // differs from the virtual's answer now, in the words the paint pass's
     // own checks use.
     void check_published_facts() const;
     // Under published checking, fails fast naming `hook` when this
-    // control's root is presenting (stage C, 2.3): the root's call sites of
+    // control's root is presenting: the root's call sites of
     // control code (ControlTreeAccess's hooks) are wrapped with it.
     void check_not_presenting(std::string_view hook) const noexcept;
     [[nodiscard]] Insets published_visual_outsets() const noexcept;
@@ -2464,7 +2464,7 @@ private:
     // The dirty marks and the layout transaction are the root's records
     // (RootRecords::dirty, layout_suspend_depth, layout_deferred, the two
     // request revisions); the measure generation and the layout revision
-    // are the record's layout section (stage C, 2.1).
+    // are the record's layout section.
     // The paint plane, in two halves: the control's authored plane
     // (Own::paint_plane) and the plane the root placed it on
     // (RootRecords::placed_plane).
@@ -2660,9 +2660,9 @@ private:
     // border's field (the default border's while there is none), and
     // writing it sets the border with that field changed, so writing any
     // border field shows the border. A value active_border_valid refuses
-    // throws std::invalid_argument and changes nothing. The colours are
-    // nullable: null is the theme's accent for the colour and the lit
-    // colour made transparent for the alternate.
+    // throws std::invalid_argument and changes nothing. The colors are
+    // nullable: null is the theme's accent for the color and the lit
+    // color made transparent for the alternate.
     [[nodiscard]] static constexpr bool active_border_property(RegisteredProperty property) noexcept {
         return property == RegisteredProperty::active_border || property == RegisteredProperty::active_border_color ||
                property == RegisteredProperty::active_border_alternate_color ||

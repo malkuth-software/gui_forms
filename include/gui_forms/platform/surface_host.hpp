@@ -13,7 +13,7 @@
 
 namespace gui_forms::host {
 
-// The windows of a single-surface host (owner decision, 2026-11-15): the
+// The windows of a single-surface host: the
 // browser now, a framebuffer appliance later, any host with one surface.
 // GUI.Forms' own window manager (src/host/surface/) makes every window of
 // the run a layer of that surface: the primary window fills it; owned,

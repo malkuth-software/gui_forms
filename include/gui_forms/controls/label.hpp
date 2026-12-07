@@ -27,8 +27,8 @@ public:
     // The font the label measures and paints with: its own `font` when set,
     // otherwise the theme typography of `text_style_role`.
     [[nodiscard]] FontSpec resolved_font() const noexcept;
-    // The colour the text paints in: Control's `fore_color` when set,
-    // otherwise the theme's text colour for a label.
+    // The color the text paints in: Control's `fore_color` when set,
+    // otherwise the theme's text color for a label.
     [[nodiscard]] Color foreground() const;
     [[nodiscard]] Event<const std::string&>& text_changed() noexcept {
         return text_changed_;
@@ -39,7 +39,7 @@ public:
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's.
+    // The parts it publishes, as dot members (see Control::Parts); its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry label;
@@ -61,7 +61,7 @@ protected:
     // exhibit gap E12): wrapped lines at the arranged width with word wrap,
     // one line otherwise.
     [[nodiscard]] bool sizes_unrequested_extents_from_content() const noexcept override;
-    // The lines of a label's text placed in its arranged bounds (stage T1):
+    // The lines of a label's text placed in its arranged bounds:
     // each line's drawing origin (left edge, snapped baseline) and width, and
     // the block the lines fill. Paint and published geometry share it.
     struct GUI_FORMS_API TextLayout final {
@@ -93,7 +93,7 @@ private:
     [[nodiscard]] bool font_serialized() const;
     [[nodiscard]] PropertyValueOrigin font_property_origin() const noexcept;
     // The fore_color entry, which replaces Control's in Label's table (the
-    // schema keeps Label's: the resolved colour, neither bindable nor
+    // schema keeps Label's: the resolved color, neither bindable nor
     // nullable). The write and reset go to Control's fore_color cell.
     [[nodiscard]] BindingValue fore_color_property_value() const;
     void write_fore_color_property(const BindingValue& value);
@@ -113,8 +113,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event; an override calls the base. Only the
-    // properties with a Windows Forms On<Property>Changed have one.
+    // raises the property's change event, if it has one; an override calls
+    // the base. Only the properties with a Windows Forms On<Property>Changed
+    // have one.
     virtual void on_text_changed();
     virtual void on_font_changed();
     virtual void on_alignment_changed();

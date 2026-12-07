@@ -18,7 +18,7 @@
 
 namespace gui_forms {
 
-// A Backstage column entry (stage RB, phase 6; owner decisions 3, 26): a fast
+// A Backstage column entry: a fast
 // command, which runs its Command (and, when `definitive`, closes Backstage
 // afterwards), or a topic, which shows its `page` beside the column. `text`
 // (with an optional mnemonic) is the label; a command takes its Command's
@@ -93,7 +93,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry column;

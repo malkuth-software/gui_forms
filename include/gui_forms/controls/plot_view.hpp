@@ -67,7 +67,7 @@ struct PlotLiveColumns;
 // point_picked when a click or the cursor reaches a point; legend_toggled
 // (the series' position) after a legend click changed its `hidden`.
 //
-// Handles (the ImPlot-class demonstrator's P3; coordinator ruling 3): points
+// Handles: points
 // and lines the user drags across the plot, run by the window's drag engine
 // through a DragTracker the plot owns, with the engine's rules: a primary
 // press on an enabled handle (within handle_pick_radius of it) starts a
@@ -198,7 +198,7 @@ public:
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
 
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry title;

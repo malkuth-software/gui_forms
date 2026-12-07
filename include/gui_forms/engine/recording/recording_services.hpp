@@ -1,7 +1,7 @@
 #pragma once
 
 // What part painting and item scopes reach of the surface root while it
-// records a control (structure refactor stage C, 2.7, 2.9): the cover
+// records a control: the cover
 // report, the surface's scale, the light-plane rasters kept in the
 // presenter's slot of each control's record, and the item pieces of the
 // specification pass. The surface root
@@ -52,7 +52,7 @@ public:
     // valid for the paint call it is asked in.
     [[nodiscard]] virtual engine_light::LightPlaneRaster* recording_light_raster(const Control& control,
                                                                                   std::string_view part) = 0;
-    // An item scope opens on `painter` (stage C, 2.9; PartItemScope): when
+    // An item scope opens on `painter`: when
     // `painter` is the root's specifying recorder, a piece for `identity`
     // at `row` (the painter's coordinates) is opened and true answered,
     // unless the row could be kept (`keepable` set, nothing opened: the

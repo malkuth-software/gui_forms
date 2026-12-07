@@ -97,7 +97,7 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
 
-    // Stage T1 anatomy, as dot members (see Control::Parts). `well` is the
+    // The parts it publishes, as dot members (see Control::Parts). `well` is the
     // field's ground, `label` its text, `actuator` the drop-down button and
     // `glyph` its arrow; the field is `open` while the popup is.
     struct GUI_FORMS_API Parts final {
@@ -156,9 +156,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_text_changed();
 
 private:

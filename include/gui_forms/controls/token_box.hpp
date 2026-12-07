@@ -44,7 +44,7 @@ struct GUI_FORMS_API Token final {
 // further lines. An entry is accepted by Enter, by a delimiter character,
 // or by accepting a completion of the editor's auto-complete. With no entry
 // typed (nothing, or only spaces), Enter goes on to the containers and the
-// window's accept button (owner decision W-6). A
+// window's accept button. A
 // GUI.Forms-only control (Windows Forms has none).
 class GUI_FORMS_API TokenBox final : public Control, public TokenBoxCapabilities<TokenBox> {
 public:
@@ -99,7 +99,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members. Tokens are an item system.
+    // The parts it publishes, as dot members. Tokens are an item system.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry well;
@@ -208,9 +208,9 @@ private:
     // property_codemod begin TokenBox (tools/property_families/token_box.json; generated, do not edit)
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_font_changed();
 
 private:

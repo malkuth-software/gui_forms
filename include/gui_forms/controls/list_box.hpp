@@ -65,8 +65,8 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(
         std::size_t item) const override;
-    // Stage T1 anatomy, as dot members. Rows are an item system: each
-    // realized row is a value record, not a control (owner decision 5).
+    // The parts it publishes, as dot members. Rows are an item system: each
+    // realized row is a value record, not a control.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -74,16 +74,20 @@ public:
         PartGeometry well;
         PartGeometry content;
     };
+    // The parts of one realized item, as dot members.
     struct GUI_FORMS_API ItemParts final {
         PartGeometry row;
         PartGeometry label;
         PartGeometry row_focus;
     };
+    // The states of one realized item, as dot members.
     struct GUI_FORMS_API ItemStates final {
         bool selected{};
         bool hot{};
         bool current{};
     };
+    // One realized item, a value record, not a control: its index, its semantic
+    // node's stable ID, its parts and its states.
     struct GUI_FORMS_API Item final {
         std::size_t index{};
         std::string stable_id;
@@ -206,8 +210,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event; an override calls the base. Only the
-    // properties with a Windows Forms On<Property>Changed have one.
+    // raises the property's change event, if it has one; an override calls
+    // the base. Only the properties with a Windows Forms On<Property>Changed
+    // have one.
     virtual void on_font_changed();
 
 private:

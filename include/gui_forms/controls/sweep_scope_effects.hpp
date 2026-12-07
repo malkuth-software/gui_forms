@@ -1,6 +1,6 @@
 #pragma once
 
-// The sweep scope's effect program (effect programs design note, section 8):
+// The sweep scope's effect program:
 // the level's trace and the sweep line crossing it. Its part is the scope's
 // plot.
 

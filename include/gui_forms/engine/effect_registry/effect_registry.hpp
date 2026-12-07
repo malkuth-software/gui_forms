@@ -245,12 +245,12 @@ struct GUI_FORMS_API EffectLoadDiagnostics final {
 [[nodiscard]] GUI_FORMS_API EffectLoadDiagnostics effect_load_diagnostics() noexcept;
 
 // Who asked for the effect a control attaches to a part, in the order the
-// control consults them (design note section 7): the application, by name
+// control consults them: the application, by name
 // (the control's `effect` property); the control's own visual style; the
 // theme, by the part's `effect` declaration (effect_property).
 enum class EffectSelectionSource : std::uint8_t { none, application, style, theme };
 
-// The load checks' verdict on one selection (design note section 7). Any
+// The load checks' verdict on one selection. Any
 // outcome but `selected` and `none` leaves the part to its primitive alone.
 enum class EffectSelectionOutcome : std::uint8_t {
     selected,

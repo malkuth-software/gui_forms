@@ -17,10 +17,10 @@ namespace gui_forms {
 
 // Semantic roles (design language 8.5). split_button (a button with a
 // separate menu arrow) and menu_button (a button that opens a menu) were
-// admitted with the ribbon plan (owner decision RB-22, 12.8); pane (a tool
+// admitted with the ribbon plan; pane (a tool
 // panel or another F6 region) and tab_panel (the content a tab shows) with
-// the docking plan (owner decisions DK-35 and DK-40, 12.10). The stage A
-// vocabulary (owner, 2026-10-21, 12.13) admitted tree and tree_item (a
+// the docking plan. The stage A
+// vocabulary admitted tree and tree_item (a
 // hierarchy of items), table, row, cell, column_header and row_header (a
 // grid of cells), tree_grid (a table whose rows are tree items), dialog,
 // status_bar, and live_region (a region whose changes are announced, owner
@@ -133,7 +133,7 @@ inline constexpr std::size_t semantic_action_count = static_cast<std::size_t>(Se
 // DK-40).
 enum class SemanticOrientation : std::uint8_t { horizontal, vertical };
 
-// The selection and caret of a node's text (owner decision A-T1, 12.13), as
+// The selection and caret of a node's text, as
 // UTF-8 byte offsets into the node's value, on grapheme boundaries; with
 // nothing selected the anchor and the caret are the same offset.
 struct GUI_FORMS_API SemanticTextSelection final {
@@ -164,7 +164,7 @@ struct GUI_FORMS_API SemanticTextGrapheme final {
     Rect bounds{};
 };
 
-// The layout of a text node (owner decision A-T1, 12.13), built only when a
+// The layout of a text node, built only when a
 // host asks through Window::semantic_text_layout. Lines and graphemes are in
 // text order. `word_starts` are the offsets at which the control's own word
 // rule stops (its Ctrl+Left and Ctrl+Right), ascending: 0, each word start,
@@ -227,7 +227,7 @@ enum class SemanticTextUnit : std::uint8_t {
 // hidden page's panel is not. On a tab list (tab_group), `orientation` says
 // whether its tabs run in a row or a column; other nodes leave it empty.
 //
-// The stage A vocabulary (owner, 2026-10-21, 12.13) admitted these fields:
+// The stage A vocabulary admitted these fields:
 // - `level`: a tree item's depth, counting from one at the top level;
 // - `modal`: a dialog blocks the rest of its window while it is open;
 // - `row_index` and `column_index`: a row's, cell's or header's place in its
@@ -319,16 +319,16 @@ struct GUI_FORMS_API SemanticNode final {
     stxlib::Optional<SemanticTextSelection> text_selection;
     bool multiline{};
     bool announces_on_appearance{};
-    // The thing's plain tooltip text (owner, 2026-10-28): a control's
+    // The thing's plain tooltip text: a control's
     // Control::tool_tip_text, or an authored part's, such as a strip item's
     // or a tab header's. Data items never carry one. Empty for none.
     std::string tool_tip;
     // In window coordinates, as the node is seen: under a contain or cover
-    // above it, the scaled rectangle (stage VA).
+    // above it, the scaled rectangle.
     Rect bounds{};
     // The scale the node is seen at (its control's Control::window_frame
     // scale): 1 outside every contain or cover; below 1 its targets are
-    // that much smaller than authored (stage VA, section 9).
+    // that much smaller than authored.
     double effective_scale{1.0};
     SemanticState states{SemanticState::none};
     std::vector<SemanticAction> actions;
@@ -367,7 +367,7 @@ GUI_FORMS_API void fill_semantic_text_boundaries(const SemanticTextLayout& layou
 [[nodiscard]] GUI_FORMS_API std::span<const char* const> semantic_field_names() noexcept;
 
 // Whether a host asks assistive technology to speak `current`'s name now, at
-// polite priority (DK-51; the toast, owner ruling 2026-11-08). `current` is a
+// polite priority. `current` is a
 // node the host is publishing and `previous` the same node (same control,
 // same virtual child) at the host's last publication, or null when the node
 // is new. Due when `current` is a live region with a non-empty name and

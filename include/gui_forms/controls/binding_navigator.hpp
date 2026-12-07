@@ -27,9 +27,9 @@ struct GUI_FORMS_API BindingNavigatorAddNew final {
 // and permissions. Typing a position and pressing Enter moves there; Escape
 // restores the shown position.
 //
-// The standard items have the IDs move_first, move_previous, position,
-// count, move_next, move_last, add_new and delete, with separators between
-// the groups. Replacing the items with set_items drops the ones left out.
+// The standard items have the IDs move-first, move-previous, position,
+// count, move-next, move-last, add-new and delete, with the separators
+// separator-position, separator-move and separator-edit between the groups. Replacing the items with set_items drops the ones left out.
 class GUI_FORMS_API BindingNavigator final : public ToolStrip, public BindingNavigatorCapabilities<BindingNavigator> {
 public:
     static constexpr bool initialize_tree_after_construction = true;

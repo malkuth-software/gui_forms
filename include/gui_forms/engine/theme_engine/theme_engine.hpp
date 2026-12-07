@@ -25,7 +25,7 @@ struct PartPaint;
 [[nodiscard]] GUI_FORMS_API MediaFacts window_media_facts(const SurfaceRoot& window) noexcept;
 
 // The text role a part of `control` whose cascade gave it `font` has (T3
-// P8c): the font's role, or, where it is `inherit` (owner decision D7),
+// P8c): the font's role, or, where it is `inherit`,
 // the parent control's own: the font its rules give the control itself,
 // followed up the tree while that inherits too, and ui at the root.
 [[nodiscard]] GUI_FORMS_API TextRole resolved_text_role(const Control& control, FontDeclaration font);

@@ -9,7 +9,7 @@
 
 namespace gui_forms {
 
-// The bounded XML subset read and written by GUI.Forms (DK decision 43):
+// The bounded XML subset read and written by GUI.Forms:
 // UTF-8 only; elements, attributes, character data, the five predefined
 // entities and numeric character references; comments are read and dropped.
 // No DTD, no processing instruction other than the optional leading

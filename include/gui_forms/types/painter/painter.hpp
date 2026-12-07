@@ -54,7 +54,7 @@ struct GUI_FORMS_API RetainedDrawCache final {
 //   alphas, multiply gives s × (1 − αd) + d × (1 − αs) + s × d, screen
 //   gives s + d − s × d, and both give alpha αs + αd − αs × αd. A theme
 //   rule's `blend` property (blend_property) draws a part through one.
-// - copy (stage T5): the group's image replaces what lies beneath it within
+// - copy: the group's image replaces what lies beneath it within
 //   the group's clipped bounds, transparent pixels included, as Porter-Duff
 //   "source" does; a partly covered edge pixel keeps the rest of what lay
 //   beneath. A window granted a non-opaque backdrop paints its backplane in
@@ -107,7 +107,7 @@ inline constexpr PaintGroupComposite paint_group_composite_last = PaintGroupComp
 //   is isolated at any opacity: a group holding a plus group must be, so
 //   that the sum is formed before it meets what lies beneath. A painter
 //   that cannot isolate (no storage) draws the group directly.
-// - `effect` (capability review decision 1, owner 2026-11-16), when set,
+// - `effect`, when set,
 //   filters and masks the group's image before it is composited
 //   (PaintGroupEffect, declared in surface_material/paint_group_effect,
 //   which this header does not include). A group with an effect is
@@ -124,7 +124,7 @@ struct GUI_FORMS_API PaintGroup final {
     std::shared_ptr<const PaintGroupEffect> effect{};
 };
 
-// The deepest groups nest (T2, coordinator decision Q2/Q3). A group begun
+// The deepest groups nest. A group begun
 // deeper is refused by name: it draws without isolation (as clip_rect(bounds)
 // under a save), and the refusal is counted.
 inline constexpr std::size_t maximum_paint_group_depth = 4;
@@ -560,7 +560,7 @@ public:
     // A closed polygon through `points` (at least 3, all finite), filled by
     // `rule`.
     virtual void fill_polygon(std::span<const Point> points, Color color, PolygonFillRule rule);
-    // A curved path (paint_path.hpp, exhibit gap E7) filled by `rule`: every
+    // A curved path filled by `rule`: every
     // contour, open ones closed by a straight segment. An invalid path
     // (valid_paint_path) draws nothing. The base implementation flattens
     // the path at paint_path_flattening_tolerance into fixed storage

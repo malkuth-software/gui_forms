@@ -38,7 +38,7 @@ struct GUI_FORMS_API GlossColours final {
 // outside [0, 4096].
 [[nodiscard]] GUI_FORMS_API SurfaceMaterial gloss_material(const GlossColours& colours, double corner_radius);
 
-// The surface finish's constants (E9.6, owner 2026-10-23), provisional
+// The surface finish's constants, provisional
 // until the owner's eye at the gate: at finish f, the face's top half is
 // lifted towards white by finish_lift * f, the color just below the break
 // is darkened by finish_break_darkening * f, and the shine keyline's alpha

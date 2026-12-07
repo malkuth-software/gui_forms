@@ -36,7 +36,7 @@ struct DockSiteKeyboardIncrementCapability {
     }
 };
 
-// The distance, in logical units along either axis, a caption press moves before it drags (owner decision DK-26, D5-1: 4, or a host's metric; no host reports one yet). A value outside 1 to 64 throws std::out_of_range and changes nothing.
+// The distance, in logical units along either axis, a caption press moves before it drags. A value outside 1 to 64 throws std::out_of_range and changes nothing.
 template <typename Declaring>
 struct DockSiteDragThresholdCapability {
     PropertyCell<double, DockSiteDragThresholdCapability<Declaring>> drag_threshold{4.0};

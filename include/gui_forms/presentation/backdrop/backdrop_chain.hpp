@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// A window's backdrop (owner, 2026-11-05, revised the same day): an ordered
+// A window's backdrop: an ordered
 // chain of operations, in the manner of CSS backdrop-filter, for what lies
 // behind the window's content, under everything the window draws. Only a
 // window has one (a popup and a floating panel in its own window count); a

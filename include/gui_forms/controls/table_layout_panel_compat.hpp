@@ -186,7 +186,7 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members: the scrollable parts and the cell grid.
+    // The parts it publishes, as dot members: the scrollable parts and the cell grid.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry cell_grid;

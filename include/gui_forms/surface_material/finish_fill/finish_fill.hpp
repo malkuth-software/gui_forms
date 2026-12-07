@@ -39,7 +39,7 @@ enum class FinishKind : std::uint8_t {
     // logical units apart, with slubbed yarn. `paint` is the warp's color
     // and `secondary` the weft's.
     cloth_weave,
-    // Blasted metal seen as glints (skeudoindustrial surfaces, phase 2):
+    // Blasted metal seen as glints:
     // a field of tiny facets, each bright where it mirrors the light into
     // the eye, drawn from their statistics (`glint`, a fitted preset). An
     // optional effect: drawn only where a theme asks for it. It is still,
@@ -70,7 +70,7 @@ enum class GlintPreset : std::uint8_t {
     // The sand blast under a thin satin coat of `paint` (not fitted;
     // #a3a3a3).
     painted_sand,
-    // The owner's paint (owner, 2026-11-22): the blasted teal-grey enamel
+    // The owner's paint: the blasted teal-grey enamel
     // of the study's process-control dialog (demo.html; ГОСТ 397 there),
     // the painted sand under a thinner coat with stronger glints, lit from
     // a lamp above the upper left of the room the surface's origin begins

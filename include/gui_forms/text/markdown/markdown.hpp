@@ -15,7 +15,7 @@
 
 namespace gui_forms {
 
-// The markdown framework (owner decision 2026-10-28): GUI.Forms' rich text
+// The markdown framework: GUI.Forms' rich text
 // is markdown source in the stx_rtf2md dialect, CommonMark 0.31.2 with
 // ~~strikethrough~~, attribute spans ([text]{u color=#rrggbb size=+1}) and
 // block attribute lines ({align=center}). parse_markdown reads it for

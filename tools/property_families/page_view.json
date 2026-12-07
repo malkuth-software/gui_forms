@@ -81,7 +81,7 @@
         "written registers or unregisters the view as a focus region of its attached window"
       ],
       "effects": null,
-      "comment": "Whether the view registers itself as an F6 region of its window (owner decision RB-17), off by default. A view nested in another region is not registered.",
+      "comment": "Whether the view registers itself as an F6 region of its window, off by default. A view nested in another region is not registered.",
       "sample": "true",
       "getter": "focus_region",
       "setter": "set_focus_region",

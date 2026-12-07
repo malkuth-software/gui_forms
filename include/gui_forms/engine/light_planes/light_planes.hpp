@@ -188,7 +188,7 @@ struct GUI_FORMS_API LampDrive final {
 //   drawn in the rectangle's inscribed circle less a dark rim, the rim the
 //   panel's shadowed edge round the hole (jewel_rim_share of the radius,
 //   darkened 85% toward 0.004 in linear light); transparent outside it;
-// - pinpoint: a status accent (owner, 2026-11-21): the same crown through a
+// - pinpoint: a status accent: the same crown through a
 //   dot pinpoint_core_share of the rectangle's half side, no rim and no
 //   bezel, with the study's halo (place_indicator's: 0.22 · power ·
 //   color · e^(−b² / (1.2 r²)), b the distance past 0.6 r) lighting
@@ -198,7 +198,7 @@ enum class LightShape : std::uint8_t { whole, jewel, pinpoint };
 inline constexpr double jewel_rim_share = 2.0 / 14.0;
 inline constexpr double pinpoint_core_share = 1.0 / 3.0;
 
-// -- the lamp's sparkle (owner, 2026-11-22) -----------------------------------------
+// -- the lamp's sparkle -----------------------------------------
 //
 // A lit jewel may sparkle as a string of Christmas lights does: now and
 // then a small glint catches in one of the crown's facets, swells and
@@ -331,7 +331,7 @@ inline constexpr double lamp_cool_seconds = 0.12;
 // have settled: the frames after it change nothing.
 [[nodiscard]] GUI_FORMS_API bool lamp_settled(double seconds) noexcept;
 
-// -- the failing lamp (owner, 2026-11-22) -------------------------------------------
+// -- the failing lamp -------------------------------------------
 //
 // A lamp in a fault flickers and stutters as a failing lamp does: irregular
 // dropouts to near dark, short dim stutters, and uneven recoveries (the
@@ -369,7 +369,7 @@ inline constexpr double lamp_fault_latest_start = 0.08;
 // One lit key's bake parameters, and the values the study baked its dialog
 // keys with (lamp_keys.cpp, the dialog family):
 // - height above the panel as a share of the key's short side: 0.57 there,
-//   an early test value. Relief is contextual (owner, 2026-11-12): each
+//   an early test value. Relief is contextual: each
 //   role takes its own height, a theme parameter, so the baker is given the
 //   role's share and a bake is made per role; nothing here fixes one;
 // - the sides lean in by 3° + 17° × clamp((share − 0.25) / 0.75, 0, 1);
@@ -380,7 +380,7 @@ inline constexpr double lamp_fault_latest_start = 0.08;
 //   CANCEL in white opaque plastic with its lamps deep in the shell;
 // - renders 240 pixels wide, shown 180 logical units wide;
 // - composited with the room at 1 (panel_lamps' coloring).
-// Light is never local (owner, 2026-11-12): a lamp lights its own lens and
+// Light is never local: a lamp lights its own lens and
 // legend only. The composite keeps it so, writing nothing where the key's
 // coverage is 0, so a bake's spill onto the panel never shows.
 // The baker is run by the integrator (`lamps <dir> 240 dialog`); nothing
