@@ -1971,11 +1971,12 @@ private:
     // painted a full-face fill of its own. Once per control: the presenter
     // keeps whether it was written, in its slot of the record (stage C, 2.7).
     void write_clear_face_warning() const noexcept;
-    // After the control's classes or inline style change: resolves the
-    // primary font again, and returns Dirty::layout where it resolves
-    // differently from the last answer (a font is a layout input), else
-    // Dirty::none.
-    [[nodiscard]] Dirty refresh_text_font() noexcept;
+    // After the control's classes or inline style change: advances the
+    // control's style revision and generation. The caller's style mark
+    // owes the font: its settle resolves the primary font again and marks
+    // the layout where it differs from the last answer (a font is a layout
+    // input; SurfaceRoot::settle_touch). Nothing resolves at the write.
+    void refresh_text_font() noexcept;
     // Resolves the theme's content effect for the control again
     // (Theme::control_content_effect) into theme_content_effect_, keeping
     // the shared effect where the new one is equal. Called by the window
@@ -2501,7 +2502,8 @@ private:
     bool fore_color_warned_{};
     // The last answer resolved_text_font gave from the theme, and the font
     // it was asked with. It is not consulted to answer: every ask resolves.
-    // refresh_text_font compares a new answer with it to report a change.
+    // A style mark's settle compares a new answer with it to report a
+    // change (ControlTreeAccess::text_font_changed).
     // `answered` is false until the theme answers, and after code takes
     // the font (set_font_from_code).
     struct LastTextFont final {

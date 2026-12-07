@@ -155,8 +155,12 @@ void write_settled_resolutions(const Control& control) {
         static_cast<void>(engine.plan(control, part));
     }
     static_cast<void>(theme.declares_clarity(control));
+    // Each own font asked for: resolving one keeps its answer in its own
+    // entry and moves no entry's own font, so the walk reads each once.
     const StylePlace& place = stored.place;
-    if (place.font_asked) static_cast<void>(theme.resolve_font(control, place.font_own));
+    for (std::size_t index = 0U; index < place.fonts_asked; ++index) {
+        static_cast<void>(theme.resolve_font(control, place.fonts[index].own));
+    }
     // Whether what was written reads the window's activity (an empty table
     // is taken to).
     publish_activity_reading(control, stored);

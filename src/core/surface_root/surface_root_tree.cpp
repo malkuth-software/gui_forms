@@ -3530,7 +3530,7 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
         // step 4): a cached font is resolved again; the subtree's paint and
         // layout are marked below.
         for (const Control::Ptr& current : controls) {
-            if (detail::ControlTreeAccess::reads_ancestors(*current)) static_cast<void>(detail::ControlTreeAccess::refresh_text_font(*current));
+            if (detail::ControlTreeAccess::reads_ancestors(*current)) detail::ControlTreeAccess::refresh_text_font(*current);
         }
         for (const Control::Ptr& current : controls) {
             notified.push_back(current);
@@ -3885,10 +3885,13 @@ void SurfaceRoot::set_pointer_over(Control& control, bool over) {
         return;
     }
     // Not marked, but base_anatomy_states reports hot for every type: the
-    // published states follow the fact (stage B, 2.5), and the geometry
-    // reports with them (stage C, 2.2).
+    // published states follow the fact (stage B, 2.5). The geometry reports
+    // are not sampled here: they stand on the resolved parts, whose keys
+    // hold no state the type does not declare, so the hover moves none of
+    // them; a write that does move them settles a touch that samples them
+    // (stage C, 2.2). Sampling here resolved at the write, between a write
+    // and its settle (a reparent's stale table read by the next hover).
     detail::ControlTreeAccess::sample_published_states(control);
-    detail::ControlTreeAccess::sample_geometry_reports(control);
 }
 
 void SurfaceRoot::forget_hover() {
@@ -5207,6 +5210,20 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
                                                         detail::ControlTreeAccess::paint_mark_count(control));
             }
         }
+    }
+    // A style mark owes the font (write, record, settle): the write only
+    // advanced the style generation (Control::refresh_text_font). A font is
+    // a layout input, so a primary font that resolves differently now marks
+    // the control's layout here, as mark_dirty marks it at a write.
+    if (has_dirty(owed.requested, Dirty::style) && (owed.requested & Dirty::layout) != Dirty::layout &&
+        detail::ControlTreeAccess::text_font_changed(control)) {
+        detail::ControlTreeAccess::add_dirty(control, Dirty::layout);
+        detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::layout;
+        ++mutation_sequence_;
+        layout_dirty_ = true;
+        if (laying_out()) second_layout_pass_requested_ = true;
+        owed.requested |= Dirty::layout;
+        owed.marks_layout_ancestors = true;
     }
     // A container escalating some of the touch's kinds takes them as its
     // own subtree mark (decision 9); the control keeps its own flags, set
