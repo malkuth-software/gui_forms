@@ -123,14 +123,14 @@ public:
         return root.backplane_wanted_;
     }
     // Whether the settle owes nothing this frame: no touch or local damage
-    // pending, no layout, no scale change, and no backplane image to make
-    // again (none is read, or nothing it is made of changed).
+    // pending, no layout, no scale change, and no backplane image at all.
+    // A window whose parts read the backplane image always prepares: the
+    // make (make_window_backplane) keeps the resolutions of the window's
+    // material inside the frame's writing scope, which the draw then reads,
+    // so an unchanged image still owes its make.
     [[nodiscard]] static bool settle_quiet(const SurfaceRoot& root) noexcept {
-        const bool backplane_still =
-            !root.backplane_wanted_ && (root.engine_parts_.backplane_reader_slots().empty() ||
-                                        (!root.backplane_inputs_changed_ && !root.backplane_content_changed_ &&
-                                         root.backplane_dirty_.empty()));
-        return !root.settle_pending() && !root.layout_dirty_ && !root.scale_settle_owed_ && backplane_still;
+        const bool no_backplane = !root.backplane_wanted_ && root.engine_parts_.backplane_reader_slots().empty();
+        return !root.settle_pending() && !root.layout_dirty_ && !root.scale_settle_owed_ && no_backplane;
     }
     static void apply_deferred_image_fills(SurfaceRoot& root) noexcept {
         if (root.resources_) (*root.resources_).apply_deferred_image_fills();
