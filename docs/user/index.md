@@ -83,5 +83,6 @@ transparency
 audio
 localizable-literals
 locale-and-languages
+message-packs-tool
 effect-verification
 ```

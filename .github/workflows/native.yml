@@ -257,6 +257,8 @@ jobs:
           # tests' stable-ID literal rule.
           python3 -B -m unittest discover -s tools -p test_check_exit_statics.py
           python3 -B -m unittest discover -s tools -p test_check_stable_id_literals.py
+          # Message packs: naming messages and moving text-keyed packs to the locale XML.
+          python3 -B -m unittest discover -s tools -p test_message_packs.py
           # The state-agreement candidates (hunt 2026-11-23): report-only, never fails.
           python3 -B -m unittest discover -s tools -p test_check_state_agreement.py
           python3 -B tools/check_state_agreement.py src | tail -n 1
