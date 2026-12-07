@@ -2282,7 +2282,7 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
         }
         if (!shaped) {
             report(DiagnosticCode::value_wrong_kind, components[0].token,
-                   paired ? "<colour> on <colour>" : "one colour");
+                   paired ? "<color> on <color>" : "one color");
             return false;
         }
         const ValueComponent& foreground = components[0];
@@ -2655,7 +2655,7 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
         if (first.kind == ValueComponentKind::colour) colour = first.colour;
         if (first.kind == ValueComponentKind::keyword) colour = named_colour(first.text);
         if (!colour) {
-            report(DiagnosticCode::value_wrong_kind, first.token, "a colour");
+            report(DiagnosticCode::value_wrong_kind, first.token, "a color");
             return false;
         }
         lowered.declaration = RuleDeclaration::colour_value(declared.name, *colour);
@@ -2947,13 +2947,13 @@ bool CompilePass::lower_effect_colour(const SyntaxNode& node) {
     if (drop_unknown_function()) return true;
     if (value_.components.size() != 1U) {
         report(DiagnosticCode::value_form_not_admitted, value_.components[1].token,
-               "an effect colour takes one colour role alone");
+               "an effect color takes one color role alone");
         return false;
     }
     // Only a role: an effect's colours follow the palette (EP-4).
     const bool role = first.kind == ValueComponentKind::colour && first.origin.source == ColourSource::role;
     if (wide != WideKeyword::none || !role) {
-        report(DiagnosticCode::value_wrong_kind, first.token, "a colour role, role(<name>)");
+        report(DiagnosticCode::value_wrong_kind, first.token, "a color role, role(<name>)");
         return false;
     }
     LoweredDeclaration lowered{};
@@ -3092,7 +3092,7 @@ bool CompilePass::lower_band(const SyntaxNode& node) {
         band.effect = effect;
     } else {
         if (first.kind != ValueComponentKind::colour) {
-            report(DiagnosticCode::value_wrong_kind, first.token, "a colour");
+            report(DiagnosticCode::value_wrong_kind, first.token, "a color");
             return false;
         }
         if (name == "band-color") {
@@ -3169,7 +3169,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
     const bool slashed =
         argument_count == 3U && value_.components[arguments[1]].kind == ValueComponentKind::slash;
     if (argument_count != 1U && !slashed) {
-        report(DiagnosticCode::value_syntax, written.token, "tint() takes a colour and an optional / alpha");
+        report(DiagnosticCode::value_syntax, written.token, "tint() takes a color and an optional / alpha");
         return false;
     }
     const ValueComponent& colour = value_.components[arguments[0]];
@@ -3179,7 +3179,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
     } else if (colour.kind == ValueComponentKind::keyword && named_colour(colour.text).has_value()) {
         step.colour = *named_colour(colour.text);
     } else {
-        report(DiagnosticCode::value_wrong_kind, colour.token, "a colour");
+        report(DiagnosticCode::value_wrong_kind, colour.token, "a color");
         return false;
     }
     if (slashed) {
@@ -3981,7 +3981,7 @@ bool CompilePass::cut_role_layer(const SyntaxNode& node, std::string_view role, 
         }
     }
     if (!closed || after || words != 1U || tokens_.tokens[word].kind != TokenKind::ident) {
-        report(DiagnosticCode::value_wrong_kind, function, "<colours> layer(<layer>), last");
+        report(DiagnosticCode::value_wrong_kind, function, "<colors> layer(<layer>), last");
         return false;
     }
     SheetDepthLayer layer{SheetDepthLayer::surface};
@@ -4011,7 +4011,7 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
     }
     if (name == node.content.end.value || tokens_.tokens[name].kind != TokenKind::ident ||
         rest == node.content.end.value) {
-        report(DiagnosticCode::value_wrong_kind, property, "reserved: <name> role(<role> [side]) | <name> <colour>");
+        report(DiagnosticCode::value_wrong_kind, property, "reserved: <name> role(<role> [side]) | <name> <color>");
         return false;
     }
     reserved.name = std::string(token_text(name));
@@ -4024,7 +4024,7 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
         if (!read_value(colour)) return false;
         const std::vector<ValueComponent>& components = value_.components;
         if (components.size() != 1U || !writes_colour(components[0])) {
-            report(DiagnosticCode::value_wrong_kind, rest, "one colour");
+            report(DiagnosticCode::value_wrong_kind, rest, "one color");
             return false;
         }
         const Color written =
@@ -4299,7 +4299,7 @@ bool CompilePass::collect_seed(std::size_t index) {
         const std::vector<ValueComponent>& components = value_.components;
         if (colour) {
             if (components.size() != 1U || !writes_colour(components[0])) {
-                report(DiagnosticCode::value_wrong_kind, property, "one colour");
+                report(DiagnosticCode::value_wrong_kind, property, "one color");
                 return false;
             }
             const Color written = components[0].kind == ValueComponentKind::colour ? components[0].colour
@@ -4321,7 +4321,7 @@ bool CompilePass::collect_seed(std::size_t index) {
         if (name == "gold-margin") seed.gold_margin_degrees = value;
     }
     if (!accent) {
-        report(DiagnosticCode::value_wrong_kind, rule.tokens.first.value, "@seed { accent: <colour>; ... }");
+        report(DiagnosticCode::value_wrong_kind, rule.tokens.first.value, "@seed { accent: <color>; ... }");
         return false;
     }
     sheet_.depth.seed.set(seed);
@@ -4428,7 +4428,7 @@ bool CompilePass::collect_structure(std::size_t index) {
         const std::vector<ValueComponent>& components = value_.components;
         if (colour != nullptr) {
             if (components.size() != 1U || !writes_colour(components[0])) {
-                report(DiagnosticCode::value_wrong_kind, property, "one colour");
+                report(DiagnosticCode::value_wrong_kind, property, "one color");
                 return false;
             }
             *colour = components[0].kind == ValueComponentKind::colour ? components[0].colour

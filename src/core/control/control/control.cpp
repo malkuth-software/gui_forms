@@ -883,7 +883,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         back_color.name = "back_color";
         back_color.kind = BindingValueKind::color;
         back_color.category = "Appearance";
-        back_color.description = "The control's own background colour; null takes its parent's.";
+        back_color.description = "The control's own background color; null takes its parent's.";
         back_color.invalidation_effects = Dirty::paint;
         back_color.invalidates_subtree = true;
         back_color.nullable = true;
@@ -894,7 +894,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         fore_color.name = "fore_color";
         fore_color.kind = BindingValueKind::color;
         fore_color.category = "Appearance";
-        fore_color.description = "The control's own text colour; null takes its parent's.";
+        fore_color.description = "The control's own text color; null takes its parent's.";
         fore_color.invalidation_effects = Dirty::paint;
         fore_color.invalidates_subtree = true;
         fore_color.nullable = true;
@@ -1222,7 +1222,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         colour.name = "active_border_color";
         colour.kind = BindingValueKind::color;
         colour.category = "Appearance";
-        colour.description = "The border's lit colour; null takes the theme's accent. Writing it shows the border.";
+        colour.description = "The border's lit color; null takes the theme's accent. Writing it shows the border.";
         colour.invalidation_effects = Dirty::paint;
         colour.nullable = true;
         colour.bindable = false;
@@ -1234,7 +1234,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         alternate.kind = BindingValueKind::color;
         alternate.category = "Appearance";
         alternate.description =
-            "The colour a flash or cycle moves to; null is the lit colour made transparent. Writing it shows the "
+            "The color a flash or cycle moves to; null is the lit color made transparent. Writing it shows the "
             "border.";
         alternate.invalidation_effects = Dirty::paint;
         alternate.nullable = true;
@@ -2067,7 +2067,7 @@ void Control::warn_inline_colour(std::string_view property) const {
     warning.code = theme_language::DiagnosticCode::inline_colour;
     warning.file = "inline:" + std::string(stable_id().value());
     warning.property = std::string(property);
-    warning.detail = "set the colour in the theme, with a light and a dark variant";
+    warning.detail = "set the color in the theme, with a light and a dark variant";
     theme_language::ThemeDiagnosticList list{};
     list.add(std::move(warning));
     theme_language::write_theme_diagnostics(list, stderr);

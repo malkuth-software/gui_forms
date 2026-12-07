@@ -644,7 +644,7 @@ void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::s
     require_recordable();
     require_batch_count(rects.size(), 1U, "fill rectangles each");
     if (colors.size() != rects.size()) {
-        throw std::invalid_argument("fill rectangles each takes one colour per rectangle");
+        throw std::invalid_argument("fill rectangles each takes one color per rectangle");
     }
     for (const RectF rect : rects) require_finite(rect, "fill rectangles each entry");
     // One command per run of equal colours.

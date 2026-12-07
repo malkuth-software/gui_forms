@@ -45,8 +45,8 @@ enum class PrimitiveParameterKind : std::uint8_t {
     choice,
 };
 
-// One declared parameter. A number must lie in [minimum, maximum]. A colour's
-// alpha scales whatever the primitive uses the colour for. A choice is one
+// One declared parameter. A number must lie in [minimum, maximum]. A color's
+// alpha scales whatever the primitive uses the color for. A choice is one
 // of `choices` (snake_case, each once), by position; `default_number` is the
 // default choice's position.
 //
@@ -116,7 +116,7 @@ inline constexpr std::size_t maximum_primitive_parameters = 24;
 inline constexpr std::size_t maximum_prepared_values = 4;
 
 // One parameter's value. `number` is read for a number parameter and
-// `colour` for a colour parameter.
+// `colour` for a color parameter.
 struct GUI_FORMS_API PrimitiveParameterValue final {
     PrimitiveParameterKind kind{PrimitiveParameterKind::number};
     double number{};
@@ -303,7 +303,7 @@ struct GUI_FORMS_API PrimitiveTarget final {
 // axis (the reference), and any longer part assembled from it by copying:
 // the reference's pixels at the start and the end of the axis (the
 // corners and edge strips) are copied as they are, and one interior pixel
-// is repeated between them (the centre), or one interior run of a pattern's
+// is repeated between them (the center), or one interior run of a pattern's
 // period (SliceAxis::period, a dithered material). Every part of one material,
 // state and scale that differs only in its sliced lengths shares one bake.
 //
@@ -413,11 +413,11 @@ enum class RasterOutcome : std::uint8_t {
 // How a primitive behind the overlay seam is composited (E9-A, owner
 // 2026-10-22: the seam serves the sheen only). Its raster is `size`, in
 // logical units, baked once per (size, state, scale) and never per
-// pointer position; the engine composites it with its centre across at the
+// pointer position; the engine composites it with its center across at the
 // part-local pointer, its top at the part's top, clipped to the part's
 // shape, and damages only the part's extent when the pointer moves within
 // it. While the pointer is not over the part, and always under reduced
-// motion, its centre rests at `rest` times the part's width. It follows the
+// motion, its center rests at `rest` times the part's width. It follows the
 // part's presentational scale as a face does: baked at the scaled size at
 // rest, and stretched with the face while the scale moves.
 struct GUI_FORMS_API PointerOverlay final {

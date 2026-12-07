@@ -20,7 +20,7 @@ namespace gui_forms {
 // target tables are tested without controls.
 //
 // Position selects the target (D2, as settled): over a pane, its edge bands
-// split it on that side and its centre tabs the dragged subject into it; a
+// split it on that side and its center tabs the dragged subject into it; a
 // cross of five tiles over the hovered pane (and only that pane) shows the
 // choices, and a tile under the pointer wins over the band it lies in. The
 // main site's outer edges are global targets, offered throughout a drag
@@ -35,7 +35,7 @@ inline constexpr std::size_t dock_drop_zone_count = 5;
 // tiles, T2-4; its zone threshold and global bands).
 struct GUI_FORMS_API DockDropMetrics final {
     // A pane's zone is its nearest edge while the pointer lies within this
-    // fraction of the pane from it, else the centre.
+    // fraction of the pane from it, else the center.
     static constexpr double side_band = 0.28;
     // The cross: tiles of this side and gap, shrunk (not below
     // `minimum_tile`) to fit a small pane with `cross_margin` to spare.
@@ -99,7 +99,7 @@ struct GUI_FORMS_API DockDropHit final {
 // pane; a pane too small for the smallest cross gets the tiles anyway,
 // clipped by the caller.
 [[nodiscard]] GUI_FORMS_API std::array<Rect, dock_drop_zone_count> dock_cross_tiles(Rect pane, double scale) noexcept;
-// The edge tiles of the site, in DockDropZone order with the centre's slot
+// The edge tiles of the site, in DockDropZone order with the center's slot
 // left empty.
 [[nodiscard]] GUI_FORMS_API std::array<Rect, dock_drop_zone_count> dock_edge_tiles(Rect site, double scale) noexcept;
 // The area a subject dropped on `zone` of `pane` would take; an edge's when
@@ -115,7 +115,7 @@ struct GUI_FORMS_API DockDropHit final {
                                         double scale, DockDropEdges edges = DockDropEdges::global) noexcept;
 
 // The edit a target makes for `subject`: dock_into a stack or the empty
-// document area for the centre, dock_beside a pane for a side, dock_at_edge
+// document area for the center, dock_beside a pane for a side, dock_at_edge
 // for an edge.
 [[nodiscard]] GUI_FORMS_API DockEdit dock_drop_edit(const DockSubject& subject, DockDropTargetKind kind, DockNodeId pane,
                                       DockDropZone zone);
@@ -125,7 +125,7 @@ struct GUI_FORMS_API DockDropHit final {
 // (DockLayout::check, so the three restriction layers and the user lock
 // decide): each pane's zones in DockDropZone order, panes in the order
 // given (the keyboard's Tab order), then, unless `edges` is none, the edges
-// top, left, right, bottom. The centre of `own_stack` (where a dragged panel came from) is
+// top, left, right, bottom. The center of `own_stack` (where a dragged panel came from) is
 // left out: dropping a panel back into its own stack changes nothing. A side
 // a document stack refuses is tried beside its document area (DockDropPane).
 GUI_FORMS_API void plan_dock_drop_targets(const DockLayout& layout, const DockSubject& subject, DockNodeId own_stack,

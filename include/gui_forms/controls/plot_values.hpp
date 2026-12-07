@@ -31,7 +31,7 @@ enum class PlotAxisDirection : std::uint8_t {
 };
 
 // How an axis maps values (plots::ScaleKind, named for forms). Time axes
-// are seconds since the Unix epoch, labelled in UTC (owner ruling 6a).
+// are seconds since the Unix epoch, labeled in UTC (owner ruling 6a).
 enum class PlotAxisScale : std::uint8_t { linear, log10, symlog, time, category };
 
 // A point the pointer or the keyboard cursor picked (PlotView::point_picked).

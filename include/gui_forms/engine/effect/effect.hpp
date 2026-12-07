@@ -17,7 +17,7 @@
 // calls only to functions that obey the same rules or to the vocabulary
 // (GUI_FORMS_EFFECT_VOCABULARY), whose declared costs the plugin adds up
 // against the effect's budget. An effect built without the plugin still
-// runs, labelled unverified (EffectEntry::verified).
+// runs, labeled unverified (EffectEntry::verified).
 //
 // This header is everything an effect's own code needs besides the canvas
 // (gui_forms/engine/effect_canvas/effect_canvas.hpp) and its parent's view.
@@ -238,7 +238,7 @@ GUI_FORMS_EFFECT_VOCABULARY(10, 0)
 GUI_FORMS_EFFECT_VOCABULARY(40, 0)
 [[nodiscard]] GUI_FORMS_API double effect_sine(double x) noexcept;
 
-// A colour with its alpha scaled by `factor`, clamped to [0, 1].
+// A color with its alpha scaled by `factor`, clamped to [0, 1].
 GUI_FORMS_EFFECT_VOCABULARY(6, 0)
 [[nodiscard]] constexpr Color effect_faded(Color color, double factor) noexcept {
     const double alpha = effect_clamp(static_cast<double>(color.alpha) * factor, 0.0, 255.0);
@@ -312,11 +312,11 @@ struct GUI_FORMS_API EffectInputEvent final {
     }
 };
 
-// The colours an effect draws with (EP-4): its part's primary and
-// secondary colour roles as the host control resolves them from its theme
-// and colour scheme (effect_primary_property, effect_secondary_property),
-// or the host's own colours where the theme names none. An effect varies
-// their alpha for its own layers; it does not name colours of its own.
+// The colors an effect draws with (EP-4): its part's primary and
+// secondary color roles as the host control resolves them from its theme
+// and color scheme (effect_primary_property, effect_secondary_property),
+// or the host's own colors where the theme names none. An effect varies
+// their alpha for its own layers; it does not name colors of its own.
 // Transparent black when the host supplies none.
 struct GUI_FORMS_API EffectColours final {
     Color primary{};

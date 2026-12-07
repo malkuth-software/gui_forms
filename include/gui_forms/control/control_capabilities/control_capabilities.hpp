@@ -125,7 +125,7 @@ struct CursorCapability {
     }
 };
 
-// The own background colour; empty takes the parent's.
+// The own background color; empty takes the parent's.
 template <typename Declaring>
 struct BackColorCapability {
     PropertyCell<stxlib::Optional<Color>, BackColorCapability<Declaring>> back_color{};
@@ -138,7 +138,7 @@ struct BackColorCapability {
     }
 };
 
-// The own text colour; empty takes the parent's.
+// The own text color; empty takes the parent's.
 template <typename Declaring>
 struct ForeColorCapability {
     PropertyCell<stxlib::Optional<Color>, ForeColorCapability<Declaring>> fore_color{};

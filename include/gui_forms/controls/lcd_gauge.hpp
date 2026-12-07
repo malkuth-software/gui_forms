@@ -29,8 +29,8 @@ namespace gui_forms {
 // The glass is the scattered window light (glass style scatter).
 //
 // The scale follows GaugeBase: a mark every tick_frequency (eleven or
-// fewer are all labelled majors; more are labelled every tenth, with a
-// middle tick every fifth); with tick_frequency zero, ten labelled
+// fewer are all labeled majors; more are labeled every tenth, with a
+// middle tick every fifth); with tick_frequency zero, ten labeled
 // divisions with a minor tick between. The numerals carry decimal_places
 // digits; the units sit above the pivot.
 //
@@ -44,7 +44,7 @@ namespace gui_forms {
 // ink and the glass in one raster, each by its own part's settings) and
 // the needle as a sprite over the box it and its shadows touch, under the
 // glass. The gauge gives them only its scale's ink, its value and the
-// lamp's level and colour. Retained: the window's part table keeps each
+// lamp's level and color. Retained: the window's part table keeps each
 // until its theme, size, display scale or those inputs change, and gauges
 // alike share their face; the scale's ink is drawn once per size, scale,
 // range, marks and sweep; the needle again only for a new value; while the

@@ -5,10 +5,10 @@
 
 namespace gui_drawing {
 
-// A conic (sweep) gradient (piece C9, a hue wheel): the colour at a point is
-// the blend's colour at its angle about `center`, measured clockwise (y
+// A conic (sweep) gradient (piece C9, a hue wheel): the color at a point is
+// the blend's color at its angle about `center`, measured clockwise (y
 // down) from `start_angle` degrees (0 along +x), one full turn from position
-// 0 to position 1. The blend holds 2 through 4096 colours at ascending
+// 0 to position 1. The blend holds 2 through 4096 colors at ascending
 // positions from 0 to 1, as LinearGradientBrush::set_interpolation_colors
 // requires; the default is `first` to `second`.
 class GUI_FORMS_API ConicGradientBrush final : public Brush {

@@ -92,7 +92,7 @@ public:
     MarkStatistics paint_shaded(Painter& painter, const Upper& upper, const Lower& lower,
                                 const PlotTransform& transform, Color fill);
     // Bars from `baseline` to each element's y, `width` data units wide
-    // centred on its x (horizontal bars swap the roles of x and y).
+    // centered on its x (horizontal bars swap the roles of x and y).
     template <typename Source>
     MarkStatistics paint_bars(Painter& painter, const Source& source, const PlotTransform& transform, double width,
                               double baseline, bool horizontal, Color fill);
@@ -119,7 +119,7 @@ public:
     MarkStatistics paint_ticks(Painter& painter, const TickSet& ticks, AxisSide side, const PlotTransform& transform,
                                double length, const StrokeStyle& stroke);
     // A heatmap: `values` row-major (`rows` × `columns`, row 0 at the top
-    // of `area`, a data rectangle) coloured through `map` over `scale`'s
+    // of `area`, a data rectangle) colored through `map` over `scale`'s
     // domain.
     MarkStatistics paint_heatmap(Painter& painter, std::span<const double> values, std::size_t rows,
                                  std::size_t columns, PlotRange area_x, PlotRange area_y, const Colormap& map,

@@ -24,14 +24,14 @@ class EffectRegistry;
 // left for a right-to-left bar; a vertical bar grows bottom to top.
 enum class ProgressFillDirection : std::uint8_t { left_to_right, right_to_left, bottom_to_top, top_to_bottom };
 
-// The marching stripes' geometry and colours (the barber pole, owner
+// The marching stripes' geometry and colors (the barber pole, owner
 // rulings of 2026-11-11), resolved by the bar from the fill part's stripe
 // properties (ControlStripePattern) before the frame runs. Lengths are
 // logical units in bar space: along the fill direction and across it.
 struct GUI_FORMS_API ProgressStripeView final {
     // The distance from one band to the next, along the fill direction.
     double pitch{16.0};
-    // The pale band's width, a minority of the pitch: the fill colour
+    // The pale band's width, a minority of the pitch: the fill color
     // between the bands dominates.
     double band{6.4};
     // How far a band's far side (across the bar) runs ahead of its near
@@ -46,7 +46,7 @@ struct GUI_FORMS_API ProgressStripeView final {
     // rim, with its rounded ends.
     Rect clip{};
     double clip_radius{};
-    // The pale band's colour, and the opaque ground painted under the bands
+    // The pale band's color, and the opaque ground painted under the bands
     // where the theme sets `stripe-ground` (alpha 0: the fill as painted
     // shows between the bands).
     Color colour{};
@@ -151,7 +151,7 @@ private:
 };
 
 // One woven stripe: warp (along the bar) or weft (across it), where it
-// lies, how wide, which colour and the fraction at which it weaves in.
+// lies, how wide, which color and the fraction at which it weaves in.
 struct GUI_FORMS_API WovenStripe final {
     double offset{};
     double width{};

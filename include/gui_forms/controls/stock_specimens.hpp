@@ -1,6 +1,6 @@
 #pragma once
 
-// The stock specimen catalogue (owner request 2026-11-11, the theme
+// The stock specimen catalog (owner request 2026-11-11, the theme
 // palette): one representative instance of every stock control type,
 // showing its real look: realistic sample content (rows, columns, items,
 // pages, menu items with shortcuts and submenus, expanded tree nodes,
@@ -77,7 +77,7 @@ struct GUI_FORMS_API StockSpecimen final {
     std::string_view blank_reason;
 };
 
-// A capture whose most frequent colour covers at least this share of the
+// A capture whose most frequent color covers at least this share of the
 // subject's pixels (stock_specimen_dominant_share) is near-uniform: an
 // empty specimen.
 inline constexpr double stock_specimen_uniform_share = 0.97;

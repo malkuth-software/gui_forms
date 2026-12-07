@@ -51,7 +51,7 @@ struct GUI_FORMS_API FontDialogResult final {
 // and a size, shows a preview, and returns a FontSpec.
 //
 // It is an in-window dialog built from GUI.Forms controls: show() opens it
-// as an owned overlay over its owner's window, centred, with the focus held
+// as an owned overlay over its owner's window, centered, with the focus held
 // inside it until it closes; it may also be placed in a layout directly.
 // There is no modal loop: show() returns at once and closed reports the
 // result. OK takes the selection as font() and closes; Cancel closes and
@@ -77,7 +77,7 @@ public:
     bool show(const Control::Ptr& owner);
     // How show() presents the dialog (DialogSurface; an overlay by default).
     // With native_popup it opens in a native popup window owned by the
-    // owner's window, centred over its client area, when the run can open
+    // owner's window, centered over its client area, when the run can open
     // one; the transparent layer that holds the owner's input stays in the
     // owner's window. Takes effect at the next show().
     [[nodiscard]] DialogSurface surface() const noexcept { return surface_; }

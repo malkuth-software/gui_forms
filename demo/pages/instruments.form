@@ -17,7 +17,7 @@
       classes="heading page-title"
       bounds="24 18 620 34"/>
   <label id="gallery.instruments.lead"
-      text="Readouts, gauges and a knob from the instruments package; an alarm turns a reading to the warning colours."
+      text="Readouts, gauges and a knob from the instruments package; an alarm turns a reading to the warning colors."
       classes="muted body"
       bounds="26 52 920 24"/>
 

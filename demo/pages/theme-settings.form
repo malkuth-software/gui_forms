@@ -20,7 +20,7 @@
       classes="heading page-title"
       bounds="24 18 620 34"/>
   <label id="gallery.theme-settings.lead"
-      text="Switch the running Gallery's theme and colour scheme, for every window, this window alone, or one preview."
+      text="Switch the running Gallery's theme and color scheme, for every window, this window alone, or one preview."
       classes="muted body"
       text-wrapping="word"
       vertical-alignment="start"
@@ -50,7 +50,7 @@
   </scaled-group-box>
 
   <scaled-group-box id="gallery.theme-settings.scheme-group"
-      text="Colour scheme"
+      text="Color scheme"
       classes="paper group-caption"
       design-size="300 190"
       bounds="344 92 300 190">
@@ -134,7 +134,7 @@
         items="'First choice' 'Second choice' 'Third choice'"
         bounds="284 88 200 30"/>
     <color-value-editor id="gallery.theme-settings.preview.seed"
-        accessible-name="Seed colour for lodestone and candy"
+        accessible-name="Seed color for lodestone and candy"
         bounds="496 88 118 30"/>
     <check-box id="gallery.theme-settings.preview.host-accent"
         text="Use the system accent"

@@ -32,7 +32,7 @@ struct EffectView<DockSite> final {
 
 // The drop-cue pulse: an edge inside the drop part and a faint tint over
 // it, their opacity breathing between a low and a high level once every
-// `drop_pulse_period_seconds`. The edge is the frame's primary colour and
+// `drop_pulse_period_seconds`. The edge is the frame's primary color and
 // the tint its secondary. Still: the edge at its middle level, no tint.
 class GUI_FORMS_API DropPulse final {
 public:

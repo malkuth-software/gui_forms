@@ -69,7 +69,7 @@ struct GUI_FORMS_API ElementSequence final {
 
 // A series' identity inside one plot: its position in the plot's series
 // list when the plot was last laid out, plus the generation that list had,
-// so a pick result kept across a change of series is recognised as stale.
+// so a pick result kept across a change of series is recognized as stale.
 struct GUI_FORMS_API SeriesIdentity final {
     std::uint32_t position{};
     std::uint32_t generation{};

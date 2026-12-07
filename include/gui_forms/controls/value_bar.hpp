@@ -31,7 +31,7 @@ struct GUI_FORMS_API ValueBarContrast final {
 };
 
 // A Blender-style value bar (the node engine and value bar study, section
-// 3; behaviour from Blender's user manual only, clean-room): one number in
+// 3; behavior from Blender's user manual only, clean-room): one number in
 // the range family, shown as a fill (the slider form) or a field (the
 // number form), changed by scrubbing, typing and stepping.
 //
@@ -77,9 +77,9 @@ struct GUI_FORMS_API ValueBarContrast final {
 //
 // Theme (study 3.6): parts track, fill, label, value, the arrows and
 // their glyphs, overrange, validation and focus. The label and value text
-// are painted twice, clipped: over the track in their own colour, over the
+// are painted twice, clipped: over the track in their own color, over the
 // fill in the label part's fill-text-color (else the fill's selected text
-// colour), so the text stays readable where the fill crosses a glyph.
+// color), so the text stays readable where the fill crosses a glyph.
 class GUI_FORMS_API ValueBar final : public RangeControl, public ValueBarCapabilities<ValueBar> {
 public:
     static constexpr bool initialize_tree_after_construction = true;
@@ -216,11 +216,11 @@ private:
     // change, a tenth of it with Shift, the large change with Ctrl.
     [[nodiscard]] double key_step(Modifier modifiers) const noexcept;
     [[nodiscard]] double scrub_rate_in_force() const noexcept;
-    // The label and value text; `over_fill` is the colour of the half drawn
+    // The label and value text; `over_fill` is the color of the half drawn
     // over the fill, none for the half over the track.
     void paint_texts(Painter& painter, const Parts& declared, stxlib::Optional<Color> over_fill) const;
-    // The text colour over the fill: the label part's fill-text-color, else
-    // the fill's selected text colour.
+    // The text color over the fill: the label part's fill-text-color, else
+    // the fill's selected text color.
     [[nodiscard]] Color over_fill_text_colour(AnatomyStateSet states) const;
 
     std::shared_ptr<TextBox> editor_{};

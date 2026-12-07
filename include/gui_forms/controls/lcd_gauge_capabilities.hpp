@@ -40,7 +40,7 @@ struct LcdGaugeBacklightCapability {
     }
 };
 
-// The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+// The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 template <typename Declaring>
 struct LcdGaugeLampColorCapability {
     PropertyCell<stxlib::Optional<Color>, LcdGaugeLampColorCapability<Declaring>> lamp_color{};

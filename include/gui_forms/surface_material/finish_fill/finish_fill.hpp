@@ -28,15 +28,15 @@ enum class FinishKind : std::uint8_t {
     hammertone,
     // Skinned-over enamel that shrank into fine ridges as it cured.
     wrinkle,
-    // Bare steel peened with glass beads; draws its own steel colour
+    // Bare steel peened with glass beads; draws its own steel color
     // (#8b9194), not `paint`.
     bead_blast,
     // Casting skin under paint: coarse grain with scattered pits.
     sand_cast,
-    // The paint colour as a plain solid (the study's flat baseline).
+    // The paint color as a plain solid (the study's flat baseline).
     flat,
     // A plain-woven cloth: warp and weft over and under, threads 3
-    // logical units apart, with slubbed yarn. `paint` is the warp's colour
+    // logical units apart, with slubbed yarn. `paint` is the warp's color
     // and `secondary` the weft's.
     cloth_weave,
     // Blasted metal seen as glints (skeudoindustrial surfaces, phase 2):
@@ -44,7 +44,7 @@ enum class FinishKind : std::uint8_t {
     // the eye, drawn from their statistics (`glint`, a fitted preset). An
     // optional effect: drawn only where a theme asks for it. It is still,
     // as every finish is: its light and eye are fixed above the surface's
-    // centre, so it never animates and has nothing for reduced motion to
+    // center, so it never animates and has nothing for reduced motion to
     // hold. Costlier than the other finishes (finish_effort_weights): the
     // bake budget refuses it over large surfaces.
     glint,
@@ -53,7 +53,7 @@ enum class FinishKind : std::uint8_t {
 // The glint's presets, fitted by the industrial-surfaces study against
 // photographs of blasted discs (glint_kernel.js, PRESETS) at display scale
 // 2 with the light 900 and the eye 700 logical units above the surface:
-// above its centre, except for the owner's blasted enamel, which is lit as
+// above its center, except for the owner's blasted enamel, which is lit as
 // the study's dialog is.
 enum class GlintPreset : std::uint8_t {
     // Many facets a pixel: a satin with faint, even grain (fitted; metal
@@ -61,7 +61,7 @@ enum class GlintPreset : std::uint8_t {
     bead_blast,
     // The same fine grain with twice the glint energy (fitted; #a3a3a3).
     sand_blast,
-    // Larger specks, strong glints, colour from a thin oxide film (fitted;
+    // Larger specks, strong glints, color from a thin oxide film (fitted;
     // #a6a5a7).
     iridescent,
     // Facets wider than a pixel: distinct, flat glinting chips (not fitted;
@@ -90,10 +90,10 @@ enum class GlintPreset : std::uint8_t {
 // - `seed` chooses the noise; equal parameters give equal bytes.
 // - `grain` multiplies every feature's size, and the relief with it, so
 //   that a coarser finish keeps its slopes; within [0.5, 4].
-// - `paint` is the finish's colour; `secondary` the dust's (dusty matte,
+// - `paint` is the finish's color; `secondary` the dust's (dusty matte,
 //   sand cast) or the weft's (cloth). Both are drawn opaque: their alpha is
 //   not read; the fill layer's opacity composites the finish.
-// - For the glint, `secondary` is the metal's colour (the presets' own are
+// - For the glint, `secondary` is the metal's color (the presets' own are
 //   listed with them), `paint` the coat's (painted sand alone draws it),
 //   `gloss` scales the glints' energy and `grain` the facets and specks;
 //   the light, ambient and relief are the preset's fitted geometry.

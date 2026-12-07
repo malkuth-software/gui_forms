@@ -83,7 +83,7 @@
       "capability": "LcdPaneLampColor",
       "value": "stxlib::Optional<Color>",
       "initial": null,
-      "comment": "The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.",
+      "comment": "The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.",
       "getter": "lamp_color",
       "setter": "set_lamp_color",
       "clear": null,
@@ -94,7 +94,7 @@
       "table": {
         "kind": "color",
         "category": "Appearance",
-        "description": "The colour the lamp lights in.",
+        "description": "The color the lamp lights in.",
         "default": "BindingValue{}",
         "effects": "Dirty::paint",
         "subtree": false,

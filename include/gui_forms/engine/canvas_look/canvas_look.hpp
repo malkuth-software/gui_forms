@@ -4,11 +4,11 @@
 // N2, 2 and 3; NODE_ENGINE_AND_VALUE_BAR_STUDY 2.10; cp31): the canvas's
 // anatomy, the theme's resolution of every canvas part in every state into
 // one flat record, and the painting of each part from that record, so that
-// a graph canvas's colours, lines, grid, texture and flow live in themes,
+// a graph canvas's colors, lines, grid, texture and flow live in themes,
 // not in code.
 //
 // A canvas resolves its look once (resolve_canvas_look) and again only when
-// its theme, colour scheme, contrast or classes change, never per frame; it
+// its theme, color scheme, contrast or classes change, never per frame; it
 // then paints every frame from the record with the paint_canvas_ functions,
 // which call no theme resolution. All but the background allocate nothing;
 // the background hands each texture layer to the theme engine, which
@@ -77,11 +77,11 @@ inline constexpr std::size_t canvas_link_state_count = static_cast<std::size_t>(
 inline constexpr std::size_t canvas_lamp_state_count = static_cast<std::size_t>(CanvasLampState::count);
 inline constexpr std::size_t canvas_preview_state_count = static_cast<std::size_t>(CanvasPreviewState::count);
 
-// The keyboard focus cue (the `focus` part) is a shape, not only a colour:
+// The keyboard focus cue (the `focus` part) is a shape, not only a color:
 // a ring at least minimum_canvas_focus_width units wide, drawn
 // canvas_focus_gap units outside the focused node or port, so it shows
-// where a hue difference alone would not (forced high contrast, colour
-// blindness, a theme whose focus colour is near its line colour).
+// where a hue difference alone would not (forced high contrast, color
+// blindness, a theme whose focus color is near its line color).
 inline constexpr double minimum_canvas_focus_width = 2.0;
 inline constexpr double canvas_focus_gap = 2.0;
 
@@ -91,7 +91,7 @@ enum class CanvasLinkStyle : std::uint8_t { plain, dashed };
 
 // A filled and outlined canvas part (the background, a node, its header,
 // a port, a lamp, the marquee): its area, its line, the line's width and
-// its corner radius, in view units. A transparent colour or a zero width
+// its corner radius, in view units. A transparent color or a zero width
 // draws nothing of that half.
 struct GUI_FORMS_API CanvasArea final {
     Color fill{};
@@ -104,7 +104,7 @@ struct GUI_FORMS_API CanvasArea final {
     }
 };
 
-// A link's stroke: its colour and width, its dash and gap (a dash of 0 is
+// A link's stroke: its color and width, its dash and gap (a dash of 0 is
 // solid), and its halo, a wider stroke `halo_width` beyond each side drawn
 // under it (0 draws none). Lengths in view units.
 struct GUI_FORMS_API CanvasLine final {
@@ -120,7 +120,7 @@ struct GUI_FORMS_API CanvasLine final {
     }
 };
 
-// The world grid: minor and major colours, one line width (view units),
+// The world grid: minor and major colors, one line width (view units),
 // the minor spacing in world units at zoom 1, and the band of view spacings
 // the shown level keeps to (select_grid_level; its maximum is exactly
 // grid_level_ratio times its minimum). `minor_shown` is false in forced
@@ -156,7 +156,7 @@ struct GUI_FORMS_API CanvasFlow final {
 // each layer's clamped contrast.
 enum class CanvasTextureBlend : std::uint8_t { multiply, screen };
 
-// Every canvas part in every state, as one theme draws them in one colour
+// Every canvas part in every state, as one theme draws them in one color
 // scheme and contrast. `texture` holds the theme's procedural and finish layers, bottom
 // first, each with its contrast clamped (layers of contrast 0 are dropped);
 // none where the theme sets none, and always in forced high contrast. `titles` are the header's title ink by
@@ -181,7 +181,7 @@ struct GUI_FORMS_API CanvasLook final {
     CanvasFlow flow{};
     // A port's label ink, by port state.
     std::array<Color, canvas_port_state_count> port_labels{};
-    // The focus ring: its line colour, width (at least
+    // The focus ring: its line color, width (at least
     // minimum_canvas_focus_width) and the radius it adds to the item's
     // corners; its fill is clear.
     CanvasArea focus{};
@@ -205,22 +205,22 @@ struct GUI_FORMS_API CanvasLook final {
 // the part's name and node_canvas_control_id as the control type, so the
 // rules match the canvas's classes and stable ID: the grid variants
 // `paper`, `blue`, `green` and `grey` are classes). `context` carries the
-// canvas's colour scheme and contrast (Control::visual_context); each part
+// canvas's color scheme and contrast (Control::visual_context); each part
 // is resolved in its own states over it.
 // - A field no rule sets takes the stock value the part table states,
-//   coloured from the theme's basic style.
+//   colored from the theme's basic style.
 // - Dark: where the theme derives its dark variant (ThemeDarkVariant::
-//   derived), every colour is mapped by the dark colour rule by what it
+//   derived), every color is mapped by the dark color rule by what it
 //   paints (the canvas as a well, nodes and ports as stock faces, headers
 //   as chrome, lines as lines, selection cues as cues, titles as ink, and
-//   the colours that carry state as signals, which keep their hue: a lamp
+//   the colors that carry state as signals, which keep their hue: a lamp
 //   on stays green, in error red, off neutral; an accepted drop green, a
 //   rejected one red; an invalid link red); a theme with an authored dark
-//   variant keeps its rules' colours and maps only the stock values. The
+//   variant keeps its rules' colors and maps only the stock values. The
 //   texture screens instead of multiplying (CanvasTextureBlend).
 // - Forced high contrast: no rule applies (the engine's pass); areas take
 //   the plate, lines the state's edge, a selected link a two-unit halo in
-//   the focus colour; minor grid lines and the marquee's fill are clear and
+//   the focus color; minor grid lines and the marquee's fill are clear and
 //   there is no texture.
 // Reads the theme only; the result owns everything it holds.
 [[nodiscard]] GUI_FORMS_API CanvasLook resolve_canvas_look(const Theme& theme, const Control& canvas,
@@ -230,7 +230,7 @@ struct GUI_FORMS_API CanvasLook final {
 // it with `:item()`: its stable ID (`:item(#n42)`) and classes
 // (`:item(.warning)`). A socket's data type is an item class on its port
 // and on the links it carries, conventionally `socket-<type>`
-// (`node-canvas::part(port):item(.socket-float)`), so a theme colours by
+// (`node-canvas::part(port):item(.socket-float)`), so a theme colors by
 // data type. Both views are borrowed for the call.
 struct GUI_FORMS_API CanvasItem final {
     std::string_view id{};
@@ -274,7 +274,7 @@ struct GUI_FORMS_API CanvasView final {
 [[nodiscard]] GUI_FORMS_API ProceduralFill canvas_texture_fill(const CanvasTextureLayer& layer,
                                                                CanvasTextureBlend blend) noexcept;
 
-// The canvas background of `canvas` over `area`: the region's colour, then
+// The canvas background of `canvas` over `area`: the region's color, then
 // each texture layer, then the grid (the level select_grid_level chooses for
 // `view.zoom`, one fill_grid_pattern pass with the level's fade).
 // - A procedural layer is a baked pattern, never an image: a material of
@@ -282,7 +282,7 @@ struct GUI_FORMS_API CanvasView final {
 //   engine (ThemeEngine::paint_material_blocks, record `texture.<index>`).
 //   Its tiles are anchored at world (0, 0) and stay at the tile's logical
 //   size at every zoom, so the grain stays sharp.
-// - A finish layer is the layer's finish, in its theme's colours, as a
+// - A finish layer is the layer's finish, in its theme's colors, as a
 //   property of the world: evaluated at world device pixels at the
 //   window's scale times the zoom, from the window's world finish tiles
 //   (ThemeEngine::paint_finish_tiles, record `texture.<index>`), so it is
@@ -297,7 +297,7 @@ struct GUI_FORMS_API CanvasView final {
 //   new zoom paints new ones; until then the place shows no finish). Each
 //   paint draws, per layer, one raster per block or tile meeting the area.
 // A view that is not placed (a non-finite origin or zoom, or a zoom not
-// above 0) draws the colour alone.
+// above 0) draws the color alone.
 GUI_FORMS_API void paint_canvas_background(Painter& painter, const Control& canvas, const CanvasLook& look,
                                            Rect area, CanvasView view);
 

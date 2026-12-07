@@ -100,7 +100,7 @@ private:
 // (Escape or the title bar's close button) returns cancel, or ok for a box
 // whose only button is OK, as in Windows Forms; a Yes/No or Abort, Retry,
 // Ignore box, which the user cannot close without choosing, returns none
-// when the host closes it. The options are presentation: Windows honours
+// when the host closes it. The options are presentation: Windows honors
 // both; on X11 either aligns the text to the right; macOS lays its alerts
 // out in the system's own direction and shows the box as without them.
 //

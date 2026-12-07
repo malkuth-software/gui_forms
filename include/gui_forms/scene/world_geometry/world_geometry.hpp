@@ -74,7 +74,7 @@ struct GUI_FORMS_API WorldRect final {
 }
 
 // `rect` grown by `margin` on every side (a negative margin shrinks it,
-// never below an empty rectangle at its centre).
+// never below an empty rectangle at its center).
 [[nodiscard]] inline WorldRect world_rect_inflated(const WorldRect& rect, double margin) noexcept {
     double width = rect.width + 2.0 * margin;
     double height = rect.height + 2.0 * margin;

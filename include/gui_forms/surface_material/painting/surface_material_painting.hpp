@@ -22,7 +22,7 @@ GUI_FORMS_API void paint_surface_material(Painter& painter, Rect bounds,
     const SurfaceMaterial& material) noexcept;
 // How far a material drawn over a box of `box` reaches outside it,
 // transform included: the box grown by the untransformed reach, turned
-// and scaled about its centre, bounds what the material paints, and these
+// and scaled about its center, bounds what the material paints, and these
 // outsets cover that bound. With the identity they are the untransformed
 // reach. For a transform, each horizontal outset is
 // max(|xx|, 1) A + |xy| B - w / 2 and each vertical one
@@ -79,7 +79,7 @@ GUI_FORMS_API void resolve_material_clip_path(const MaterialClipPath& clip, Rect
 // (surface_material_shaped); otherwise does nothing. In order: a save, a
 // clip to surface_material_paint_bounds(bounds, material) (the transformed
 // bound, so a scaled or turned face widens what it paints rather than
-// being cut), the transform group of its transform about the box's centre
+// being cut), the transform group of its transform about the box's center
 // (bounded, in the group's own coordinates, by the box grown by the
 // untransformed reach), then a save and the clip path resolved into
 // `scratch` inside the group. end_surface_material_shape, given the same material,

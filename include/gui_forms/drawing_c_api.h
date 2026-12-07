@@ -156,7 +156,7 @@ typedef struct gd_rect {
 } gd_rect;
 
 /* One string of recorder_draw_strings: UTF-8 text (borrowed for the call),
-   its origin and its colour. */
+   its origin and its color. */
 typedef struct gd_text_item {
     gd_string_view text; /* UTF-8, borrowed for the call */
     gd_point origin; /* where the string starts */
@@ -279,7 +279,7 @@ typedef enum gd_line_cap {
 } gd_line_cap;
 
 /* Marker glyphs; CIRCLE to TRIANGLE_RIGHT are filled, CROSS to ASTERISK
-   are strokes in the edge colour. */
+   are strokes in the edge color. */
 typedef enum gd_marker_shape {
     GD_MARKER_CIRCLE = 0,
     GD_MARKER_SQUARE = 1,
@@ -301,9 +301,9 @@ typedef enum gd_fill_direction {
     GD_FILL_TOP_TO_BOTTOM = 3
 } gd_fill_direction;
 
-/* A marker centred on each point: size its full width (finite, positive),
+/* A marker centered on each point: size its full width (finite, positive),
    fill its inside, edge its outline (or lines) edge_width wide (finite,
-   non-negative). An empty colour or a zero width draws nothing of that
+   non-negative). An empty color or a zero width draws nothing of that
    part. */
 typedef struct gd_marker_style {
     uint32_t shape; /* the marker's shape */
@@ -944,7 +944,7 @@ typedef struct gd_api_v0 {
     gd_result (*recorder_fill_proportion)(gd_handle recorder, gd_handle brush,
                                           gd_rect track, gd_corner_radii radii,
                                           double proportion, uint32_t direction);
-    /* The string in brush's colour, and in on_fill_color where it lies over
+    /* The string in brush's color, and in on_fill_color where it lies over
        fill; up to five draw_string commands. The transform must be a scale
        and translation. */
     gd_result (*recorder_draw_string_over_fill)(gd_handle recorder, gd_string_view text,
@@ -984,7 +984,7 @@ typedef struct gd_api_v0 {
     gd_result (*recorder_draw_polyline_runs)(gd_handle recorder, gd_handle pen,
                                              const gd_point* points, uint64_t count);
     /* Each of count (1 through 1,000,000) finite rectangles filled in its own
-       colour, colors[i] for rects[i]; each run of equal colours records one
+       color, colors[i] for rects[i]; each run of equal colors records one
        fill_rectangles with a solid brush. */
     gd_result (*recorder_fill_rectangles_each)(gd_handle recorder, const gd_rect* rects,
                                                const gd_color* colors, uint64_t count);
@@ -1005,7 +1005,7 @@ typedef struct gd_api_v0 {
                                               gd_handle font, gd_handle brush,
                                               gd_rect layout, gd_handle format);
     /* count (1 through 65,536) strings in one font and format, items[i] at its
-       origin in its colour: one draw_string command each, in order. */
+       origin in its color: one draw_string command each, in order. */
     gd_result (*recorder_draw_strings)(gd_handle recorder, gd_handle font,
                                        gd_handle format, const gd_text_item* items,
                                        uint64_t count);
@@ -1039,8 +1039,8 @@ typedef struct gd_api_v0 {
     gd_result (*graphics_path_add_beziers)(gd_handle path, const gd_point* points, uint64_t count);
     /* A closed figure through count (3 or more) points. */
     gd_result (*graphics_path_add_polygon)(gd_handle path, const gd_point* points, uint64_t count);
-    /* A closed pie wedge: the centre of bounds, the arc as add_arc says, and
-       back to the centre. */
+    /* A closed pie wedge: the center of bounds, the arc as add_arc says, and
+       back to the center. */
     gd_result (*graphics_path_add_pie)(gd_handle path, gd_rect bounds, double start_angle,
                                        double sweep_angle);
     /* 0 alternate (even-odd), 1 winding (non-zero). */
@@ -1053,7 +1053,7 @@ typedef struct gd_api_v0 {
      * The string as recorder_draw_string draws it at origin, turned about
      * origin by degrees (finite; positive turns anticlockwise as seen, so 90
      * reads up the surface), with the same font, shaping, format and
-     * colour, under the transform and clip in force. One draw_string command
+     * color, under the transform and clip in force. One draw_string command
      * whose recorded transform is the turn followed by the transform in
      * force; the state in force is unchanged. 0 degrees records exactly what
      * recorder_draw_string records. A refusal records nothing.
@@ -1186,29 +1186,29 @@ typedef struct gd_api_v0 {
     /* The map from the bitmap's pixel units to the recorder's units; every
        element finite. */
     gd_result (*texture_brush_set_transform)(gd_handle brush, gd_matrix transform);
-    /* A radial gradient from center_color at the centre to edge_color on
+    /* A radial gradient from center_color at the center to edge_color on
        the circle of radius (positive, at most 1,000,000) about center
-       (finite). Past the circle wrap_mode repeats the colours
+       (finite). Past the circle wrap_mode repeats the colors
        (GD_WRAP_TILE), reflects them (the three flips) or holds the edge
-       colour (GD_WRAP_CLAMP). Colours interpolate premultiplied, in
+       color (GD_WRAP_CLAMP). Colors interpolate premultiplied, in
        sRGB-encoded values. */
     gd_result (*radial_gradient_brush_create)(gd_point center, double radius,
                                               gd_color center_color, gd_color edge_color,
                                               uint32_t wrap_mode, gd_handle* brush);
-    /* As linear_gradient_set_interpolation: 2 through 4,096 colours at
+    /* As linear_gradient_set_interpolation: 2 through 4,096 colors at
        strictly ascending positions from 0 to 1. */
     gd_result (*radial_gradient_brush_set_interpolation)(gd_handle brush,
                                                          const gd_color* colors,
                                                          const double* positions,
                                                          uint64_t count);
     /* Moves position 0 to focus, which must lie strictly inside the circle:
-       the colour at a point is then the one at offset t whose circle, of
+       the color at a point is then the one at offset t whose circle, of
        radius t * radius about focus + t * (center - focus), passes through
        it. A focus on or outside the circle fails
        GD_ERROR_INVALID_ARGUMENT. */
     gd_result (*radial_gradient_brush_set_focus)(gd_handle brush, gd_point focus);
     /* Makes the edge an ellipse of radius_x across and radius_y down about
-       the centre (each positive, at most 1,000,000; owner, 2026-11-16):
+       the center (each positive, at most 1,000,000; owner, 2026-11-16):
        every circle above becomes the ellipse of those radii scaled by t. A
        radius out of range, or a focus that would not lie strictly inside
        the new ellipse, fails GD_ERROR_INVALID_ARGUMENT and changes
@@ -1234,18 +1234,18 @@ typedef struct gd_api_v0 {
      * shaded triangles (owner, 2026-11-17), GraphicsRecorder::
      * fill_triangles in C++.
      *
-     * count points, three corners per triangle, and one colour per corner
+     * count points, three corners per triangle, and one color per corner
      * in colors[i] for points[i]: count a multiple of 3, 3 through 999,999,
      * every point finite. Records one fill_triangles command. A triangle's
-     * colour is its corners' colours weighted by barycentric coordinates,
+     * color is its corners' colors weighted by barycentric coordinates,
      * interpolated premultiplied in linear light (alpha as it is), so a
-     * corner draws its own colour exactly. Corners are rounded to 1/16
+     * corner draws its own color exactly. Corners are rounded to 1/16
      * device pixel; a sample on an edge belongs to the triangle for which
      * the edge is a top or left edge, so triangles sharing an edge leave no
      * gap and no double coverage, and where triangles of one call overlap
      * the later one wins. Each pixel is drawn once per call: one sample at
-     * its centre with smoothing none or high speed, else 4 by 4 samples,
-     * its colour their linear-light mean and its coverage the share
+     * its center with smoothing none or high speed, else 4 by 4 samples,
+     * its color their linear-light mean and its coverage the share
      * covered. The transform and clip in force apply as for every
      * command (the clip cuts whole pixels). A count of 0 or not a multiple
      * of 3 fails GD_ERROR_INVALID_ARGUMENT, more than 1,000,000 points

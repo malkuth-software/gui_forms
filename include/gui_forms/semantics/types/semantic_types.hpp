@@ -30,10 +30,10 @@ namespace gui_forms {
 // does not report a task's progress. toggle_switch (W-4; a ToggleSwitch,
 // on or off at once, named so because `switch` is a C++ keyword) and
 // search_box (W-4; a SearchField, a text box whose text is a query) are
-// specialisations: a host without a mapping of its own publishes them as
+// specializations: a host without a mapping of its own publishes them as
 // their fallbacks, check_box and text_box (semantic_role_fallback), and
 // both act as their fallbacks do. figure (IMGUI_IMPLOT_STUDY B.4) is a
-// plot or chart: an image whose description summarises the data it shows,
+// plot or chart: an image whose description summarizes the data it shows,
 // with a keyboard point cursor and a table companion; its fallback is
 // image. `count` is not a role; it sizes tables over the roles.
 enum class SemanticRole : std::uint8_t {
@@ -50,8 +50,8 @@ enum class SemanticRole : std::uint8_t {
 
 inline constexpr std::size_t semantic_role_count = static_cast<std::size_t>(SemanticRole::count);
 
-// The role `role` specialises, which a host without a mapping for `role`
-// publishes, and whose behaviour (patterns, interfaces, checked value and
+// The role `role` specializes, which a host without a mapping for `role`
+// publishes, and whose behavior (patterns, interfaces, checked value and
 // text) `role` shares: check_box for toggle_switch, text_box for
 // search_box, image for figure, pane for document (a read-only page of
 // text, such as a help page) and static_text for heading (a heading in a

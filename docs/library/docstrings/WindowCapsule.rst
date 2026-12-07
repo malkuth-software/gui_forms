@@ -93,7 +93,7 @@ the minimize drag's spring-back animate; with reduced motion they take their
 targets at once. A press whose capture is taken away cancels the gesture.
 
 To assistive technology the capsule is a group named "Window controls" (or
-its accessible name) whose sections are buttons: "Maximise or minimise",
+its accessible name) whose sections are buttons: "Maximize or minimize",
 "Help" and "Move", and "Close" while the X shows. Its parts are ``face``,
 ``left_half``, ``help``, ``right_half``, ``glyph`` (the halves' marks and
 the X), ``label`` (the question mark) and ``focus``.

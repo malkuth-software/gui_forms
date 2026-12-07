@@ -614,7 +614,7 @@ constexpr PropertySpec indicator_lamp_lamp_color_spec{
     .name = "lamp_color",
     .kind = BindingValueKind::color,
     .category = "Appearance",
-    .description = "The colour the lens lights in while on.",
+    .description = "The color the lens lights in while on.",
     .default_value = PropertyDefault::null(),
     .effects = Dirty::paint,
     .nullable = true,

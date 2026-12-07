@@ -307,7 +307,7 @@
   "not_properties": [
     {
       "name": "foreground()",
-      "reason": "the resolved text colour: Control's fore_color when set, else the theme's"
+      "reason": "the resolved text color: Control's fore_color when set, else the theme's"
     },
     {
       "name": "resolved_font()",

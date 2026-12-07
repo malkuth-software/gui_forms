@@ -47,7 +47,7 @@ struct TextBoxTextCapability {
     }
 };
 
-// The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light grey while the field has focus. Throws std::invalid_argument for invalid UTF-8.
+// The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light gray while the field has focus. Throws std::invalid_argument for invalid UTF-8.
 template <typename Declaring>
 struct TextBoxPlaceholderTextCapability {
     GUI_FORMS_LOCALIZABLE(placeholder) PropertyCell<std::string, TextBoxPlaceholderTextCapability<Declaring>> placeholder_text{};

@@ -531,7 +531,7 @@ constexpr PropertySpec command_overflow_panel_group_gap_spec{
     .name = "group_gap",
     .kind = BindingValueKind::number,
     .category = "Layout",
-    .description = "The space between neighbouring groups and before the actuator, 0 through 256.",
+    .description = "The space between neighboring groups and before the actuator, 0 through 256.",
     .default_value = PropertyDefault::number(0.0),
     .effects = invalidation::bounds,
     .range = PropertyRange::between(0.0, 256.0),

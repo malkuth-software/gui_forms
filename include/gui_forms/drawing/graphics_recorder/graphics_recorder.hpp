@@ -107,7 +107,7 @@ struct GUI_FORMS_API DrawingCommand final {
     std::string text;
     // fill_rectangles: the rectangles.
     std::vector<RectF> rects;
-    // draw_markers: the style (the centres are in `points`).
+    // draw_markers: the style (the centers are in `points`).
     MarkerStyle marker;
     // fill_grid_pattern: the grid (the area is `rect`).
     GridPatternStyle grid;
@@ -116,8 +116,8 @@ struct GUI_FORMS_API DrawingCommand final {
     CornerRadii radii;
     double scalar{};
     FillDirection direction{FillDirection::left_to_right};
-    // fill_triangles: one colour per point in `points`, three points (and
-    // three colours) per triangle.
+    // fill_triangles: one color per point in `points`, three points (and
+    // three colors) per triangle.
     std::vector<Color> colors;
     // draw_string: true when the text is laid out in `rect`
     // (draw_string_in_rect) rather than placed at `first`.
@@ -188,14 +188,14 @@ public:
     void draw_string_in_rect(std::string_view utf8, const Font& font, const SolidBrush& brush, RectF layout,
                              const StringFormat& format);
     // One string of draw_strings: its text (lent for the call), its origin,
-    // and its colour.
+    // and its color.
     struct GUI_FORMS_API TextItem final {
         std::string_view text;
         PointF origin{};
         Color color;
     };
     static constexpr std::size_t maximum_text_items = 65536;
-    // Strings in one font and format, each in its own colour at its own
+    // Strings in one font and format, each in its own color at its own
     // origin (gd_* ABI 0.5, the flame graph demonstrator's D3): one
     // draw_string per item, in order. 1 through maximum_text_items items,
     // each bounded valid UTF-8 at a finite origin; the whole list is
@@ -234,7 +234,7 @@ public:
     // Independent segments, each a pair of points (an even count, 2 or
     // more), with the pen's caps and dashes and no joins.
     void draw_line_segments(const Pen& pen, std::span<const PointF> points);
-    // A marker centred on each of 1 or more points. The style's size is
+    // A marker centered on each of 1 or more points. The style's size is
     // finite and positive, its edge width finite and non-negative.
     void draw_markers(std::span<const PointF> centers, const MarkerStyle& style);
     // The grid lines that cross `rect`, clipped to it (the blueprint
@@ -282,15 +282,15 @@ public:
     // unbroken points records one draw_lines, and a run of one records
     // nothing.
     void draw_polyline_runs(const Pen& pen, std::span<const PointF> points);
-    // Each of 1 or more finite rectangles filled in its own colour (the
+    // Each of 1 or more finite rectangles filled in its own color (the
     // Painter's fill_rects_each): `colors` holds one per rectangle. Each
-    // run of consecutive equal colours records one fill_rectangles with a
-    // solid brush of that colour.
+    // run of consecutive equal colors records one fill_rectangles with a
+    // solid brush of that color.
     void fill_rectangles_each(std::span<const RectF> rects, std::span<const Color> colors);
 
     // Shaded triangles (Gouraud shading; owner, 2026-11-17, for facets
     // shaded per corner). `points` holds three corners per triangle and
-    // `colors` one colour per corner, in the same order: the same count, a
+    // `colors` one color per corner, in the same order: the same count, a
     // multiple of three, 3 through maximum_batch_elements (333,333
     // triangles), every point finite. The whole input is checked first; a
     // refusal is reported by its status and records nothing. A disposed
@@ -298,12 +298,12 @@ public:
     // Records one fill_triangles command with the state in force.
     //
     // The raster's rules (execute_recorder, recorder_execute):
-    // - Colour: inside a triangle the colour is its corners' colours
+    // - Color: inside a triangle the color is its corners' colors
     //   weighted by the point's barycentric coordinates, interpolated
     //   premultiplied in linear light as every GUI.Drawing gradient is
     //   (gui_forms/types/linear_light/linear_light.hpp), alpha as it is. A
     //   point on an edge is the two corners' linear-light blend, and a
-    //   corner is its own colour exactly. An empty colour is transparent.
+    //   corner is its own color exactly. An empty color is transparent.
     // - Coverage and seams: the corners are taken to device pixels through
     //   the command's transform and rounded to 1/16 pixel. A sample belongs
     //   to a triangle when it lies inside it, or on an edge that is a top
@@ -311,17 +311,17 @@ public:
     //   sharing an edge (the same two corners) cover each sample along it
     //   exactly once, with no gap. Where triangles of one command overlap,
     //   a sample takes the later triangle. Each pixel is then drawn once
-    //   per command: its colour the linear-light mean of its samples', its
+    //   per command: its color the linear-light mean of its samples', its
     //   coverage the share of its samples covered. With the smoothing mode
-    //   none or high_speed a pixel has one sample, at its centre (hard
+    //   none or high_speed a pixel has one sample, at its center (hard
     //   edges); otherwise 16, on a 4 by 4 grid. So a quad of two triangles
-    //   in one colour fills uniformly, the diagonal included, translucent
+    //   in one color fills uniformly, the diagonal included, translucent
     //   or not.
-    // - Compositing: the pixel's colour, at its coverage, over the target
+    // - Compositing: the pixel's color, at its coverage, over the target
     //   (source_over), or replacing the target in proportion to its
     //   coverage (source_copy), in sRGB-encoded premultiplied bytes as the
     //   other commands composite.
-    // - Clip: the clip in force cuts whole pixels, those whose centres lie
+    // - Clip: the clip in force cuts whole pixels, those whose centers lie
     //   inside it, as the other commands' clip does.
     // - Limits: a corner farther than 8,388,608 device pixels from the
     //   origin after the transform refuses the command (limit exceeded); a

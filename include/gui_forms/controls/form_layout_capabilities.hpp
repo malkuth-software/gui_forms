@@ -38,7 +38,7 @@ struct FormLayoutCaptionWidthCapability {
     }
 };
 
-// Where each caption sits in the caption column: at its start (the default), centre or end (beside the control).
+// Where each caption sits in the caption column: at its start (the default), center or end (beside the control).
 template <typename Declaring>
 struct FormLayoutCaptionAlignmentCapability {
     PropertyCell<HorizontalAlignment, FormLayoutCaptionAlignmentCapability<Declaring>> caption_alignment{HorizontalAlignment::start};

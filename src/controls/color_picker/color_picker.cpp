@@ -695,7 +695,7 @@ constexpr PropertySpec color_picker_value_spec{
     .name = "value",
     .kind = BindingValueKind::color,
     .category = "Data",
-    .description = "The picked colour.",
+    .description = "The picked color.",
     .default_value = PropertyDefault::color(Color::rgba(255, 255, 255)),
     .effects = Dirty::paint | Dirty::semantics,
     .operations = {true, true, false, true},

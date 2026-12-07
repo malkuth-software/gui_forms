@@ -23,7 +23,7 @@ class SplashscreenSurface;
 
 // A splashscreen (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part S; a
 // Splash of kind splashscreen) shown before Application::create, while the
-// program loads: a borderless window centred on the primary monitor that
+// program loads: a borderless window centered on the primary monitor that
 // takes no input. It is the program's artwork plus one status line and an
 // optional progress bar in fixed built-in styling, with no sheet (owner,
 // 2026-11-08: Q-S1 (a)); a minimal paint path of its own draws them with

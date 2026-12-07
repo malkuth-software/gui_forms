@@ -21,8 +21,8 @@
 // does for the LCD controls); the control paints the part with paint_part
 // and supplies only what a theme cannot know, in PartPaint::generator:
 // - a few numbers that move (an LCD's lamp level, a needle's value);
-// - a colour the application chose (the lamp's), standing in for the
-//   generator's own colour parameter of that meaning;
+// - a color the application chose (the lamp's), standing in for the
+//   generator's own color parameter of that meaning;
 // - its content (the dots a pane shows, the ink of a gauge's scale), which
 //   the generator draws through.
 //
@@ -80,7 +80,7 @@ protected:
 // one of its numbers (PartGeneratorInputs::moving): planes derived from
 // everything but the moving numbers, with the key they were derived for.
 // Each generator defines its own; the part's record owns it and drops it
-// with the record. A generator recognises its own by its `kind`.
+// with the record. A generator recognizes its own by its `kind`.
 class GUI_FORMS_API PartGeneratorMemo {
 public:
     virtual ~PartGeneratorMemo();
@@ -119,7 +119,7 @@ struct GUI_FORMS_API PartGeneratorInputs final {
 };
 
 // Whether a raster drawn for `left` is a raster for `right`: the same
-// numbers, colour, sharing and content (the same object, or contents of
+// numbers, color, sharing and content (the same object, or contents of
 // one kind equal by value). `moving` is not compared.
 [[nodiscard]] GUI_FORMS_API bool same_generator_inputs(const PartGeneratorInputs& left,
                                                        const PartGeneratorInputs& right) noexcept;

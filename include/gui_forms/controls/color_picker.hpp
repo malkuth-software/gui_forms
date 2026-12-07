@@ -16,7 +16,7 @@ namespace gui_forms {
 // The parts of a ColorPicker a pointer press or the keyboard edits.
 enum class ColorPickerPart : std::uint8_t { none, field, hue, alpha };
 
-// A colour in hue, saturation and brightness (HSV): hue in degrees [0, 360),
+// A color in hue, saturation and brightness (HSV): hue in degrees [0, 360),
 // saturation and brightness in [0, 1].
 struct GUI_FORMS_API ColorPickerHsv final {
     double hue{};
@@ -30,7 +30,7 @@ struct GUI_FORMS_API ColorPickerHsv final {
     }
 };
 
-// The stock colour picker (the ImGui-class demonstrator's I2): a
+// The stock color picker (the ImGui-class demonstrator's I2): a
 // saturation-brightness field for the current hue, a vertical hue track,
 // an alpha track (alpha_enabled) and a swatch of the value over a
 // checkerboard. ColorDialog's hosts and ColorValueEditor's drop-down use it.
@@ -45,11 +45,11 @@ struct GUI_FORMS_API ColorPickerHsv final {
 // 1/16 down or up, when alpha_enabled. Each key edit writes the value and
 // raises value_committed.
 //
-// The picker keeps its HSV position apart from the value, so a grey keeps
+// The picker keeps its HSV position apart from the value, so a gray keeps
 // the hue it was picked at; a program's write of `value` recomputes it,
-// keeping the hue when the written colour is grey and the saturation when
-// it is black. Every area is a theme part. The colour areas (field,
-// hue_track, alpha_track, swatch) are wells carrying their content colours
+// keeping the hue when the written color is gray and the saturation when
+// it is black. Every area is a theme part. The color areas (field,
+// hue_track, alpha_track, swatch) are wells carrying their content colors
 // (PartPaint::content_color; design language 8.5, owner decision W-7), which
 // the default and familiar themes' content rules draw as gradients over a
 // checkerboard, the same in every theme and, framed by high contrast's
@@ -75,7 +75,7 @@ public:
     [[nodiscard]] ColorPickerPart dragged_part() const noexcept { return dragged_; }
 
     // HSV and RGB conversions the picker uses. hsv_of keeps `previous`'s hue
-    // for a grey and its saturation for black.
+    // for a gray and its saturation for black.
     [[nodiscard]] static Color color_of(ColorPickerHsv hsv, std::uint8_t alpha) noexcept;
     [[nodiscard]] static ColorPickerHsv hsv_of(Color colour, ColorPickerHsv previous) noexcept;
 

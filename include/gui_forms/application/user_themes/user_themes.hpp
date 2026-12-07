@@ -47,7 +47,7 @@ inline constexpr std::string_view built_in_theme_name = "built-in";
 enum class UserThemeOrigin : std::uint8_t { beside_program, per_user };
 
 // One theme found: compiled, or refused with its diagnostics (a list shows
-// it greyed out).
+// it grayed out).
 struct GUI_FORMS_API UserThemeCandidate final {
     std::string name{};
     UserThemeOrigin origin{UserThemeOrigin::beside_program};

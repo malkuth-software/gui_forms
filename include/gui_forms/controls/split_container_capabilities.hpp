@@ -57,7 +57,7 @@ struct SplitContainerSplitterDistanceCapability {
     }
 };
 
-// The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centred. A zero, negative or non-finite value throws std::invalid_argument.
+// The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centered. A zero, negative or non-finite value throws std::invalid_argument.
 template <typename Declaring>
 struct SplitContainerSplitterWidthCapability {
     PropertyView<double, SplitContainerSplitterWidthCapability<Declaring>> splitter_width;

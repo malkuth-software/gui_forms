@@ -786,7 +786,7 @@ bool ValuePass::colour_arguments(std::uint32_t function, const ChildList& childr
     if (children.count > 0U) {
         const ValueComponent& first = value_.components[children.index[0]];
         if (first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "from")) {
-            report(DiagnosticCode::value_form_not_admitted, first.token, "relative colour");
+            report(DiagnosticCode::value_form_not_admitted, first.token, "relative color");
             return false;
         }
     }
@@ -846,7 +846,7 @@ bool ValuePass::colour_from_rgb(std::uint32_t function) {
         const bool number = written.kind == ValueComponentKind::number &&
                             (written.unit == ValueUnit::none || written.unit == ValueUnit::percent);
         if (!number) {
-            report(DiagnosticCode::value_wrong_kind, written.token, "colour channel");
+            report(DiagnosticCode::value_wrong_kind, written.token, "color channel");
             return false;
         }
         if (written.unit == ValueUnit::percent) {
@@ -938,11 +938,11 @@ bool ValuePass::read_mix_item(const ChildList& children, std::size_t first, std:
             item.has_percentage = true;
             continue;
         }
-        report(DiagnosticCode::value_wrong_kind, written.token, "color-mix() takes a colour and a percentage");
+        report(DiagnosticCode::value_wrong_kind, written.token, "color-mix() takes a color and a percentage");
         return false;
     }
     if (!item.has_colour) {
-        report(DiagnosticCode::value_syntax, value_.components[function].token, "color-mix() side without a colour");
+        report(DiagnosticCode::value_syntax, value_.components[function].token, "color-mix() side without a color");
         return false;
     }
     return true;
@@ -1089,7 +1089,7 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
             return false;
         }
         if (!paired) {
-            report(DiagnosticCode::value_form_not_admitted, named.token, "a side of a single colour role");
+            report(DiagnosticCode::value_form_not_admitted, named.token, "a side of a single color role");
             return false;
         }
         side = foreground ? ColourRoleSide::foreground : ColourRoleSide::background;
@@ -1137,7 +1137,7 @@ bool ValuePass::colour_from_env(std::uint32_t function) {
         if (written.kind == ValueComponentKind::keyword) fallback = named_colour(written.text);
     }
     if (!shaped || !fallback) {
-        report(DiagnosticCode::value_syntax, token, "env(system-accent | system-highlight, <colour>)");
+        report(DiagnosticCode::value_syntax, token, "env(system-accent | system-highlight, <color>)");
         return false;
     }
     const ValueComponent& named = value_.components[children.index[0]];
@@ -1172,7 +1172,7 @@ bool ValuePass::colour_from_oklch_function(std::uint32_t function) {
         const ValueComponent& first = value_.components[children.index[0]];
         if (first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "from")) {
             if (children.count < 2U) {
-                report(DiagnosticCode::value_syntax, token, "oklch(from <colour> l c h)");
+                report(DiagnosticCode::value_syntax, token, "oklch(from <color> l c h)");
                 return false;
             }
             const ValueComponent& written = value_.components[children.index[1]];
@@ -1180,7 +1180,7 @@ bool ValuePass::colour_from_oklch_function(std::uint32_t function) {
             if (written.kind == ValueComponentKind::colour) colour = written.colour;
             if (written.kind == ValueComponentKind::keyword) colour = named_colour(written.text);
             if (!colour) {
-                report(DiagnosticCode::value_wrong_kind, written.token, "oklch(from <colour> ...)");
+                report(DiagnosticCode::value_wrong_kind, written.token, "oklch(from <color> ...)");
                 return false;
             }
             if (written.kind == ValueComponentKind::colour) source_origin = written.origin;
@@ -1237,7 +1237,7 @@ bool ValuePass::colour_from_oklch_function(std::uint32_t function) {
         if (!after_slash) ++count;
     }
     if (count != 3U) {
-        report(DiagnosticCode::value_syntax, token, relative ? "oklch(from <colour> l c h)" : "oklch(l c h)");
+        report(DiagnosticCode::value_syntax, token, relative ? "oklch(from <color> l c h)" : "oklch(l c h)");
         return false;
     }
     OklchColour made{};
@@ -1284,7 +1284,7 @@ bool ValuePass::colour_from_contrast_hold(std::uint32_t function) {
         }
     }
     if (!shaped || colour_count < 2U) {
-        report(DiagnosticCode::value_syntax, token, "contrast-hold(<colour>, <ratio from 1 to 21>, <ground>, ...)");
+        report(DiagnosticCode::value_syntax, token, "contrast-hold(<color>, <ratio from 1 to 21>, <ground>, ...)");
         return false;
     }
     // Away from the grounds: darker where the colour is darker than the

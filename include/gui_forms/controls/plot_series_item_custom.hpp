@@ -31,7 +31,7 @@ struct GUI_FORMS_API PlotCustomExtent final {
 // A plot kind PlotView does not have, drawn inside PlotView's frame (the
 // plot demonstrator's gap P1): installed on a PlotSeriesItem with
 // set_custom, it gets the plot's margins, axes, ticks, grid, view model
-// (pan, zoom, fit), legend entry, hiding and theme colour, and draws only
+// (pan, zoom, fit), legend entry, hiding and theme color, and draws only
 // its marks. While installed, the item's points and `kind` are not drawn.
 //
 // The plot calls it on its UI thread, during its layout, paint and input:
@@ -46,12 +46,12 @@ public:
 
     // The data it covers, for fitting the axes.
     [[nodiscard]] virtual PlotCustomExtent extent() const = 0;
-    // The most points, rectangles or colours one paint writes through
+    // The most points, rectangles or colors one paint writes through
     // `marks` (the plot reserves them before painting, so the paint does
     // not allocate). The default is none beyond the plot's own.
     [[nodiscard]] virtual std::size_t mark_capacity() const noexcept;
     // Draws the marks through `painter` under the plot's clip, mapping data
-    // through `transform`. `color` is the series' theme colour
+    // through `transform`. `color` is the series' theme color
     // (plot_series_color); `marks` is the plot's reused mark painter.
     virtual plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform,
                                         plots::SeriesMarkPainter& marks, Color color) = 0;
@@ -62,7 +62,7 @@ public:
 };
 
 // A heatmap (P2): `values` row-major, rows × columns, row 0 at the top of
-// the data rectangle [area_x] × [area_y], coloured through a built-in
+// the data rectangle [area_x] × [area_y], colored through a built-in
 // colormap over `domain` (the finite values' extent unless set). Its
 // extent is the area; a pick names the cell under the pointer (element
 // row * columns + column, y its value).
@@ -75,7 +75,7 @@ public:
                   plots::PlotRange area_y);
     void set_colormap(plots::BuiltInColormap colormap) noexcept { colormap_ = colormap; }
     [[nodiscard]] plots::BuiltInColormap colormap() const noexcept { return colormap_; }
-    // A fixed colour domain (valid), or none to follow the values.
+    // A fixed color domain (valid), or none to follow the values.
     void set_domain(stxlib::Optional<plots::PlotRange> domain);
     [[nodiscard]] plots::PlotRange domain() const noexcept;
     [[nodiscard]] std::size_t rows() const noexcept { return rows_; }
@@ -99,7 +99,7 @@ private:
 };
 
 // A histogram (P2): `samples` counted into `bins` fixed bins over their
-// finite extent (or a set range), drawn as bars in the series colour. Its
+// finite extent (or a set range), drawn as bars in the series color. Its
 // extent is the bins' range by [0, the largest count]; a pick names the
 // bin under the pointer (element its index, y its count).
 class GUI_FORMS_API PlotHistogramSeries final : public PlotCustomSeries {

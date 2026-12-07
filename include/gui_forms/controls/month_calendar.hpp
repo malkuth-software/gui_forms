@@ -23,7 +23,7 @@ namespace gui_forms {
 // A month calendar (Windows Forms' MonthCalendar): one or more month pages
 // on which the user selects a date or a run of dates. Each month shows its
 // title, the weekday names, optionally week numbers, and its own days (days
-// of neighbouring months are not shown). The arrows beside the first and
+// of neighboring months are not shown). The arrows beside the first and
 // last titles scroll the months. Days outside min_date..max_date are
 // disabled. Months, weekday names, week numbers and days are its four item
 // systems, and every part is painted through the by-role paint path.

@@ -398,14 +398,14 @@ private:
             make_command("gallery.commands.font", "Font", "Choose the document's font"));
         (*font_command_).set_value({"Portsmouth Rapids", 11.0});
         color_command_ = gui_forms::detail::make_library_shared<ColorCommand>(
-            make_command("gallery.commands.colour", "Font colour", "Colour the selected text"));
+            make_command("gallery.commands.colour", "Font color", "Color the selected text"));
         std::shared_ptr<RibbonFontControl> font =
             make_control<RibbonFontControl>(StableId("gallery.commands.ribbon-file-area.font"));
         (*font).set_families({"Portsmouth Rapids", "Carlito", "Tahoma"});
         (*font).command = font_command_;
         std::shared_ptr<RibbonColorPicker> colour =
             make_control<RibbonColorPicker>(StableId("gallery.commands.ribbon-file-area.colour"));
-        (*colour).text = "Font &colour";
+        (*colour).text = "Font &color";
         (*colour).command = color_command_;
         const std::shared_ptr<Ribbon>& ribbon = document_.gallery_commands_ribbon_file_area_bar;
         RibbonTabSpec home{.stable_id = "file-area.home", .text = "&Home"};
@@ -413,7 +413,7 @@ private:
         font_group.commands.push_back({.stable_id = "file-area.font-control", .kind = RibbonCommandKind::font_control,
                                        .text = "Font", .font_control = font});
         font_group.commands.push_back({.stable_id = "file-area.colour", .kind = RibbonCommandKind::color_picker,
-                                       .text = "Font colour", .color_picker = colour});
+                                       .text = "Font color", .color_picker = colour});
         font_group.commands.push_back({.stable_id = "file-area.wrap", .kind = RibbonCommandKind::toggle,
                                        .size = RibbonCommandSize::compact, .command = wrap_command_});
         RibbonGroupSpec document{.stable_id = "file-area.document", .caption = "Document"};

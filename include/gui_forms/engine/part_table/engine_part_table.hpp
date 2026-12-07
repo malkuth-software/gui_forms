@@ -72,7 +72,7 @@ namespace gui_forms {
 //   bakes one reference per distinct request less its sliced lengths: per
 //   material, state and scale, say, for every button of a material,
 //   whatever their widths. A part's raster is assembled from it by copying
-//   (its corners and edges as they are, its centre repeated) and cached
+//   (its corners and edges as they are, its center repeated) and cached
 //   like any other. Labels, icons and the focus ring are parts of their
 //   own, drawn over the face, so they never split a face's reference.
 // - Keyframes (PartRasterRequest::shared). A part whose animated parameters
@@ -176,7 +176,7 @@ struct GUI_FORMS_API AssembledPartMaterial final {
     std::uint64_t look_serial{};
     std::array<const MaterialDeclaration*, material_field_count> fields{};
     Size box{};
-    // The part's em and text colour, where a field reads them (T3 P8c);
+    // The part's em and text color, where a field reads them (T3 P8c);
     // else 0 and transparent black.
     double em{};
     Color current_colour{};
@@ -554,7 +554,7 @@ inline constexpr std::uint32_t finish_tile_side = 128U;
 // The world pixels a tile's raster carries beyond its square on every side
 // (owner, 2026-11-22: a grid showed where tiles met): its raster is
 // finish_tile_raster_side pixels square, its first pixel world pixel
-// (c * side - apron, r * side - apron), and neighbours overlap by twice the
+// (c * side - apron, r * side - apron), and neighbors overlap by twice the
 // apron. Drawn in order, each tile covers the edge of the one before with
 // the same world pixels, so a tile edge that is not composited whole (a
 // raster resampled at another scale, whose edge pixels read transparent
@@ -862,12 +862,12 @@ private:
         std::string lookup;
         // Starts at 1, so that a default handle (generation 0) is never live.
         std::uint32_t generation{1U};
-        // An item record's neighbours in recency order, older and newer, or
+        // An item record's neighbors in recency order, older and newer, or
         // no_slot at either end; unused for other records.
         bool item{};
         std::uint32_t older{no_slot};
         std::uint32_t newer{no_slot};
-        // N36: the record's neighbours among its control's records, in
+        // N36: the record's neighbors among its control's records, in
         // ascending slot order, or no_slot at either end.
         std::uint32_t control_previous{no_slot};
         std::uint32_t control_next{no_slot};

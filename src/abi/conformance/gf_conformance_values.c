@@ -111,10 +111,10 @@ static void geometry_and_enumerations(gf_kit* kit) {
     colour.kind = GF_VALUE_KIND_COLOR;
     colour.color = 0x336699CCu;
     gf_kit_status(kit, round_trip(kit, label, "fore_color", &colour, &read, text, sizeof(text)), GF_STATUS_OK,
-                  "a colour round-trips");
+                  "a color round-trips");
     gf_kit_check(kit, read.kind == GF_VALUE_KIND_COLOR && read.color == 0x336699CCu,
-                 "the colour reads back as 0xRRGGBBAA");
-    gf_kit_status(kit, (*kit).objects.release(label), GF_STATUS_OK, "release the colour label");
+                 "the color reads back as 0xRRGGBBAA");
+    gf_kit_status(kit, (*kit).objects.release(label), GF_STATUS_OK, "release the color label");
 }
 
 void gf_kit_values(gf_kit* kit) {

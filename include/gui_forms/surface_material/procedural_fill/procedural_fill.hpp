@@ -49,7 +49,7 @@ enum class ProceduralPattern : std::uint8_t {
     // diagonals. Its sheen is anisotropic: the tows across the tile catch
     // the light (the figure) and the tows down it stay near the ground;
     // each tow is rounded across (darker at its edges, where it meets its
-    // neighbours) and along its float (darker where it dives under), with
+    // neighbors) and along its float (darker where it dives under), with
     // seeded fibre streaks along it and a seeded tone per crossing.
     carbon_fibre,
 };
@@ -65,9 +65,9 @@ enum class ProceduralPattern : std::uint8_t {
 //   pinstripe's period. The fresco covers the box and does not read it.
 // - `strength` in [0, 1] scales how far the figure departs from the
 //   ground; for the fresco, its blooms' opacity.
-// - The ground is the pattern's base colour, and what the fill draws, as
+// - The ground is the pattern's base color, and what the fill draws, as
 //   a solid, until its pattern is ready; the figure is its contrasting
-//   colour (fibres, grain, stripes, streaks); the fresco also reads
+//   color (fibres, grain, stripes, streaks); the fresco also reads
 //   `accent`, its gradient's last stop, and `bloom`, whose alpha is its
 //   blooms' peak opacity.
 struct GUI_FORMS_API ProceduralFill final {

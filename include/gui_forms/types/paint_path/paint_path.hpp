@@ -25,7 +25,7 @@ namespace gui_forms {
 // - line_to: 1, the end of a straight segment;
 // - quad_to: 2, the control point and the end;
 // - cubic_to: 3, the two control points and the end;
-// - arc_to: 3 slots that are not all positions: the ellipse's centre, its
+// - arc_to: 3 slots that are not all positions: the ellipse's center, its
 //   radii (x the horizontal radius, y the vertical, both positive), and its
 //   angles (x the start, y the sweep, in degrees, measured clockwise in the
 //   painter's y-down coordinates from the +x axis; a sweep beyond a full

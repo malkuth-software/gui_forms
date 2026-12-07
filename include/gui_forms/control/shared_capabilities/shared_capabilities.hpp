@@ -14,7 +14,7 @@ namespace gui_forms {
 // The template is only the assign shape: what a write does lives in each
 // declaring class's hooks, and a family's initial value is given by its
 // bundle's constructor. Nothing generic may treat having a capability as
-// having a behaviour.
+// having a behavior.
 
 // The text the control shows (Text).
 template <typename Declaring>

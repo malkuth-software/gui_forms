@@ -257,7 +257,7 @@ public:
         // parameter's range. `parameters_read_em` is whether any is not 0.
         std::array<double, maximum_primitive_parameters> parameter_em{};
         bool parameters_read_em{};
-        // Where each colour parameter's winning declaration took its colour
+        // Where each color parameter's winning declaration took its color
         // (EC4), by the parameter's position; none for a default.
         std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins{};
         // The inputs the part reads (E6): the primitive's declared inputs
@@ -281,7 +281,7 @@ public:
         // declared one; `none` is declared with an empty name.
         std::string_view effect{};
         bool effect_declared{};
-        // The part's effect colours (effect_primary_property,
+        // The part's effect colors (effect_primary_property,
         // effect_secondary_property): the last matching rule's of each, or
         // none.
         stxlib::Optional<EffectColourDeclaration> effect_primary{};
@@ -310,7 +310,7 @@ public:
     struct GUI_FORMS_API RecipeResolution final {
         std::array<const RecipeDeclaration*, recipe_field_count> fields{};
         // The cascade level of each winning declaration's rule, by the same
-        // position; built_in where `fields` holds null. An authored colour
+        // position; built_in where `fields` holds null. An authored color
         // (PartPaint::authored_foreground) stands under the important ones.
         std::array<CascadeLevel, recipe_field_count> levels{};
         // The winning declaration of each field among the matching rules
@@ -335,7 +335,7 @@ public:
     // and `selector` are the winning rule's provenance and selector, which
     // belong to the compiled rules (this table, or the facts' inline style
     // or user theme) and are null where no rule set the field; `origin` is
-    // a colour's (ColourOrigin, none for a value that is not a colour).
+    // a color's (ColourOrigin, none for a value that is not a color).
     struct GUI_FORMS_API FieldProvenance final {
         bool authored{};
         CascadeLevel level{CascadeLevel::built_in};
@@ -458,7 +458,7 @@ private:
         EngineExpression program{};
         // A number value's em coefficient (P8c).
         double em{};
-        // A colour value's origin (EC4).
+        // A color value's origin (EC4).
         ColourOrigin origin{};
     };
 
@@ -589,7 +589,7 @@ private:
         stxlib::Optional<FontDeclaration> font{};
         // The rule's effect name (effect_property); empty for `none`.
         stxlib::Optional<gui_forms::String> effect{};
-        // The rule's effect colours.
+        // The rule's effect colors.
         stxlib::Optional<EffectColourDeclaration> effect_primary{};
         stxlib::Optional<EffectColourDeclaration> effect_secondary{};
         MediaCondition media{};
@@ -659,7 +659,7 @@ private:
     // diagnostic.
     static void add_blend(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                           const RuleDeclaration& declaration, CompiledRule& compiled);
-    // A rule's effect colour declaration, checked likewise.
+    // A rule's effect color declaration, checked likewise.
     static void add_effect_colour(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                   const RuleDeclaration& declaration, CompiledRule& compiled);
     // A rule's effect declaration, checked likewise.
@@ -691,7 +691,7 @@ private:
     // A rule's content effect, checked whole: one on a rule naming a part,
     // a role or a surface, a field content_effect_field refuses, a field
     // twice, an image mask layer, more than SurfaceMaterial::
-    // maximum_mask_layers layers, or a colour filter, blur or mask a group
+    // maximum_mask_layers layers, or a color filter, blur or mask a group
     // effect does not admit (valid_paint_group_effect), is dropped with
     // material_field_invalid.
     static void add_content_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,

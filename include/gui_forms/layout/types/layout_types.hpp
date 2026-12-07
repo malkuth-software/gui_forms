@@ -145,7 +145,7 @@ enum class RightToLeft : std::uint8_t {
     }
 }
 
-// `bounds` mirrored about the vertical centre line of `frame`, both in the
+// `bounds` mirrored about the vertical center line of `frame`, both in the
 // same coordinates: how a directional control places a part laid out left
 // to right when it resolves right to left (Control::
 // effective_layout_direction). Mirroring twice gives `bounds` back.

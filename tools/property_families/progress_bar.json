@@ -93,7 +93,7 @@
       "capability": "ProgressBarAppearance",
       "value": "ProgressBarAnimationAppearance",
       "initial": "ProgressBarAnimationAppearance{}",
-      "comment": "The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.",
+      "comment": "The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.",
       "getter": "animation_appearance",
       "setter": "set_animation_appearance",
       "clear": null,

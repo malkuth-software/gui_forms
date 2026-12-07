@@ -537,7 +537,7 @@ def shared_header(shared_config):
     out.append("// The template is only the assign shape: what a write does lives in each")
     out.append("// declaring class's hooks, and a family's initial value is given by its")
     out.append("// bundle's constructor. Nothing generic may treat having a capability as")
-    out.append("// having a behaviour.")
+    out.append("// having a behavior.")
     text = "\n".join(out) + "\n"
     for prop in shared_config["properties"]:
         text += capability_text(prop, True)

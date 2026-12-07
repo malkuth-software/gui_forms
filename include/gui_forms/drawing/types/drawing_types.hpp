@@ -56,7 +56,7 @@ enum class LineCap : std::uint8_t { flat, square, round };
 
 // Marker glyphs for GraphicsRecorder::draw_markers (the GUI.Forms Painter's
 // MarkerShape, in its order). circle through triangle_right are filled;
-// cross, plus and asterisk are strokes in the edge colour.
+// cross, plus and asterisk are strokes in the edge color.
 enum class MarkerShape : std::uint8_t {
     circle,
     square,
@@ -70,9 +70,9 @@ enum class MarkerShape : std::uint8_t {
     asterisk,
 };
 
-// A marker centred on each point: `size` its full width, `fill` its inside,
+// A marker centered on each point: `size` its full width, `fill` its inside,
 // `edge` its outline (or lines) `edge_width` wide. An empty or transparent
-// colour, or a zero edge width, draws nothing of that part.
+// color, or a zero edge width, draws nothing of that part.
 struct GUI_FORMS_API MarkerStyle final {
     MarkerShape shape{MarkerShape::circle};
     double size{6.0};

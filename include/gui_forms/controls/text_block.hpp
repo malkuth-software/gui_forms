@@ -36,8 +36,8 @@ public:
     // otherwise the theme's field typography. Layout and paint use it at the
     // effective text scale.
     [[nodiscard]] FontSpec resolved_font() const noexcept;
-    // The colour the text paints in: Control's `fore_color` when set,
-    // otherwise the theme's panel text colour.
+    // The color the text paints in: Control's `fore_color` when set,
+    // otherwise the theme's panel text color.
     [[nodiscard]] Color foreground() const noexcept;
     [[nodiscard]] Event<const std::string&>& text_changed() noexcept { return text_changed_; }
 
@@ -94,7 +94,7 @@ private:
     [[nodiscard]] bool font_serialized() const;
     [[nodiscard]] PropertyValueOrigin font_property_origin() const noexcept;
     // The fore_color entry, which replaces Control's in TextBlock's table
-    // (the schema keeps TextBlock's: the resolved colour, neither bindable
+    // (the schema keeps TextBlock's: the resolved color, neither bindable
     // nor nullable). The write and reset go to Control's fore_color cell.
     [[nodiscard]] BindingValue fore_color_property_value() const;
     void write_fore_color_property(const BindingValue& value);

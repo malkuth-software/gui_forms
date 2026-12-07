@@ -20,7 +20,7 @@ public:
 
     // The face's ground: the background or back_color override, else the
     // material a theme rule's fields assemble for the face (G3), else the
-    // theme recipe's material; a gradient or image reports its first colour.
+    // theme recipe's material; a gradient or image reports its first color.
     [[nodiscard]] Color background() const;
     [[nodiscard]] bool has_background_override() const noexcept {
         return background_override_.present();
@@ -45,7 +45,7 @@ public:
     void on_attached_to_window() override;
     [[nodiscard]] Insets visual_outsets() const noexcept override;
     // False for a borderless panel without scroll bars whose face is a
-    // solid colour or a size-invariant material (surface_material_size_invariant).
+    // solid color or a size-invariant material (surface_material_size_invariant).
     [[nodiscard]] bool paint_depends_on_size() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
@@ -68,7 +68,7 @@ protected:
     [[nodiscard]] bool face_selected_by_rule() const noexcept;
 
 private:
-    // The colour that replaces the themed material on the panel's face: the
+    // The color that replaces the themed material on the panel's face: the
     // panel background (set_background), else the control's own back_color
     // outside high contrast (Control::paint_back_color's rule); none keeps
     // the material.

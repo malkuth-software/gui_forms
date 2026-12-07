@@ -119,7 +119,7 @@ void gf_kit_host_running(gf_kit* kit) {
     request.kind = GF_DIALOG_KIND_COLOR;
     request.flags = GF_DIALOG_FLAGS_ALLOW_MISSING_FOLDER;
     gf_kit_status(kit, (*kit).host.show_dialog(&request, &result), GF_STATUS_INVALID_ARGUMENT,
-                  "a file check on a colour dialog is refused");
+                  "a file check on a color dialog is refused");
     request = message_request();
     request.kind = GF_DIALOG_KIND_FOLDER;
     gf_kit_status(kit, (*kit).host.show_dialog(&request, &result), GF_STATUS_INVALID_ARGUMENT,

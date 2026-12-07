@@ -51,7 +51,7 @@ struct GUI_FORMS_API DataGridViewCellsLineRange final {
 // The parts of one cell, placed in the region's coordinates; a part the
 // cell's kind does not show is absent (PartGeometry::present). They are the
 // grid's "cell" item parts, resolved on the UI thread with the application's
-// authored colours (PartGeometry::authored_background and
+// authored colors (PartGeometry::authored_background and
 // authored_foreground).
 struct GUI_FORMS_API DataGridViewCellsParts final {
     PartGeometry cell{};
@@ -123,10 +123,10 @@ struct GUI_FORMS_API DataGridViewCellsCell final {
 };
 
 // The grid's look, which the sub-surface's control takes over so that the
-// theme selects and colours its parts as it does the grid's: the grid's
+// theme selects and colors its parts as it does the grid's: the grid's
 // style classes and inline style select rules (its stable ID is the
 // control's own, DataGridViewCellsContent); its effective back and fore
-// colours (Control::ambient_back_color, ambient_fore_color) stand for its
+// colors (Control::ambient_back_color, ambient_fore_color) stand for its
 // authored ones.
 struct GUI_FORMS_API DataGridViewCellsLook final {
     std::vector<std::string> classes{};
@@ -148,7 +148,7 @@ struct GUI_FORMS_API DataGridViewCellsLook final {
 // A part a row_post_paint handler asks the grid to paint over a row's
 // cells (Windows Forms' RowPostPaint, as a part request): drawn through the
 // theme engine as `role` in the grid's editor family, with `mark` (none
-// for a plain part) and an authored background colour (none for the
+// for a plain part) and an authored background color (none for the
 // theme's), at `bounds` in the grid's own coordinates and cut to the data
 // area.
 struct GUI_FORMS_API DataGridViewRowOverlayPart final {
@@ -164,7 +164,7 @@ struct GUI_FORMS_API DataGridViewCellsSnapshot final {
     // (its border is the grid's chrome), with the grid's authored
     // background. With an authored background, the cells' own extent keeps
     // the theme's ground (`cells_extent`; empty for none), as Windows Forms'
-    // cells keep their back colour over BackgroundColor.
+    // cells keep their back color over BackgroundColor.
     PartGeometry well{};
     Rect cells_extent{};
     // The visible cells, in paint order (rows, then display columns).

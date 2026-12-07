@@ -9,7 +9,7 @@ namespace gui_forms {
 // state; THROW_INVENTORY W1, W2, I.3). A host reads it whole from the OS on
 // each report, whatever order the reports came in:
 // - minimized: iconic (Windows IsIconic, macOS isMiniaturized, X11
-//   _NET_WM_STATE_HIDDEN). A state of its own, so minimised from full
+//   _NET_WM_STATE_HIDDEN). A state of its own, so minimized from full
 //   screen is minimized, not "not full screen";
 // - full_screen: the window fills its monitor with no frame (Windows: a
 //   captionless window covering its monitor; macOS: the style mask's

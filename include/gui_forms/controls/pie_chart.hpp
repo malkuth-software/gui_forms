@@ -7,8 +7,8 @@
 //
 // Slices run clockwise from start_angle (degrees clockwise from the top), in
 // the order given; right to left they run counter-clockwise, mirrored about
-// the vertical. A slice's colour is its own or, when it has none, the theme's
-// series colour for its position (plot_series_color), so the chart follows
+// the vertical. A slice's color is its own or, when it has none, the theme's
+// series color for its position (plot_series_color), so the chart follows
 // the theme as PlotView does. The slices are application content, drawn as
 // PlotView draws its marks; the plot field, the legend frame, its entries,
 // the swatches' wells and the focus cue go through the theme's parts.
@@ -47,7 +47,7 @@ namespace gui_forms {
 // the published anatomy and semantics. `value` is finite and not negative; a
 // zero slice is kept, listed in the legend and drawn as nothing. `color`, when
 // present, is drawn as given (it is data); otherwise the theme's series
-// colour for the slice's position.
+// color for the slice's position.
 struct GUI_FORMS_API PieSlice final {
     std::string stable_id{};
     GUI_FORMS_LOCALIZABLE(label) std::string label{};
@@ -134,9 +134,9 @@ public:
     [[nodiscard]] Parts parts() const;
 
     // The "slice" item system: one slice, its identity the slice's. `slice`
-    // bounds the slice's wedge (its centre angle's box, not the wedge
+    // bounds the slice's wedge (its center angle's box, not the wedge
     // itself: slice_at hit tests the wedge); `slice_label` its share's text;
-    // the legend entry is `legend_swatch` (a well framing the colour) and
+    // the legend entry is `legend_swatch` (a well framing the color) and
     // `legend_label`.
     struct GUI_FORMS_API SliceParts final {
         PartGeometry slice;
@@ -187,7 +187,7 @@ private:
     // The slice's start and sweep, in radians; a zero slice sweeps 0.
     [[nodiscard]] double slice_start(std::size_t slice) const noexcept;
     [[nodiscard]] double slice_sweep(std::size_t slice) const noexcept;
-    // The point at `radius` from the centre at reading-order angle `angle`.
+    // The point at `radius` from the center at reading-order angle `angle`.
     [[nodiscard]] Point polar(const Layout& placed, double angle, double radius) const noexcept;
     [[nodiscard]] SliceParts slice_parts(const Layout& placed, std::size_t slice) const;
     [[nodiscard]] AnatomyStateSet slice_states(std::size_t slice) const;

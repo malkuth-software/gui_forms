@@ -30,7 +30,7 @@ inline constexpr FrameInterval modal_scrim_fade = std::chrono::milliseconds(150)
 
 // An in-window modal layer (the superset's P1 rest): any control shown as a
 // modal panel inside its owner's window, without a native window. The layer
-// fills the client area over everything else and centres the content in
+// fills the client area over everything else and centers the content in
 // it, at the content's measured size within a 16-unit margin; it takes
 // every press, release and wheel turn outside the content, so the rest of
 // the window cannot be used until it closes, and holds keyboard focus
@@ -49,7 +49,7 @@ inline constexpr FrameInterval modal_scrim_fade = std::chrono::milliseconds(150)
 //
 // Theme (design language: the scrim role, row 2.5, owner option (a)): a
 // `scrim` over the whole client dims the window behind (window family; the
-// theme sets its colour and opacity, scrim-color, and high contrast covers
+// theme sets its color and opacity, scrim-color, and high contrast covers
 // it opaque), and the content casts the overlay `shadow` (tool_tip family)
 // over the scrim. To assistive technology the layer is a modal dialog,
 // named by accessible_name.

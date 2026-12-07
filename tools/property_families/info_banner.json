@@ -16,7 +16,7 @@
       "capability": "InfoBannerSeverity",
       "value": "NoticeSeverity",
       "initial": "NoticeSeverity::information",
-      "comment": "How much the message matters: information, warning, success or error. It chooses the icon, the keyline's colour and the banner's one custom state.",
+      "comment": "How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state.",
       "getter": "severity",
       "setter": "set_severity",
       "clear": null,

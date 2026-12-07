@@ -55,7 +55,7 @@ constexpr std::array<CustomerRecord, 3> records{{
 
 constexpr std::array<std::string_view, 4> template_names{"Sign-in", "Settings", "Record", "Dashboard"};
 constexpr std::array<std::string_view, 4> template_notes{
-    "demo/pages/templates/template-sign-in.form: a centred card with email, password, keep-me-signed-in "
+    "demo/pages/templates/template-sign-in.form: a centered card with email, password, keep-me-signed-in "
     "and the primary action. The page checks that both fields are filled in.",
     "demo/pages/templates/template-settings.form: account fields, notification switches and appearance "
     "choices in three groups, with Save and Cancel.",

@@ -18,8 +18,8 @@ namespace gui_forms::host {
 // GUI.Forms' own window manager (src/host/surface/) makes every window of
 // the run a layer of that surface: the primary window fills it; owned,
 // tool and floating windows have a frame it draws, with a title bar and
-// minimise, maximise and close boxes, and can be moved, resized, minimised
-// to a tab along the surface's bottom edge, maximised and restored; popups
+// minimize, maximize and close boxes, and can be moved, resized, minimized
+// to a tab along the surface's bottom edge, maximized and restored; popups
 // and menus are placed as the program puts them; modal windows block the
 // windows beneath them. The host supplies only the surface, its input and
 // a present call.
@@ -29,13 +29,13 @@ namespace gui_forms::host {
 struct GUI_FORMS_API SurfaceHostOptions final {
   std::string title{"GUI.Forms Application"};
   // A primary window takes the surface's size; other windows open at this
-  // client size, centred over their owner.
+  // client size, centered over their owner.
   Size initial_size{1120.0, 680.0};
   Size minimum_size{};
   bool print_metrics_on_close{true};
   bool initially_visible{true};
   bool hide_on_close{};
-  // Whether a framed window shows a minimise box.
+  // Whether a framed window shows a minimize box.
   bool minimizable{true};
   std::function<void(std::function<void()> show, std::function<void()> hide)>
       visibility_ready;

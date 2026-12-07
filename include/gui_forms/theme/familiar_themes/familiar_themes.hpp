@@ -18,7 +18,7 @@
 namespace gui_forms {
 
 // The familiar themes (stage T4, phase 7; owner decisions of 2026-10-13
-// and 2026-11-08): looks a Windows or macOS user recognises, recreated in
+// and 2026-11-08): looks a Windows or macOS user recognizes, recreated in
 // the theme language, never the vendors' bitmaps. Literal Windows
 // rendering (raised buttons, sunken cells) lives only in these themes.
 // Each is a floor sheet of `:family()` blocks (as the default theme's),
@@ -31,7 +31,7 @@ namespace gui_forms {
 // glyphs and focus) is changed to meet it, and the sheet says so; disabled
 // controls are exempt (WCAG's inactive components), so they keep the
 // references' values. The older Windows-familiar themes are light only (a dark
-// colour scheme resolves their light records); macos-style has a dark
+// color scheme resolves their light records); macos-style has a dark
 // floor sheet too, from Puppertino's dark appearance. High contrast is
 // derived from the role model, as for every theme. `windows-professional`
 // is the stock Windows-familiar theme (owner, 2026-11-10): a blend of
@@ -40,7 +40,7 @@ namespace gui_forms {
 // windows_professional_sheets.hpp). windows_professional_theme_definition()
 // stays the structural definition every built-in theme starts from.
 enum class FamiliarTheme : std::uint8_t {
-    // `classic`: the Windows 2000 look, its system colours and bevels on #D4D0C8.
+    // `classic`: the Windows 2000 look, its system colors and bevels on #D4D0C8.
     classic,
     // `modern-flat`: a flat modern look whose boundaries, hover, focus and
     // input stay unequivocal (M076).
@@ -64,10 +64,10 @@ enum class FamiliarTheme : std::uint8_t {
     // rows and tabs, light only.
     glossy_messenger,
     // `lodestone`: the self-adjusting theme (owner, 2026-11-28 and
-    // 2026-11-29), derived from one colour by the perceptual depth rules
+    // 2026-11-29), derived from one color by the perceptual depth rules
     // (gui_forms/theme/perception): layers, states, text and accent, light
     // and dark, correct by construction. This entry is its default seed;
-    // build_perceptual_theme builds it from any colour.
+    // build_perceptual_theme builds it from any color.
     lodestone,
     // `candy`: one dye washed over white paper (owner, 2026-11-29), fitted
     // to a 2009 desktop messenger's lavender chrome: every surface is the
@@ -99,7 +99,7 @@ inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(Fam
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept;
 
 // The theme's dark floor sheet (`<id>/floor-dark.css`), whose records the
-// theme's dark colour scheme resolves (ThemeDarkVariant::authored).
+// theme's dark color scheme resolves (ThemeDarkVariant::authored).
 // Static storage; empty for a light-only theme and for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept;
 
@@ -134,7 +134,7 @@ struct GUI_FORMS_API PerceptualThemeBuild final {
 
 // The `lodestone` theme from `seed`, light and dark: derived, written as
 // sheets, built as the familiar themes are, and checked. Built when the
-// seed changes (a user's colour choice), never per frame. Every relation
+// seed changes (a user's color choice), never per frame. Every relation
 // holds for any seed (the derivation's construction; tests/
 // perception_tests); a broken one is reported in `relations` and `report`
 // and does not refuse the theme.
@@ -157,8 +157,8 @@ struct GUI_FORMS_API CandySeed final {
 // Built when the flavour changes, never per frame.
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_candy_theme(const CandySeed& seed);
 
-// gui.material's accent: the colour its keys' lamps take the hue of
-// (candidate 1's green the reference). It colours the lamps alone; the
+// gui.material's accent: the color its keys' lamps take the hue of
+// (candidate 1's green the reference). It colors the lamps alone; the
 // materials are candidate 1's neutrals.
 struct GUI_FORMS_API GuiMaterialSeed final {
     Color accent{Color::rgba(0x48, 0xaa, 0x32)};
@@ -177,7 +177,7 @@ struct GUI_FORMS_API GuiMaterialSeed final {
 // reports none. Rebuild on system_colour_hints_changed.
 [[nodiscard]] GUI_FORMS_API PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept;
 // A candy flavour from the host's accent, at `tint_strength`: the host's
-// accent colours candy as Windows' accent colours its chrome.
+// accent colors candy as Windows' accent colors its chrome.
 [[nodiscard]] GUI_FORMS_API CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept;
 // gui.material's accent from the host's.
 [[nodiscard]] GUI_FORMS_API GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept;

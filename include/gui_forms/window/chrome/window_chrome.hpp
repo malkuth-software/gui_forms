@@ -6,7 +6,7 @@
 // MinimumSize). Window holds them as properties (window_capabilities.hpp)
 // and sends them to its host through HostServices::apply_window_chrome;
 // each host applies what its platform can and reports which properties it
-// honours (HostServices::supported_window_chrome).
+// honors (HostServices::supported_window_chrome).
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types.hpp"

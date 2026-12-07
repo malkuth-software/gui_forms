@@ -38,7 +38,7 @@ struct ResponsiveTrackAxisCapability {
     }
 };
 
-// The space between neighbouring tracks, finite and between zero and 256 (else std::invalid_argument).
+// The space between neighboring tracks, finite and between zero and 256 (else std::invalid_argument).
 template <typename Declaring>
 struct ResponsiveTrackGapCapability {
     PropertyCell<double, ResponsiveTrackGapCapability<Declaring>> track_gap{0.0};

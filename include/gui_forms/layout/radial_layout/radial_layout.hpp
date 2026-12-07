@@ -1,7 +1,7 @@
 #pragma once
 
 // Radial layout (NODE_ENGINE_AND_VALUE_BAR_STUDY 1A, piece C21): items at
-// equal angles around a centre, as a pie menu places them, the pick a
+// equal angles around a center, as a pie menu places them, the pick a
 // pointer's direction makes, and the direction ring that shows it.
 //
 // Angles are degrees measured clockwise from +x in y-down coordinates (the
@@ -27,20 +27,20 @@ class Painter;
 inline constexpr std::size_t maximum_radial_items = 16U;
 
 // Where each item's box sits about its anchor, the point `radius` from the
-// centre in the item's direction.
+// center in the item's direction.
 enum class RadialItemAlignment : std::uint8_t {
-    // The box is centred on the anchor.
+    // The box is centered on the anchor.
     centred,
-    // The box's edge nearest the centre passes through the anchor, so a
-    // label grows away from the centre (left of it on the left side, below
+    // The box's edge nearest the center passes through the anchor, so a
+    // label grows away from the center (left of it on the left side, below
     // it at the bottom); an axis the direction barely leans along stays
-    // centred.
+    // centered.
     outward,
 };
 
 struct GUI_FORMS_API RadialLayout final {
     Point center{};
-    // From the centre to each anchor; finite and positive.
+    // From the center to each anchor; finite and positive.
     double radius{};
     // Each item's box; finite and non-negative.
     Size item_size{};
@@ -53,7 +53,7 @@ struct GUI_FORMS_API RadialLayout final {
 
 // One placed item: its box, its anchor and direction, and the sector of
 // directions that picks it, from `sweep_start` to `sweep_start + sweep`
-// degrees (sweep = 360 / count, centred on the direction).
+// degrees (sweep = 360 / count, centered on the direction).
 struct GUI_FORMS_API RadialSlot final {
     Rect bounds{};
     Point anchor{};
@@ -74,7 +74,7 @@ struct GUI_FORMS_API RadialSlot final {
 // 0, writing nothing, when the layout is not valid or `slots` is shorter.
 GUI_FORMS_API std::size_t place_radial_items(const RadialLayout& layout, std::span<RadialSlot> slots) noexcept;
 
-// What a pointer picks: nothing within `dead_zone` of the centre (or for a
+// What a pointer picks: nothing within `dead_zone` of the center (or for a
 // layout that is not valid, or a point or dead zone that is not finite),
 // otherwise the item whose sector holds the pointer's direction. A
 // direction on a boundary picks the item clockwise of it.
@@ -92,7 +92,7 @@ struct GUI_FORMS_API RadialPick final {
 [[nodiscard]] GUI_FORMS_API RadialPick pick_radial_item(const RadialLayout& layout, Point pointer, double dead_zone) noexcept;
 
 // The direction ring: an annulus between `inner_radius` and `outer_radius`
-// (finite, 0 <= inner < outer) about the layout's centre in `track`, with
+// (finite, 0 <= inner < outer) about the layout's center in `track`, with
 // the picked item's sector of it in `pick`.
 struct GUI_FORMS_API DirectionRingStyle final {
     double inner_radius{};

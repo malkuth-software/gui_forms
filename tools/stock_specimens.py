@@ -165,11 +165,11 @@ BLANK_REASONS: Mapping[str, str] = {
     "list_control": "the list controls' base paints only its panel face",
     "up_down_base": "the up-down controls' base paints only its panel face",
     "range_control": "the ranged controls' base paints no face of its own",
-    "ribbon_color_picker": "a small split button: with no icon image in the catalogue only its colour bar shows",
+    "ribbon_color_picker": "a small split button: with no icon image in the catalog only its color bar shows",
     "sub_surface_host": "hosts a program's own surface and is empty until one is attached",
     "content_surface": "shows the frames a consumer renders and is empty until content publishes one",
     "content_text_editor": "shows the text a consumer renders and is empty until content publishes a frame",
-    "lcd_gauge": "under a theme that dresses no LCD (the catalogue's own) it is drawn plainly: its face and its value",
+    "lcd_gauge": "under a theme that dresses no LCD (the catalog's own) it is drawn plainly: its face and its value",
 }
 
 # Sample text by control id, where the id as words would not suit.

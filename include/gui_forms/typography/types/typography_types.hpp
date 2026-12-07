@@ -221,7 +221,7 @@ private:
 [[nodiscard]] GUI_FORMS_API TextResolutionStatus estimate_cluster_advances_utf8(
     std::string_view utf8, FontSpec effective_font, std::span<double> advances) noexcept;
 
-// Deterministic renderer-free fallback. It is explicitly labelled estimated;
+// Deterministic renderer-free fallback. It is explicitly labeled estimated;
 // callers must not report it as a resolved bundled face or a raster metric.
 [[nodiscard]] GUI_FORMS_API ResolvedTextLayout estimate_text_layout_utf8(
     std::string_view utf8, FontSpec effective_font) noexcept;

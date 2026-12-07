@@ -24,7 +24,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// The picked colour; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the colour is grey).
+// The picked color; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the color is gray).
 template <typename Declaring>
 struct ColorPickerValueCapability {
     PropertyCell<Color, ColorPickerValueCapability<Declaring>> value{Color::rgba(255, 255, 255)};

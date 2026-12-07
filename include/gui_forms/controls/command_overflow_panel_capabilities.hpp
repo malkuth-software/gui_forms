@@ -24,7 +24,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// The space between neighbouring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
+// The space between neighboring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
 template <typename Declaring>
 struct CommandOverflowGroupGapCapability {
     PropertyCell<double, CommandOverflowGroupGapCapability<Declaring>> group_gap{0.0};

@@ -27,7 +27,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// Whether the lamp is off, on, showing an error, or failing (fault: lit in the error colour, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
+// Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
 template <typename Declaring>
 struct IndicatorLampStateChoiceCapability {
     PropertyCell<IndicatorLampState, IndicatorLampStateChoiceCapability<Declaring>> state{IndicatorLampState::off};
@@ -66,7 +66,7 @@ struct IndicatorLampLightPlanesCapability {
     }
 };
 
-// The colour the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every colour), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored colour, so not in forced high contrast. An error always lights in the error colour (with a bake, lamp red).
+// The color the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every color), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored color, so not in forced high contrast. An error always lights in the error color (with a bake, lamp red).
 template <typename Declaring>
 struct IndicatorLampLampColorCapability {
     PropertyCell<stxlib::Optional<Color>, IndicatorLampLampColorCapability<Declaring>> lamp_color{};

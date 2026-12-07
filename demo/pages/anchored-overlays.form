@@ -70,7 +70,7 @@
         text="Open near top-left"
         bounds="22 36 200 32"/>
     <button id="gallery.overlays.anchor.1"
-        text="Open from the centre"
+        text="Open from the center"
         bounds="365 170 200 32"/>
     <button id="gallery.overlays.anchor.2"
         text="Open near bottom-right"

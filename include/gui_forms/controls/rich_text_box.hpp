@@ -326,7 +326,7 @@ private:
         MarkdownAlignment alignment{MarkdownAlignment::left};
         bool code_block{};
     };
-    // The colours a paint uses and the content origin in local coordinates.
+    // The colors a paint uses and the content origin in local coordinates.
     // What every row's parts share: the text origin, the field's states
     // and, in an overridden field, the authored text and selected-text inks
     // (T4-1).

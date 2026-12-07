@@ -336,7 +336,7 @@ SeriesEditOutcome SeriesColumn<Element>::append(std::span<const Element> element
 template <SeriesElement Element>
 SeriesEditOutcome SeriesColumn<Element>::write_range(ElementIndex first, std::span<const Element> elements) {
     if (first.value > length_ || elements.size() > length_ - first.value) return SeriesEditOutcome::refused_range;
-    // Order holds when the block fits between its finite neighbours.
+    // Order holds when the block fits between its finite neighbors.
     if (order_ == XOrder::monotone) {
         if (!keeps_order(finite_before(first.value), elements)) return SeriesEditOutcome::refused_order;
         const double after = finite_from(first.value + elements.size());

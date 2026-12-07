@@ -785,7 +785,7 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     }
     if (!property && written.starts_with(handler_prefix)) {
         report(DiagnosticCode::form_handler_removed, name_offset, stable_id, written,
-               "a form names no program code: attach the behaviour from program logic");
+               "a form names no program code: attach the behavior from program logic");
         return;
     }
     if (!property) {

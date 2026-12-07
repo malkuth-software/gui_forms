@@ -933,7 +933,7 @@ constexpr PropertySpec responsive_track_panel_track_gap_spec{
     .name = "track_gap",
     .kind = BindingValueKind::number,
     .category = "Layout",
-    .description = "The space between neighbouring tracks.",
+    .description = "The space between neighboring tracks.",
     .default_value = PropertyDefault::number(0.0),
     .effects = invalidation::bounds,
     .range = PropertyRange::between(0.0, 256.0),

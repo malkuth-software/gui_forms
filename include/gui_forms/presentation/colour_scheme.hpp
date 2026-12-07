@@ -1,6 +1,6 @@
 #pragma once
 
-// The colour-scheme vocabulary (T3 EC3, T4 theme variants), apart from the
+// The color-scheme vocabulary (T3 EC3, T4 theme variants), apart from the
 // presentation settings so that the theme rules and the host's compositor
 // report can name it without the window's types.
 
@@ -13,7 +13,7 @@
 
 namespace gui_forms {
 
-// The colour scheme a window prefers (T3 EC3): light unless the
+// The color scheme a window prefers (T3 EC3): light unless the
 // application, or a host that reports one, says dark. A theme reads it
 // through `@media (prefers-color-scheme: ...)`. A window whose theme has
 // no variant for its scheme shows GUI.Forms' own theme in that scheme
@@ -27,7 +27,7 @@ enum class ColourScheme : std::uint8_t {
     return scheme == ColourScheme::dark ? std::string_view("dark") : std::string_view("light");
 }
 
-// The colour schemes a theme has variants for (T4 theme variants): a
+// The color schemes a theme has variants for (T4 theme variants): a
 // theme sheet declares them with `:root { color-scheme: light dark }`, a
 // definition built in code sets them. Light alone by default. A set with
 // neither is invalid (Theme::create refuses it).
@@ -44,10 +44,10 @@ struct GUI_FORMS_API ColourSchemeSet final {
     }
 };
 
-// The host's system colours, as hints a theme may read with
+// The host's system colors, as hints a theme may read with
 // `env(system-accent, <fallback>)` and `env(system-highlight, <fallback>)`
-// (T4 theme variants, owner 2026-11-04): the accent colour and the text
-// selection colour. Each is empty where the host reports none, and a
+// (T4 theme variants, owner 2026-11-04): the accent color and the text
+// selection color. Each is empty where the host reports none, and a
 // theme then reads its fallback. They are hints: a theme may use,
 // override or ignore them, and GUI.Forms' own theme reads neither.
 struct GUI_FORMS_API SystemColourHints final {

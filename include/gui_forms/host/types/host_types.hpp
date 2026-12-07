@@ -314,7 +314,7 @@ struct GUI_FORMS_API HostMessageDialogRequest final {
     HostDialogChoice default_choice{HostDialogChoice::ok};
     // Windows Forms' MessageBoxOptions: the text aligned to the right, and
     // read right to left (with the caption and the box mirrored where the
-    // host can). Presentation only: an adapter that cannot honour one shows
+    // host can). Presentation only: an adapter that cannot honor one shows
     // the box as without it (see show_message_box).
     bool right_align{};
     bool rtl_reading{};
@@ -515,7 +515,7 @@ enum class HostTrayNotificationIcon : std::uint8_t { none, information, warning,
 
 // Notification text from a tray icon: a title of at most 63 bytes and text
 // of at most 255 bytes of UTF-8, shown for about `timeout_milliseconds` where
-// the platform honours a timeout (zero leaves it to the platform).
+// the platform honors a timeout (zero leaves it to the platform).
 struct GUI_FORMS_API HostTrayNotificationRequest final {
     std::string title;
     std::string text;

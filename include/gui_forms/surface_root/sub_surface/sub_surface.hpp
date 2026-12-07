@@ -92,7 +92,7 @@ struct GUI_FORMS_API SubSurfaceConfiguration final {
     // The environment (design note sections 3 and 6): the parent's
     // application theme, an immutable snapshot shared, never mutated, across
     // the threads (null keeps the one in force), and the parent's
-    // presentation settings (text scale, colour scheme, reduced motion and
+    // presentation settings (text scale, color scheme, reduced motion and
     // the rest), applied before the theme so the theme is shown in the new
     // scheme.
     std::shared_ptr<const Theme> theme{};

@@ -3,8 +3,8 @@
 // The node canvas's link flow (NODE_GRAPH_SPEC gap 3; cp31): marks that
 // travel along the links that carry data, an effect program on the
 // canvas's link layer. The canvas draws each link statically
-// (paint_canvas_link); the flow draws its marks over it in the mark colour
-// (link_flow_mark_colour, the canvas's own colour), so the marks read as
+// (paint_canvas_link); the flow draws its marks over it in the mark color
+// (link_flow_mark_colour, the canvas's own color), so the marks read as
 // beads (`dots`) or moving breaks (`dashes`) in the line, in light, dark
 // and forced high contrast alike.
 //
@@ -53,7 +53,7 @@ struct EffectView<NodeCanvas> final {
 // The flow: one dashed stroke per link, its dash pattern moved along the
 // link by the phase. `dots` are round beads half the link's width every
 // `spacing`; `dashes` are breaks half a pitch long, a little wider than
-// the link. The colour is the frame's primary colour.
+// the link. The color is the frame's primary color.
 class GUI_FORMS_API LinkFlow final {
 public:
     using parent_type = NodeCanvas;
@@ -78,8 +78,8 @@ private:
 [[nodiscard]] GUI_FORMS_API bool link_flow_wants_frames(const EffectView<NodeCanvas>& view,
                                                         bool motion_reduced) noexcept;
 
-// The colour the canvas gives the flow as its primary effect colour: the
-// canvas's own colour from `look`, opaque.
+// The color the canvas gives the flow as its primary effect color: the
+// canvas's own color from `look`, opaque.
 [[nodiscard]] GUI_FORMS_API Color link_flow_mark_colour(const CanvasLook& look) noexcept;
 
 // Adds the node canvas's effects to `registry`.

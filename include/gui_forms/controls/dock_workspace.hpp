@@ -174,7 +174,7 @@ struct GUI_FORMS_API DockActivationChange final {
 // (place_on_monitor, decision 34); its title is the first stack's selected
 // panel's. A move or resize of a floating window, by the user or the host,
 // is written to the layout as set_floating_frame (a user edit, allowed
-// under the docking lock) with the monitor its centre is on; a frame the
+// under the docking lock) with the monitor its center is on; a frame the
 // program sets is requested from the window. The close button of a floating
 // window hides its tool panels and closes its documents (one user
 // transaction, after the close request returns), which closes the window;
@@ -243,10 +243,10 @@ public:
     // its flyout; off, a press opens it.
     void set_auto_hide_opens_on_hover(bool opens);
     [[nodiscard]] bool auto_hide_opens_on_hover() const noexcept { return auto_hide_opens_on_hover_; }
-    // The colour the sites paint their document area with in place of the
+    // The color the sites paint their document area with in place of the
     // theme's well (DockPanel Suite's DockBackColor); none: the theme's.
     void set_area_background(stxlib::Optional<Color> colour);
-    // A plain colour is refused: pass stxlib::Optional<Color>::of(colour).
+    // A plain color is refused: pass stxlib::Optional<Color>::of(color).
     void set_area_background(Color colour) = delete;
     [[nodiscard]] stxlib::Optional<Color> area_background() const noexcept { return area_background_; }
     // The registered title, or the identity for a panel without one.
@@ -387,7 +387,7 @@ public:
     // docking lock and the limit of dock_maximum_floating_sites, DK-6).
     [[nodiscard]] bool can_float(const DockSubject& subject) const;
     // Floats `subject` into a new floating site whose client area is
-    // `frame` (desktop logical units), recording the monitor its centre is
+    // `frame` (desktop logical units), recording the monitor its center is
     // on; the window opens with the transaction. Refused, changing nothing,
     // as the layout refuses, or with placement_not_allowed while
     // can_float is false.
@@ -395,7 +395,7 @@ public:
                                         DockEditOrigin origin = DockEditOrigin::user);
     // The edit that docks `subject` back (a floating panel or stack, or any
     // panel): into the stack its panel was docked in last, else beside the
-    // neighbour remembered there, else a document into the document area
+    // neighbor remembered there, else a document into the document area
     // and a tool panel along its default edge; the first the layout accepts
     // as an edit of `origin`. For a stack, its selected panel's memory
     // decides. None when no such edit is accepted.

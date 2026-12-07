@@ -13,7 +13,7 @@ enum class ScaledAspect : std::uint8_t {
     stretch = 0,
     // One scale, the smaller axis ratio, so the design keeps its
     // proportions; it is aligned in the leftover space by the container's
-    // viewport_fit alignment (centred by default).
+    // viewport_fit alignment (centered by default).
     uniform = 1,
 };
 

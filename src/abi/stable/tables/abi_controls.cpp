@@ -707,7 +707,7 @@ gf_status controls_set_content_effect_body(gf_object object, const gf_content_ef
                 for (std::size_t index = 0U; index < matrix.values.size(); ++index) {
                     const double value = given.colour_matrix[index];
                     if (!std::isfinite(value)) {
-                        return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a colour matrix value is not finite");
+                        return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a color matrix value is not finite");
                     }
                     matrix.values[index] = value;
                 }

@@ -371,7 +371,7 @@ void validate_command(const RibbonCommandSpec& command, std::unordered_set<std::
     const Control::Ptr own = authored_control(command);
     if (authored_kind(command.kind) != static_cast<bool>(own) || controls > (own ? 1U : 0U)) {
         throw std::invalid_argument(
-            "Ribbon gallery, font control and colour picker commands hold their control, and others none");
+            "Ribbon gallery, font control and color picker commands hold their control, and others none");
     }
     if (own) {
         // add_child refuses a disposed control, so a dead one is refused here,

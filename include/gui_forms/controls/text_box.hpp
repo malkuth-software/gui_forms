@@ -147,7 +147,7 @@ public:
     // std::out_of_range, and the collection's own refusals
     // (std::invalid_argument) apply, before anything changes. Decorations
     // follow every edit, undo, redo and assignment of the text.
-    // A change of colours, underlines or grounds repaints only the rows of
+    // A change of colors, underlines or grounds repaints only the rows of
     // the range it touched; a change of weight or italics lays the text out
     // again, so the caret, hit testing and the accessibility layout keep to
     // the glyphs. The selection band and its ink stay over decorations;
@@ -249,7 +249,7 @@ protected:
     void apply_selection(TextSelection selection) override;
 
 private:
-    // What the empty field shows in light grey: the placeholder, else the
+    // What the empty field shows in light gray: the placeholder, else the
     // field hint while focused, else nothing.
     [[nodiscard]] std::string empty_field_text() const;
 

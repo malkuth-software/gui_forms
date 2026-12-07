@@ -580,7 +580,7 @@ ToolReply sample_capture(const WindowCapture& capture, const JsonValue& points, 
         return ToolReply::failure(ToolError::invalid_arguments,
                                   "points holds 1 to " + std::to_string(maximum_sampled_points) + " points {x, y}");
     }
-    std::string text = "colours of " + what + " (logical units from its top left, scale " +
+    std::string text = "colors of " + what + " (logical units from its top left, scale " +
                        number_text(capture.scale) + "):\n";
     for (const JsonValue& point : points.items) {
         double x = 0.0;

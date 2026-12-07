@@ -53,7 +53,7 @@
       "capability": "FormLayoutCaptionAlignment",
       "value": "HorizontalAlignment",
       "initial": "HorizontalAlignment::start",
-      "comment": "Where each caption sits in the caption column: at its start (the default), centre or end (beside the control).",
+      "comment": "Where each caption sits in the caption column: at its start (the default), center or end (beside the control).",
       "getter": "caption_alignment",
       "setter": "set_caption_alignment",
       "clear": null,

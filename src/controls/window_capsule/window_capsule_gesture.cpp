@@ -419,7 +419,7 @@ WindowCapsuleLook window_capsule_look(const WindowCapsuleGesture& gesture, HostW
 
 std::string_view window_capsule_help_text() noexcept {
     const std::string_view text =
-        "The window capsule. Left half: double-click to maximise or restore; drag it down to minimise. "
+        "The window capsule. Left half: double-click to maximize or restore; drag it down to minimize. "
         "Question mark: this help; hover it to see the window's title. Right half: drag to move the window, "
         "to the left or right edge for half the screen, to the middle to float. To close, click the left half, "
         "then the right half, then the X they become. Keyboard: Alt+Space, then the arrows, Enter and Escape.";

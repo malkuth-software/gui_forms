@@ -20,11 +20,11 @@ enum class PartShapeKind : std::uint8_t {
     rounded_rectangle,
     // Both ends of the long axis rounded by half the shorter side.
     pill,
-    // The circle inscribed in the box, centred.
+    // The circle inscribed in the box, centered.
     circle,
     // Only the start (left, or top for an upright box) or the end of the
     // long axis rounded by half the shorter side: one end of a pill, as
-    // an actuator attached to its neighbour has.
+    // an actuator attached to its neighbor has.
     cap_start,
     cap_end,
     count,
@@ -83,7 +83,7 @@ struct GUI_FORMS_API PartShape final {
 
 // How much of the device pixel (x, y) `shape` covers when drawn in `box`
 // (logical units) at `scale` device pixels per unit, from 0 to 1: one half
-// minus the signed distance of the pixel's centre in device pixels,
+// minus the signed distance of the pixel's center in device pixels,
 // clamped. The same inputs give the same coverage on every host.
 [[nodiscard]] GUI_FORMS_API double shape_coverage(PartShape shape, Rect box, double scale, std::int64_t x,
                                     std::int64_t y) noexcept;
@@ -94,7 +94,7 @@ inline constexpr double minimum_hit_target = 20.0;
 
 // A part's hit region (T1's hand-off): its shape in its bounds, never less
 // than the minimum target. A point hits when it lies in the bounds and
-// either inside the shape or inside the minimum target centred in the
+// either inside the shape or inside the minimum target centered in the
 // bounds (clipped to them), so a hit region may exceed what is drawn but
 // never falls below the minimum.
 struct GUI_FORMS_API PartHitRegion final {

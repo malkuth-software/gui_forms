@@ -340,7 +340,7 @@ public:
     // views, and left or right of it in the icon views. False, with any mark
     // cleared, for an index past the items; true otherwise, also while the
     // item is scrolled out of view (the mark shows when it returns). The
-    // mark's colour is the theme's: Windows Forms' InsertionMark.Color is
+    // mark's color is the theme's: Windows Forms' InsertionMark.Color is
     // not admitted.
     bool show_insertion_mark(ListViewInsertionMark mark);
     void clear_insertion_mark() noexcept;

@@ -25,7 +25,7 @@ namespace gui_forms {
 // The floor: Plan Paint's action plate for push buttons, the gold active
 // tool for selected ones, recessed wells for entry fields and choices,
 // near-white stock (#F4F4F5) for windows and panels, flat command members
-// at rest, and enabled text colours that meet the contrast gate (4.5:1)
+// at rest, and enabled text colors that meet the contrast gate (4.5:1)
 // on every face (disabled text is exempt). Its recipes are the floor sheet's
 // (gui_forms_floor_sheet), evaluated once on the first call (thread-safe)
 // over the C++ structure (owner option 1) and kept for the process: the
@@ -39,7 +39,7 @@ namespace gui_forms {
 [[nodiscard]] GUI_FORMS_API std::string_view gui_forms_floor_sheet() noexcept;
 
 // The light sheet's source text (`gui-forms/light.css` in diagnostics):
-// the colour roles of design language §5.4 and the rules for parts the
+// the color roles of design language §5.4 and the rules for parts the
 // engine paints. Static storage.
 [[nodiscard]] GUI_FORMS_API std::string_view gui_forms_light_sheet() noexcept;
 

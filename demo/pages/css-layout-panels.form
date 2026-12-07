@@ -25,7 +25,7 @@
       bounds="26 52 920 24"/>
 
   <scaled-group-box id="gallery.css-layout.flex.group"
-      text="FlexPanel · grow shares · wrap · gaps · auto margin · centred column"
+      text="FlexPanel · grow shares · wrap · gaps · auto margin · centered column"
       design-size="930 170"
       bounds="24 84 930 170"
       classes="paper group-caption">
@@ -60,7 +60,7 @@
           item-style="margin-left: auto"/>
     </flex-panel>
     <flex-panel id="gallery.css-layout.flex.column"
-        accessible-name="Centred flex column"
+        accessible-name="Centered flex column"
         style="flex-direction: column; justify-content: center; align-items: center; row-gap: 6px"
         bounds="596 38 316 114">
       <button id="gallery.css-layout.flex.column.item.0"
@@ -157,7 +157,7 @@
   </scaled-group-box>
 
   <scaled-group-box id="gallery.css-layout.block.group"
-      text="BlockPanel · collapsing margins · auto margins · centred inline lines"
+      text="BlockPanel · collapsing margins · auto margins · centered inline lines"
       design-size="930 124"
       bounds="24 440 930 124"
       classes="paper group-caption">
@@ -182,7 +182,7 @@
           margin="4 0"/>
     </block-panel>
     <block-panel id="gallery.css-layout.block.line"
-        accessible-name="Centred inline line"
+        accessible-name="Centered inline line"
         style="text-align: center"
         bounds="436 36 476 76">
       <button id="gallery.css-layout.block.line.item.0"

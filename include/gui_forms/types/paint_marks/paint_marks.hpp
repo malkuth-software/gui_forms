@@ -34,7 +34,7 @@ inline constexpr std::size_t maximum_dash_intervals = 8U;
 // dashes. A shorter pattern is refused as invalid_stroke_style refuses.
 inline constexpr double minimum_dash_period = 0.5;
 
-// A stroke's colour, width, joins, caps and dashes, in the painter's current
+// A stroke's color, width, joins, caps and dashes, in the painter's current
 // coordinates. `dash_count` of the `dashes` are live, alternately on and off
 // lengths; 0 (or an odd count, which is refused as solid) draws solid.
 // `dash_phase` shifts the pattern's start along the stroke (an effect moving
@@ -105,9 +105,9 @@ enum class MarkerShape : std::uint8_t {
     asterisk,
 };
 
-// A marker drawn centred on each point: `size` its full width, `fill` its
+// A marker drawn centered on each point: `size` its full width, `fill` its
 // inside (ignored by the stroked shapes), `edge` its outline (or its lines,
-// for the stroked shapes) `edge_width` wide. A transparent colour or a zero
+// for the stroked shapes) `edge_width` wide. A transparent color or a zero
 // edge width draws nothing of that part.
 struct GUI_FORMS_API MarkerStyle final {
     MarkerShape shape{MarkerShape::circle};
@@ -129,7 +129,7 @@ struct GUI_FORMS_API MarkerStyle final {
 inline constexpr std::size_t maximum_marker_vertices = 4U;
 
 // Fills `vertices` with the outline of a filled, non-circular marker of
-// `size` centred on `center`, clockwise in y-down coordinates, and returns
+// `size` centered on `center`, clockwise in y-down coordinates, and returns
 // how many it wrote; 0 for the circle and the stroked shapes, or when
 // `size` is not finite and positive.
 [[nodiscard]] GUI_FORMS_API std::size_t marker_outline(MarkerShape shape, Point center, double size,
@@ -209,7 +209,7 @@ struct GUI_FORMS_API HatchPattern final {
 // (0, 0) lies in the painter's current coordinates, so the lines move with
 // a pan; every `major_every`-th line counted from the origin (1: every
 // line) is a major line in `major`, the others are minor lines in `minor`.
-// Lines are `line_width` wide, centred on their positions.
+// Lines are `line_width` wide, centered on their positions.
 struct GUI_FORMS_API GridPattern final {
     Point origin{};
     double spacing{16.0};
@@ -262,7 +262,7 @@ struct GUI_FORMS_API GridLevel final {
 // The pattern for a chosen level, majors every 4 minor lines, so a level's
 // major lines are the next coarser level's minor lines. Minor lines fade in
 // over the first half of the band (alpha scaled by 2 × fade) and turn
-// toward `major` over the second (colour interpolated by 2 × fade − 1), so
+// toward `major` over the second (color interpolated by 2 × fade − 1), so
 // at fade 1 they look as the majors they become at the next level: nothing
 // pops as the zoom crosses a level.
 [[nodiscard]] GUI_FORMS_API GridPattern grid_pattern_at_level(const GridLevel& level, Point origin, Color minor, Color major,

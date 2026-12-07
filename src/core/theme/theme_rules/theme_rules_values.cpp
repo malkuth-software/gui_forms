@@ -315,7 +315,7 @@ constexpr std::array<std::string_view, material_field_count> material_field_name
 constexpr std::size_t first_edge_field = static_cast<std::size_t>(MaterialField::border_top_style);
 constexpr std::size_t edge_field_count = 12U;
 static_assert(static_cast<std::size_t>(MaterialField::border_left_colour) == first_edge_field + edge_field_count - 1U,
-              "the edge fields are contiguous: style, width, colour per edge");
+              "the edge fields are contiguous: style, width, color per edge");
 
 // The corner fields, in CSS's order: top-left, top-right, bottom-right,
 // bottom-left.
@@ -1293,7 +1293,7 @@ struct CurrentColourSetter final {
 
 template <class Walker>
 void walk_material_colours(MaterialDeclaration& declaration, Walker& walk) noexcept {
-    static_assert(noexcept(walk.visit(declaration.colour)), "a colour walker's visit is noexcept");
+    static_assert(noexcept(walk.visit(declaration.colour)), "a color walker's visit is noexcept");
     walk.visit(declaration.colour);
     for (AuthoredGradient& gradient : declaration.gradients) {
         for (AuthoredGradientStop& stop : gradient.stops) walk.visit(stop.colour);

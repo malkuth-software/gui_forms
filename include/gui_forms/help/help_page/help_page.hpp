@@ -45,7 +45,7 @@ enum class HelpCalloutKind : std::uint8_t { none, note, tip, caution };
 //   indented under it.
 // - card: a linked card, its runs the title and its first cell, when it has
 //   one, the line under the title. Consecutive cards are one grid.
-// - signature: one declaration, on a bar, coloured as code and wrapped.
+// - signature: one declaration, on a bar, colored as code and wrapped.
 // - caption: the line under an image, small and in the muted ink.
 enum class HelpPageBlockKind : std::uint8_t {
     paragraph,
@@ -62,8 +62,8 @@ enum class HelpPageBlockKind : std::uint8_t {
     caption,
 };
 
-// The language a code block or signature is coloured as (stxlib::syntax).
-// Plain text is not coloured.
+// The language a code block or signature is colored as (stxlib::syntax).
+// Plain text is not colored.
 enum class HelpCodeLanguage : std::uint8_t { plain, cpp };
 
 // A piece of a block's text in one style. `link` indexes the page's links.

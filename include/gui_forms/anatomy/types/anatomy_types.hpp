@@ -60,7 +60,7 @@ enum class PartRole : std::uint8_t {
     drop,
     // A content picture drawn exactly as given, never tinted, dimmed or
     // resized by a theme (T2 GIVEN H1-1), such as the docking stamp's
-    // snapshot. Disabled greys a control's chrome (its labels' text colour
+    // snapshot. Disabled grays a control's chrome (its labels' text color
     // and its highlighting: edge, well, plates), never its content; an icon
     // is chrome, an image is content.
     image,
@@ -76,10 +76,10 @@ enum class PartRole : std::uint8_t {
     // The plot roles (IMGUI_IMPLOT_STUDY B.4): an axis line, its tick marks
     // and tick labels, the major and minor grid, the legend frame and its
     // entries, a series marker, the crosshair, an annotation label, the
-    // colour scale bar and a series' line or swatch. Before a theme binds
+    // color scale bar and a series' line or swatch. Before a theme binds
     // them the built-in recipe draws the lines (axis, tick, grid_major,
     // grid_minor, crosshair) as a divider, the texts (tick_label,
-    // legend_entry, annotation) as a label, the legend as a face, the colour
+    // legend_entry, annotation) as a label, the legend as a face, the color
     // scale as a well, and marker and series as an indicator.
     axis,
     tick,
@@ -96,12 +96,12 @@ enum class PartRole : std::uint8_t {
     // The dial roles (row 2.5; owner option (a), 2026-11-09), appended.
     // `arc` is a stroked arc of the circle inscribed in the part's bounds,
     // from PartPaint::arc's start through its sweep: a gauge's track, its
-    // value and its alarm segments. `needle` is a pointer from the centre
+    // value and its alarm segments. `needle` is a pointer from the center
     // of the part's bounds out to the inscribed circle at
     // PartPaint::arc's start: a gauge's or a dial's pointer. `beak` is a
     // callout's pointer, a triangle in the part's bounds whose tip lies at
     // the middle of the edge its arrow mark names (towards the target),
-    // drawn in the face's colours. `scrim` dims what lies behind an
+    // drawn in the face's colors. `scrim` dims what lies behind an
     // in-window modal layer, over the part's bounds.
     arc,
     needle,
@@ -238,9 +238,9 @@ struct GUI_FORMS_API ItemSystemIndex final {
 };
 
 // A position in the theme's accent ramp (design language §8.5; owner
-// decision RB-22): the ordered colours a theme offers for telling sets of
+// decision RB-22): the ordered colors a theme offers for telling sets of
 // items apart, such as a ribbon's contextual tab sets. Index 0 is the ramp's
-// first colour; an index past the end of a theme's ramp wraps around it.
+// first color; an index past the end of a theme's ramp wraps around it.
 // A part or item carries one as data, not as a state.
 struct GUI_FORMS_API AccentIndex final {
     std::uint8_t value{};
@@ -376,10 +376,10 @@ struct GUI_FORMS_API PartGeometry final {
     AnatomyStateSet states{};
     // The accent the part is tinted with, or none (see AccentIndex).
     stxlib::Optional<AccentIndex> accent{};
-    // The colour the part shows as its content, or none: a colour swatch's
+    // The color the part shows as its content, or none: a color swatch's
     // sample (PartPaint::content_color; owner decision W-7).
     stxlib::Optional<Color> content_color{};
-    // The colours the application authored for the part, or none
+    // The colors the application authored for the part, or none
     // (PartPaint::authored_background and authored_foreground; owner
     // decision T4-1).
     stxlib::Optional<Color> authored_background{};

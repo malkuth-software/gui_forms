@@ -51,7 +51,7 @@ struct TableLayoutCellBorderCapability {
     }
 };
 
-// The space between neighbouring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
+// The space between neighboring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
 template <typename Declaring>
 struct TableLayoutTrackSpacingCapability {
     PropertyCell<Size, TableLayoutTrackSpacingCapability<Declaring>> track_spacing{Size{}};

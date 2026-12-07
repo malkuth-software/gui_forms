@@ -34,7 +34,7 @@
         "written subscribes to the new command and invalidates"
       ],
       "effects": "Dirty::paint | Dirty::semantics",
-      "comment": "The colour command whose value the picker shows and commits, or null; without one the picker keeps its own value.",
+      "comment": "The color command whose value the picker shows and commits, or null; without one the picker keeps its own value.",
       "getter": "command",
       "setter": "set_command",
       "field": "command_"
@@ -56,7 +56,7 @@
         "a view: the command's value when there is one, else the picker's own"
       ],
       "effects": null,
-      "comment": "The colour shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.",
+      "comment": "The color shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.",
       "getter": "value",
       "setter": "set_value"
     },
@@ -73,7 +73,7 @@
       "hooks": "generated",
       "hand": [],
       "effects": "Dirty::paint",
-      "comment": "The face's icon, over the colour bar.",
+      "comment": "The face's icon, over the color bar.",
       "sample": "ImageId{7U}",
       "getter": "image",
       "setter": "set_image",
@@ -95,7 +95,7 @@
         "prepare refuses text that is not valid UTF-8"
       ],
       "effects": "Dirty::semantics",
-      "comment": "The picker's accessible name (\"Font colour\"), with an optional mnemonic (Text). Text that is not valid UTF-8 throws std::invalid_argument.",
+      "comment": "The picker's accessible name (\"Font color\"), with an optional mnemonic (Text). Text that is not valid UTF-8 throws std::invalid_argument.",
       "sample": "std::string{\"&Highlight\"}",
       "getter": "text",
       "setter": "set_text",

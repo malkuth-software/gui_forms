@@ -16,7 +16,7 @@ struct TaskDialogResult;
 
 // What an AboutDialog shows. `product` and `version` make the heading
 // ("Product 1.2"); `description` and `copyright` are the body's paragraphs;
-// `credits` (licences, acknowledgements) sit behind a "Show credits"
+// `credits` (licenses, acknowledgements) sit behind a "Show credits"
 // expander, left out when empty. An empty caption gives "About <product>".
 struct GUI_FORMS_API AboutInfo final {
     std::string caption{};

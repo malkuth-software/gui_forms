@@ -10,11 +10,11 @@ namespace gui_forms {
 // §9.3 item 5), and no built-in theme does.
 
 // Where the gloss gradient breaks, as fractions of the face's height from
-// its top: the colour steps from above_break to below_break between them.
+// its top: the color steps from above_break to below_break between them.
 inline constexpr double gloss_break_start = 0.48;
 inline constexpr double gloss_break_end = 0.52;
 
-// The colours of a gloss material, top to bottom. The defaults are a pale
+// The colors of a gloss material, top to bottom. The defaults are a pale
 // blue gloss.
 struct GUI_FORMS_API GlossColours final {
     // The gradient's four stops: at the top (0), just above the break
@@ -40,7 +40,7 @@ struct GUI_FORMS_API GlossColours final {
 
 // The surface finish's constants (E9.6, owner 2026-10-23), provisional
 // until the owner's eye at the gate: at finish f, the face's top half is
-// lifted towards white by finish_lift * f, the colour just below the break
+// lifted towards white by finish_lift * f, the color just below the break
 // is darkened by finish_break_darkening * f, and the shine keyline's alpha
 // is finish_shine_alpha * f.
 inline constexpr double finish_lift = 0.25;
@@ -48,12 +48,12 @@ inline constexpr double finish_break_darkening = 0.15;
 inline constexpr double finish_shine_alpha = 176.0;
 
 // The material `material.finish` describes, with a finish of 0 (E9.6):
-// the first fill's colours at 0, 0.5 and 1 along it (a solid fill's colour
+// the first fill's colors at 0, 0.5 and 1 along it (a solid fill's color
 // throughout) are rebuilt as the gloss's four vertical stops, keeping the
 // fill's blend mode, its top half lifted and its break darkened, and a white shine keyline is added
 // under the top edge, inside the border. A material whose finish is 0 is
 // returned as it is. `material` must be valid (valid_surface_material);
-// gloss_material is unchanged and is not finish 1 over its colours.
+// gloss_material is unchanged and is not finish 1 over its colors.
 [[nodiscard]] GUI_FORMS_API SurfaceMaterial finished_surface_material(const SurfaceMaterial& material);
 
 } // namespace gui_forms

@@ -580,7 +580,7 @@ void check_perceptual_relations(const PerceptualPalette& palette, std::vector<Re
         const double behind = oklch_of(palette.plates[layer - 1U][0].ground).chroma;
         const double front = oklch_of(palette.plates[layer][0].ground).chroma;
         std::string greyer(layer_name(layer - 1U));
-        greyer.append(" greyer than ");
+        greyer.append(" grayer than ");
         greyer.append(layer_name(layer));
         const bool tinted = front > 0.002;
         if (tinted && layer < 3U) {

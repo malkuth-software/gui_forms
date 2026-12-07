@@ -157,7 +157,7 @@ struct GUI_FORMS_API ParagraphLine final {
     Utf8Offset next_line_start{};
     // The line's width in logical pixels (see ParagraphFit), its left edge
     // from the box's left edge (alignment applied; negative when a line
-    // overflows a right, end or centre alignment), and its baseline from
+    // overflows a right, end or center alignment), and its baseline from
     // the box's top.
     double width{};
     double x{};

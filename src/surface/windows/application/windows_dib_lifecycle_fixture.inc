@@ -78,7 +78,7 @@ struct DibHostFixture final {
             commit_offscreen(raster, 6, 4);
             const detail::DibFrontView front = raster.frames_.front();
             for (std::size_t index = 0U; index < 24U; ++index) {
-                require((front.pixels[index] & 0x00ffffffU) == 0x00d36725U, "a scaled live frame keeps its colour");
+                require((front.pixels[index] & 0x00ffffffU) == 0x00d36725U, "a scaled live frame keeps its color");
             }
         }
     }

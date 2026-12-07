@@ -151,7 +151,7 @@ enum class ContentSurfaceStatus : std::uint8_t {
     // A termination was asked for (ContentSurface::terminate) and the
     // content has not yet finished.
     terminating,
-    // The content finished: it returned, or it honoured a termination.
+    // The content finished: it returned, or it honored a termination.
     ended,
     // The content did not finish within the termination's bounded wait, or
     // a hosted program was killed. Its channel is revoked; whatever it does

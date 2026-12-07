@@ -867,7 +867,7 @@ bool MaterialReader::read_colour(std::size_t index, Color& colour) {
             return true;
         }
     }
-    return fail(DiagnosticCode::value_wrong_kind, component.token, "a colour");
+    return fail(DiagnosticCode::value_wrong_kind, component.token, "a color");
 }
 
 // A <length> (px, or a unitless 0) or, with `percentages`, a <percentage>
@@ -987,12 +987,12 @@ bool MaterialReader::read_stops(std::span<const ComponentRange> arguments, Mater
     stops.clear();
     for (const ComponentRange& argument : arguments) {
         const std::size_t values = count(argument);
-        if (values == 0U) return fail(DiagnosticCode::value_syntax, start_, "a colour stop");
+        if (values == 0U) return fail(DiagnosticCode::value_syntax, start_, "a color stop");
         const ValueComponent& first = value_.components[argument.first];
         if (values == 1U && first.kind == ValueComponentKind::number) {
-            return fail(DiagnosticCode::value_form_not_admitted, first.token, "a colour hint");
+            return fail(DiagnosticCode::value_form_not_admitted, first.token, "a color hint");
         }
-        if (values > 3U) return fail(DiagnosticCode::value_syntax, first.token, "a colour and up to two positions");
+        if (values > 3U) return fail(DiagnosticCode::value_syntax, first.token, "a color and up to two positions");
         AuthoredGradientStop stop{};
         if (!read_colour(argument.first, stop.colour)) return false;
         if (values == 1U) {
@@ -1013,7 +1013,7 @@ bool MaterialReader::read_stops(std::span<const ComponentRange> arguments, Mater
     }
     if (stops.size() > maximum_authored_gradient_stops) {
         return fail(DiagnosticCode::value_out_of_range, value_.components[arguments.front().first].token,
-                    "at most " + std::to_string(maximum_authored_gradient_stops) + " colour stops");
+                    "at most " + std::to_string(maximum_authored_gradient_stops) + " color stops");
     }
     return true;
 }
@@ -1174,7 +1174,7 @@ bool MaterialReader::read_interpolation(ComponentRange& range, AuthoredGradient&
     }
     if (at == words.size()) return true;
     if (at + 1U >= words.size()) {
-        return fail(DiagnosticCode::value_syntax, value_.components[words[at]].token, "a colour space after `in`");
+        return fail(DiagnosticCode::value_syntax, value_.components[words[at]].token, "a color space after `in`");
     }
     const std::size_t space = words[at + 1U];
     if (keyword(space, "srgb")) {
@@ -1229,12 +1229,12 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     if (interpolated && !configured && configuration.first < configuration.end) {
         // `in srgb red, ...`: the colour space ends its argument.
         return fail(DiagnosticCode::value_syntax, value_.components[configuration.first].token,
-                    "a comma after the colour space");
+                    "a comma after the color space");
     }
     configured = configured || interpolated;
     const std::span<const ComponentRange> stop_arguments =
         std::span<const ComponentRange>(arguments).subspan(configured ? 1U : 0U);
-    if (stop_arguments.empty()) return fail(DiagnosticCode::value_syntax, function.token, "a colour stop");
+    if (stop_arguments.empty()) return fail(DiagnosticCode::value_syntax, function.token, "a color stop");
     if (!read_stops(stop_arguments, named.kind, gradient.stops)) return false;
     if (!valid_authored_gradient(gradient)) {
         return fail(DiagnosticCode::value_out_of_range, function.token, clipped_theme_detail(function.text));
@@ -1253,7 +1253,7 @@ bool MaterialReader::read_pattern(std::size_t index, MaterialFillLayer& layer) {
     std::vector<ComponentRange> arguments{};
     split(ComponentRange{index + 1U, function.subtree_end}, arguments);
     if (arguments.size() < 3U || arguments.size() > 4U) {
-        return fail(DiagnosticCode::value_syntax, function.token, "a pattern, two colours and an optional tile");
+        return fail(DiagnosticCode::value_syntax, function.token, "a pattern, two colors and an optional tile");
     }
     for (const ComponentRange& argument : arguments) {
         if (count(argument) != 1U) return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
@@ -1301,7 +1301,7 @@ bool MaterialReader::read_finish(std::size_t index, MaterialFillLayer& layer) {
     split(ComponentRange{index + 1U, function.subtree_end}, arguments);
     if (arguments.size() < 3U || arguments.size() > 5U) {
         return fail(DiagnosticCode::value_syntax, function.token,
-                    "a finish, two colours, and an optional seed and grain");
+                    "a finish, two colors, and an optional seed and grain");
     }
     for (const ComponentRange& argument : arguments) {
         if (count(argument) != 1U) return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
@@ -1692,7 +1692,7 @@ bool MaterialReader::lower_edges(std::size_t first_edge, std::size_t edge_count)
         const ValueComponent& component = value_.components[index];
         const bool width = width_word(index) || component.kind == ValueComponentKind::number;
         std::optional<std::size_t>& slot = width ? width_at : (style_word(index) ? style_at : colour_at);
-        if (slot) return fail(DiagnosticCode::value_syntax, component.token, "one width, one style and one colour");
+        if (slot) return fail(DiagnosticCode::value_syntax, component.token, "one width, one style and one color");
         slot = index;
     }
     MaterialDeclaration style{};
@@ -2020,7 +2020,7 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
         coloured = true;
         lengths_done = length_count > 0U;
         if (!read_colour(index, shadow.color)) return false;
@@ -2096,10 +2096,10 @@ bool MaterialReader::read_function_colours(std::size_t function, std::span<Color
     split(ComponentRange{function + 1U, written.subtree_end}, arguments);
     if (arguments.size() != colours.size()) {
         return fail(DiagnosticCode::value_syntax, written.token,
-                    std::to_string(colours.size()) + " comma-separated colours");
+                    std::to_string(colours.size()) + " comma-separated colors");
     }
     for (std::size_t index = 0U; index < colours.size(); ++index) {
-        if (count(arguments[index]) != 1U) return fail(DiagnosticCode::value_syntax, written.token, "one colour");
+        if (count(arguments[index]) != 1U) return fail(DiagnosticCode::value_syntax, written.token, "one color");
         if (!read_colour(arguments[index].first, colours[index])) return false;
     }
     return true;
@@ -2181,7 +2181,7 @@ bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& 
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
         coloured = true;
         lengths_done = length_count > 0U;
         if (!read_colour(index, shadow.color)) return false;
@@ -2245,7 +2245,7 @@ bool MaterialReader::lower_filter() {
             const MaterialColourStages& stages = (*found).stages;
             if (stages.table.present() && (table || shadowed)) {
                 return fail(DiagnosticCode::value_form_not_admitted, component.token,
-                            table ? "a second colour table" : "a component-transfer after drop-shadow()");
+                            table ? "a second color table" : "a component-transfer after drop-shadow()");
             }
             if (stages.table.present()) {
                 composed = composed.then(stages.matrix);
@@ -2257,7 +2257,7 @@ bool MaterialReader::lower_filter() {
                 table = (*table).then_matrix(stages.matrix);
             } else {
                 return fail(DiagnosticCode::value_form_not_admitted, component.token,
-                            "#" + clipped_theme_detail(component.text) + " after a colour table");
+                            "#" + clipped_theme_detail(component.text) + " after a color table");
             }
             filtered = true;
             continue;
@@ -2287,7 +2287,7 @@ bool MaterialReader::lower_filter() {
             const bool three = kind == FilterFunction::tritone;
             if (table) {
                 return fail(DiagnosticCode::value_form_not_admitted, component.token,
-                            three ? "a second tritone()" : "duotone() after a colour table");
+                            three ? "a second tritone()" : "duotone() after a color table");
             }
             if (shadowed) {
                 return fail(DiagnosticCode::value_form_not_admitted, component.token,
@@ -2375,7 +2375,7 @@ bool MaterialReader::lower_seat() {
         return true;
     }
     if (values != 1U && values != 2U) {
-        return fail(DiagnosticCode::value_syntax, value_.components[0].token, "a height and a colour");
+        return fail(DiagnosticCode::value_syntax, value_.components[0].token, "a height and a color");
     }
     BoxLength height{};
     if (!read_length(0U, true, true, height)) return false;
@@ -2495,7 +2495,7 @@ bool MaterialReader::lower_rim_relief() {
 // rim relief's deepest shaded step and its brightest lit step.
 bool MaterialReader::lower_rim_colour(MaterialField field) {
     if (value_.components.size() != 1U) {
-        return fail(DiagnosticCode::value_syntax, after_first_token(), "one colour");
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     MaterialDeclaration declaration{};
     declaration.field = field;
@@ -2814,7 +2814,7 @@ bool MaterialReader::read_glow(ComponentRange range, MaterialGlow& glow) {
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
         coloured = true;
         lengths_done = length_count > 0U;
         if (!read_colour(index, glow.color)) return false;
@@ -2907,7 +2907,7 @@ bool MaterialReader::lower_keylines() {
         const ComponentRange range = rings[ring];
         const std::size_t written = count(range);
         if (written == 0U || written > ring_lines) {
-            return fail(DiagnosticCode::value_syntax, start_, "one to four colours in each ring");
+            return fail(DiagnosticCode::value_syntax, start_, "one to four colors in each ring");
         }
         std::array<Color, ring_lines> sides{};
         std::size_t index = range.first;
@@ -3146,7 +3146,7 @@ bool MaterialReader::lower_reflection() {
 
 bool MaterialReader::lower_background_colour() {
     if (value_.components.size() != 1U) {
-        return fail(DiagnosticCode::value_syntax, after_first_token(), "one colour");
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     MaterialDeclaration declaration{};
     declaration.field = MaterialField::background_colour;
@@ -3264,7 +3264,7 @@ bool MaterialReader::read_background_layer(ComponentRange range, bool last, Mate
         const bool colour_word = component.kind == ValueComponentKind::keyword && named;
         if (component.kind == ValueComponentKind::colour || colour_word) {
             if (!last || coloured) {
-                return fail(DiagnosticCode::value_syntax, component.token, "a colour only in the last layer");
+                return fail(DiagnosticCode::value_syntax, component.token, "a color only in the last layer");
             }
             coloured = true;
             if (!read_colour(index, colour.colour)) return false;
@@ -3387,7 +3387,7 @@ bool MaterialReader::read_outline_width(std::size_t index, double& width) {
 // `color`: one colour, the recipe's text colour.
 bool MaterialReader::lower_text_colour() {
     if (value_.components.size() != 1U) {
-        return fail(DiagnosticCode::value_syntax, after_first_token(), "one colour");
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::text);
     if (!read_colour(0U, declaration.colour)) return false;
@@ -3399,7 +3399,7 @@ bool MaterialReader::lower_text_colour() {
 // glyph colour (`field`).
 bool MaterialReader::lower_recipe_colour(RecipeField field) {
     if (value_.components.size() != 1U) {
-        return fail(DiagnosticCode::value_syntax, after_first_token(), "one colour");
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     RecipeDeclaration declaration = recipe_declaration(field);
     if (!read_colour(0U, declaration.colour)) return false;
@@ -3484,7 +3484,7 @@ bool MaterialReader::lower_default_outline() {
             if (!read_outline_width(index, width.number)) return false;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
         coloured = true;
         if (!read_colour(index, colour.colour)) return false;
     }
@@ -3519,7 +3519,7 @@ bool MaterialReader::lower_outline() {
             if (!read_outline_width(index, width.number)) return false;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one outline colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one outline color");
         coloured = true;
         if (!read_colour(index, colour.colour)) return false;
     }
@@ -3544,7 +3544,7 @@ bool MaterialReader::lower_outline_style() {
 
 bool MaterialReader::lower_outline_colour() {
     if (value_.components.size() != 1U) {
-        return fail(DiagnosticCode::value_syntax, after_first_token(), "one colour");
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::outline_colour);
     if (!read_colour(0U, declaration.colour)) return false;
@@ -3792,12 +3792,12 @@ bool MaterialReader::lower_halo() {
             width.number = read.units;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
         coloured = true;
         if (!read_colour(index, colour.colour)) return false;
     }
     if (!sized || !coloured) {
-        return fail(DiagnosticCode::value_syntax, value_.components[0U].token, "none or a width and a colour");
+        return fail(DiagnosticCode::value_syntax, value_.components[0U].token, "none or a width and a color");
     }
     lowering_.recipe_fields.push_back(width);
     lowering_.recipe_fields.push_back(colour);
@@ -3981,13 +3981,13 @@ bool MaterialReader::lower_part_shape(RecipeField length_field, RecipeField colo
             length.number = read.units;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
         coloured = true;
         if (!read_colour(index, colour.colour)) return false;
     }
     if (!sized) return fail(DiagnosticCode::value_syntax, after_first_token(), "a length");
     if (colour_required && !coloured) {
-        return fail(DiagnosticCode::value_syntax, after_first_token(), "a length and a colour");
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "a length and a color");
     }
     colour.initial = !coloured;
     lowering_.recipe_fields.push_back(length);
@@ -4266,7 +4266,7 @@ bool MaterialReader::lower_text_shadow() {
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one colour");
+        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
         coloured = true;
         lengths_done = length_count > 0U;
         if (!read_colour(index, declaration.colour)) return false;
@@ -4839,7 +4839,7 @@ bool FilterRuleReader::colour_matrix() {
         }
         if (written != matrix.values.size()) return fail(DiagnosticCode::value_syntax, start_, "20 numbers");
     }
-    if (!valid_colour_matrix(matrix)) return fail(DiagnosticCode::value_out_of_range, start_, "a colour matrix");
+    if (!valid_colour_matrix(matrix)) return fail(DiagnosticCode::value_out_of_range, start_, "a color matrix");
     filter_.stages.matrix = filter_.stages.matrix.then(matrix);
     return true;
 }

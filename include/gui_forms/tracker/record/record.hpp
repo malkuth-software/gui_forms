@@ -150,7 +150,7 @@ struct GUI_FORMS_API RootRecords final {
     // removed effect still damages what the larger one spread over.
     double last_painted_effect_reach{};
     // Under forced high contrast, the shown content effect without its
-    // colour stages (SurfaceRoot::painted_content_effect), and the shown
+    // color stages (SurfaceRoot::painted_content_effect), and the shown
     // effect it was made from; replaced when that changes.
     std::shared_ptr<const PaintGroupEffect> contrast_content_effect{};
     std::shared_ptr<const PaintGroupEffect> contrast_effect_source{};

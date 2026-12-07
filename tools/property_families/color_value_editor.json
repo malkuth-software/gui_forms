@@ -16,7 +16,7 @@
       "capability": "ColorValueEditorValue",
       "value": "Color",
       "initial": null,
-      "comment": "The edited colour; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.",
+      "comment": "The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.",
       "getter": "value",
       "setter": "set_value",
       "clear": null,
@@ -27,7 +27,7 @@
       "table": null,
       "hooks": "hand",
       "hand": [
-        "a view onto value_, which a text commit moves; write_view resynchronizes the text even when the colour is unchanged"
+        "a view onto value_, which a text commit moves; write_view resynchronizes the text even when the color is unchanged"
       ],
       "effects": null,
       "storage": "view"
@@ -37,7 +37,7 @@
       "capability": "ColorValueEditorSwatchWidth",
       "value": "double",
       "initial": "30.0",
-      "comment": "The width of the colour swatch before the text, 12 to 96 (std::invalid_argument otherwise).",
+      "comment": "The width of the color swatch before the text, 12 to 96 (std::invalid_argument otherwise).",
       "getter": "swatch_width",
       "setter": "set_swatch_width",
       "clear": null,

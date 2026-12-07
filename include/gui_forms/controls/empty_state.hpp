@@ -13,10 +13,10 @@ namespace gui_forms {
 
 // What a list, a page or a search shows when it has nothing to show (W-4):
 // a picture, a title saying what is empty, a description saying why or
-// what to do next, and an optional action control, in one column centred
+// what to do next, and an optional action control, in one column centered
 // in the control. The parts use the panel family and draw no face, so the
 // container's ground shows through. The title and the description are
-// single lines, centred; text wider than the control is clipped.
+// single lines, centered; text wider than the control is clipped.
 //
 // To assistive technology it is a group named by its title (or its
 // accessible name) and described by its description; the action stays

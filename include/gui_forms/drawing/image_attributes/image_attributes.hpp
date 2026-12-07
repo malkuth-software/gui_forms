@@ -14,7 +14,7 @@
 namespace gui_drawing {
 
 struct GUI_FORMS_API ImageAttributesSnapshot final {
-    // The colour matrix as set_color_matrix took it; absent when none is set.
+    // The color matrix as set_color_matrix took it; absent when none is set.
     stxlib::Optional<std::array<double, 25>> color_matrix{};
     struct GUI_FORMS_API ColorRemap final {
         Color old_color;

@@ -73,7 +73,7 @@ struct GUI_FORMS_API DocumentPage final {
     void swap(DocumentPage& other) noexcept;
 };
 
-// A page request's result: the request the document side fulfils, or why
+// A page request's result: the request the document side fulfills, or why
 // there is none. One alternative per state (house form for results).
 class GUI_FORMS_API DocumentRequestResult final {
 public:

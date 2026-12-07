@@ -18,7 +18,7 @@
 // - the overdraw depth histogram: for each painted device pixel at the end
 //   of the frame, the writes since the last copy that hid what lay beneath
 //   (bin 0: none; bin 15: 15 or more);
-// - opaque fills issued with a blend mode: fills whose colour has alpha 255,
+// - opaque fills issued with a blend mode: fills whose color has alpha 255,
 //   which every painter call issues as source-over;
 // - opaque images drawn blended: images whose decoded pixels are all opaque
 //   but which the painter draws as a premultiplied (blended) image.

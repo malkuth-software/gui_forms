@@ -50,7 +50,7 @@
       "capability": "CheckedComboBoxPlaceholderText",
       "value": "std::string",
       "initial": null,
-      "comment": "The hint the field shows while nothing is checked, such as \"Any colour\". Invalid UTF-8 throws std::invalid_argument.",
+      "comment": "The hint the field shows while nothing is checked, such as \"Any color\". Invalid UTF-8 throws std::invalid_argument.",
       "getter": "placeholder_text",
       "setter": "set_placeholder_text",
       "clear": null,

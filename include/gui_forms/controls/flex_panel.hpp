@@ -38,7 +38,7 @@ struct GUI_FORMS_API FlexItemLayout final {
     SizeValue max_height{SizeKind::none, {}};
     BoxSides<bool> auto_margin{};
     // `position` and the insets (PLAN section 2.5): a relative item is
-    // offset after layout without moving its neighbours; an absolute item
+    // offset after layout without moving its neighbors; an absolute item
     // leaves the flow and is placed in its containing block after the
     // in-flow items. Either makes the child a positioned box, the
     // containing block of absolute children below it.

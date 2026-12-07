@@ -21,8 +21,8 @@ namespace gui_forms {
 // filtered and masked as one, through the same kernels a material uses.
 //
 // In order, over the group's premultiplied image:
-// 1. `colour_filter`: each pixel through the colour stages (matrix, then
-//    table), as a material's colour filter is (pixel_kernel's
+// 1. `colour_filter`: each pixel through the color stages (matrix, then
+//    table), as a material's color filter is (pixel_kernel's
 //    colour_staged), rounded once to bytes.
 // 2. `blur`: the engine's integer three-box blur (box_blur), radius in
 //    logical units as a material's filter_blur (2σ), 0 to
@@ -85,7 +85,7 @@ enum class PaintGroupMaskMode : std::uint8_t {
     coverage,
 };
 
-// A shape's gradient fill (in place of its colour when `ramp` has an
+// A shape's gradient fill (in place of its color when `ramp` has an
 // owner): as PreparedGradientFill's geometry, in the gradient's own space,
 // which `map` takes to the shape's space.
 struct GUI_FORMS_API PaintGroupMaskGradient final {
@@ -141,7 +141,7 @@ struct GUI_FORMS_API PaintGroupMask final {
 // a group's larger content).
 inline constexpr double maximum_paint_group_effect_blur = 16.0;
 
-// Whether `effect` is valid: a finite blur from 0 to the cap, and colour
+// Whether `effect` is valid: a finite blur from 0 to the cap, and color
 // stages and masks a material could hold (valid_surface_material), with no
 // image mask layer, and a valid vector mask where one is set.
 [[nodiscard]] GUI_FORMS_API bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept;

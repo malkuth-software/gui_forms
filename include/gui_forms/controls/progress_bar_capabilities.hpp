@@ -67,7 +67,7 @@ struct ProgressBarStripeWidthCapability {
     }
 };
 
-// The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+// The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
 template <typename Declaring>
 struct ProgressBarAppearanceCapability {
     PropertyCell<ProgressBarAnimationAppearance, ProgressBarAppearanceCapability<Declaring>> animation_appearance{ProgressBarAnimationAppearance{}};

@@ -66,7 +66,7 @@ struct GUI_FORMS_API DeviceExtent final {
 inline constexpr std::uint32_t maximum_part_raster_side = 16384;
 
 // Bytes in one pixel: blue, green, red, alpha in that memory order (BGRA8,
-// the one pixel format of every surface and raster), each colour premultiplied
+// the one pixel format of every surface and raster), each color premultiplied
 // by alpha (blue, green and red never exceed alpha).
 inline constexpr std::size_t part_raster_bytes_per_pixel = 4;
 
