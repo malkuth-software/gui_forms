@@ -1,17 +1,24 @@
 #pragma once
 
+#include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
 #include "gui_forms/scheduler/display_timing/display_timing.hpp"
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <stxlib/stop_token.hpp>
 
 namespace gui_forms {
 
 class LiveSurface;
+
+namespace detail {
+struct LivePacerReady;
+}
 
 // What a pacer decided (LiveSurfacePacer).
 enum class LivePacingOutcome : std::uint8_t {
@@ -90,6 +97,16 @@ public:
     void idle() noexcept;
     void arm() noexcept;
     [[nodiscard]] bool is_idle() const noexcept { return idle_.load(std::memory_order_acquire); }
+    // For a producer on its window's UI thread, which must not block in
+    // wait_for_frame: posts `ready` to `dispatcher` after each report of a
+    // frame shown (LiveSurface::notify_presented, on every route a frame
+    // takes to the screen) and after each arm(), one post at a time, so the
+    // producer asks plan() again with no timer and no paint or show event.
+    // A producer that publishes at every frame plan allows, and idles when
+    // nothing moves, is woken once per frame shown. Replaces an earlier
+    // connection; ends with the pacer, after which no posted call runs.
+    // Empty pacers and empty callbacks connect nothing.
+    void connect_ready(WindowDispatcher dispatcher, std::function<void()> ready);
 
 private:
     // plan's decision with the surface's lock held.
@@ -97,6 +114,9 @@ private:
                                                const LivePresentationRecord& record);
 
     std::shared_ptr<LiveSurface> surface_{};
+    // connect_ready's target and the presented wake that posts it.
+    std::shared_ptr<detail::LivePacerReady> ready_{};
+    LiveSurfaceWakeConnection ready_wake_{};
     std::atomic<bool> idle_{};
     // At the last frame decision: the surface's published generation and
     // the presenter's report count.

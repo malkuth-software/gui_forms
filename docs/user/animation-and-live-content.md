@@ -12,7 +12,7 @@ machinery underneath; this page is the how-to.
 |---|---|---|
 | Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
 | A region that changes continuously, or work that should not load the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
-| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` | Your producer thread |
+| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` paced by its `LiveSurfacePacer` | Your producer thread, or the window's UI thread woken by the pacer |
 
 All three follow the same rule: change what changed, damage only that, and
 let the window decide when to paint. Nothing redraws every frame by itself,
@@ -213,6 +213,16 @@ When your code produces the pixels itself, use a `LiveSurface`
 4. With nothing to produce, call `idle()` on the pacer; any thread wakes it
    with `arm()`. To stop, request the stop token and join the producer from
    the UI thread.
+5. A producer on the window's UI thread (a game view that draws a frame in
+   a few milliseconds) does not loop or block. It connects its step with
+   `LiveSurfacePacer::connect_ready(window.dispatcher(), step)`: the step is
+   posted after each frame the window shows, by whatever route (presented
+   directly, or drawn by the control's paint), and after each `arm()`. The
+   step asks `plan(now)`; on `frame` or `deadline` it draws, steps motion to
+   `frame_time`, and publishes; when nothing moves it calls `idle()`, and
+   input that starts motion calls `arm()`. No timer, paint or show event
+   drives it. While armed, publish at every frame the pacer allows: a step
+   that publishes nothing is not woken again until the next `arm()`.
 
 [Pacing producers](painting-and-damage.md#pacing-producers) explains the
 pacer's reports.
