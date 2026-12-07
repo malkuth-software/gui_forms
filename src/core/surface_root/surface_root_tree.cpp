@@ -6884,7 +6884,24 @@ void SurfaceRoot::note_display_chunk_change(Control& control, bool had_chunk) no
     const bool has_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
     if (has_chunk && !had_chunk) ++display_cache_entries_;
     if (!has_chunk && had_chunk && display_cache_entries_ > 0U) --display_cache_entries_;
+    // What the window's backplane image is made of (make_window_backplane).
+    if (detail::ControlTreeAccess::placed_plane(control) == PaintPlane::backplane) backplane_content_changed_ = true;
     note_frame_plan_picture(control);
+}
+
+bool SurfaceRoot::backplane_entries_differ(const std::span<const detail::DrawEntry> before,
+                                           const std::span<const detail::DrawEntry> after) noexcept {
+    if (before.size() != after.size()) return true;
+    for (std::size_t index = 0U; index < before.size(); ++index) {
+        const detail::DrawEntry& was = before[index];
+        const detail::DrawEntry& now = after[index];
+        const bool same = was.kind == now.kind && was.slot_index == now.slot_index &&
+                          was.generation == now.generation && was.frame.origin == now.frame.origin &&
+                          was.frame.scale == now.frame.scale && was.visual == now.visual && was.clip == now.clip &&
+                          was.reach == now.reach && was.group_bounds == now.group_bounds;
+        if (!same) return true;
+    }
+    return false;
 }
 
 void SurfaceRoot::note_gesture_input_change(const Control& control) noexcept {
@@ -7334,6 +7351,10 @@ void SurfaceRoot::refresh_draw_order() {
     if (!frame_.draw_order_stale) return;
     frame_.draw_order_stale = false;
     frame_.draw_geometry_stale = false;
+    // The backplane plane's entries as they were, to tell whether the
+    // rebuild changed what its image is made of (make_window_backplane).
+    const std::vector<detail::DrawEntry>& backplane_entries = frame_.draw_order[paint_plane_index(PaintPlane::backplane)];
+    backplane_entries_before_.assign(backplane_entries.begin(), backplane_entries.end());
     // The plan is placed whole from the new lists (refresh_frame_plan).
     if (frame_.frame_plan) {
         (*frame_.frame_plan).whole = true;
@@ -7380,6 +7401,9 @@ void SurfaceRoot::refresh_draw_order() {
         compute_draw_boxes(frame_.draw_order[plane], frame_.draw_hot[plane], 0U, frame_.draw_order[plane].size());
     }
     compute_draw_boxes(frame_.overlay_draw_order, frame_.overlay_draw_hot, 0U, frame_.overlay_draw_order.size());
+    if (backplane_entries_differ(backplane_entries_before_, frame_.draw_order[paint_plane_index(PaintPlane::backplane)])) {
+        backplane_content_changed_ = true;
+    }
     // Each slot's entry, for collect and the rewrites.
     frame_.draw_entry_list.assign(segment_.slot_count(), static_cast<std::uint8_t>(paint_plane_count));
     frame_.draw_entry_index.assign(segment_.slot_count(), detail::no_draw_entry);
@@ -7486,6 +7510,9 @@ bool SurfaceRoot::rewrite_draw_subtree() {
     }
     compute_draw_boxes(cold, hot, begin, end);
     frame_.draw_entries_rewritten += written.size();
+    // A backplane subtree moved: what the window's backplane image is made
+    // of changed (make_window_backplane).
+    if (list == paint_plane_index(PaintPlane::backplane)) backplane_content_changed_ = true;
     // The plan places the same range again.
     note_frame_plan_range(list, begin, end);
     // Its ancestors' boxes widened to hold its own (never narrowed: a box

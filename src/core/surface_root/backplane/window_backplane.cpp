@@ -117,15 +117,16 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     region.extent = DeviceExtent{static_cast<std::uint32_t>(width) + pad * 2U,
                                  static_cast<std::uint32_t>(height) + pad * 2U};
     region.scale = scale;
-    // What the image is made of: the material's facts and every
-    // backplane-plane chunk at its place. Damage to the plane that left
-    // them as they were (a control-plane change over it, an animation in
-    // another plane) changes no pixel, bakes nothing and moves no
-    // generation.
-    const std::uint64_t signature = backplane_signature();
+    // What the image is made of: the material's facts, and the backplane
+    // plane's chunks and places, whose changes are noted as they happen
+    // (backplane_content_changed_: a chunk replaced, the plane's draw
+    // entries rewritten). Damage to the plane that changed neither (a
+    // control-plane change over it, an animation in another plane) changes
+    // no pixel, bakes nothing and moves no generation.
+    const std::uint64_t facts = backplane_facts();
     const EnginePartTable::WindowBackplane& held = engine_parts_.window_backplane();
     const bool same_region = held.image && held.region == region;
-    if (same_region && !backplane_inputs_changed_ && signature == backplane_signature_) {
+    if (same_region && !backplane_inputs_changed_ && !backplane_content_changed_ && facts == backplane_facts_) {
         backplane_dirty_ = DamageRegion{};
         if (held.generation == backplane_generation_) return;
         // The generation moved for a reason that changed no pixel.
@@ -151,7 +152,8 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     const Making making(making_backplane_);
     // Only the damaged bands of a held image of this region are made again
     // when its inputs stand; anything else is made whole.
-    if (same_region && !backplane_inputs_changed_ && !backplane_dirty_.empty() && remake_backplane_bands(region)) {
+    if (same_region && !backplane_inputs_changed_ && facts == backplane_facts_ && !backplane_dirty_.empty() &&
+        remake_backplane_bands(region)) {
         for (const Rect& band : backplane_dirty_.rectangles()) queue_backplane_readers(&band);
     } else {
         // The old image goes first, so that two are never held at once.
@@ -165,8 +167,9 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
         engine_parts_.hold_window_backplane(region, backplane_generation_, made, skipped, replayed);
         queue_backplane_readers(nullptr);
     }
-    backplane_signature_ = signature;
+    backplane_facts_ = facts;
     backplane_inputs_changed_ = false;
+    backplane_content_changed_ = false;
     backplane_dirty_ = DamageRegion{};
 }
 
@@ -223,51 +226,27 @@ bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {
     return true;
 }
 
-// Recurses once per control level: bounded by maximum_control_tree_depth
-// (control.hpp), within its stack budget of 4 KiB per level.
-// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
-void SurfaceRoot::sign_backplane_subtree(const Control::Ptr& control, Rect clip, std::uint64_t& hash) const {
-    const Control& node = *control;
-    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, segment()) || !node.visible.read() ||
-        detail::ControlTreeAccess::granted_layout_collapsed(node)) {
-        return;
-    }
-    const Rect bounds = absolute_bounds_of(node);
-    const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
-    const Rect drawn = Rect::intersection(visual, clip);
-    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(node);
-    if (!drawn.empty() && detail::ControlTreeAccess::placed_plane(node) == PaintPlane::backplane && chunk &&
-        (*chunk).plane() == PaintPlane::backplane) {
-        // A chunk is replaced, never changed in place, each with a new
-        // display generation: that and its place stand for its pixels.
-        mix_backplane_signature(hash, (*chunk).generation());
-        const double values[6] = {bounds.x, bounds.y, drawn.x, drawn.y, drawn.width, drawn.height};
-        for (const double value : values) {
-            std::uint64_t bits = 0U;
-            std::memcpy(&bits, &value, sizeof bits);
-            mix_backplane_signature(hash, bits);
-        }
-    }
-    const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(node);
-    const Rect children_clip =
-        Rect::intersection(Rect{bounds.x + viewport.x, bounds.y + viewport.y, viewport.width, viewport.height}, clip);
-    if (children_clip.empty()) return;
-    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(node)) {
-        if (!child) continue;
-        sign_backplane_subtree(child, children_clip, hash);
-    }
-}
-
-std::uint64_t SurfaceRoot::backplane_signature() const {
+std::uint64_t SurfaceRoot::backplane_facts() const {
     std::uint64_t hash = 0xcbf29ce484222325ULL;
-    // The material's facts (make_backplane_image's context) and the window.
+    // The material's context (paint_backplane_into) and its theme.
     mix_backplane_signature(hash, std::bit_cast<std::uintptr_t>(theme_.get()));
     mix_backplane_signature(hash, active_ ? 1U : 0U);
     mix_backplane_signature(hash, presentation_settings_.high_contrast ? 1U : 0U);
     mix_backplane_signature(hash, presentation_settings_.colour_scheme == ColourScheme::dark ? 1U : 0U);
-    if (root_) {
-        const Rect whole{-4096.0, -4096.0, client_extent_.width() + 8192.0, client_extent_.height() + 8192.0};
-        sign_backplane_subtree(root_, whole, hash);
+    // A material drawing an image sees its loads: the registry's revision
+    // moves the facts only for a backplane that reads images, so that an
+    // image updated elsewhere (a sprite, a canvas) bakes nothing.
+    if (theme_ != nullptr) {
+        ControlVisualContext context;
+        context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
+        context.high_contrast = presentation_settings_.high_contrast;
+        context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        const SurfaceMaterial material = backplane_base(context);
+        bool reads_images = !material.masks.empty();
+        for (const MaterialFillLayer& layer : material.fills) {
+            if (layer.kind == MaterialFillKind::image) reads_images = true;
+        }
+        if (reads_images) mix_backplane_signature(hash, image_resources().snapshot().revision);
     }
     return hash;
 }

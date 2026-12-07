@@ -2835,12 +2835,16 @@ private:
     // backplane plane since it was made (backplane_dirty_), and holds it at
     // the current generation; false, holding nothing new, when it cannot.
     bool remake_backplane_bands(const BackplaneRegion& region);
-    // What the backplane image is made of, as one value: the material's
-    // facts and each shown backplane-plane chunk with its place. Equal
-    // values make equal images.
-    [[nodiscard]] std::uint64_t backplane_signature() const;
-    void sign_backplane_subtree(const Control::Ptr& control, Rect clip, std::uint64_t& hash) const;
+    // The backplane material's facts as one value: its theme, the context
+    // it is drawn in, and, for a material drawing images, the image
+    // registry's revision. O(1) but for the material's fills; no tree walk.
+    [[nodiscard]] std::uint64_t backplane_facts() const;
     static void mix_backplane_signature(std::uint64_t& hash, std::uint64_t value) noexcept;
+    // Whether the backplane plane's draw entries differ between `before`
+    // and `after` (refresh_draw_order): a backplane control moved, added,
+    // removed, hidden, reordered or clipped anew.
+    [[nodiscard]] static bool backplane_entries_differ(std::span<const detail::DrawEntry> before,
+                                                       std::span<const detail::DrawEntry> after) noexcept;
     // Damages, or while the engines describe or the image is made keeps
     // for present_backplane_readers, every backplane reader within `damage`
     // (window logical units), or every reader when `damage` is null.
@@ -4570,8 +4574,15 @@ private:
     // Damage to the backplane plane since the image was made: the bands
     // made again when the plane's signature changed (remake_backplane_bands).
     DamageRegion backplane_dirty_{};
-    // The signature (backplane_signature) the held image was made from.
-    std::uint64_t backplane_signature_{};
+    // The material's facts (backplane_facts) the held image was made from.
+    std::uint64_t backplane_facts_{};
+    // A backplane-plane chunk was replaced, or the plane's draw entries
+    // changed, since the image was made: noted where it happens
+    // (note_display_chunk_change, refresh_draw_order), never found by a walk.
+    bool backplane_content_changed_{true};
+    // The backplane plane's draw entries before a rebuild, compared after
+    // it (backplane_entries_differ); capacity kept.
+    std::vector<detail::DrawEntry> backplane_entries_before_{};
     // The backplane's own inputs changed since the image was made: it is
     // made whole.
     bool backplane_inputs_changed_{true};
