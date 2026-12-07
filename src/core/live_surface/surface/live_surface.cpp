@@ -256,6 +256,27 @@ LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const present
     return frame;
 }
 
+Rect LiveSurface::pending_presentation_damage(const void* const presenter) const noexcept {
+    if (!state_) return {};
+    const stxlib::ScopedLock lock((*state_).mutex);
+    const detail::LiveSurfaceState& state = *state_;
+    if (state.slots.latest() == detail::LiveSurfaceSlots::none) {
+        if (!state.carried) return {};
+        return detail::full_live_surface_damage((*state.carried).description);
+    }
+    if (presenter != state.presenter) return detail::full_live_surface_damage(state.description);
+    return state.presentation_region;
+}
+
+void LiveSurface::decline_presentation(const void* const presenter, const LiveSurfaceFrame& frame) noexcept {
+    if (!state_ || !frame) return;
+    const stxlib::ScopedLock lock((*state_).mutex);
+    detail::LiveSurfaceState& state = *state_;
+    // A carried frame took nothing (its epoch is the previous one).
+    if (presenter != state.presenter || frame.epoch() != state.epoch) return;
+    state.presentation_region = Rect::united(state.presentation_region, frame.damage());
+}
+
 namespace {
 
 // The tag of the frame acquire_latest() would return: the published one, or

@@ -276,21 +276,26 @@ void perform_first_show_on_main(void* context) {
     }
     const double scale = self.window.backingScaleFactor;
     // When the raster still holds the previous presentation, ask AppKit to
-    // redraw only where the surface actually changed. Redrawing the whole
-    // clip left every overlay inside it as uncovered damage, so a floating
-    // control was retained-painted on each publication however far away
-    // the change was. drawRetainedRect: re-requests any part of the copied
-    // region the flush did not cover, so a narrower request never leaves
-    // stale pixels presented.
+    // redraw only where the surface changed since this view last took a
+    // frame: the damage folded over every frame published since, read
+    // without taking it (pending_presentation_damage), not the newest
+    // frame's own damage. A frame skipped between two presents changed
+    // pixels the newest frame did not; a request for the newest frame's
+    // damage alone flushed only part of the region the draw copies, so one
+    // present showed two frames. Redrawing the whole clip instead left
+    // every overlay inside it as uncovered damage. A frame published after
+    // this request whose region the flush cannot cover is declined by the
+    // draw (decideDrawReuse:) and shown whole by the next one.
     const bool rasterReusable = _rasterHasContent == YES && _liveRegionLost == NO &&
         (*_model).paint_lease_snapshot().state == gui_forms::PaintLeaseState::clean;
     for (const LiveSurfacePresentation& update : _pendingLivePresentations) {
         GFRect request = update.clip;
         if (rasterReusable && update.damage_limited && update.surface) {
             const gui_forms::LiveSurfaceFrame latest = (*update.surface).acquire_latest();
-            if (latest && latest.opaque() && !latest.damage().empty()) {
+            const GFRect folded = (*update.surface).pending_presentation_damage((__bridge const void*)self);
+            if (latest && latest.opaque() && !folded.empty()) {
                 const GFRect changed = gui_forms::detail::live_damage_in_window(
-                    latest.damage(), update.destination, latest.width(), latest.height(), scale);
+                    folded, update.destination, latest.width(), latest.height(), scale);
                 const GFRect narrowed = GFRect::intersection(update.clip, changed);
                 if (!narrowed.empty()) request = narrowed;
             }
