@@ -46,9 +46,9 @@ stop
     Stops ticking. A stopped ticker is not started by a paint.
 note_painted
     Call it at the start of the owner's `on_paint`; it starts a ticker that
-    rested while its owner was hidden. The owner's own `visible` becoming
-    true resumes it too; a hidden ancestor shown again resumes it at the
-    owner's next paint or `start`.
+    rested while its owner was hidden. The owner, or the ancestor that hid
+    it, becoming visible resumes it too, so a directly presented surface
+    whose control is not painted again keeps running.
 
 See Also
 --------

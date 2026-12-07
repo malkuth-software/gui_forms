@@ -11,6 +11,7 @@
 #include "../../surface_root/access/surface_schedule_access.hpp"
 
 #include <algorithm>
+#include <vector>
 #include <stdexcept>
 #include <utility>
 
@@ -39,10 +40,11 @@ struct LiveSurfaceTicker::State final {
     // cancellations then; empty while the owner had no window.
     std::weak_ptr<detail::WindowLifetime> window;
     std::uint64_t window_cancellations{};
-    // The owner's visible_changed: shown again, a ticker that rested for
-    // it resumes without waiting for a paint (a retained window may show
-    // the owner's recorded paint without calling on_paint).
-    SubscriptionToken shown;
+    // While resting for a hidden owner: the visible_changed of the owner
+    // and of each ancestor. Any of them shown again resumes the ticker
+    // without waiting for a paint, which a directly presented surface's
+    // control may never get (the window copies its frames without one).
+    std::vector<SubscriptionToken> shown;
 };
 
 namespace {
@@ -61,13 +63,12 @@ LiveSurfaceTicker::LiveSurfaceTicker(Control& owner, FrameInterval interval) {
     State& state = *state_;
     state.owner = owner.shared_from_this();
     state.interval = interval;
-    state.shown = owner.visible_changed().subscribe(Event<bool>::Callback(Shown{state_}));
 }
 
 LiveSurfaceTicker::~LiveSurfaceTicker() {
     if (state_) {
         (*state_).request.disconnect();
-        (*state_).shown.disconnect();
+        unwatch_visibility(*state_);
     }
 }
 
@@ -125,6 +126,7 @@ void LiveSurfaceTicker::stop() noexcept {
     state.started = false;
     state.waiting_for_paint = false;
     state.holds = 0U;
+    unwatch_visibility(state);
 }
 
 void LiveSurfaceTicker::note_painted() { resume(state_); }
@@ -142,6 +144,22 @@ void LiveSurfaceTicker::resume(const std::shared_ptr<State>& shared) {
     // Still hidden, schedule waits again; shown, it ticks at the next
     // grid point.
     schedule(shared, state.not_before);
+}
+
+void LiveSurfaceTicker::watch_visibility(const std::shared_ptr<State>& shared, Control& owner) {
+    State& state = *shared;
+    unwatch_visibility(state);
+    // The owner and its ancestors as they stand: a control hidden by any of
+    // them is shown again by that one's visible becoming true.
+    state.shown.push_back(owner.visible_changed().subscribe(Event<bool>::Callback(Shown{shared})));
+    for (Control::Ptr ancestor = owner.parent(); ancestor; ancestor = (*ancestor).parent()) {
+        state.shown.push_back((*ancestor).visible_changed().subscribe(Event<bool>::Callback(Shown{shared})));
+    }
+}
+
+void LiveSurfaceTicker::unwatch_visibility(State& state) noexcept {
+    for (SubscriptionToken& token : state.shown) token.disconnect();
+    state.shown.clear();
 }
 
 void LiveSurfaceTicker::Shown::operator()(bool visible) const {
@@ -185,6 +203,7 @@ void LiveSurfaceTicker::schedule(const std::shared_ptr<State>& shared, FrameTime
     state.waiting_for_paint = false;
     state.holds = 0U;
     state.not_before = not_before;
+    unwatch_visibility(state);
     const std::shared_ptr<Control> owner = state.owner.lock();
     if (!owner || !(*owner).is_alive()) {
         state.started = false;
@@ -202,6 +221,7 @@ void LiveSurfaceTicker::schedule(const std::shared_ptr<State>& shared, FrameTime
     if (window == nullptr || !(*owner).effectively_visible()) {
         state.waiting_for_paint = true;
         state.has_last_tick = false;
+        if (window != nullptr) watch_visibility(shared, *owner);
         return;
     }
     const FrameInterval asked = std::max(state.interval, shortest_live_tick_interval);
@@ -230,6 +250,7 @@ void LiveSurfaceTicker::on_tick(const std::shared_ptr<State>& shared, FrameTime 
         state.has_last_tick = false;
         state.not_before = FrameTime{};
         ++state.counts.rests;
+        watch_visibility(shared, *owner);
         return;
     }
     // Drawn only when it will be shown: a frame published now, while the

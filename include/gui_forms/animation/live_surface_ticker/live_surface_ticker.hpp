@@ -69,9 +69,10 @@ inline constexpr FrameInterval shortest_live_tick_interval = std::chrono::millis
 //   at and the display time since the last tick (LiveTick).
 // - Resting: it neither ticks nor holds a wake while the owner window is
 //   occluded or minimised (it resumes on the grid when shown), or while the
-//   owner control is hidden (its next paint, note_painted, starts it
-//   again), and after stop(). A producer whose content stops moving stops
-//   it and starts it on the next change.
+//   owner control is hidden (the owner or ancestor that hid it shown again,
+//   or its next paint, note_painted, starts it again), and after stop().
+//   A producer whose content stops moving stops it and starts it on the
+//   next change.
 //
 // Nothing in the window's settle, layout or describe runs per tick: the
 // producer publishes to its surface and the window copies the frame's
@@ -125,9 +126,10 @@ public:
     void stop() noexcept;
     // The owner was painted: starts a ticker that rested while its owner
     // was hidden. The owner calls it at the start of its on_paint. The
-    // owner's own visible becoming true resumes it too (the ticker observes
-    // visible_changed); a hidden ancestor shown again resumes it at the
-    // owner's next paint or start().
+    // owner or the ancestor that hid it becoming visible resumes it too
+    // (the resting ticker observes their visible_changed), so a directly
+    // presented surface, whose control the window need not paint again,
+    // never depends on this call.
     void note_painted();
 
     // Started and not stopped: ticking, resting in an occluded window, or
@@ -157,6 +159,10 @@ private:
     // Resumes a ticker resting for a hidden owner (it waits again while the
     // owner is still hidden); stops one whose window cancelled it.
     static void resume(const std::shared_ptr<State>& state);
+    // While resting for a hidden owner, observes the visible_changed of the
+    // owner and its ancestors; unwatch_visibility lets them go.
+    static void watch_visibility(const std::shared_ptr<State>& state, Control& owner);
+    static void unwatch_visibility(State& state) noexcept;
     static void on_tick(const std::shared_ptr<State>& state, FrameTime now);
     // The window ended the ticker's request (Window::cancel_frame_requests,
     // as it closes): a waiting ticker finds the window's count of
