@@ -72,6 +72,12 @@ public:
     // Nothing changes when another presenter has taken since, or the
     // surface was reconfigured (either takes the whole surface next).
     void decline_presentation(const void* presenter, const LiveSurfaceFrame& frame) noexcept;
+    // For the window only, once per live drain: takes and clears the region
+    // published since its previous call (the whole surface on the first call
+    // and after reconfigure; empty when nothing was published). Kept apart
+    // from the presenter's region, so a drain that skipped generations
+    // damages what they changed together, not the whole surface.
+    [[nodiscard]] Rect take_window_damage() noexcept;
     [[nodiscard]] LiveSurfaceSnapshot snapshot() const noexcept;
     [[nodiscard]] LiveSurfaceWakeConnection connect_presentation_wake(
         std::function<void()> wake);

@@ -649,8 +649,11 @@ private:
         Rect placed_clip{};
         std::vector<Rect> placed_overlays{};
         // The paint bounds of what is drawn above the surface in its own
-        // planes (collect_painted_above), kept while the cover key holds.
+        // planes (collect_painted_above), kept while the cover key holds,
+        // and the control each one is, read for its opaque cover when a
+        // frame changes the pixels beneath it.
         std::vector<Rect> above_covers{};
+        std::vector<Control::WeakPtr> above_controls{};
         std::uint64_t above_layout_pass{};
         std::uint64_t above_semantic_generation{};
         std::uint64_t above_mutation_sequence{};
@@ -659,6 +662,10 @@ private:
         LiveSurfaceWakeConnection idle_wake{};
         std::uint64_t observed_epoch{};
         std::uint64_t observed_generation{};
+        // The surface region published since the window last sampled a
+        // frame (LiveSurface::take_window_damage, folded over the drains
+        // that sampled none), in surface pixels.
+        Rect unsampled_damage{};
         // Pairing: the least content tag the next presented frame must
         // carry, and whether the present tick before already waited for it.
         std::uint64_t required_content_tag{};
@@ -681,9 +688,13 @@ private:
     // paints after it (the later siblings of it and of each ancestor, with
     // their subtrees). Overlay-plane controls are left to the overlay
     // rectangles. A live frame's copy leaves these pixels to retained
-    // painting, as it leaves an overlay's.
-    void collect_painted_above(const Control& live, std::vector<Rect>& rectangles) const;
-    void collect_painted_subtree(const Control& control, std::vector<Rect>& rectangles) const;
+    // painting, as it leaves an overlay's. A control whose paint bounds lie
+    // inside a collected ancestor's adds nothing: the ancestor's rectangle
+    // already holds its pixels. `controls` receives each rectangle's control.
+    void collect_painted_above(const Control& live, std::vector<Rect>& rectangles,
+                               std::vector<Control::WeakPtr>& controls) const;
+    void collect_painted_subtree(const Control::Ptr& control, Rect container, std::vector<Rect>& rectangles,
+                                 std::vector<Control::WeakPtr>& controls) const;
     // The window pixels an overlay attachment (a menu, a tooltip, a drop-
     // down) covers: its root's paint bounds, shadow included, and any
     // descendant's that leave them (owner ruling D6: the live lane is

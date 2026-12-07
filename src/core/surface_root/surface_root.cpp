@@ -127,15 +127,17 @@ DragEngine& SurfaceRoot::drag_engine() {
 }
 
 SurfaceRoot::DamageCauseScope::DamageCauseScope(SurfaceRoot& root, InvalidationCause cause,
-                                                const Control* source) noexcept
-    : root_(&root), cause_(root.damage_cause_), source_(root.damage_source_) {
+                                                const Control* source, const char* site) noexcept
+    : root_(&root), cause_(root.damage_cause_), source_(root.damage_source_), site_(root.damage_site_) {
     root.damage_cause_ = cause;
     root.damage_source_ = source;
+    root.damage_site_ = site;
 }
 
 SurfaceRoot::DamageCauseScope::~DamageCauseScope() {
     (*root_).damage_cause_ = cause_;
     (*root_).damage_source_ = source_;
+    (*root_).damage_site_ = site_;
 }
 
 } // namespace gui_forms

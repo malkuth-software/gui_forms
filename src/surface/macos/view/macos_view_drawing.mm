@@ -402,6 +402,7 @@ using gui_forms::host::macos::MacPresentedFrame;
         for (const GFRect area : _overlayFadeAreas) (*_model).note_overlay_redraw(area);
     }
     // Once the ticks have stopped, the last tick's areas have been drawn.
+    _overlayFadeAnswered = YES;
     if (_overlayTimer == nil) _overlayFadeAreas.clear();
     if (copyOnly) _uncoveredDamage.clear();
     if (reusableRaster && !copyOnly) {
@@ -1147,11 +1148,37 @@ using gui_forms::host::macos::MacPresentedFrame;
         _overlayFadeAreas.push_back(GFRect{area.origin.x, area.origin.y, area.size.width, area.size.height});
         [self setNeedsDisplayInRect:area];
     }
-    _overlayDrawn.swap(_overlayRegions);
-    // With no outline left nothing fades: the areas drawn at the last tick
-    // were asked for above, and the counters card (the diagnostic overlay)
-    // is presented again with the next paint, so the ticks stop.
-    if (_overlayDrawn.empty() || (overlay != nullptr && (*overlay).empty())) [self stopInvalidationOverlayTimer];
+    // Areas asked for and not yet drawn stay owed with the new ones (a
+    // window not yet shown draws nothing), bounded by one rectangle round
+    // them all.
+    const BOOL answered = _overlayFadeAnswered;
+    _overlayFadeAnswered = NO;
+    if (answered == YES) {
+        _overlayDrawn.swap(_overlayRegions);
+    } else {
+        _overlayDrawn.insert(_overlayDrawn.end(), _overlayRegions.begin(), _overlayRegions.end());
+        if (_overlayDrawn.size() > 256U) {
+            gui_forms::DevicePixelRect all = _overlayDrawn.front();
+            for (const gui_forms::DevicePixelRect& region : _overlayDrawn) {
+                all.left = std::min(all.left, region.left);
+                all.top = std::min(all.top, region.top);
+                all.right = std::max(all.right, region.right);
+                all.bottom = std::max(all.bottom, region.bottom);
+            }
+            _overlayDrawn.assign(1U, all);
+        }
+    }
+    // With no outline left nothing fades once the tick that asked for the
+    // last outlines' areas was answered by a draw (the counters card is
+    // presented again with the next paint), so the ticks stop. A hidden
+    // view stops at once: shown again, it is drawn whole (refreshOcclusion).
+    const bool nothing_shows = overlay == nullptr || (*overlay).empty();
+    const BOOL showed = _overlayShowedLastTick;
+    _overlayShowedLastTick = nothing_shows ? NO : YES;
+    const bool settled = answered == YES && showed == NO;
+    if (nothing_shows && (settled || _hostOccluded == YES)) {
+        [self stopInvalidationOverlayTimer];
+    }
 }
 
 @end

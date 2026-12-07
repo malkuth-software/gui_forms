@@ -313,7 +313,7 @@ void SurfaceRoot::set_content_frame(const Control::Ptr& owner, const ScaleFrame&
     // the owner's child viewport, which is all they paint in. Each child is
     // recorded again at its new scale when it paints (recorded_frame_scale_)
     // and its semantic bounds move.
-    const DamageCauseScope cause(*this, InvalidationCause::layout, owner.get());
+    const DamageCauseScope cause(*this, InvalidationCause::layout, owner.get(), "set_content_frame");
     add_subtree_damage(owner);
     detail::ControlTreeAccess::root_content_frame(*owner) = frame;
     mark_draw_geometry_stale(*owner);
@@ -326,7 +326,7 @@ void SurfaceRoot::set_content_frame(const Control::Ptr& owner, const ScaleFrame&
 
 void SurfaceRoot::set_root_frame(const ScaleFrame& frame) {
     if (root_frame_ == frame || !root_) return;
-    const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get());
+    const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get(), "set_root_frame");
     add_subtree_damage(root_);
     root_frame_ = frame;
     mark_draw_order_stale();

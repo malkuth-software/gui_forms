@@ -62,6 +62,7 @@ std::shared_ptr<LiveSurface> LiveSurface::create(
     std::shared_ptr<gui_forms::detail::LiveSurfaceState> state = gui_forms::detail::make_library_shared<detail::LiveSurfaceState>();
     (*state).description = description;
     (*state).presentation_region = detail::full_live_surface_damage(description);
+    (*state).window_region = (*state).presentation_region;
     (*state).buffers.resize(description.buffer_count);
     (*state).slots.reset(description.buffer_count);
     for (std::shared_ptr<gui_forms::detail::LiveSurfaceBuffer>& buffer : (*state).buffers) {
@@ -118,6 +119,7 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
         (*state_).generation = 0U;
         (*state_).damage = {};
         (*state_).presentation_region = detail::full_live_surface_damage(description);
+        (*state_).window_region = (*state_).presentation_region;
         ++(*state_).epoch;
     }
     // Wakes are host and core housekeeping (a posted message, a re-armed
@@ -266,6 +268,14 @@ Rect LiveSurface::pending_presentation_damage(const void* const presenter) const
     }
     if (presenter != state.presenter) return detail::full_live_surface_damage(state.description);
     return state.presentation_region;
+}
+
+Rect LiveSurface::take_window_damage() noexcept {
+    if (!state_) return {};
+    const stxlib::ScopedLock lock((*state_).mutex);
+    const Rect region = (*state_).window_region;
+    (*state_).window_region = {};
+    return region;
 }
 
 void LiveSurface::decline_presentation(const void* const presenter, const LiveSurfaceFrame& frame) noexcept {

@@ -1626,6 +1626,20 @@ public:
     // and what the route did with it. Written by every primary press, read
     // by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
     [[nodiscard]] const PressTrace& last_press_trace() const noexcept { return press_trace_; }
+    // The invalidation trace (docs/user/debugging.md): on for the whole run
+    // when GUI_FORMS_TRACE_INVALIDATION, or the older name
+    // GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read. Every
+    // mark the invalidation overlay would draw (control, layout, expose,
+    // scroll copy, live surface, external content) is one line. Never on
+    // in a high-integrity build.
+    [[nodiscard]] static bool invalidation_traced() noexcept;
+    // This window's newest trace lines, oldest first, at most
+    // maximum_invalidation_trace_lines; empty while the trace is off.
+    [[nodiscard]] std::span<const std::string> invalidation_trace() const& noexcept {
+        return std::span<const std::string>(invalidation_trace_.data(), invalidation_trace_.size());
+    }
+    std::span<const std::string> invalidation_trace() const&& = delete;
+    static constexpr std::size_t maximum_invalidation_trace_lines = 256U;
     bool request_focus(const Control::Ptr& control);
     [[nodiscard]] Control::Ptr focused_control() const noexcept { return focused_.lock(); }
     // Gives the window's last focused control its focus back: keeps the
@@ -2302,6 +2316,17 @@ protected:
     void gather_veil_surfaces(detail::ModelSignState& sign);
     void damage_veil(const detail::ModelSignState& sign);
     [[nodiscard]] Rect paint_damage_bounds_of(const Control& control) const;
+    // The window rectangle `control`'s current recording leaves opaque
+    // whatever lies beneath (DisplayChunk::opaque_cover), or none: no
+    // current recording at the control's scale, paint owed, or a seamed
+    // cover off whole device pixels. A live frame beneath it changes none
+    // of its pixels.
+    [[nodiscard]] std::optional<Rect> opaque_cover_of(const Control& control) const;
+    // Writes one invalidation trace line (invalidation_traced): the frame,
+    // the kind, the control's stable id, the rectangle and the site that
+    // marked it, to standard error and to invalidation_trace. Nothing when
+    // the trace is off.
+    void trace_invalidation(InvalidationCause cause, std::string_view source, Rect bounds, std::string_view site);
     void touch_paint() noexcept;
     [[nodiscard]] Rect absolute_bounds_of(const Control& control) const;
     // `control`'s child viewport in window coordinates.
@@ -4325,9 +4350,11 @@ private:
     static constexpr std::size_t maximum_invalidation_causes = 256U;
     class DamageCauseScope final {
     public:
-        // Puts `cause` and `source` in force until the scope ends, which
+        // Puts `cause`, `source` and `site` (the marking function, named in
+        // the invalidation trace) in force until the scope ends, which
         // restores those it found (surface_root.cpp).
-        DamageCauseScope(SurfaceRoot& root, InvalidationCause cause, const Control* source) noexcept;
+        DamageCauseScope(SurfaceRoot& root, InvalidationCause cause, const Control* source,
+                         const char* site = nullptr) noexcept;
         ~DamageCauseScope();
         DamageCauseScope(const DamageCauseScope&) = delete;
         DamageCauseScope& operator=(const DamageCauseScope&) = delete;
@@ -4336,6 +4363,7 @@ private:
         SurfaceRoot* root_;
         InvalidationCause cause_;
         const Control* source_;
+        const char* site_;
     };
     // Follows a change of the process switch: one relaxed load when there
     // is none.
@@ -4364,6 +4392,11 @@ private:
     InvalidationCause damage_cause_{InvalidationCause::control};
     // Borrowed for the scope that set it; the damage reads only its id.
     const Control* damage_source_{};
+    // The function that put the cause in force (DamageCauseScope), or null.
+    const char* damage_site_{};
+    // The invalidation trace's newest lines, oldest first, kept only while
+    // the trace is on (invalidation_trace).
+    std::vector<std::string> invalidation_trace_{};
     const Control* scroll_translating_{};
     Point scroll_translation_{};
     // The control the layout pass is arranging (its arrange and on_layout),

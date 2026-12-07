@@ -90,6 +90,7 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
         (*state_).damage = damage.empty() ? bounds : damage;
         (*state_).presentation_region = Rect::united(
             (*state_).presentation_region, (*state_).damage);
+        (*state_).window_region = Rect::united((*state_).window_region, (*state_).damage);
         ++(*state_).generation;
         ++(*state_).publishes;
         published = (*state_).generation;
