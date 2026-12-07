@@ -1,17 +1,17 @@
 # Controls
 
 GUI.Forms ships its controls as stock C++ types under
-`include/gui_forms/controls/`, one header per control
+{src}`include/gui_forms/controls/`, one header per control
 (`<gui_forms/controls/button.hpp>`). The grouped headers in
 `include/gui_forms/` (`basic_controls.hpp`, `collection_controls.hpp` and the
 rest) are compatibility umbrellas that include several of them; new code
 includes the control's own header. Each has a stable identity, retained state,
 properties written synchronously, typed change events, a default semantic adapter for
-accessibility, and a page in this section. The set is organised the way
-Forms developers already think about it: by what the control is *for*.
+accessibility, and a page in this section. The set is organized the way
+Windows Forms developers already think about it: by what the control is for.
 
-Every control is described from one registry, `manifests/controls.json`,
-which records its header, type name, function category, Forms counterpart (or
+Every control is described from one registry, {src}`manifests/controls.json`,
+which records its header, type name, function category, Windows Forms counterpart (or
 "GUI.Forms-only"), status and gallery page. The by-function and alphabetical
 indexes below are generated from that registry, so they cannot drift from the
 headers; a test fails when a public control type is missing from the
@@ -21,16 +21,17 @@ same file.
 ## Status labels
 
 stable
-: Construction, behaviour, event order, rendering, input, accessibility and
-  disposal are tested on every CI platform, and the type is unlikely to
-  change shape before 1.0.
+: Construction, behavior, event order, rendering, input, accessibility and
+  disposal are tested on every CI platform. GUI.Forms does its best not to
+  make breaking changes to a stable type; it is moving toward a stable ABI,
+  and there have been few changes since 1.0.
 
 provisional
-: Implemented and demonstrated, but the API or visual recipe may still change;
-  expect to rebuild and possibly adjust call sites.
+: Implemented and demonstrated. Its API and visual recipe carry no
+  compatibility statement; a new SDK may need call sites adjusted.
 
 lab
-: Exists to exercise the engine (rendering experiments, measurement views).
+: Exists to exercise GUI.Forms' rendering (rendering experiments, measurement views).
   Usable, but not a product control and not a compatibility promise.
 
 ## Where to look
@@ -41,9 +42,11 @@ lab
 - **Control schema** lists each control's parts, states, item systems,
   properties and interactions: the names theme and form documents address.
 - **Windows Forms divergences** lists every recorded difference from a
-  Windows Forms control's observable behaviour, with its reason.
+  Windows Forms control's observable behavior, with its reason.
 - **Member manifest** counts every control's properties, events and methods
-  against Windows Forms: supported, deferred, excluded or not yet classified.
+  against Windows Forms, in the manifest's categories: supported, deferred
+  (not provided), excluded (left out by design) or unclassified (no decision
+  recorded).
   Each control's API reference page lists its own.
 - [Custom controls](custom-controls) is the guide for when none of them
   fits: how to search for one first, and how to write your own.
@@ -63,7 +66,7 @@ lab
 ## Conventions shared by every control
 
 - A form document declares the controls a window starts with, and its
-  generated class makes them ([Forms](forms)). A control made at run time is
+  generated class makes them ([Form documents](forms)). A control made at run time is
   constructed with `make_control<T>(StableId, ...)`; the parent owns the
   result once you `add_child` it. A stable ID is one or more segments separated by
   `.`, each made of lowercase ASCII letters and digits joined by single `-`
@@ -78,7 +81,7 @@ lab
   change, whether it came from input or from a property write. Input events
   (`clicked`, `scroll`, `item_activated`) fire for user input only and are
   never synthesized by writes.
-- Two editors are currently exceptions to the state-event rule:
+- Two editors are exceptions to the state-event rule:
   `ColorValueEditor` and `FlagsValueEditor` raise `value_changed` only when
   the user commits an edit, not when `set_value` changes the value.
 - Collection controls (`ListBox`, `ComboBox`, `CommandBar`, `ChoiceGroup`,
@@ -110,7 +113,7 @@ its new value; the position read during a glide is the one being shown.
 
 ## Large row sets
 
-`VirtualRowsView` (`<gui_forms/controls/virtual_rows_view.hpp>`) shows a
+`VirtualRowsView` ({src}`include/gui_forms/controls/virtual_rows_view.hpp`) shows a
 very large number of owner-drawn rows of varying height, up to a billion.
 Rows are not controls and the view keeps no row records: it keeps the row
 count and each row's height in an internal height index (a sequence
@@ -138,8 +141,8 @@ rows it shows.
   `row_activated` and `scrolled` report changes.
 - **Accessibility.** The list publishes only the realized rows, with the
   full row count as its size, and a live region that announces appended
-  rows once per settle ("<n> new rows, <total> in all").
-- **Bounded work.** A settle measures at most
+  rows once per {term}`settle step <settle>` ("<n> new rows, <total> in all").
+- **Bounded work.** A settle step measures at most
   `maximum_measured_per_settle` rows, and a paint draws only the rows that
   meet the viewport. `set_measured_row_budget` bounds the index's memory by
   coarsening rows far from the viewport. `statistics()` reports the
@@ -149,7 +152,7 @@ rows it shows.
 
 ## Node graphs
 
-`NodeGraph` (`<gui_forms/controls/node_graph.hpp>`) is the model of a node
+`NodeGraph` ({src}`include/gui_forms/controls/node_graph.hpp`) is the model of a node
 editor: nodes, their ports and the links between ports, held as records,
 never as child controls. Identities (`NodeId`, `LinkId`) carry a
 generation, so an identity kept past its record's removal is refused with
@@ -167,7 +170,7 @@ validates the whole document before changing anything and names the line
 and column of the first error. Port lamps (`set_port_lamp`) are evaluation
 state: they are neither recorded for undo nor saved.
 
-`NodeCanvas` (`<gui_forms/controls/node_canvas.hpp>`) shows and edits a
+`NodeCanvas` ({src}`include/gui_forms/controls/node_canvas.hpp`) shows and edits a
 graph it borrows through `set_graph`. It pans and zooms, draws through the
 theme, connects ports with magnetic link drags, selects, moves with grid
 snap and has a full keyboard path. Each gesture is one `DragTracker`
@@ -175,18 +178,18 @@ session and one undo group, which Escape rolls back.
 
 ## Indicator lamps and danger buttons
 
-`IndicatorLamp` (`<gui_forms/controls/indicator_lamp.hpp>`) is a round lens
+`IndicatorLamp` ({src}`include/gui_forms/controls/indicator_lamp.hpp`) is a round lens
 in a bezel that shows `state`: `IndicatorLampState::off`, `on`, `error` or
 `fault`, with an optional legend in `text`. A lamp in `fault` is failing:
-lit in the error colour, it flickers and stutters as a breaking lamp does,
-the same way in every run (seeded by its stable id), under three flashes a
+lit in the error color, it flickers and stutters as a breaking lamp does,
+the same way in every run (seeded by its stable ID), under three flashes a
 second, and steadily lit under reduced motion. It takes no focus and passes
 the pointer through. To assistive technology it is static text whose value
 is the state ("off", "on", "error" or "fault"), so the state never rests on
-colour alone. Themes style it through
+color alone. Themes style it through
 `indicator-lamp::part(lens):state(on)`. `light_planes` names a baked
 light-plane set from the window's resources, and `lamp_color` sets the
-colour the bake is lit in. A `RadioButton` in the lamp look takes a
+color the bake is lit in. A `RadioButton` in the lamp look takes a
 `lamp_color` too.
 
 A `Button` that marks a dangerous or irreversible action sets `danger`:

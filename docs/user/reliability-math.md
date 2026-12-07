@@ -1,7 +1,7 @@
-# Math you can reproduce
+# Reproducible floating point
 
 An interface does more floating-point work than it appears to: every
-rotated shape, gradient, curve, colour conversion, eased animation and
+rotated shape, gradient, curve, color conversion, eased animation and
 plotted axis. When that arithmetic gives different bits on different
 machines, the difference is usually invisible. Sometimes it is not: an
 edge lands on the next pixel, a value rounds the other way at a threshold,
@@ -13,9 +13,15 @@ proved.
 
 ## The usual approach, and how it fails
 
-Toolkits call the platform's `<cmath>`, and through it the C library's
-math library, which differs from one host to the next.
+Toolkits call the platform's math library, which differs from one host to
+the next.
 
+- **.NET calls the C runtime.** Windows Forms code computes with
+  `System.Math`, and the documentation of `Math.Sin` says it calls the
+  underlying C runtime, so the exact result may differ between operating
+  systems and architectures
+  ([`Math.Sin`](https://learn.microsoft.com/en-us/dotnet/api/system.math.sin)).
+  C++ toolkits call `<cmath>`, and through it the host's C library.
 - **The math library is not correctly rounded, and its errors are its
   own.** The GNU C Library "does not aim for correctly rounded results"
   outside a few exactly specified functions, and its test suite flags
@@ -47,9 +53,6 @@ GUI.Forms' raster, theme, plot and control code calls STXlib's math
 allowance file that only shrinks. Angles in degrees go through `sincosd`,
 which is exact at every multiple of 90 degrees, so a quarter turn gives
 exactly zero and one, not a residue that moves an edge.
-
-% Not on main yet: the move from engine_math to stxlib::math is gui_forms branch claude/shield-math,
-% landing in checkpoint 37. Until then the same paths call engine_math's deterministic functions.
 
 STXlib's math has one contract for every function.
 
@@ -109,10 +112,9 @@ for cell against the study's, and every cell's reduction is checked by a
 ## Limits
 
 - Several of the large counts (the exhaustive float checks among them)
-  were run on the same kernels in STXlib's predecessor library. STXlib's
-  own build reruns the frozen-hash tests, and its proof report says which
-  larger runs have been repeated on it.
+  come from runs of the same kernels outside STXlib's own build. STXlib's
+  build reruns the frozen-hash tests, and its proof report says which
+  larger runs it repeats.
 - Angles for `sin`, `cos` and `tan` are supported up to 2^32 radians;
   larger ones return NaN. A phase that grows without bound must reset
   itself.
-- Speed is not a reliability claim, and none is made here.

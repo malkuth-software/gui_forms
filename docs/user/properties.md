@@ -1,4 +1,4 @@
-# Properties
+# GUI.Forms properties
 
 A control's property is a member you assign to and read from. The value is
 stored in exactly one place, the property's **cell**. Assigning to the cell is
@@ -105,8 +105,9 @@ the expression that indexes it: you cannot keep the indexed result. A grid's
 ## Types and conversions: as_type
 
 `type()` and `as_type` are the one way to convert a property value. Every
-conversion in the library goes through them, and so should yours: do not
-switch on a value's kind, parse its text or call the kind-level helpers
+conversion in the library goes through them. Convert yours the same way;
+{src}`tools/check_value_conversions.py` flags a hand-written conversion. Do
+not switch on a value's kind, parse its text or call the kind-level helpers
 (`convert_binding_value`, `binding_value_to_bool` and the like) yourself.
 `.read()` gives the property's declared type exactly; `as_type` gives any
 other.
@@ -195,17 +196,15 @@ const std::size_t axis = (*series).x_axis.read().within_or_first(axes.size());  
 const stxlib::Optional<std::size_t> column = (*lookup).display_column.read().within(row.size());
 ```
 
-A `RequestedIndex` converts exactly as the `uint32` it replaced (the tag
-form offers `uint32`, `uint64`, `int64`, `float64`, `string`, `binding_value`)
-and a `SelectionIndex` as an `int64`. Code that read one of these
-properties as a `std::uint32_t` before reads it with
-`as_type(gf::types::uint32)` now; a write of a plain number still compiles
-(`(*series).x_axis = std::uint32_t{1U};`), and the binding form, the schema,
-the C ABI and saved forms are unchanged.
+A `RequestedIndex` converts as a `uint32` does (the tag form offers
+`uint32`, `uint64`, `int64`, `float64`, `string`, `binding_value`) and a
+`SelectionIndex` as an `int64`. Read one as a number with
+`as_type(gf::types::uint32)`; a write of a plain number compiles
+(`(*series).x_axis = std::uint32_t{1U};`). The binding form, the schema, the
+C ABI and saved forms carry these properties as plain numbers.
 
-The repository's check `tools/check_value_conversions.py` flags a new
-hand-written conversion; a site that must stay at the kind level carries a
-reviewed verdict in `tools/value_conversion_verdicts.txt`.
+A site in the library that must stay at the kind level carries a reviewed
+verdict in {src}`tools/value_conversion_verdicts.txt`.
 
 ## Properties by name
 
@@ -245,7 +244,7 @@ and [Data binding](data-binding) describe the sources.
 ## What stays a function
 
 What is a property is a cell, a view or a collection cell. The members that
-remain functions are not properties: operations (`perform_click()`), the
+are functions are not properties: operations (`perform_click()`), the
 tree's structure (`add_child`, `remove_child`), records with identities of
 their own (`set_items` of the menu, strip and ribbon families), geometry with
 flags (`set_bounds(rect, specified)`), a write that returns a result

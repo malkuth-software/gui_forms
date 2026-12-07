@@ -16,7 +16,7 @@ not replace them) is stated once, in [The membrane](membrane-string.md).
 | GUI.Forms uses | For | STXlib page |
 |---|---|---|
 | Fonts, shaping, hinting and rasterizing (`stxlib::glyphs`) | every glyph of interface text ([Text engine](text-engine.md)) | [Glyphs][glyphs] |
-| Bidirectional levels, line breaking and script runs (`stxlib::textlayout`) | paragraph layout at Unicode 18.0.0 ([Text engine](text-engine.md)) | [Text processing][text] |
+| Bidirectional levels, line breaking and script runs (`stxlib::textlayout`) | paragraph layout at Unicode 18.0.0; GUI.Forms' own grapheme clusters use Unicode 17.0.0 (`grapheme_unicode_version()`) ([Text engine](text-engine.md)) | [Text processing][text] |
 | The Markdown reader (`stxlib::markdown`) | rich text and help pages | [Text processing][text] |
 | Syntax highlighting (`stxlib::syntax`) | code highlighting in help pages | [Text processing][text] |
 | The XML reader and writer (`stxlib::xml`) | form documents and other XML; GUI.Forms' `read_xml` and `write_xml` are thin adapters over it | [XML reader and writer][xml] |
@@ -31,10 +31,11 @@ not replace them) is stated once, in [The membrane](membrane-string.md).
 | Gates, shadow frames and trampolines | the boundary every failure crosses as a record ([When something goes wrong](reliability-errors.md)) | [The boundary][boundary] |
 | `Optional`, `OperationResult` and the owned vocabulary | values and results at the C++ surface ([The membrane](membrane-string.md)) | [Owned vocabulary][vocabulary] |
 
-On Windows, STXlib also provides the C runtime, the startup code, and the
-C library and Windows API headers that GUI.Forms builds against, so no
-MinGW, Visual C++ or Windows SDK file is used
-([Install](install.md)).
+On Windows (the x86_64-pc-windows-msvc target), STXlib also provides the
+C runtime, the startup code, and the C library and Windows API headers that
+GUI.Forms builds against, so no MinGW, Visual C++ or Windows SDK file is
+used, and its threads are Win32 threads, so no winpthreads library is linked
+([Install](install.md#prerequisites)).
 
 [algorithms]: https://github.com/malkuth-software/stxlib/blob/main/docs/modules/algorithms.md
 [boundary]: https://github.com/malkuth-software/stxlib/blob/main/docs/modules/boundary.md

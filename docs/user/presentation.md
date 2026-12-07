@@ -1,282 +1,128 @@
-# Presentation
+(presentation)=
+# GUI.Forms presentation
 
-GUI.Forms paints every window on the CPU into its own raster. *Presentation*
-is the last step: getting the damaged pixels of that raster onto the screen.
-The window systems differ here more than anywhere else, so the hosts share
-one contract for it, the presentation shim (`src/core/host/presentation/`).
-It has a safe path that always works, the copy path, and a direct path that
-GUI.Forms' own window manager uses as the reference. A direct path falls
-back to the copy path without the user seeing a difference.
+GUI.Forms paints every window on the CPU into its own raster. Presentation is the step
+that puts the damaged pixels of that raster on the screen. Every host presents through
+one contract, the [GUI.Forms presentation shim](presentation-shim.md), which has a copy
+path on every host and a direct path that only GUI.Forms' own window manager implements.
+A Windows Forms window paints into the window system's surface in `WM_PAINT`, double
+buffered where `DoubleBuffered` is set; a GUI.Forms window always paints into its raster
+first, and the host copies what changed.
 
-## Two paths
+## The copy path
 
-**The copy path** is the safe fallback, and every host has one. The host
-copies the frame's damaged rectangles into the window system's own
-storage:
+Every native host presents on the copy path: it copies the frame's damaged rectangles
+into the window system's own storage.
 
 | Host | Copy path |
 |---|---|
 | macOS | a CoreGraphics draw of the raster into AppKit's backing store, clipped to the rectangles being drawn |
 | Linux X11 | conversion into an `XImage`, sent with `XShmPutImage` where MIT-SHM works and `XPutImage` otherwise |
-| Windows | a DIB blit (unchanged; its shim backend is the Windows side's, see below) |
-| The window manager | none: its surface is its only path |
+| Windows | a DIB blit |
+| GUI.Forms' own window manager | none: it presents on the direct path, over the surface its host supplies |
 
-**The direct path** gives the program a buffer to write into, which its
-owner presents itself:
-
-| Host | Direct path |
-|---|---|
-| The window manager | the surface its host supplies (the reference) |
-| macOS, Linux X11, Windows | none: the copy path only |
-
-The native hosts' direct paths were retired: the macOS IOSurface path, the
-X11 Present path and the Wayland `wl_shm` path were never verified, the
-owner saw flashes on macOS, and Windows never had one (see
-[Retired direct paths](#retired-direct-paths)).
-
-A direct buffer is CPU-writable memory. GUI.Forms has no GPU surfaces
-(owner, 2026-11-16): it locks or maps the buffer, writes CPU pixels,
-unlocks it and presents it. It never obtains or presents a buffer through a
-graphics API, draws on the GPU, compiles a shader, encodes or submits GPU
-work, or creates a rendering context, on any path.
-
-## The contract
-
-A host implements one or both of two interfaces
-(`presentation_shim.hpp`):
-
-- `PresentationCopyPath`: `copy(source, rects)` copies rectangles of the
-  frame to the window; `scroll(plan)` moves pixels it already shows, where
-  `scrolls()` says it can.
-- `PresentationDirectPath`: `acquire(extent)` grants a CPU-writable buffer
-  or refuses; `present(damage)` hands the written buffer to the window
-  system with what changed on screen; `release()` gives every buffer back
-  and stops showing them.
-
-A `PresentationShim` drives them. For each frame the host gives it the
-complete raster, the damage, and the scrolls that moved the raster's pixels
-(`PresentFrame`). The shim then:
-
-1. **Acquires** a direct buffer, when the direct path is usable.
-2. **Scrolls**: moves the pixels already presented, where it can (below).
-3. **Writes** the damage into the buffer. A buffer reports its *age*: 1
-   when it holds the frame presented last, *n* when it was presented *n*
-   presents ago, 0 when its contents are unknown. The shim keeps the
-   damage of the last four frames (`PresentDamageHistory`) and writes
-   exactly what the buffer is missing: the frame's damage for age 1, plus
-   the frames since for an older one, the whole frame for age 0.
-4. **Presents** with the damage that changed on screen, whatever the age.
-5. **Releases** the buffers when it falls back, so that the copy path's
-   pixels show.
-
-Without a usable direct path, steps 1 to 4 run on the copy path: scroll,
-then copy the damage, then report.
-
-### Refusal, loss and the fallback
-
-A direct path may refuse a buffer (`DirectRefusal`) or lose its buffers,
-at a present or between frames (`notify_lost`). Either way the frame is
-presented by the copy path at once, with the same pixels: after the direct
-path has shown anything, the copy path writes the whole frame, so nothing
-the direct path showed survives.
-
-| Refusal or event | This frame | Later frames |
-|---|---|---|
-| `unsupported` (a remote display, an unwritable visual, no facility) | copy | copy for the window's life |
-| `extent` (the size is declined) | copy | copy until the size changes, then direct again |
-| `resources`, `busy` | copy | copy for 120 frames, then direct again |
-| lost (at a present, while acquiring, or between frames) | copy, whole frame | copy for 120 frames, then direct again; after three losses in a row, copy for the window's life |
-| a failed direct present | copy, whole frame | copy for 120 frames, then direct again |
-
-While a present is still being read by the window system (`pending`,
-ended by `notify_released`), the shim writes nothing and the host keeps its
-damage. An `inactive` or `failed` outcome also leaves the damage with the
-host, which presents it again.
-
-### Host scroll
-
-When a scroll only moves a viewport's children by whole device pixels, the
-engine records a *scroll copy* instead of damaging the viewport
-(`SurfaceRoot::request_scroll_copy`): the host moves the raster's pixels
-and only the exposed band is repainted. Host scroll carries the same saving
-to the screen: the window system moves the pixels it already shows, and
-only the exposed band is copied to it.
-
-A scroll's arithmetic is `plan_present_scroll`: the area clipped to the
-buffer, the source and destination of the moved pixels, and at most two
-exposed bands (a full-width band on the side the rows left and, beside it,
-one on the side the columns left). The destination and the bands partition
-the area. An offset as large as the area moves nothing and exposes all of
+No native host has a direct path. A direct buffer, where one exists, is CPU-writable
+memory: the window manager locks or maps it, writes CPU pixels, unlocks it and presents
 it.
 
-Pixels are moved only while what is shown is exactly the frame before:
+GUI.Forms has no GPU surfaces. On no path does it obtain or present a buffer through a
+graphics API, draw on the GPU, compile a shader, encode or submit GPU work, or create a
+rendering context. Presentation needs no graphics API on any host.
 
-- on the copy path, after a presented copy, on the same path, until the
-  host reports that the window's contents were lost (`notify_copy_contents_lost`,
-  an expose without backing store);
-- on the direct path, inside a buffer of age 1. An older buffer has the
-  scroll's area written from the frame instead (which costs what copying
-  would; the window system is still told the whole area changed).
+## Host scroll
 
-Otherwise the scroll is *refused* and its area joins the damage. That is
-always correct, because the raster holds the whole frame.
+When a scroll only moves a viewport's children by whole device pixels, the GUI.Forms
+paint pipeline records a scroll copy instead of damaging the viewport
+(`SurfaceRoot::request_scroll_copy`). The host moves the raster's pixels, and only the
+exposed band is repainted. Host scroll carries the same saving to the screen: the window
+system moves the pixels it already shows, and only the exposed band is copied to it.
+
+Pixels are moved only while the window shows exactly the frame before. Otherwise the
+scroll is refused and its area joins the damage. A refusal is always correct, because the
+raster holds the whole frame. The arithmetic and the conditions are in
+[GUI.Forms presentation shim: host scroll](presentation-shim.md#host-scroll).
 
 | Host | Host scroll |
 |---|---|
 | Linux X11, copy path | `XCopyArea` within the window, while a compositing manager keeps the window's contents |
-| Windows, copy path | `ScrollWindowEx` within the window, no GPU API; a move whose uncovered region reaches past the exposed bands (part of the area clipped, covered or off screen) is refused, as is any move under a child window or while the invalidation overlay is drawn |
-| macOS | none yet: AppKit's backing store is not moved, and the view names AppKit's drawn rectangles as the damage, which already include the copies' clips, so it passes no scrolls |
-| The window manager | moves its surface's pixels for a window whose layer is opaque and uncovered over the scroll |
+| Windows, copy path | `ScrollWindowEx` within the window. A move is refused when its uncovered region reaches past the exposed bands (part of the area clipped, covered or off screen), under a child window, or while the invalidation overlay is drawn. |
+| macOS | none. AppKit's backing store is not moved; the view names AppKit's drawn rectangles as the damage, which already include the copies' clips, so it passes no scrolls. |
+| GUI.Forms' own window manager | moves its surface's pixels for a window whose layer is opaque and uncovered over the scroll |
 
-### Event order
+The X11 host passes its scroll copies, in device pixels, only while every copy moved the
+raster. Its present then names the screen without the copies' clips, and the shim adds
+back the area of any scroll it refuses.
 
-Every step is recorded in the shim's trace (`PresentTrace`, a fixed ring,
-off until enabled) and every path's trace follows one order. Per frame:
+## The first frame and the show
 
-```text
-frame       := [resume] [direct | refused] [copy] [between]
-direct      := acquire scroll-step* damage present
-               [lost [release] fallback copy]   after a lost outcome
-               [fallback copy]                  may follow a failed one
-refused     := refuse [release] [fallback copy]
-copy        := scroll-step* damage present
-scroll-step := scroll | scroll_refused
-between     := lost | release | released_by_host
-```
+Every host paints a newly shown top-level window's first frame before the window
+appears, so that it appears with its interface drawn. The order for one window is:
 
-`check_present_trace` checks a trace against this order, and
-`present_traces_equivalent` compares two traces of one scenario (the same
-steps, outcomes and refusals; buffer ages and rectangle counts may differ,
-since platforms keep different numbers of buffers and merge damage
-differently).
+1. the init turn: attach, services, the first posted work;
+2. the first frame, painted while the window is off screen and the model has no
+   activation;
+3. the show;
+4. activation and keyboard focus as the platform reports them, and the window's
+   accessibility publication once it is on screen.
 
-GUI.Forms' own window manager (`src/host/surface/`) is the **reference**:
-it implements the direct path in-process over its host's surface, and its
-traces define the behaviour that a platform path's trace is compared
-against.
+A window hidden or closed before its show never appears. Only the first show waits: a
+window shown before is shown again at once. Popups and Splash windows are never held.
 
-### One execution context
+The hosts carry this out in two ways:
 
-A shim, its paths and its trace belong to the thread that paints the
-window: the host's UI thread. Every call is made there. The window
-system's loss and release notices arrive in the host's event loop and are
-forwarded from there; nothing in the shim is synchronized, because nothing
-in it is shared. The frame is borrowed for one call, and a direct buffer is
-borrowed between acquire and present.
+| Host | First show |
+|---|---|
+| macOS, Linux X11 | `FirstFrameShowGate` holds the window off screen until its first frame is presented, at most `first_frame_show_ceiling` after the show was asked for. The X11 window stays unmapped while its first frame is painted into the raster, and the first `Expose` copies it. When the ceiling passes first, the window is shown with whatever its storage holds, and painting continues as for any visible window. |
+| Windows | The first show paints the first frame into the raster synchronously, before `ShowWindow`, and the first `WM_PAINT` copies it. The ceiling has no effect, because nothing waits. If the frame does not begin or the model declines it, the first `WM_PAINT` paints. |
 
-### The first frame and the show
-
-A newly shown top-level window stays off screen until its first frame is
-presented, at most `first_frame_show_ceiling` (300 ms, the owner's choice)
-after the show was asked for, so that it appears with its interface
-already drawn (`FirstFrameShowGate`,
-`include/gui_forms/host/windowing/first_frame_show.hpp`). The policy and
-the deadline are portable; a host lets the model paint while the window is
-off screen, reports each presented frame, arms its existing wake for the
-deadline, and orders the window on screen only when the gate says so.
-
-The order for one window: the init turn (attach, services, the first
-posted work); the first frame painted and presented off screen, while the
-model has no activation; the show; then activation and keyboard focus as
-the platform reports them, and the window's accessibility publication when
-it is on screen. A window hidden or closed before its show is never put on
-screen. When the deadline passes first, the window is shown with whatever
-its storage holds, and painting continues as for any visible window. Only
-the first show waits: a window shown before is shown again at once.
-
-`ApplicationWindowOptions::first_frame_show_ceiling` sets the ceiling per
-window (zero shows at once; at most 1000 ms). Popups and Splash windows are
-never gated. The macOS host and the Linux X11 host carry the gate out (the
-X11 window stays unmapped while its first frame is painted into the
-raster, and the first Expose copies it); the Windows host still shows at
-once.
+The default ceiling is 300 ms. `ApplicationWindowOptions::first_frame_show_ceiling` sets
+it per window: zero shows at once, and a value above 1000 ms is clamped to 1000 ms.
 
 ## Capabilities
 
-Three host capability bits describe presentation (`HostCapability`; in the
-C ABI `GF_HOST_CAPABILITY_DIRECT_BUFFERS`, `_HOST_SCROLL` and
-`_REFERENCE_PRESENTATION`):
+Three host capability bits describe presentation (`HostCapability`; in the C ABI
+`GF_HOST_CAPABILITY_DIRECT_BUFFERS`, `GF_HOST_CAPABILITY_HOST_SCROLL` and
+`GF_HOST_CAPABILITY_REFERENCE_PRESENTATION`):
 
-- `direct_buffers`: the host presents through the direct path. Only
-  GUI.Forms' own window manager reports it; the bit stays in the sealed C
-  ABI, and no native host reports it;
-- `host_scroll`: the host moves presented pixels for scroll copies;
-- `reference_presentation`: the host is GUI.Forms' own window manager.
+| Bit | Meaning | Reported by |
+|---|---|---|
+| `direct_buffers` | The host presents through the direct path. | GUI.Forms' own window manager only |
+| `host_scroll` | The host moves presented pixels for scroll copies. | Linux X11 and Windows, with host scroll on |
+| `reference_presentation` | The host is GUI.Forms' own window manager. | GUI.Forms' own window manager |
 
-Each is reported only where the host implements it. Host scroll is off by
-default while each platform's path is verified. It is turned on per
-process with the environment variable `GUI_FORMS_PRESENT`:
+A host reports a bit only where it implements it. Host scroll is off by default and is
+turned on per process with the environment variable `GUI_FORMS_PRESENT`:
 
 ```sh
 GUI_FORMS_PRESENT=scroll ./my_program
 ```
 
-`GUI_FORMS_PRESENT=direct` switches nothing on: the process prints, once,
-`GUI.Forms: GUI_FORMS_PRESENT=direct is retired; the copy path is used`,
-and presents on the copy path. A high-integrity build reads no environment
-variable, so it never warns.
+`GUI_FORMS_PRESENT=direct` turns nothing on. The process prints
+`GUI.Forms: GUI_FORMS_PRESENT=direct is retired; the copy path is used` once and presents
+on the copy path. A high-integrity build reads no environment variable, so it never
+prints the line.
 
-The X11 host passes its scroll copies, in device pixels, only while every
-copy moved the raster; its present then names the screen without the
-copies' clips, and the shim adds back the area of any scroll it refuses.
+## Coming from Windows Forms
 
-## Retired direct paths
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Flicker-free painting | `DoubleBuffered`, `ControlStyles.OptimizedDoubleBuffer` | Every window paints into its own raster; the host copies only the damage. |
+| Scrolling without repainting | `AutoScroll` moves pixels with Win32 `ScrollWindowEx` | `SurfaceRoot::request_scroll_copy`; on screen, host scroll with `GUI_FORMS_PRESENT=scroll` |
+| A window that appears drawn | The form is shown, then painted in `WM_PAINT`; `Shown` follows the first display | The first frame is painted before the show on every host. |
+| GPU rendering | Not part of Windows Forms; hosted through a Direct3D or OpenGL control | None: GUI.Forms has no GPU surfaces. |
 
-The native hosts had direct paths, written and never verified: on macOS,
-up to three IOSurfaces as the contents of a layer over the view; on X11,
-MIT-SHM pixmaps presented with the Present extension; and a Wayland
-`wl_shm` path built with `GUI_FORMS_ENABLE_WAYLAND_PRESENT`, with no host to
-use it. The owner saw flashes on macOS, and Windows never had an
-equivalent, so all three were removed, and the CMake option with them. The
-sources are archived in the deprecated_code repository. The direct-path
-interface stays, with GUI.Forms' own window manager as its one
-implementation and the reference.
+## Where it lives
 
-## Rules for a direct path
+- {src}`src/core/host/presentation/presentation_shim.hpp`: the shim, its paths and the
+  `GUI_FORMS_PRESENT` policy.
+- {src}`include/gui_forms/host/windowing/first_frame_show.hpp`: `FirstFrameShowGate` and
+  the ceilings.
+- {src}`src/surface/windows/raster/window_scroll.hpp`: the Windows host scroll.
+- {src}`src/host/surface/`: GUI.Forms' own window manager, the direct path's reference.
 
-GUI.Forms has no GPU surfaces (owner, 2026-11-16): a direct path writes
-CPU pixels into a buffer it is given, and never obtains or presents a buffer
-through a graphics API. Two rules hold for the window manager's path and
-for any future one:
+## See also
 
-- **A direct path never waits for a buffer.** "No buffer ready" is a
-  refusal (`busy`) for that frame, never a block on the UI thread: the
-  frame is presented by the copy path at once with the same pixels, and
-  the shim's pause follows (the table above).
-- **A direct path claims only the contents it knows.** A buffer's age is
-  what the path can prove of its contents. Where an age is known, the shim
-  writes the union of the damage since that buffer was last written
-  (`PresentDamageHistory`); an age older than the history kept is unknown,
-  and age 0 writes the whole frame from the raster.
-
-Where a direct path refuses or is lost, the host presents on the copy path
-with the same pixels.
-
-## What a new platform backend provides
-
-A backend, the Windows one included, supplies:
-
-- a copy path: its existing present, taking device rectangles of the
-  frame, reporting `presented`, `inactive` or `failed`, and, if the window
-  system can move its own pixels, `scroll`;
-- optionally, and only once it is verified on the platform, a direct path:
-  buffers presented by their owner, each writable by the CPU between
-  acquire and present, with an honest age; a refusal named by kind; a loss
-  detected at present or reported between frames; and `release` making the
-  copy path's pixels visible again;
-- the capability bits, only for what it implements;
-- no graphics API: its buffers are written by the CPU and presented by the
-  window system, never obtained or presented through a GPU API.
-
-The Windows backend (the Windows side's item 14) must report:
-
-- no `direct_buffers`: it has no direct path;
-- `host_scroll` only where its copy path moves presented pixels (`ScrollWindowEx`, repainting only the exposed strip);
-- its refusals by kind and its losses, so that the shim's trace matches
-  the reference's.
-
-The Windows host's existing DIB path is its copy path. With
-`GUI_FORMS_PRESENT=scroll` it presents through the shim and reports
-`host_scroll` (`ScrollWindowEx`, `src/surface/windows/raster/window_scroll.hpp`);
-it reports no direct path and no buffer route (owner, 2026-11-16: no GPU
-surfaces).
+- [GUI.Forms presentation shim](presentation-shim.md)
+- [GUI.Forms painting and damage](painting-and-damage.md)
+- [GUI.Forms window time, threads and first frame](time-threads-and-first-frame.md)
+- [GUI.Forms host capabilities](hosts-and-capabilities.md)

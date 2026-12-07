@@ -1,10 +1,14 @@
-# Retained-mode layout
+# GUI.Forms retained layout
 
 GUI.Forms keeps every control's layout. A control's layout runs when one of
 its inputs changes, and the result is kept until an input changes again.
 Events read the kept layout: a scroll, a hover, a timer or a frame never
 runs layout by itself. This page says what the inputs are, what the window
 does with them, and how a control with a lot of text keeps its layout.
+Windows Forms lays out at each layout-affecting write unless `SuspendLayout`
+is in force; GUI.Forms lays out a control only at the frame's settle step, or at a
+geometry read, and only when an input changed. This page is the home of
+the rules that enforce it.
 
 [Layout](layout.md) describes the layout model itself (measure, arrange,
 docking, flow and grid). [Update scopes and dirtiness](update-scopes-and-dirtiness.md)
@@ -47,8 +51,8 @@ Nothing else invalidates layout. In particular:
 
 ## What the window does
 
-Marks are recorded at the write and decided at the settle, when the frame
-lays out. The layout pass then visits only the controls whose subtree
+Marks are recorded at the write and decided at the frame's settle step,
+when the frame lays out. The layout pass then visits only the controls whose subtree
 holds a mark:
 
 1. A control with its own measure mark is measured. A measure answered
@@ -176,8 +180,9 @@ What happens as the user works with the page:
 The window's layout audit records what its layout pass runs:
 `set_layout_audit(true)`, then drive the window, then `take_layout_runs()`
 returns each measure and arrange it called (`LayoutAuditRun`: the control's
-stable identity, the kind, and its size before and after). A class test
-scrolls, hovers and resizes every page and fails when a control's layout
+stable identity, the kind, and its size before and after). A test in the
+GUI.Forms test suite (the `gui_forms_tests` repository) scrolls, hovers and
+resizes every page and fails when a control's layout
 ran while its inputs were unchanged:
 
 - after scrolling, no control is arranged except the scrolled viewport;
@@ -186,5 +191,5 @@ ran while its inputs were unchanged:
 
 The GUI.Forms devkit's harness runs these checks over an application's
 pages (`harness/layout_audit`). `measure_pointer_motion`
-(`gui_forms/layout/diagnostics/pointer_motion_probe.hpp`) measures the
+({src}`include/gui_forms/layout/diagnostics/pointer_motion_probe.hpp`) measures the
 same for pointer motion over one piece of content.

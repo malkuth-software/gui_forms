@@ -49,15 +49,12 @@ subject, event and action runs on a fresh window in the sanitizer build.
 Events the script never raises are printed, so gaps in coverage are
 visible rather than silent.
 
-The test earns its keep. When it first ran it exposed six controls that
-broke the rule. Later it found that key dispatch told the tooltip about a
-key after a `key_down` handler had destroyed the window (ten
-heap-use-after-free cases), and that a `SplitChange` handler destroying the
-window mid-drag left the drag engine reading its own freed state. Both now
-hold the window's lifetime across the call, and so do their siblings with
-the same shape: menu actions, capture changes and focus changes.
+Key dispatch, split drags, menu actions, capture changes and focus changes
+each hold the window's lifetime across the call into a handler, so a
+handler that destroys the window ends the dispatch instead of leaving it to
+read freed state.
 
-## Behaviour declared once
+## Behavior declared once
 
 ### The usual approach, and how it fails
 
@@ -73,8 +70,8 @@ does not know what is legal.
 Each stateful component has one declaration file beside its header
 (`*.ic.toml`): its states, the states each call admits, what a call does
 outside them and which refusal wins when several apply, its requirements,
-its thread, and what it transfers. STXlib's `tools/ic_declarations.py`
-generates from that one text the header's contract lines, the entry checks
+its thread, and what it transfers. The declarations generator,
+{src}`tools/ic_declarations.py`, writes from that one text the header's contract lines, the entry checks
 the code calls, a column of the member manifest, the fuzzer's blocks and
 the proof obligations. Because a stated range and its check come from the
 same text, they cannot differ. Part of the C ABI's windows table:
@@ -92,17 +89,15 @@ moves = "ended"
 
 GUI.Forms declares all 27 C ABI tables, the lifecycles of `Component`,
 `Window`, `HostSession` and `WindowDispatcher`, and the value rules of its
-property families, whose setters now check them through generated
+property families, whose setters check them through generated
 predicates. All 44 calls that can be refused for more than one reason say
 which refusal wins, as read from the code.
 
-**Why it holds.** Writing the declarations was itself a check. Reading the
-code against the prose found eleven C ABI slots that did not call their
-checks, declarations that promised refusals the code never gives
-(`mdi_child_count`, `objects.create`), and contradictions such as
-`windows.run`, whose prose said a second run fails, where the code reports
-`INVALID_STATE` while running and `DISPOSED` once ended. Those are now declared as the code behaves, and the
-generators keep them so.
+**Why it holds.** The declarations state what the code does, read from
+the code: `windows.run` above reports `INVALID_STATE` while running and
+`DISPOSED` once ended. The `house-style` CI job runs
+`ic_declarations.py check`, which fails when a declaration and its
+generated outputs disagree.
 
 **A fuzzer that knows what is legal.** The engine keeps every object's
 declared state and schedules a legal block only where the declaration says
@@ -111,47 +106,37 @@ is therefore a defect in the code or the declaration, never misuse. In
 misuse mode the engine breaks one rule on purpose and checks two things:
 that the declared refusal comes back, and that the object is unchanged.
 After every block the object's own reported state must match the predicted
-one, which is why the C ABI gained state queries (`windows.lifecycle`,
-`runtime.splashscreen_state`, beside `objects.state`). A minimiser writes
+one, so the C ABI has state queries (`windows.lifecycle`,
+`runtime.splashscreen_state`, beside `objects.state`). A minimizer writes
 each failure out as an ordinary replay test.
 
 **Proofs where they pay.** STXlib's deducer discharges obligations by
 linear arithmetic, by popcount laws, by reading the guards in the source
 and, with the per-class state tables, by following state refusals and
 transitions. Each deduction records the hashes of its declaration and
-sources and lapses when either changes. 141 of STXlib's 148 obligations are
-discharged, each relative to premises it states; for each of the other 7
-the record names the test or misuse block that covers it instead.
-
-% Not on main yet: the GUI.Forms declarations, refusal orders and C ABI fuzz blocks are on gui_forms
-% claude/ic3 (4606347a0); the deducer's typestate reader and the 141 of 148 count are on STXlib
-% claude/ic-full (ea52d1c). STXlib's first declarations (allocator, containers, files) are on main.
+sources and lapses when either changes. Each discharged obligation states
+its premises; for an obligation left open, STXlib's record
+(`proofs/ic/GATE.md`) names the blocks or tests that cover it instead.
 
 ## Every switch says what the unexpected does
 
 House style requires a switch over a closed set to keep a default, and a
 state machine to say what an unexpected input does in each state, sending
 every such case, including ones believed impossible, to one defined
-fallback. This matters most precisely where a value is "impossible": a
-corrupted byte, a new enumerator added later, an input from a newer
-peer. The state-machine gate reads the compiler's findings, not the text:
-{src}`tools/check_state_machines.py` (template_harness's checker) runs
-`clang++ -fsyntax-only` with `-Wswitch`, `-Wswitch-enum` and
-`-Wswitch-default` over the build's commands and reports switches without a
-default, and defaults that hide enumerators without a stated reason. It
-also lists review candidates: ignored inputs, `if` chains with no final
-`else`, and records whose fields can contradict each other. Checkpoints are
-gated clean.
+fallback. This matters most where a value is "impossible": a corrupted
+byte, an enumerator added later, an input from a newer peer. The
+state-machine gate reads the compiler's switch diagnostics, not the text,
+and fails a change on any switch without a default and any default that
+hides enumerators without a stated reason
+([STXC rules](reliability-stxc.md#state-and-structure)). It also lists
+review candidates: ignored inputs, `if` chains with no final `else`, and
+records whose fields can contradict each other.
 
 ## Limits
 
-- Fuzzer results are tests, not proofs, and the IC gate has no recorded
-  run yet: its columns for states and edges reached, and for defects found,
-  read "not run" (STXlib `proofs/ic/GATE.md`).
+- Fuzzer results are tests, not proofs.
 - A deduction holds relative to its premises, and reads the source as the
   deducer understands it; it is not a proof about the compiled code.
 - The hostile-handler test covers the stock controls and the window's own
   events. A custom control written outside GUI.Forms gets the rule only if
   it follows it.
-- In CI the state-machine job reports without blocking while CI builds
-  without running tests; the gate is held at each checkpoint.

@@ -8,28 +8,17 @@ on the `main` branch of the project's notes repository. Its sections are
 ordered by importance, most important first. Read it in full before writing
 or changing code.
 
-Part of the style is checked mechanically. The `house-style` job in
-`.github/workflows/native.yml` runs `tools/check_house_style.py` over every
-first-party directory and fails on any finding. The scanner ignores
-comments and literals and reports `auto`, `->` (pointer member access and
-trailing return types), coroutine keywords, `std::ranges` and `std::views`
-pipelines, defaulted comparison operators, and bracket sequences that may be
-lambdas. `tools/house_policy_check` is a Clang LibTooling checker that applies
-the same subset semantically over a build's compilation database; maintainers
-run it locally, CI does not (see [Repository tools](tools.md)). Everything
-else here, including ownership, lifetimes, failure states and kernel
-structure, is checked in review.
+Part of the style is checked mechanically by the `house-style` CI job; the
+commands are in [Contributing](contributing.md#code-style) and each checker
+is described in [Repository tools](tools.md). Everything else, including
+ownership, lifetimes, failure states and kernel structure, is checked in
+review.
 
 ## Retained layout
 
-GUI.Forms is retained mode, and so is every control's layout. Layout is
-computed when its inputs change (content, the size given to `arrange`, the
-wrap width, the font, the scale) and kept. Paint, hover, tooltips and
-pointer input read the kept layout and never flow content again. `arrange`
-flows content again only when the bounds it was given, or the content,
-changed. A control never invalidates its own layout from `measure`,
-`arrange`, `on_layout` or `on_paint`: an imperative control that lays out
-everything on every call, on top of a retained toolkit, is how an
-application hangs. The window catches the violations and reports them as
-layout diagnostics; [Layout](../user/layout.md#retained-layout) has the
-rules and what the window does.
+A control computes its layout when the layout's inputs change and keeps it;
+paint, hover, tooltips and pointer input read the kept layout and never flow
+content again. A control that invalidates its own layout from `measure`,
+`arrange`, `on_layout` or `on_paint` lays out on every call, which is how an
+application hangs on a retained toolkit. [Layout](../user/layout.md#retained-layout)
+has the rules and what the window does when a control breaks them.

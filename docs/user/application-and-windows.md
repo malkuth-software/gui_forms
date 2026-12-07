@@ -1,9 +1,9 @@
-# The application and its windows
+# GUI.Forms application and windows
 
 A GUI.Forms program has one **application** and one or more **windows**.
 The application is made first and owns what every window shares; a window
 is made next, usually from a form document; then the program attaches its
-behaviour and runs the window:
+behavior and runs the window:
 
 ```text
 configure              construct                       set up                  run
@@ -40,7 +40,7 @@ gf::Application& application = *created.application;     // owned by created.app
   `@import` may name, the program's own control types a selector may name,
   and the effect registry a sheet's `effect` may name ([Themes](themes));
 - `presentation`: the presentation defaults (text scale, contrast, motion,
-  colour scheme and the rest of `PresentationSettings`) every window starts
+  color scheme and the rest of `PresentationSettings`) every window starts
   from until the host reports its own;
 - `image_limits`: the quotas of the shared image registry.
 
@@ -98,22 +98,15 @@ generates is a `Window` subclass whose controls are typed members
 ([Forms](forms.md#the-window-is-the-form)); a window built in code passes its
 root control to `Window(root, client_size)`.
 
-The three kinds of window differ in what they ask of the user and in how they
-are made:
-
-| Kind | What it is |
-|---|---|
-| **Window** | a full top-level window, made by the program and run by the application |
-| **Popup** | an undecorated window owned by a window, which forces a decision: an alert, a dialog panel, a menu or a drop-down |
-| **Splash** | a headless, lightweight window that forces nothing: a tooltip or the splashscreen |
-
-Popups and Splash windows are opened from their owner, never made by the
-program as windows; see [Overlays, Popups and Splash](overlays-popups-and-splash).
+A program makes and runs only full top-level windows. Popups and Splash
+windows (alerts, menus, drop-downs, tooltips, the splashscreen) are opened
+from their owner window; the kinds are defined in
+[Overlays, Popups and Splash](overlays-popups-and-splash).
 
 ## Running
 
 `run` hands a window to the native host for your platform, presents it,
-pumps events until it closes, and returns an `ApplicationResult`:
+runs the host's event loop until it closes, and returns an `ApplicationResult`:
 
 ```cpp
 my_app::Settings settings{};   // the model, declared before the window it binds
@@ -134,10 +127,9 @@ const int exit_code = result.accepted() ? 0 : 1;
   open. `print_metrics_on_close` prints the instrumentation snapshot as one
   JSON line when the window closes.
 - **Several windows.** `run(std::vector<gf::ApplicationWindow>)` runs up to
-  64 windows in one host. Each `ApplicationWindow` names its `stable_id`, its
-  `model`, its options and, for an owned window, its `owner_id`, with
-  `tool_window` or `floating` for the owned kinds. `ApplicationWindowHandle`
-  (from `ready`) shows, hides and resizes a window during the run.
+  64 windows in one host; each `ApplicationWindow` names its `stable_id`, its
+  `model`, its options and, for an owned window, its `owner_id`
+  ([GUI.Forms multiple windows](multiple-windows.md)).
 - **The result.** `accepted()` is true for an ordinary close. Otherwise
   `error` says why: `wrong_thread`, `already_running`, `unsupported`,
   `backend_failure`, `callback_failure` (the exception is in
@@ -160,7 +152,7 @@ properties are:
 A write is validated first: an invalid value throws `std::invalid_argument`
 and changes nothing. Only the properties a program wrote are sent to the
 host, when the native window appears and at once while it exists. Each host
-reports which properties it honours (`supported_window_chrome`). macOS has
+reports which properties it honors (`supported_window_chrome`). macOS has
 no icon or taskbar setting, for example.
 
 `ApplicationWindowOptions::minimum_size` defaults to {0, 0}: no minimum
@@ -196,50 +188,13 @@ The application keeps the paths, in order, until
 `open_files_requested` after each request. A program that subscribes late
 still takes what came at launch. A program may hand its own command line to
 `request_open_files`. On Windows and Linux, files arrive on a new process's
-command line, as before.
+command line.
 
 ## The business card
 
-Every GUI.Forms program can show one business card, drawn by the library
-through the theme engine: the product, its version, the vendor, a website,
-the copyright and the credits. The program names its identity once, then
-places a card on a page or shows one in the hand:
-
-```cpp
-#include <gui_forms/components/business_card/business_card.hpp>
-
-gf::ProgramIdentity identity{};
-identity.product = "Ledger";
-identity.version = "2.1";
-identity.vendor = "Example Works";
-identity.website = "https://example.com";  // https only; empty for no link
-gf::set_program_identity(identity);
-
-gf::show_business_card(window);            // in the hand, over the window
-```
-
-- `set_program_identity` checks the whole record before it replaces the
-  previous one: text that is not UTF-8, or a website that is neither empty
-  nor an `https://` address, throws `std::invalid_argument` and leaves the
-  identity as it was. Empty fields are left off the card. UI thread.
-- `show_business_card(window)` shows the card in a modal layer of the window
-  itself, so it behaves the same on every host: the window behind is dimmed
-  and takes no input until Escape, the card's close mark or a press beside
-  it puts the card away. It returns false when the window already shows it.
-  `hide_business_card` puts it away. The window capsule's help entry calls
-  `show_business_card` by default.
-- A `BusinessCard` control placed on a page (an About pane, a help page)
-  lies still and rises a little under the pointer; a click, Enter or Space
-  asks to open it in the hand.
-- In the hand, the card turns in three dimensions when dragged, Left and
-  Right turn it over, and its website opens in the user's browser where the
-  host reports `open_url` ([Hosts and capabilities](hosts-and-capabilities.md)).
-  Reduced motion ends each turn at once.
-- `set_business_card_remark_source` names an optional function that writes
-  short remarks, which rise and fade around the card while the pointer is
-  over it.
-- Holding D and pressing the secondary button on the vendor name turns the
-  diagnostic overlay on or off ([The counters card](debugging.md#the-counters-card)).
+Every GUI.Forms program can show one business card with its product,
+version, vendor, website, copyright and credits:
+[GUI.Forms business card](business-card.md).
 
 ## Tests and headless use
 
@@ -260,35 +215,19 @@ window's from its first frame. A window is made with `windows.create(root)`.
 The splashscreen calls of `GF_TABLE_RUNTIME` work before anything else, on
 the thread that will be the UI thread.
 
-Since 1.2, additively:
-- `windows.show_modal` and `windows.show_owned` open modal and owned
-  windows over the running window;
-- `overlays.open_anchored` and `close_anchored` open menus and drop-downs;
-- `properties.get`, `set` and `reset` take the window properties above on
-  a window (schema component type `window`);
-- `windows.key_state` and `windows.focused_control` read keys and focus
-  ([Input and focus](input-and-focus.md#key-events)).
+Later C ABI versions add slots, each additively:
 
-Since 1.3, `GF_TABLE_CLASSES` makes objects from class tables: a C or C#
-program overrides a stock class's raisers (`on_click`, `on_key_down`,
-`on_paint_background` and the rest) for the objects it makes, as a C++
-subclass overrides them ([Overriding the raisers](input-and-focus.md#overriding-the-raisers)).
-The tables are generated into `gui_forms/c/gf_abi_classes.h`, which
-`gf_abi.h` includes.
+| Slots | What they do | C ABI |
+|---|---|---|
+| `windows.show_modal`, `windows.show_owned` | open modal and owned windows over the running window | 1.2 and later |
+| `overlays.open_anchored`, `close_anchored` | open menus and drop-downs | 1.2 and later |
+| `properties.get`, `set`, `reset` on a window (schema component type `window`) | the window properties above | 1.2 and later |
+| `windows.key_state`, `windows.focused_control` | read keys and focus ([Input and focus](input-and-focus.md#key-events)) | 1.2 and later |
+| `GF_TABLE_CLASSES` | objects made from class tables: a C or C# program overrides a stock class's raisers (`on_click`, `on_key_down`, `on_paint_background` and the rest) for the objects it makes, as a C++ subclass does ([Overriding the raisers](input-and-focus.md#overriding-the-raisers)); generated into `gui_forms/c/gf_abi_classes.h`, which `gf_abi.h` includes | 1.3 and later |
+| `GF_TABLE_CONTENT` | the content boundary: content surfaces and hosted content ([Content surfaces](content-surfaces.md)) | 1.4 and later |
+| `windows.declare_band`, `undeclare_band`, the other band slots and the window shaping slots | reserve and drive the window outer band; ask for and report corner shapes ([The window band](window-band.md)) | 1.5 and later |
+| `windows.pointer_location` | where the pointer is, as a window last saw it | 1.5 and later |
+| `application.set_program_identity` (`gf_program_identity`), `windows.show_business_card`, `diagnostics.set_diagnostic_overlay`, `toggle_diagnostic_overlay` | the business card and its counters card | 1.5 and later |
 
-Since 1.4, `GF_TABLE_CONTENT` carries the content boundary: content
-surfaces and hosted content ([Content surfaces](content-surfaces.md)).
-
-Since 1.5, additively:
-- `windows.declare_band`, `undeclare_band` and the other band slots reserve
-  and drive the window outer band, and the window shaping slots ask for and
-  report corner shapes ([The window band](window-band.md));
-- `windows.pointer_location` reads where the pointer is, as a window last
-  saw it;
-- `application.set_program_identity` (`gf_program_identity`) and
-  `windows.show_business_card` give the business card above, and
-  `diagnostics.set_diagnostic_overlay` and `toggle_diagnostic_overlay` its
-  counters card.
-
-See the C ABI header `gui_forms/c/gf_abi.h` and
-[The C ABI conformance kit](c-abi-conformance-kit).
+See the C ABI header {src}`include/gui_forms/c/gf_abi.h` and
+[Run the C ABI conformance kit](c-abi-conformance-kit).

@@ -3,9 +3,14 @@
 
 This page is a map for engineers who know Windows Forms, WPF or Qt, and for
 whoever ports an application from Windows Forms. Each layer and mechanism
-has its own page; this one says where each lives.
+has its own page; this one says where each lives, and its glossary defines
+the GUI.Forms terms the other pages use.
 
-![Seven layers of GUI.Forms beside Windows Forms](diagrams/seven-layers.svg)
+The figure below sets the seven GUI.Forms layers in a column, from a thing
+coming to exist to its pixels on a screen; read each row across to the
+right-hand column, which shows what Windows Forms does at the same point.
+
+![Seven rows, Instantiation to Emission. Each row names what GUI.Forms does at that layer (form document and tracker record; one dispatch to completion and marks recorded; settle, layout and theme engine; resolver and presenter; describe once into a picture per control and a window plan; kernels draw from the plan; the window raster goes to the OS) beside what Windows Forms does there (one HWND per control, WndProc and nested sent messages, layout at each write, OnPaint drawing through GDI+).](diagrams/seven-layers.svg)
 
 ## In one paragraph
 
@@ -17,7 +22,9 @@ changed, layout runs for what changed, each changed control describes
 itself once and its picture is kept. A frame draws only where a new picture
 differs from an old one, from kept pictures, with no control code running.
 Content with its own clock publishes into buffers and is copied in. An idle
-window does nothing.
+window does nothing. Windows Forms instead gives every control a native
+window, lays out at each write unless `SuspendLayout` is held, and runs
+`OnPaint` against live state at each repaint.
 
 ## Seven layers
 
@@ -27,15 +34,18 @@ From a thing coming to exist to its pixels on a screen:
 |---|---|---|---|
 | Instantiation | things come to exist | form documents, controls, each control's tracker record, attachment to a root, the window session | [Retained tree](retained-tree.md), [Lifecycle](lifecycle.md) |
 | Interaction | things are done to them | native entries, input dispatch, posted work, timers, property writes; marks recorded | [Window loop](the-window-loop.md), [Order of events](order-of-events-in-a-window.md) |
-| Evaluation | what that means is decided | the settle, layout, the theme engine's part plans | [Marks and frame bits](marks-and-frame-bits.md), [Layout](layout.md) |
-| Acquisition | information is gathered | the resolver and the resolved state; the presenter gathering kept products | [Themes](themes.md) |
-| Production | drawing is yielded, as data | describe (a paint routine, once), the retained specification, a picture per control, the window plan, the region | [Painting and damage](painting-and-damage.md) |
+| Evaluation | what that means is decided | the {term}`settle step <settle>`, layout, the {term}`theme engine`'s part plans | [Marks and frame bits](marks-and-frame-bits.md), [Layout](layout.md) |
+| Acquisition | information is gathered | the {term}`style resolver` and the resolved state; the {term}`presenter` gathering kept products | [Themes](themes.md) |
+| Production | drawing is yielded, as data | the {term}`describe step <describe>` (a paint routine, once), the retained specification, a picture per control, the {term}`window plan`, the {term}`damage region` | [Painting and damage](painting-and-damage.md) |
 | Generation | pixels are made | selection from the window plan; `stx_skia` kernels | [Generation](generation.md) |
 | Emission | pixels reach a screen | the window raster to the OS, live-surface buffers and pacing, receipts, the window backdrop | [Surfaces](surfaces.md), [Live surfaces and pacing](live-surfaces.md) |
 
 ## Control flow
 
-![GUI.Forms control flow, cut by lane](diagrams/control-flow.svg)
+The figure below splits the same work into lanes by where it runs; follow
+a wire from one lane to the other by the pair of ports that share its name.
+
+![Lanes for a host entry and for frame preparation. In the entry lane a native entry is dispatched, a write records a typed mark, a geometry read settles and lays out what is dirty, and every entry ends in damage collection, which calls take_damage and asks the OS to redraw the returned rectangles. In the frame lane take_damage runs settle, resolve, layout, describe and present, driven by the resolve_owed, describe_owed and present_owed bits.](diagrams/control-flow.svg)
 
 Lanes are where work runs; a wire that leaves its lane is cut into a pair
 of named ports.
@@ -45,17 +55,19 @@ of named ports.
   geometry read settles and lays out what is dirty; a style question
   resolves what it needs. A burst of input can go round many times before
   anything is drawn.
-- **Production is triggered.** It runs when a host entry collects and finds
-  work owed: describe for controls whose `describe_owed` bit is set,
-  present for `present_owed`, then the plan and the region.
+- **Production is triggered.** It runs when a host entry ends in
+  {term}`damage collection` and finds work owed: the describe step for
+  controls whose `describe_owed` bit is set, the {term}`present step
+  <present>` for `present_owed`, then the window plan and the damage region.
 - **Generation follows.** It draws that region from kept pictures: no
   control code, no theme lookup, no layout.
 - **Emission is managed.** A host decides when a frame is handed over;
   pacing decides when a producer may start another. Neither is driven by
   application code.
 
-Core's areas stand in one order, and an area names only areas before it; a
-gate holds that on every change ([GUI.Forms layer order](layer-order.md)).
+The areas of GUI.Forms' core stand in one order, and an area names only
+areas before it; a gate holds that on every change
+([GUI.Forms layer order](layer-order.md)).
 
 ## What each layer never does
 
@@ -63,18 +75,19 @@ gate holds that on every change ([GUI.Forms layer order](layer-order.md)).
   handle; creating, reparenting or hiding one creates nothing in the OS.
 - **Interaction.** One dispatch at a time, to completion. A write changes
   its value at once and records a typed mark; it never lays out or paints.
-- **Evaluation.** The settle decides each control once, from its final
+- **Evaluation.** The settle step decides each control once, from its final
   state. Layout is measure then arrange, in logical pixels identical at
   every scale; edges snap to device pixels only at paint. A flush runs at
   most four passes and records a control that keeps invalidating itself.
-- **Acquisition.** The resolver answers how a part looks, from theme rules,
-  the control's own facts and its place among ancestors. A control and the
-  presenter read the resolved state; a control never reads its theme.
+- **Acquisition.** The style resolver answers how a part looks, from theme
+  rules, the control's own facts and its place among ancestors. A control
+  and the presenter read the resolved state; a control never reads its
+  theme.
 - **Production.** A paint routine runs once per owed description; its
   result is kept and presented again without running it. One keep policy
   decides, when a picture is written, what is generated once and kept.
-- **Generation.** Draws kept items with stateless kernels; is told nothing
-  about caches or history.
+- **Generation.** The kernels draw kept items and are stateless; they are
+  told nothing about caches or history.
 - **Emission.** A finished region goes to the OS and its receipt makes that
   revision presented. Output goes out opaque; a transparent or material
   window backdrop is a declared exception
@@ -85,10 +98,92 @@ gate holds that on every change ([GUI.Forms layer order](layer-order.md)).
 | Word | Meanings | Say |
 |---|---|---|
 | surface | a separate stack (`SurfaceRoot`, window, sub-surface); a buffered route (`LiveSurface`); a window's pixel buffer; a part's material | surface root; live surface; raster; material ([Surfaces](surfaces.md)) |
-| frame | a host's turn (collect, draw, present); one published buffer; a display refresh | host frame; published frame; refresh |
+| frame | a host's turn (damage collection, draw, present); one published buffer; a display refresh | host frame; published frame; refresh |
 | paint | describe (routine runs, result kept); present (picture made again, no routine); draw (kept pictures to raster) | describe; present; draw |
 | opaque | solid (full alpha); replaces (a write that does not read its destination); covers (hides what is beneath); promised opaque (a producer's promise); window backdrop; present copy | each by its own name |
 | pacing | when a producer may start its next frame: by free buffers (inventory) or by display (display). Not vsync | inventory pacing; display pacing |
+| dispatch | input delivered to a control (`HostSession::dispatch`); posted work run on the UI thread (the window's dispatcher) | input dispatch; the window's dispatcher |
+| presenter | the surface root's presenting services (below); a tooltip's presenter (`ToolTipPresenter`) | the window's presenter; the tooltip presenter |
+
+### GUI.Forms terms
+
+Other pages name these in full at first use ("the frame's settle step") or
+link here.
+
+```{glossary}
+settle
+  The first step of every frame and of every read of settled state
+  (`SurfaceRoot::settle_dirty`). It does the bookkeeping the marks recorded
+  since the last settle owe, once per control and from its final state: a
+  paint mark owes the control its description, a style mark its
+  resolution, a layout mark is passed to layout. A hit test, a geometry
+  read, a layout pass and `take_damage` each settle first.
+
+resolve
+  The frame step after the settle (the resolve engine) that makes current
+  the kept resolution of each control whose `resolve_owed` bit is set.
+
+style resolver
+  The code that answers how a part looks for one control
+  ({src}`src/core/resolver/`): it matches the theme's rules against the
+  control's own facts and its place among its ancestors and keeps the
+  answer as resolved state. Controls and the presenter read that state.
+
+theme engine
+  `ThemeEngine` ({src}`include/gui_forms/engine/theme_engine/theme_engine.hpp`):
+  holds a theme's compiled rules and draws a control's parts from the
+  resolved recipe, including their state transitions on the window's
+  motion clock.
+
+describe
+  The frame step (the describe engine) that runs a shown control's paint
+  routines once, for each control whose `describe_owed` bit is set. They
+  write the control's retained specification, and its picture (display
+  chunk) is recorded from it. A control not shown keeps its debt.
+
+present
+  The frame step (the present engine) that records a control's picture
+  again from its kept specification, for each control whose `present_owed`
+  bit is set. No paint routine runs.
+
+presenter
+  The window's presenter: the surface root's presenting services, which
+  record a control's picture from its specification and keep per-control
+  products between recordings (`PresenterRecords`). Not the tooltip
+  presenter.
+
+window plan
+  `FramePlan` ({src}`src/core/display/frame_plan/frame_plan.hpp`): per
+  paint plane, every shown picture's items in drawing order with window
+  device boxes, kept and updated only where something changed. A frame's
+  Gather step selects from it the items under the rectangles being painted
+  ([Generation](generation.md)).
+
+damage region
+  The rectangles a frame repaints (`DamageRegion`, at most 64 rectangles,
+  `DamageRegion::maximum_rectangles`): for each control described or
+  presented, the union of its old and new picture's extents, plus the
+  places a move, a resize or a scroll copy exposed.
+
+take_damage
+  `Window::take_damage()` (also on `SubSurface`): opens a frame, runs frame
+  preparation (settle, resolve, layout, describe, present, then the window
+  plan) and returns the damage region. `Window::paint` runs the preparation
+  again for marks that arrived since, then draws.
+
+damage collection
+  The step every host entry ends in, and the only place a frame begins:
+  `-[GUIFormsView collectDamage]` on macOS, `collect_damage` on Windows,
+  inside `Runtime::service_windows` on Linux. It fires due schedule
+  requests, calls `take_damage`, asks the OS to redraw the returned
+  rectangles and arms the wake timer ([GUI.Forms window loop](the-window-loop.md)).
+
+dispatcher
+  The window's dispatcher: the queue of work posted to the UI thread by
+  `Window::begin_invoke`, `Window::invoke` or a `WindowDispatcher` handle
+  from any thread, drained on the UI thread by `drain_posted_work()`. Input
+  dispatch (`HostSession::dispatch`) is separate.
+```
 
 ## Eight things to hold when porting from Windows Forms
 
@@ -97,7 +192,10 @@ gate holds that on every change ([GUI.Forms layer order](layer-order.md)).
 2. A write is not a repaint. There is no `Update()` or `Refresh()`.
 3. The order of events is specified and the same on every host. `MouseUp`
    precedes `Click`.
-4. Nothing nests. No handler runs inside another; there is no `DoEvents`.
+4. No call pumps messages: `Application.DoEvents` has no counterpart. Only
+   a modal window (`ApplicationWindows::show_modal`) or a host dialog runs a
+   nested loop; each handler it runs is a dispatch of its own, run to
+   completion.
 5. Layout does not run at each write. Reading arranged geometry forces it
    for what is dirty.
 6. A control does not draw to a screen. Its paint routine describes; what

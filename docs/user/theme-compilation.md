@@ -1,0 +1,126 @@
+(theme-compilation)=
+# Theme compilation
+
+A GUI.Forms theme is compiled once, from a base and an ordered list of packages, into a
+`Theme` that windows show. Compilation is all or nothing: an error refuses the whole
+theme and the theme in use stays, a warning drops one declaration or rule. A theme is
+loaded at run time, so a program can load and reload any package, the familiar themes
+included. Windows Forms has no theme to compile: each property write takes effect on its
+own. GUI.Forms checks every rule before a window shows any of them. Writing and
+building a package is in [GUI.Forms themes](themes.md); the language is in
+[GUI.Forms theme language](theme-language.md).
+
+## Packages
+
+A theme package is a manifest (`theme.json`) naming its sheet, its image resources and
+the themes it imports, each with its SHA-256 hash. `compile_theme_package` verifies the
+package, compiles its sheet with the sheets it imports (imported sheets first, as in
+CSS) and returns either a `Theme` with any warnings or a refusal with its diagnostics.
+
+```json
+{"format": "gui-forms-theme/1", "name": "candy", "version": "1.0.0", "engine": ">=0.3",
+ "floor": {"path": "floor.css", "sha256": "..."},
+ "sheet": {"path": "parts.css", "sha256": "..."}}
+```
+
+## Floors
+
+A package can carry a whole theme. Its manifest's `floor`, and optionally `floor-dark`,
+names its floor sheet, checked by its hash as `sheet` is. The floor is evaluated into the
+base recipes per control family, over `windows-professional`'s structural definition,
+with the floor's `@structure` (below). A dark floor that compiles makes the theme light
+and dark, its records the authored dark ones. The package's `sheet`, and the content
+parts' rules, then compile over that floor. The familiar themes are packages of this
+kind ([GUI.Forms themes: the built-in themes](themes.md#the-built-in-themes)).
+
+`@structure { ... }` declares what a floor's recipes cannot say:
+
+| Descriptor | Meaning |
+|---|---|
+| `focus: dotted \| solid <width>` | the focus ring, 0 to 8px |
+| `pressed-offset: <x> <y>` | how far pressed content moves, -8 to 8px each |
+| `scroll-arrows: auto \| none` | whether scroll bars draw arrows |
+| `splitter-grip-reach: <length>` | how near the pointer comes before a split seam's dotted grip shows, 0 to 256px, 40px by default; 0 keeps it hidden |
+| compatibility colors | `face`, `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`, `accent`, `accent-light`, `link`, `visited-link`, read by controls outside the role model |
+
+Another descriptor is a warning; a value of the wrong kind refuses the sheet.
+
+## Bases
+
+Without a floor, the sheets compile onto a built-in theme, whose recipes stand wherever
+the sheets set nothing. `ThemeCompileOptions::base` names it:
+
+- `default_theme_base`, the default, which is GUI.Forms' own theme `gui-forms`. Its
+  light sheet comes first in the cascade, so the package's rules override it and may
+  read its color roles. Its dark variant is derived by rule: the package's colors are
+  written in light terms and darken by the same rule in a dark window, so a package on
+  `gui-forms` writes no dark values of its own.
+- `ThemeBase::windows_professional`, the stock Windows-familiar theme. Its floor recipes
+  (light and an authored dark) and its parts sheet (`windows-professional/parts.css` in
+  diagnostics) come first in the cascade, so the package's sheets override them.
+
+`gui-forms` draws its control families from a floor sheet (`gui_forms_floor_sheet()`) of
+`:family()` blocks, read once into its recipes when the theme is first built. A familiar
+theme (`familiar_theme(FamiliarTheme)`) is a theme a window shows
+(`SurfaceRoot::set_theme`, or `ApplicationResources::set_theme` for every window), not a
+base a package compiles onto.
+
+## The cascade of an application
+
+An application's theme is the base and its packages in order.
+`compile_theme_packages`, and `ApplicationResources::compile_theme_packages`, compile
+`ThemeCompileOptions::base`, then each package with its imports, as one cascade, so a
+later package overrides an earlier one and may read its color roles. The theme is named
+after the last package; with no packages it is the base alone. While no application is
+current, windows show the process default, `default_compiled_theme()`, the base
+`default_theme_base` names, built once. Which theme a control uses is in
+[GUI.Forms themes: which theme a control uses](themes.md#which-theme-a-control-uses).
+
+## Errors and warnings
+
+- An **error** refuses the whole theme. Nothing of it is installed, the theme in use
+  stays in use, and the images the refused compilation loaded are released.
+- A **warning** drops one declaration or one rule; the rest applies.
+
+Every diagnostic has a code (`E409 variable_undefined`), the file, the line and column
+(counted in Unicode scalar values), the rule and property where there is one, and one
+detail argument.
+
+## Provenance
+
+Every compiled rule keeps where it was written (`ThemeRule::provenance`):
+
+- its layer (`ThemeLayer`): built-in, library pack, project theme, user theme or inline
+  code;
+- the pack that wrote it: its name and the SHA-256 of its manifest;
+- the file, line and column of its first token in its own sheet.
+
+GUI.Forms' base sheet and the packages a program's packages import are library packs;
+the program's packages are the project theme. An editor asks where each resolved field
+came from with `CompiledThemeRules::resolve_provenance` (a part's primitive parameters,
+material fields and recipe fields) or `Theme::provenance` (a control's recipe). The
+answer is the winning rule's layer, cascade level, selector, specificity, source and
+color origin, or the built-in recipe where no rule set the field. In forced high
+contrast, the fields the high-contrast pass draws are its own. Paint never computes
+provenance.
+
+## Coming from Windows Forms
+
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| A program-wide look | Set properties on each control, or subclass | A package compiled onto a base |
+| Find where a color came from | Read the designer code | `Theme::provenance`, `CompiledThemeRules::resolve_provenance` |
+| A bad style value | Exception or silent default at run time | A diagnostic with file, line and column; an error refuses the theme |
+
+## Where it lives
+
+- {src}`include/gui_forms/theme/familiar_themes/familiar_themes.hpp`: `FamiliarTheme` and
+  the floor sheets.
+- {src}`src/core/theme_language/compiler/`: the compiler.
+- {src}`assets/themes/`: the packaged themes.
+
+## See also
+
+- [GUI.Forms themes](themes.md)
+- [GUI.Forms theme language](theme-language.md)
+- [User themes](user-themes.md)

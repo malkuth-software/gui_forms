@@ -1,6 +1,6 @@
-# Input and focus
+# GUI.Forms input and focus
 
-Input in GUI.Forms behaves the way a Forms application expects: focus is
+Input in GUI.Forms behaves the way a Windows Forms application expects: focus is
 explicit, Tab order is authored, mnemonics and accept/cancel buttons work,
 pointer capture is synchronous, and every decision the window makes is
 counted. All of it is portable; the native host only translates platform
@@ -89,7 +89,7 @@ Controls and windows raise key events in the Windows Forms shape:
   physical key, raised once (no auto-repeats) before anything can consume
   the key. It includes the releases the window makes when it loses
   activation. `Window::is_key_down(physical_key)` says whether a key is
-  down now.
+  down.
 
 `KeyEventArgs` carries:
 - `key_code`, the Windows Forms `Keys` code;
@@ -138,7 +138,7 @@ as protected virtual functions:
   `on_validating` and `on_validated`.
 - **Others:** `on_drag_enter`, `on_drag_over`, `on_drag_drop`,
   `on_drag_leave`, `on_layout`, `on_paint_background` and
-  `on_change_ui_cues`. These raise no event yet; they are points to
+  `on_change_ui_cues`. These raise no event; they are points to
   override.
 
 The window calls each raiser on the UI thread at a fixed point of the
@@ -154,14 +154,14 @@ runs before the base call, so subscribers see the state it left. A
 control's own key handling runs after the base call of `on_key_down`, and
 only while `handled` is still clear, so a subscriber that sets `handled`
 keeps the key from the control too. A derived control that adds handling
-should keep to the same order.
+keeps to the same order to behave as the stock controls do.
 
-The order of the mouse raisers is the owner's input order (the ADR-003
-amendment of 2026-11-12, recorded in `manifests/abi/interaction_order.json`),
-described in [Mouse events and context requests](mouse-events.md).
+The mouse raisers run in the order recorded in
+{src}`manifests/abi/interaction_order.json`, described in
+[Mouse events and context requests](mouse-events.md).
 
-From C ABI 1.3, C and C# callers override raisers through class tables
-(`gf_abi_classes.h`, `GF_TABLE_CLASSES`). A class table holds one segment
+In C ABI 1.3 and later, C and C# callers override raisers through class
+tables ({src}`include/gui_forms/c/gf_abi_classes.h`, `GF_TABLE_CLASSES`). A class table holds one segment
 of entries per class in the chain. The library calls an entry with the
 caller's instance, the object, the event and a base function. The
 subscribers run only inside `base`, so an entry that never calls `base`
@@ -172,7 +172,7 @@ again.
 
 `Window::request_focus(control)` moves focus if the control is focusable,
 effectively visible and enabled, and the current control's validation allows
-it. `focused_control()` returns the current owner. Focus is revoked, and
+it. `focused_control()` returns the focused control. Focus is revoked, and
 `focus_revocations` incremented, when the focused control is disabled, hidden,
 detached or begins initialization.
 
@@ -193,7 +193,7 @@ Focus scopes
 
 Validation
 : `causes_validation` defaults to true. Before focus leaves a control,
-  `validating` receives a cancellable event; under the container's
+  `validating` receives a cancelable event; under the container's
   `AutoValidate` policy a cancel keeps focus where it was, and `validated`
   follows only an accepted validation. The window rejects nested focus
   mutation during a validation callback and rechecks both endpoints after
@@ -249,14 +249,14 @@ channel is this call behind a length-limited, versioned command string.
 The portable drag protocol supports text, file lists and media-typed byte
 payloads, negotiated per session with a returned effect. Native inbound drag
 destinations are advertised on macOS and X11, but not on Windows.
-Outbound drag initiation is not yet available on any host.
+No host starts an outbound drag.
 
 Dragging inside one window (moving a part, a splitter, a slider's value or
 a row among rows) is a separate client, `DragTracker`
-(`<gui_forms/drag/drag_tracker/drag_tracker.hpp>`). A control or an
+({src}`include/gui_forms/drag/drag_tracker/drag_tracker.hpp`). A control or an
 application constructs one with its owner control and drives it:
 
-1. hand a press to `press(event, start)` from the owner's pointer handling,
+1. hand a press to `press(event, start)` from the owner control's pointer handling,
    or start from the keyboard with `begin_keyboard(start)`. The tracker
    takes the pointer capture for the subject, so later pointer events go
    to `pointer(event)`;
@@ -265,11 +265,11 @@ application constructs one with its owner control and drives it:
    `placement` (a free position inside bounds, with an axis lock, a grid
    and drop targets), `value` (one number along an axis) or `reorder`
    (the subject among slots);
-3. each later move hands the owner a `DragTrackerFrame` through
+3. each later move hands the owner control a `DragTrackerFrame` through
    `callbacks.preview`; near a declared viewport's edge the tracker
    auto-scrolls through `callbacks.scroll`;
 4. the session ends once, through `callbacks.finished`, with its
-   `DragEnd`. The owner commits when `drag_end_commits(end)` is true and
+   `DragEnd`. The owner control commits when `drag_end_commits(end)` is true and
    restores the model otherwise.
 
 `cancel` ends a session from the model's side, `withdraw_target` removes a
@@ -283,5 +283,5 @@ member function and the object it is called on.
 `focus_scopes_opened`, `focus_scopes_closed`, `focus_scope_restorations`,
 `focus_scope_rejections`, `maximum_focus_scope_depth`, `activations`,
 `focus_revocations`, `capture_revocations` and `press_revocations`. A focus
-bug usually shows as a transition count that disagrees with what the test
-expected, long before it shows on screen.
+bug shows in these counts, as a transition count that disagrees with what
+the test expected, before it shows on screen.

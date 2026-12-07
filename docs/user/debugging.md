@@ -1,12 +1,19 @@
-# Debugging redraws
+# Debugging
 
-When a window shows stale pixels, flickers, or redraws far more than it
-should, the first question is what the window actually presented again, and
+This page covers four tools: the invalidation overlay and its counters card
+for redraws, the failure snapshot for native exceptions that reach a
+binding, the allocation counters, and the rules for which allocator
+GUI.Forms' memory comes from.
+
+## Redraws: the invalidation overlay
+
+When a window shows stale pixels, flickers, or redraws more than it
+needs to, the first question is what the window presented again, and
 why. The invalidation overlay answers it on screen: every area a window
 presents again is outlined for 300 ms, in a style that names the cause, with
 a legend in the bottom-right corner.
 
-## Turning it on
+### Turning it on
 
 The overlay is switchable while the program runs; nothing is rebuilt.
 
@@ -15,18 +22,18 @@ The overlay is switchable while the program runs; nothing is rebuilt.
 | Environment | Set `GUI_FORMS_DEBUG_INVALIDATION=1` before the program starts. Any value other than empty or `0` turns it on. |
 | Whole program (C++) | `Application::set_invalidation_overlay(true)`. Every window and popup window that has no setting of its own shows it, including windows opened later, until it is turned off or the program ends. The free function `set_invalidation_overlay_default(bool)` is the same switch without an `Application`. |
 | One window (C++) | `Window::set_invalidation_overlay(stxlib::Optional<bool>::of(true))`, `::of(false)`, or `stxlib::Optional<bool>::none()` to follow the program's switch again. A window's own setting wins over the program's. |
-| C ABI | `gf_diagnostics_table.set_invalidation_overlay(1)` (since ABI 1.2); `invalidation_overlay(&enabled)` reads it. Any thread. |
+| C ABI | `gf_diagnostics_table.set_invalidation_overlay(1)` (C ABI 1.2 and later); `invalidation_overlay(&enabled)` reads it. Any thread. |
 | Gallery | The diagnostics panel's **Show invalidation** check box, for the Gallery window. |
 
 A window applies a change from its next damage or paint. While the overlay is
 off it costs one relaxed atomic load per damage record and per paint, and
 the window keeps no overlay storage.
 
-## Reading the outlines
+### Reading the outlines
 
 Each outline marks a rectangle the window presented again, in window
 coordinates, and fades out over `invalidation_outline_lifetime` (300 ms).
-Where the cause is a control, its stable id is drawn in a small label inside
+Where the cause is a control, its stable ID is drawn in a small label inside
 the outline's top-left corner.
 
 | Cause | Style | Meaning |
@@ -36,7 +43,7 @@ the outline's top-left corner.
 | expose | blue, dotted | The host asked for pixels nothing in the program damaged: an uncovered area, a restore, a theme or scale change at the host. |
 | scroll copy | green, long dashes | A scroll moved pixels by copying instead of repainting them; the outline is the copied clip. |
 | live surface | magenta, double line | A live surface or sub-surface presented a new frame. |
-| external | cyan, double dashed line | External double-buffered content was presented through a compatibility paint endpoint (child-window or GDI drawing, such as the Windows Forms swap-in's shim). |
+| external | cyan, double dashed line | External double-buffered content was presented through a compatibility paint endpoint (child-window or GDI drawing, such as the Win32 compatibility shim). |
 
 Typical findings:
 
@@ -47,10 +54,10 @@ Typical findings:
   property written with the same value through a path that does not compare).
 - Blue outlines on every frame mean the host keeps exposing: the window is
   being covered, or a native child invalidates its parent.
-- Glitches inside an area that has no outline mean pixels that should have
-  been presented were not: the damage never reached the window.
+- Glitches inside an area that has no outline mean changed pixels were not
+  presented: the damage never reached the window.
 
-## How it works
+### How it works
 
 The window records which cause asked for each damaged rectangle. When a
 paint succeeds, the painted rectangles are attributed to those causes; a
@@ -68,10 +75,10 @@ on Linux) and stops with the last outline. On macOS a fade step asks AppKit
 to draw the outlined areas; with nothing owed that draw copies the raster and
 paints nothing.
 
-## The counters card
+### The counters card
 
 The diagnostic overlay is the invalidation overlay with a counters card at
-each window's top left: the renderer, the controls and stable ids, measure
+each window's top left: the renderer, the controls and stable IDs, measure
 and arrange passes, paints and damage rectangles, input and focus, wakes and
 timer ticks, presents and the worst present, the figures the Gallery's
 Diagnostics panel shows. It is the same process switch as the invalidation
@@ -82,27 +89,27 @@ of the last paint.
 
 | Where | How |
 |---|---|
-| C++ | `set_diagnostic_overlay(bool)`, `diagnostic_overlay()` and `toggle_diagnostic_overlay()`, which returns the new state (`gui_forms/components/business_card/business_card.hpp`). Any thread. |
-| C ABI | `gf_diagnostics_table.set_diagnostic_overlay(enabled)` and `toggle_diagnostic_overlay(&enabled)` (since ABI 1.5). Any thread. |
-| Gesture | Hold D and press the secondary button on the business card's vendor name ([Application and windows](application-and-windows.md#the-business-card)); the same gesture turns it off, and the program keeps running. |
+| C++ | `set_diagnostic_overlay(bool)`, `diagnostic_overlay()` and `toggle_diagnostic_overlay()`, which returns the new state ({src}`include/gui_forms/components/business_card/business_card.hpp`). Any thread. |
+| C ABI | `gf_diagnostics_table.set_diagnostic_overlay(enabled)` and `toggle_diagnostic_overlay(&enabled)` (C ABI 1.5 and later). Any thread. |
+| Gesture | Hold D and press the secondary button on the business card's vendor name ([GUI.Forms business card](business-card.md)); the same gesture turns it off, and the program keeps running. |
 
 The card's lines are bounded in number and length
 (`maximum_overlay_counter_lines`, `maximum_overlay_counter_characters` in
-`gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp`). Its label font
+{src}`include/gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp`). Its label font
 has letters (shown upper case), digits and the punctuation
 `. - _ : / ( ) # [ ] , ?`; any other character shows as `?`.
 
-# Native exceptions in a binding
+## Native exceptions in a binding
 
 An exception inside the library that reaches a C ABI function refuses the
-call. Since ABI 1.2 the refusing thread also keeps a failure snapshot: the
+call. In C ABI 1.2 and later the refusing thread also keeps a failure snapshot: the
 exception's text, the function, and the shadow frames it was thrown under
 (the library calls, events, posted callbacks, layout and paint passes it
 unwound). `gf_diagnostics_table.failure_snapshot` copies it out after the
 call has returned; `clear_failure_snapshot` forgets it.
 
 A development build of the library also keeps the exception's C++ type and
-the native return addresses at the throw (since C ABI 1.5):
+the native return addresses at the throw (C ABI 1.5 and later):
 `gf_diagnostics_table.failure_detail` copies them out for the same failure.
 In C#, `GuiFormsException.native_detail` carries them (`exception_type`,
 `trace`), also as the `native_exception_type` and `native_trace` entries of
@@ -115,15 +122,15 @@ null.
 | C# | `NativeException.reflection = true`. `Abi.check` then throws a `NativeException` whose `frames` are the snapshot's frames. It is thrown through one named method per frame (`NativeFrames.library_call`, `NativeFrames.posted_callback`, and so on), so the stack trace lists the library's frames between your call and the throw. |
 
 A native callback entry, such as a window procedure or an AppKit method,
-still ends the process when an exception reaches it, because its caller is
-foreign code that takes no status. Its report on stderr now prints the
+ends the process when an exception reaches it, because its caller is
+foreign code that takes no status. Its report on stderr prints the
 snapshot's frames before the native stack.
 
-# Counting allocations
+## Counting allocations
 
 GUI.Forms counts the allocations of its own counted paths, so a program can
-check that a frame, a scroll or a setup step allocates what it should. The
-counters are in `gui_forms/allocation.hpp`.
+check how much a frame, a scroll or a setup step allocates. The
+counters are in {src}`include/gui_forms/allocation.hpp`.
 
 What is counted is GUI.Forms' counted paths and nothing else, each named by
 an `AllocationSubsystem`:
@@ -170,13 +177,13 @@ std::uint64_t chunk_allocations_during(gf::Window& window) {
   released bytes. `AllocationStatistics::to_json()` names every subsystem,
   and its `scope` member says that the record covers the counted paths only.
 
-# Which allocator GUI.Forms uses
+## Which allocator GUI.Forms uses
 
 GUI.Forms' own code allocates from STXlib's allocator (stx_minmallocpp, or
 the host's C library in a sanitizer build), whatever your program's
 `operator new` is, and it replaces nothing global: your program's own
 allocations stay with your allocator. The header is
-`gui_forms/allocation/library_memory/library_memory.hpp`.
+{src}`include/gui_forms/allocation/library_memory/library_memory.hpp`.
 
 - Every control, component and window takes its storage from GUI.Forms'
   allocator, however you create it: `new`, `std::make_unique`, a subclass
@@ -189,19 +196,18 @@ allocations stay with your allocator. The header is
 - The C ABI's objects are handles: create and release run in the library,
   and the C# wrappers hold those handles, so no side frees the other's
   memory. Text comes back in buffers you supply.
-- The standard containers and strings inside GUI.Forms follow the module
-  they run in. In the C ABI library (C and C# programs) the library has its
-  own `operator new` and `delete`, kept inside the library, so they are on
-  STXlib's allocator. A C++ program links GUI.Forms statically, into one
-  module with one standard library, so there they use your program's
-  `operator new`.
+- Which allocator the standard containers and strings inside GUI.Forms
+  use depends on the route (the C ABI library, a statically linked C++
+  program, a sanitizer build), as
+  [Reliability by design](reliability.md) states under the shield's limits.
 
-Programs from GUI.Forms' own projects may opt in to the same allocator:
-a container with `gui_forms::LibraryAllocator<T>`, or the whole program with
+A program may opt in to the same allocator: a container with
+`gui_forms::LibraryAllocator<T>`, or the whole program with
 `gui_forms_use_library_allocator(<target>)` in CMake, which compiles a
 replacement of the global `operator new` and `delete` into that program
-(left out under a sanitizer). Only a program may opt in, never a shared
-library or plugin, and it is never the default.
+(left out under a sanitizer). The opt-in is off by default, and the CMake
+function stops the configure for any target that is not an executable, so
+a shared library or plugin cannot replace `operator new`.
 
 When the C ABI library is unloaded, or the process ends, its static
 destructors never see `std::bad_alloc`. On Windows they run at the DLL's

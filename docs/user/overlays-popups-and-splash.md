@@ -1,14 +1,17 @@
-# Overlays, Popups and Splash
+# GUI.Forms overlays, Popups and Splash
 
 Some content shows apart from a window's ordinary layout: a menu, a
 drop-down list, a tooltip, an alert, the splashscreen. GUI.Forms has three
 mechanisms for it, named by what they ask of the user and by how they are
-made:
+made. A Windows Forms `ToolStripDropDown`, `ComboBox` list or `ToolTip` is
+always its own top-level window; a GUI.Forms Popup or Splash window is too,
+and where none can open the same content runs as an overlay in the window's
+own pixels. This page is the home of the window kinds.
 
 | Kind | What it is | It asks the user | Examples |
 |---|---|---|---|
 | **Overlay** | a control subtree composited into its owner's surface, in the window's own pixels; it cannot extend past the window's edges | depends on the content | anchored overlay panels, toasts, a dialog's modal layer, and every menu, drop-down and tooltip where no Popup or Splash window can open |
-| **Popup** | its own undecorated native window, owned by the window that opens it, with per-pixel alpha and a shadow GUI.Forms paints | a decision: it says hello, you answer it, it goes away | a `TaskDialog` or `FontDialog` panel, menus, drop-down lists and pickers |
+| **Popup** | its own undecorated native window, owned by the window that opens it, with per-pixel alpha and a shadow GUI.Forms paints | a decision: it opens, the user answers, it closes | a `TaskDialog` or `FontDialog` panel, menus, drop-down lists and pickers |
 | **Splash** | a headless, lightweight window with no chrome and no input of its own, kept warm so that showing it is cheap | nothing | tooltips; the splashscreen while a program starts |
 
 The content is the same in each case: a menu's rows, a tooltip's bubble or a
@@ -71,7 +74,7 @@ A Popup forces a decision. GUI.Forms opens one in three ways:
 
 - **Owned dialogs.** `TaskDialog` and `FontDialog` take
   `set_surface(gf::DialogSurface::native_popup)`. Their panel then opens in
-  a Popup window centred over the owner's client area, while the modal
+  a Popup window centered over the owner's client area, while the modal
   layer that blocks the rest of the owner stays in the owner's window. The
   default, `DialogSurface::overlay`, keeps the panel in the window.
 - **Menus, drop-downs and pickers.** These open in warm Popup windows when
@@ -137,10 +140,10 @@ A tooltip is as wide as its text needs. Text whose widest paragraph fits in
 wraps to the width, chosen by measuring a few candidate widths, whose face
 comes nearest a golden-ratio box (width about 1.618 times the height). The
 width stays between a readable minimum of 16 ems and the work area, and below
-`ToolTipSettings::maximum_width` when the program sets one (2048 by default).
+`ToolTipSettings::maximum_width` when the program sets one (2048 px by default).
 The same rule sizes a `RibbonToolTip`'s description.
 
-A tooltip's colours are the theme's `tool-tip` family: every stock theme
+A tooltip's colors are the theme's `tool-tip` family: every stock theme
 draws black text on a light plate. The bubble is not a child of the control
 it describes, so a `fore_color` or `back_color` set on the window, a panel or
 the control does not reach it (as a Windows Forms `ToolTip` inherits no
@@ -150,9 +153,9 @@ no `!important` is needed to keep the text black under an authored
 
 ### The splashscreen
 
-`Splashscreen::show` opens a borderless, centred window that takes no input,
+`Splashscreen::show` opens a borderless, centered window that takes no input,
 before the application exists. It shows the program's artwork (a PNG whose
-pixel size is the window's size, 160 to 1600 on each side), one status line
+pixel size is the window's size, 160 to 1600 px on each side), one status line
 and an optional progress bar, in fixed built-in styling. It never waits for
 the theme compile:
 
@@ -212,5 +215,5 @@ which applies to a window during a run.
 A menu, a tooltip or a dialog panel is the owner's control subtree, so the
 owner's theme styles it with ordinary control rules and the `tool-tip` and
 `menu-item` families ([The theme language](theme-language.md#selectors)).
-The theme language's `popup` surface selector is compiled and held for
-Popup windows' backdrops; see its section for what applies today.
+Popup windows take their backdrop from `NativePopupOptions::backdrop`; the
+theme language's `popup` rules are compiled but not applied to them.

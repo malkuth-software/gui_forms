@@ -3,10 +3,6 @@
 
 Companion to [How GUI.Forms works](how-gui-forms-works.md).
 
-![From pictures to pixels](diagrams/generation.svg)
-
-## What this layer is, against others
-
 Windows Forms draws inside `OnPaint`: control code calls GDI+ and pixels
 change during that call. WPF keeps a retained visual tree and renders it
 on a composition thread with a GPU. Qt Widgets paints through `QPainter`
@@ -16,24 +12,27 @@ GUI.Forms separates three things those systems run together. A control's
 paint routine only describes. What it described is kept as data. A frame
 turns that data into pixels on a CPU raster with no control code, no
 theme lookup and no layout running. Generation is that last step. It has
-no GPU path by design: no devices, shaders or swap chains appear in any
-contract, so output is identical in a remote session, a virtual machine
-or a headless test.
+no GPU path: no devices, shaders or swap chains appear in any contract, so
+output is identical in a remote session, a virtual machine or a headless
+test.
 
-Statements about Windows Forms, WPF and Qt above are general knowledge
-of those systems.
+The figure below runs from a control's pictures through the
+{term}`window plan` and the frame to the kernels and the raster; look at
+the first band, below which no control code, theme lookup or layout runs.
+
+![Five columns, left to right: pictures (one paint list per control per plane, written at the describe step and kept), the window plan (kept, updated only where a picture changed), the frame (Gather selects items under the painted rectangles, Generate draws them level by level), the stx_skia kernels (blitters and generators) and the raster. Below them, the item kinds are colored by group: straight through, to generate, and scopes.](diagrams/generation.svg)
 
 ## Input: a picture is a list of items
 
-`paint_item.hpp`. A picture (one per control per paint plane) is a list
-of fixed-size records in drawing order. A record owns nothing; what it
-draws sits in a side table of its kind.
+A picture (one per control per paint plane) is a list of fixed-size
+records in drawing order. A record owns nothing; what it draws sits in a
+side table of its kind.
 
 | Kind | Group | Content |
 |---|---|---|
-| `fill` | straight through | a colour over a box |
+| `fill` | straight through | a color over a box |
 | `pixels` | straight through | a raster: part raster, baked material, image, pattern |
-| `coverage` | straight through | an 8-bit mask and a colour |
+| `coverage` | straight through | an 8-bit mask and a color |
 | `shape` | to generate | rectangle, rounded rectangle, line, path; filled or stroked |
 | `gradient` | to generate | linear, radial, conic, focal, with spread |
 | `shadow` | to generate | outer or inset box shadow |
@@ -56,21 +55,20 @@ does not imply covers (a solid raster under a rounded clip).
 
 ## Keeping: decided once, at write time
 
-`paint_keep_policy.hpp`, `paint_keeper.hpp`. One policy decides whether a
-`shape`, `gradient` or `shadow` is generated once when its picture is
-written and stored as `coverage` or `pixels`, or regenerated at every
-draw.
+One keep policy decides whether a `shape`, `gradient` or `shadow` is
+generated once when its picture is written and stored as `coverage` or
+`pixels`, or generated again at every draw.
 
-- Decided when a picture is written, never inside a paint pass.
-- Inputs: regeneration effort in fixed units (no clock); how many times
-  that payload was written before at that scale and subpixel phase; bytes
-  left in a per-window budget.
+- It decides when a picture is written, never inside a paint pass.
+- Its inputs are the regeneration effort in fixed units (no clock), how
+  many times that payload was written before at that scale and subpixel
+  phase, and the bytes left in a per-window budget.
 - A blurred shadow is always kept: a frame only blends it.
 - Rectangles, simple rounded rectangles and lines are never kept:
-  generating their coverage is cheaper than blending a kept product.
+  generating their coverage costs less than blending a kept product.
 - Nothing under a map that turns or skews is kept.
-- Past budget, least recently written entries go first; an item that does
-  not fit stays a drawing kind.
+- Past the budget, the least recently written entries go first; an item
+  that does not fit stays a drawing kind.
 - A kept product is shared read-only with every item naming it, so
   eviction never takes pixels from a list still drawing them.
 
@@ -79,22 +77,42 @@ blends it.
 
 ## Window plan
 
-`frame_plan.hpp`. Per paint plane, every shown picture's items placed in
-drawing order with window device boxes. Kept, and updated only where
+Per paint plane, the window plan places every shown picture's items in
+drawing order, with window device boxes. It is kept and updated only where
 something changed: a rebuilt draw order rebuilds it; a subtree's range
 rewritten in place rewrites that range; a picture recorded again rewrites
 its entry.
 
-Per item, computed at settle:
+For each item, the plan computes at the {term}`settle step <settle>`:
 
-- **level**: one more than highest level among earlier items whose box it
-  overlaps; 0 if it overlaps none. Items of one level share no pixel.
-- **hidden**: its box lies wholly inside covers of a later item of same
-  innermost group.
-- **order**: within a level, by kind, then by colour or source, so alike
+- **level**: one more than the highest level among earlier items whose box
+  it overlaps; 0 if it overlaps none. Items of one level share no pixel.
+- **hidden**: its box lies wholly inside the covers of a later item in the
+  same innermost group.
+- **order**: within a level, by kind, then by color or source, so alike
   items run together.
 
 Overlap is found through grids of cells, not pairwise.
+
+## Coming from Windows Forms
+
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Draw a control | override `OnPaint` and draw through `Graphics` at each repaint | a paint routine describes once into a picture; frames draw the kept picture |
+| Repaint part of a control | `Invalidate(Rectangle)`, then `WM_PAINT` runs `OnPaint` clipped to it | `invalidate(Rect)` marks; the frame draws kept items under the {term}`damage region` |
+| Avoid flicker | `DoubleBuffered` or `ControlStyles.OptimizedDoubleBuffer` | a frame draws into the window raster, which the host presents; nothing draws to the screen directly |
+| Cache an expensive drawing | a `Bitmap` the control keeps and invalidates by hand | the keep policy keeps generated coverage or pixels and evicts by budget |
+| Draw on several threads | `OnPaint` runs on the UI thread, one control at a time | Generate draws one level's items on a thread pool |
+
+## Where it lives
+
+- {src}`src/core/display/paint_list/paint_item.hpp`: the item kinds and
+  their facts.
+- {src}`src/core/display/paint_list/paint_keep_policy.hpp`,
+  {src}`src/core/display/paint_list/paint_keeper.hpp`: the keep policy and
+  the kept products.
+- {src}`src/core/display/frame_plan/frame_plan.hpp`: the window plan
+  (`FramePlan`).
 
 ## See also
 

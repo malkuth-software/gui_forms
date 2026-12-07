@@ -1,10 +1,11 @@
-# Rules
+# GUI.Forms window rules
 
 A rule says "when this happens, and these things are true, do this". It has
 one **trigger**, zero or more **conditions** that must all hold, and one or
 more **actions** that run in order. A window keeps its rules in a
-`RuleSet`, which it makes the first
-time you call `window.rules()`.
+`RuleSet`, which it makes the first time you call `window.rules()`. Windows
+Forms has no counterpart: the same behavior is code spread over
+`ProcessCmdKey`, `KeyDown` and `MouseEnter` handlers, with flags they share.
 
 Rules are data over a closed vocabulary, much as theme rules are. The
 trigger, condition and action kinds listed below are the whole vocabulary,
@@ -50,7 +51,7 @@ fires, and its actions run in the order listed.
   reaches no control and no key command. A consumed context-menu request
   reaches none of the control's ancestors.
 - **Rules and input order.** Key rules see a key before the control route,
-  where WinForms' `ProcessCmdKey` sits. They run before the preemptive
+  where Windows Forms' `ProcessCmdKey` sits. They run before the preemptive
   accelerators and before the focused control's preview. A rule such as "Q
   while hovering OK" therefore keeps a focused text box from typing q only
   when the rule says `consume`. Rules on MouseDown, MouseUp and the clicks
@@ -62,9 +63,10 @@ fires, and its actions run in the order listed.
 - **Adding or revoking during a firing.** A rule added by an action is first
   evaluated by the next occurrence. A rule revoked during a firing is not
   evaluated again, even later in the same occurrence.
-- **Failures.** An action is application code called behind the fail-fast
-  gate, as an event handler is: an action that throws is reported and ends
-  the process.
+- **Failures.** An action is application code called through the GUI.Forms
+  call-out primitive, as an event handler is
+  ([Calling out](order-of-events-in-a-window.md#calling-out)): an action that
+  throws is reported and ends the process.
 - **Duplicates.** A rule with the same trigger and the same set of
   conditions as an armed rule is refused. Put several actions in one rule
   instead.
@@ -104,9 +106,8 @@ The firing also carries `control` (the control the trigger names), `state`
 | `value_changed(value)` | a `Value<T>`'s change |
 
 Keys are physical keys (`PhysicalKey`, USB HID usages). The mouse events
-follow the owner's input order, which raises `MouseUp` before `Click`, and
-use the host's click count (see
-{doc}`input-and-focus`).
+fire in the order on [Mouse events](mouse-events.md#order), recorded in
+{src}`manifests/abi/interaction_order.json`.
 
 ### Conditions (levels)
 
@@ -143,10 +144,10 @@ Every condition has a `not_` form, such as `not_focused(c)` or
   move key.
 
 The C ABI offers `dragging`, `drop_candidate` and `begin_keyboard_drag`
-since ABI 1.2 (`GF_RULE_CONDITION_DRAGGING`, `GF_RULE_CONDITION_DROP_CANDIDATE`
-and `GF_RULE_ACTION_BEGIN_KEYBOARD_DRAG`).
+in C ABI 1.2 and later (`GF_RULE_CONDITION_DRAGGING`,
+`GF_RULE_CONDITION_DROP_CANDIDATE` and `GF_RULE_ACTION_BEGIN_KEYBOARD_DRAG`).
 
-A control the drag engine drives (Splitter, SplitContainer) raises typed
+A control that `DragTracker` drives (Splitter, SplitContainer) raises typed
 drag interactions: `drag_started` when the drag is planned,
 `drag_target_changed` when the selected drop candidate changes,
 `drag_dropped` after a committing end and `drag_ended` after every end,
@@ -184,15 +185,14 @@ model's own event, use `gf::on(event, owner, &Owner::member)`
   the token leaves the rule armed. `revoke()` ends the rule early.
 
 Rules are not written in form documents: a form never names program
-code. A document that still writes a handler reference (`on-clicked="…"`)
-is refused with E816 `form_handler_removed`; the program arms a
-rule on the generated member instead, as the Gallery's `GalleryContext::attach`
-and `examples/reference/window_rules.cpp` do. Rules that use only built-in
-actions may come to documents later.
+code. A document that writes a handler reference (`on-clicked="…"`) is
+refused with E816 `form_handler_removed`; the program arms a rule on the
+generated member instead, as the Gallery's `GalleryContext::attach` and
+{src}`examples/reference/window_rules.cpp` do.
 
 ## The C ABI
 
-`GF_TABLE_RULES` (`gui_forms/c/gf_abi.h`) adds rules to a window object from
+`GF_TABLE_RULES` ({src}`include/gui_forms/c/gf_abi.h`) adds rules to a window object from
 C. The ABI has the same evaluation and lifetime rules, with these
 differences:
 

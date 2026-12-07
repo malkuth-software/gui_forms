@@ -1,17 +1,17 @@
-# Your first window
+# Build your first window
 
 This program opens one native window containing a label and a button, and
 updates the label each time the button is clicked. It is the shape GUI.Forms
 recommends: a form document says what exists, a model holds the state it
 binds, a theme package gives it its look, and program code attaches the
-behaviour.
+behavior.
 
 It continues from [Get started](get-started.md), in the app `new-app` made
 there (`hello_forms/`): the form goes in `forms/`, the model header in
 `src/`, the theme in `themes/greeter/`, and the `main.cpp` below replaces
 `src/main.cpp`. In `CMakeLists.txt`, the program's sources become
 `src/main.cpp` alone and the two calls below follow its `add_executable`.
-Build and run it as before, with `python3 build.py --jobs 4`; the tests keep
+Build and run it as on that page, with `python3 build.py --jobs 4`; the tests keep
 the template's greeter.
 
 ```xml
@@ -71,7 +71,7 @@ gui_forms_add_theme(hello_forms themes/greeter FUNCTION greeter_theme NAMESPACE 
 namespace gf = gui_forms;
 
 // A Component owns the subscriptions it registers. The window owns the
-// controls; this object adds behaviour without adding visual ownership.
+// controls; this object adds behavior without adding visual ownership.
 class Greeter final : public gf::Component {
 public:
     Greeter(greeter::GreeterWindow& window, greeter::GreeterModel& model) : window_(window) {
@@ -99,7 +99,7 @@ int main() {
         greeter::GreeterModel model{};   // declared before the window it binds
         std::unique_ptr<greeter::GreeterWindow> window =
             std::make_unique<greeter::GreeterWindow>(application, model);
-        Greeter behaviour(*window, model);
+        Greeter behavior(*window, model);
         gf::ApplicationWindowOptions options{};
         options.title = std::string(greeter::GreeterWindow::window_title);
         options.initial_size = {480.0, 140.0};
@@ -117,10 +117,9 @@ int main() {
 
 The form document declares the controls
 : Each object is a type, a stable ID and a block of properties
-  ([Forms](forms)). Every control carries an immutable, nonempty stable ID
-  that is unique within its window. Stable IDs name controls in logs,
-  instrumentation snapshots, semantic actions and automation, and
-  `window.control("greeter.status")` finds a control by its ID.
+  ([Form documents](forms)). `window.control("greeter.status")` finds a
+  control by its ID; what an ID must be and what uses it is in
+  [Stable identity](retained-tree.md#stable-identity).
 
 The generated class is the window
 : `gui_forms_add_form` turns the document into `greeter::GreeterWindow`, a
@@ -131,7 +130,7 @@ The generated class is the window
 
 The theme belongs to the program
 : The form names the label's role (`classes="status"`); the theme package
-  gives the role its colour and font. A form holds no colours or fonts. The
+  gives the role its color and font. A form holds no colors or fonts. The
   application compiles the package once, when it is created, and every window
   it makes uses the result ([Themes](themes)).
 
@@ -158,21 +157,12 @@ Properties are cells, and a write is synchronous
 
 `Application::create` makes the application; `run` is the host
 : The application owns what every window shares: the resources, the theme
-  compiled once at creation ([Themes](themes)) and the presentation
-  defaults. A window made with it joins it. `run` hands the window to the
-  native host for your platform, presents it, pumps events until the window
-  closes, and returns an `ApplicationResult` whose `accepted()` is true for
-  an ordinary close. The window must be made on the thread that calls `run`.
-  A window also works without any native window at all, which is how the
-  tests run: construct `GreeterWindow(model)` and drive its members.
-
-Window options are a plain struct
-: `ApplicationWindowOptions` also offers `ready`, `closing` and `closed`
-  callbacks and `print_metrics_on_close`, which prints the instrumentation
-  snapshot to standard output as one JSON line when the window closes. Set it
-  to see the counters described in [Painting and damage](painting-and-damage).
-  `initially_visible` and `hide_on_close` apply only to secondary windows
-  run together with this one.
+  compiled once at creation and the presentation defaults. `run` hands the
+  window to the native host, presents it and returns when it closes. A
+  window also works without any native window, which is how the tests run:
+  construct `GreeterWindow(model)` and drive its members. Ownership, window
+  options, several windows and the result are in
+  [Running](application-and-windows.md#running).
 
 ## Where to go next
 
@@ -181,12 +171,12 @@ Window options are a plain struct
   your own, after checking that none of the stock ones fits.
 - [Retained tree](retained-tree) explains ownership, stable
   identity and disposal in detail.
-- [Forms](forms) and [Converting an existing application](converting-an-app)
+- [Form documents](forms) and [Move a C++ GUI.Forms program onto a form](converting-an-app)
   cover documents, bindings and rules in full.
 - [Mockups](mockups) shows a form and a theme without compiling, so you can
   try a layout or a look before it goes in your app.
 - [Talk to a running program](talk-to-a-program) lets an agent or a script
   drive this window over MCP while it runs.
-- `examples/reference/forms/collection_gallery.form` and its program extend this
+- {src}`examples/reference/forms/collection_gallery.form` and its program extend this
   shape with a command bar, shared `Value<T>` state, a choice group and
   expandable sections.

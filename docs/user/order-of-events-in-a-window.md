@@ -3,7 +3,11 @@
 
 Companion to [GUI.Forms window loop](the-window-loop.md).
 
-![One press and release, Windows Forms and GUI.Forms](diagrams/press-and-release.svg)
+The figure below sets one primary press and release in Windows Forms (left)
+beside the same gesture in GUI.Forms (right); compare where focus, capture
+and `MouseUp` fall.
+
+![Left: in Windows Forms the press reaches the control's WndProc, focus messages are sent inside it, MouseDown follows, and on release Click and MouseClick come before MouseUp, with capture released last. Right: in GUI.Forms the host normalizes the press, the target is the captured control or the hit-test result, focus moves and may cancel the press, then MouseDown; on release the pressed state and capture are cleared before MouseUp, Click, MouseClick and activation, and one frame follows if a mark owes one.](diagrams/press-and-release.svg)
 
 ## What replaces a window procedure
 
@@ -19,8 +23,8 @@ GUI.Forms has one dispatcher of input per window, in portable code:
 `SurfaceRoot::dispatch_pointer`, `dispatch_key`, `dispatch_text`,
 `dispatch_drag`, `dispatch_gesture`, `perform_semantic_action`. A host
 only translates OS events into `PointerEvent`, `KeyEvent` and text. Tests
-call same entry points with no host. Order is specified, recorded in
-`manifests/abi/interaction_order.json`, and identical on every host.
+call the same entry points with no host. The order is specified, recorded
+in {src}`manifests/abi/interaction_order.json`, and identical on every host.
 
 ## Calling out
 
@@ -29,18 +33,18 @@ overridable hook) goes through one primitive, a call-out. A handler may
 destroy its own sender, its window, or both; so a call-out reports whether
 its caller survived, and every step that calls out returns that answer to
 whoever called it. Nothing holds an index or a reference across a
-call-out. A checker (`tools/check_call_outs.py`) fails a raw call outside
-that primitive. Windows Forms has no counterpart: a handler that disposes
-its sender leaves a caller holding a disposed object, and each control
-guards with `IsDisposed` where someone remembered.
+call-out. A checker ({src}`tools/check_call_outs.py`) fails a raw call
+outside that primitive. Windows Forms has no counterpart: a handler that
+disposes its sender leaves a caller holding a disposed object, and each
+control guards with `IsDisposed` itself.
 
 ## Rules
 
 1. **One dispatch at a time, to completion.** Posted work never runs
-   inside a dispatch, and no call lets a handler pump. One deliberate
-   exception: a handler that opens a modal window or a host dialog enters
-   a nested loop, as `ShowDialog` does, and input and posted work for that
-   modal window run inside it.
+   inside a dispatch, and no call lets a handler pump. The one exception is
+   a handler that opens a modal window or a host dialog: it enters a nested
+   loop, as `ShowDialog` does, and input and posted work run inside it
+   ([Nested loops](the-window-loop.md#nested-loops)).
 2. **State first, then events.** GUI.Forms updates its own interaction
    state before calling application code, so a handler observes a
    consistent window. On release: pressed state is cleared and capture
@@ -60,18 +64,18 @@ guards with `IsDisposed` where someone remembered.
    preview and before `MouseDown`. If validation on a control losing
    focus cancels, that press is consumed: no `MouseDown`, no capture, no
    click.
-6. **Target is captured control, else hit test.** Hit testing reads
+6. **The target is the captured control, else the hit-test result.** Hit testing reads
    arranged geometry, so it forces layout for what is dirty. A hit taken
    for hover is reused for routing when nothing changed between.
 7. **Writes take effect at once; consequences wait.** A handler's
    property writes are visible to its next line. Layout, description and
-   paint wait for GUI.Forms settle pass before next frame.
+   paint wait for the frame's settle step before the next frame.
 8. **Input during paint routines is queued.** A dispatch arriving while
-   describe runs is stored (`defer_input`) and delivered when routines
-   finish.
+   the frame's describe step runs is stored (`defer_input`) and delivered
+   when the routines finish.
 9. **A handler may close its window.** After each raiser GUI.Forms checks
-   window lifetime and stops raising if that window is gone. Remaining
-   steps of a sequence are dropped, as they are when a control is
+   the window's lifetime and stops raising if that window is gone. The
+   remaining steps of a sequence are dropped, as they are when a control is
    disposed, a modal opens, or capture is lost.
 10. **Failures.** Where a contract gives an exception somewhere to go, it
     is delivered there and execution continues: a `Value`'s `validating`
@@ -80,25 +84,27 @@ guards with `IsDisposed` where someone remembered.
     error; `invoke` rethrows on its calling thread; a posted callback keeps
     its exception on its `DispatchOperation`. Everywhere else (an ordinary
     event handler, a `changed` handler, a rule action, a paint callback,
-    an accelerator) an exception is a defect: reported, then process ends.
+    an accelerator) an exception is a defect: it is reported, then the
+    process ends.
     Windows Forms' `SetUnhandledExceptionMode` catch-and-continue has no
     counterpart.
 
 ## Sequences
 
 Each sequence (click, double click, key, keyboard activation, relative
-pointer) is recorded in `manifests/abi/interaction_order.json` and tabled
+pointer) is recorded in {src}`manifests/abi/interaction_order.json` and tabled
 per gesture in [Mouse events](mouse-events.md#order) and
 [Input and focus](input-and-focus.md#key-events). `suppress_click` set in
 `mouse_up` cancels clicks and activation; `suppress_key_press` set in
 `key_down` cancels `key_press` and text, except an input-method commit.
-Core never counts clicks: a host supplies the click count per press.
+GUI.Forms' core never counts clicks: a host supplies the click count per
+press.
 
 ## Window lifetime order
 
-Start-up, attachment, `ready` (`Load` in a Forms facade) and closing follow
+Start-up, attachment, `ready` (Windows Forms' `Load`) and closing follow
 one order on every host; it is [Lifecycle](lifecycle.md). Writes made in
-`ready` coalesce into the first frame, so no half-initialised frame is
+`ready` coalesce into the first frame, so no half-initialized frame is
 shown.
 
 ## Checked against Microsoft's documentation
@@ -114,9 +120,7 @@ Windows Forms orders quoted on this page match
 `CheckBox`, `ComboBox` and `RadioButton` raise `Click` twice instead).
 `Invalidate`, `Update` and `Refresh` are as
 [Control.Update](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.control.update)
-describes. Where focus and capture fall relative to `MouseDown` inside a
-window procedure is not documented by Microsoft and is general knowledge
-here.
+describes.
 
 ## See also
 

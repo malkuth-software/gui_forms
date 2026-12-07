@@ -1,367 +1,195 @@
-# STXC: the rules the code is held to
+# STXC rules
 
-STXC (Standard Technical eXtended C++) is the rule set GUI.Forms and STXlib
-are written and checked against. This page says what is in it, why each
-part is there, which industry rules it borrows, which ones it deliberately
-does not follow and why, and which parts a machine checks on every change.
+STXC (Standard Technical eXtended C++) is the rule set GUI.Forms and STXlib are checked against:
+the C++ house style ([Style guide](../dev/style.md)) unchanged, plus rules taken one by one from
+published standards ([STXC and published standards](reliability-stxc-standards)). A Windows Forms
+application gets memory safety from the CLR's bounds checks, type-checked casts and garbage
+collector; GUI.Forms is C++ and gets the corresponding properties from these rules. A rule a tool
+can decide is a check that fails the change; a rule that needs one human look per site has a
+detector, and each site it finds carries a recorded verdict. What no tool decides is an
+auxiliary principle.
 
-It is written for a reader who wants to know what the code promises and how
-that promise is kept, not for a reader who already knows the standards.
+## Kinds of proof
 
-The claim-by-claim proof is {src}`docs/integrity/STXC.md`: every claim
-with the check that enforces it and where that check runs, every claim not
-yet enforced listed as a gap, and the dependency bounds the design still
-requires. Where this page and that one differ, that one governs.
+The background of the **Enforced by** cell shows how a rule is held. Proved and tested have the
+meanings of [GUI.Forms evidence](reliability-evidence).
 
-## What STXC is made of
-
-STXC starts from three things GUI.Forms already had, and changes none of
-them:
-
-- **The house style** (`HOUSE_STYLE.md` in the `notes` repository): how the
-  code is written. Ownership, failure, types, procedures, and the C++ subset.
-- **The state-machine procedure** (house style section 2, enforced by
-  {src}`tools/check_state_machines.py`): every switch over a closed set has a
-  defined answer for a value nobody expected, and every state machine says
-  what an unexpected input does in each state.
-- **The undefined-state procedure** (house style section 2, and the
-  declarations described in [State and lifecycle](reliability-state)): a
-  record holds only the fields of the state it is in, so contradictory
-  states cannot be written down, and whatever the record's shape cannot
-  exclude goes to the state machine's one fallback.
-
-On top of those, STXC takes rules from five published standards, chosen one
-by one rather than adopted whole:
-
-| Standard | What it is |
+| Kind | Meaning |
 |---|---|
-| SEI CERT C++ | Rules against undefined behaviour and the common security mistakes of C++. |
-| SEI CERT C | Its C sibling. Only where clang-tidy applies a C rule to C++ code (ERR33-C, FLP30-C); GUI.Forms has no C sources of its own. |
-| JSF AV C++ | The rules written for the F-35's flight software. |
-| AUTOSAR C++14 | The automotive industry's C++ rules. |
-| MISRA C++:2023 | The current MISRA rules for C++. |
+| <span class="proof-compiler">Compiler</span> | The build fails: a `-Werror` flag, a static assertion or a Clang plugin pass. |
+| <span class="proof-gate">Gate</span> | A checker fails the change in CI. Many carry a shrink-only allowance of the sites that existed when the check began: a new site fails, and a fixed site must leave the allowance. |
+| <span class="proof-verdict">Verdict</span> | A detector fails on a site that has no recorded verdict; each verdict is a person's review of that site. |
+| <span class="proof-tested">Tested</span> | Tests or sanitizer runs: evidence on the paths that ran. |
+| <span class="proof-proved">Proved</span> | A deduction, a model check or a generator that checks every access, relative to stated premises. |
+| <span class="proof-review">Review</span> | No tool decides it ([auxiliary principles](#auxiliary-principles)). |
 
-The goal is not to comply with any of them. The owner's instruction for the
-audit that produced STXC was: "Our goal will not be to comply to their
-standards but to superset a fusion of them and to document this ruleset as
-part of our integrity documentation." Where a standard asks for something
-the house style forbids, the house style wins: "Nothing that requires us to
-change from house style can be allowed."
+**Label** is the short name other pages and the checkers' own messages use. **HS** names the
+section of the house style that states the same rule.
 
-### Checks first, rules last
+## Memory and lifetime
 
-Most of STXC is not written rules at all. The owner's reasoning: "house
-style is coding style and must be minimal. too many rules makes claude
-grumpy. therefore what can be mechanically proven without the need to think
-about it when it is done correctly, should be. not made a rule."
+| Label | Rule | What it prevents | Enforced by | HS |
+|---|---|---|---|---|
+| | No `std::string_view` or `std::span` is bound or assigned to a temporary. | A view read after its storage is freed. | <span class="proof-compiler">`-Werror=dangling-gsl`, `-Werror=dangling-assignment-gsl`</span> | 1 |
+| | A function that returns a borrow of an argument deletes its rvalue overload; an accessor that returns a view of a member is `const&`-qualified and deletes its `&&` overload. | A borrow of a temporary that ends with the statement, as in `make_buffer().parts()`. | <span class="proof-gate">`check_lifetime_rules.py`, `check_member_views.py`</span> | 1 |
+| | A loop over a member container never changes that container, directly or through the class's own non-const methods. A loop by position that rereads the size is the form for a list that grows while it is walked. | Iterators left dangling when the container reallocates. | <span class="proof-gate">`check_iteration_appends.py`</span> | 1 |
+| | A reference held across a call that can reallocate or release (`reserve`, `resize`, `push_back`, `erase` and similar) is guarded, or carries a review. | Use after reallocation or release with no local guard. | <span class="proof-verdict">`code_integrity_checker/check.py`</span> | 1 |
+| E3 | A `new` hands its result straight to an owner. | Leaks and double releases. | <span class="proof-verdict">`check_stxc_smells.py`, raw new</span> | 1 |
+| E1 | Every function in a call-graph cycle names the limit constant it relies on and its stack per level (`// recursion-bound:`); a re-entry cycle carries a verdict. | Stack overflow on input that is deep but not large. | <span class="proof-verdict">`check_stxc_smells.py`, recursion</span> | 1 |
+| | An object of static storage duration in `src/` is never destroyed, or is trivially destructible. | Destructors at process exit while other threads run, or under the Windows loader lock. | <span class="proof-gate">`check_exit_statics.py`</span> | |
+| | GUI.Forms' code makes a shared object with `make_library_shared`, never `std::make_shared`. | A GUI.Forms object and its control block taken from the program's `operator new` instead of GUI.Forms' allocator. | <span class="proof-gate">`check_std_rules.py`, `library-make-shared`</span> | |
+| | Every variable is initialized at its declaration. | Reads of uninitialized memory. | <span class="proof-gate">STXC pass `initialised`</span> | 3 |
+| F6 | Clang's path-sensitive analyzer reports nothing that is not a reviewed false positive. | Null dereference, use after free or move, and uninitialized reads on the paths it explores. | <span class="proof-verdict">`check_analyzer.py`</span> | |
+| | A borrowed view is checked against its owner's generation in the sanitizer tree. | A view used after its owner changed shape, which AddressSanitizer misses while the old memory stays mapped. | <span class="proof-tested">`GUI_FORMS_CHECKED_BORROWS`</span> | 1 |
+| | A memory error, undefined behavior or a leak fails the test that meets it. | Memory errors on the paths the suite runs. | <span class="proof-tested">AddressSanitizer, UndefinedBehaviorSanitizer, LeakSanitizer</span> | 1 |
+| | STXlib's allocator page protocol keeps its invariant and never refuses the release of a held block, for any number of threads ([Memory and the allocator](reliability-memory)). | Lost releases, double frees and corrupted pages under concurrent release. | <span class="proof-proved">IC deduction, GenMC models (STXlib)</span> | |
 
-So STXC has three layers:
+## Results, conversions and declarations
 
-1. **Gates.** Checks that run in the build or in CI and fail on a
-   violation. Someone who writes correct code never has to think about
-   them. Most of STXC is here.
-2. **Smells.** Detectors that find code a person should look at once ("this
-   smells, we need a closer look at how this is used"). The person writes a
-   verdict into a baseline file. After that the detector stays quiet about
-   that site, and only new findings fail.
-3. **Rules.** Only what a machine cannot check. There are five, and they
-   are on this page, not in the house style.
+| Label | Rule | What it prevents | Enforced by | HS |
+|---|---|---|---|---|
+| | First-party code compiles with no `-Wall -Wextra` warning. | What those warnings report: unused entities, sign comparisons, uses before initialization. | <span class="proof-compiler">`-Werror` (`GUI_FORMS_WARNINGS_AS_ERRORS`)</span> | |
+| | No statement is unreachable; no value is assigned to itself; a `[[nodiscard]]` result is used. | Dead code that hides where a function ends; a setter whose parameter shadows its field and stores nothing; a skipped survival check. | <span class="proof-compiler">`-Werror=unreachable-code`, `-Werror=self-assign`, `-Werror=unused-result`</span> | 11 |
+| | A macOS API newer than the deployment target is called only behind an availability check. | A crash on an older macOS. | <span class="proof-compiler">`-Werror=unguarded-availability-new`</span> | |
+| | The C++ subset: no `auto`, `->`, lambdas, coroutines, ranges pipelines, defaulted comparisons or Objective-C blocks. | Hidden types, hidden execution and anonymous callbacks. | <span class="proof-gate">`check_house_style.py`</span> | 9, 11 |
+| | A C library result whose failure matters is checked, or discarded as `static_cast<void>(...)` with the reason beside it. | Silent failures of output, formatting and file calls. | <span class="proof-gate">`check_cert_tidy.py`, `cert-err33-c`</span> | |
+| | Static and thread-local tables are built at compile time. | An allocation or a throw before `main`, which nothing can catch. | <span class="proof-gate">`check_cert_tidy.py`, `cert-err58-cpp`</span> | |
+| | A `for` loop counts with an integer. | A loop that never ends once a floating-point counter stops changing. | <span class="proof-gate">`check_std_rules.py`, `float-loop-counter`</span> | |
+| | A standard facility whose result depends on the host, the locale or hidden state (`rand`, `strerror`, `setlocale`, `atoi`, `std::regex`, `clock`, `system`, floating `to_string` and the rest) is not used, or only under its stated condition; `src/` uses no iostreams. | Behavior that changes with the machine or its locale. | <span class="proof-gate">`check_std_rules.py`</span> | |
+| | Conversions are explicit: no C-style cast, no implicit narrowing or sign change, no implicit conversion to or from `bool`; integers are fixed-width, container counters `std::size_t`. | Silent truncation and sign change; a pointer or a count read as a condition. | <span class="proof-gate">STXC passes `c-style-cast`, `narrowing`, `implicit-bool`, `integer-types`</span> | 9, 11 |
+| | One declarator per declaration; public data only in a `struct`; a class that declares a copy, a move or a destructor declares all of them. | Declarations read wrongly; copy semantics broken by a forgotten member. | <span class="proof-gate">STXC passes `one-declarator`, `public-data-struct`, `special-members`</span> | |
+| | No comma operator, no name that hides an outer one, no unused variable, parameter or function. | Expressions and names that read as something else. | <span class="proof-gate">STXC passes `comma`, `shadow`, `unused`</span> | 9 |
+| | A virtual function or an override takes no default argument; no `<cctype>` (STXlib's `ascii.hpp` classifies characters). | One call taking different defaults through the base and the derived type; character classes that change with the locale. | <span class="proof-gate">STXC passes `virtual-default-argument`, `cctype`</span> | |
+| | A constant or a function-like macro is `constexpr`, not `#define`, unless it carries a verdict. | Untyped text substitution. | <span class="proof-verdict">STXC pass `macro`</span> | |
+| E5 | A constructor callable with one argument is `explicit`, unless it carries a verdict. | Conversions nobody wrote, picked by overload resolution. | <span class="proof-verdict">`check_stxc_smells.py`, implicit constructors</span> | 11 |
+| E2 | `==` on computed floating-point values carries a verdict stating its tolerance. | Comparisons that flip with the last bit of rounding. | <span class="proof-verdict">`check_stxc_smells.py`, float equality</span> | 7 |
+| H1 | A property value converts through `type()` and `as_type(...)`; a kind-level conversion outside the binding core carries a verdict. | Two conversion paths that disagree. | <span class="proof-verdict">`check_value_conversions.py`</span> | |
+| H2 | Every numeric or index property declares its range, the property its range depends on, or that its type is its range. | A property value with no stated sane range. | <span class="proof-gate">`check_property_ranges.py`</span> | |
 
-None of it costs anything when the program runs, unless a section below
-says otherwise. The owner: "costs nothing at runtime is what i like to
-hear", and "too much validation and ceremonial code is a bad thing."
+## Exceptions and stops
 
-### A note on rule numbers
+| Label | Rule | What it prevents | Enforced by | HS |
+|---|---|---|---|---|
+| G-EXC-1 | Every throw is caught or reaches a declared edge (a C ABI entry, an MCP handler, event dispatch, a host callback, a thread's entry function, `main`, a fail-fast gate); no exception type leaves a `noexcept` function, a destructor or an edge. | Unwinding through C frames, the operating system's event loop or STXlib; `std::terminate` from a `noexcept` function. | <span class="proof-gate">`check_exception_edges.py graph`</span> | 2, 11 |
+| | Nothing escapes a `noexcept` function, a destructor, a move operation, `swap` or `main`. | The same, found unit by unit. | <span class="proof-gate">`check_cert_tidy.py`, `bugprone-exception-escape`</span> | 11 |
+| E4 | `catch (...)` appears only in a declared edge. | A defect swallowed inside the library. | <span class="proof-gate">`check_exception_edges.py catch-all`</span> | 2 |
+| G-EXC-2 | Every handler in a declared edge ends in a failure result, a refusal or `fail_fast`. | An edge that logs and reports success. | <span class="proof-gate">`check_exception_edges.py handlers`</span> | 2 |
+| | Every entry from the operating system calls `call_failing_fast` or is `noexcept`. | An exception unwinding into a window procedure, a COM method, an AppKit selector or a GLib callback. | <span class="proof-gate">`check_native_boundaries.py`</span> | 2 |
+| | Every thrown type derives from `std::exception`. | An exception that no boundary delivers to a typed channel. | <span class="proof-gate">STXC pass `thrown-type`</span> | |
+| | No `std::abort`, `std::terminate`, `_Exit` or `quick_exit`; every stop goes through `fail_fast`. | A stop that reports neither what failed nor where. | <span class="proof-gate">`check_std_rules.py`, `bare-termination`</span> | |
 
-The JSF AV numbers were checked against the public document. The CERT
-identifiers are those of the public CERT wiki. The AUTOSAR and MISRA
-numbers come from the audit's rule table, which was written from memory of
-those documents; they must be checked against a licensed copy before
-anyone cites them outside this page.
+## Casts
 
-## The properties every module must prove
+| Label | Rule | What it prevents | Enforced by | HS |
+|---|---|---|---|---|
+| G2 | A pointer cast is a byte view, an address value, storage, a first member or a typed function handle, through its STXlib helper. | A wrong use of a helper; it does not compile. | <span class="proof-compiler">static assertions in `stxlib/casts.hpp`</span> | 11 |
+| G1 | No raw `reinterpret_cast`, C-style pointer cast or pointer-to-integer cast outside the helpers, the host surface and the allocator, in every platform's files. | Reinterpretation the helpers would refuse. | <span class="proof-gate">`check_casts.py`</span> | 11 |
+| G3 | No object is read in place as a character type it is not, and nothing is written through a pointer whose `const` was removed. | Aliasing violations and writes to read-only objects. | <span class="proof-compiler">plugin cast pass (`GUI_FORMS_CAST_CHECK`)</span> | |
+| S1–S5 | A cast that may break lifetime (S1), alignment (S2), representation (S3), provenance (S4) or a caller-supplied layout (S5) carries a verdict. | Undefined behavior from a dead, misaligned or wrongly typed object. | <span class="proof-verdict">`cast_smells.py`</span> | 11 |
+| E6 | A `dynamic_cast` outside the generated C ABI catalog carries a verdict: a polymorphic downcast at a dispatch boundary. | Run-time type tests spread away from a boundary. | <span class="proof-verdict">`check_stxc_smells.py`, dynamic_cast</span> | 7 |
 
-Two properties are mandatory. They are not gates or rules: they are what
-the gates and proofs exist to establish.
+## Threads, waits and callbacks
 
-**Memory (STXC-CPP-8).** In all first-party code:
+| Label | Rule | What it prevents | Enforced by | HS |
+|---|---|---|---|---|
+| F4 | Every mutable global or static local is atomic, a lock, `thread_local` and trivially destructible, a `ProcessStatic`, guarded by an annotated lock, or written only before threads start. | Data races and destruction-order hazards on shared state. | <span class="proof-gate">`check_globals.py`</span> | 1, 5 |
+| | Threads, locks, waits, stop tokens, atomic waits and files come from STXlib; `pthread` appears only in native code. | Host-chosen stack sizes, undefined lock misuse and missed wake-ups ([Threads](reliability-threads)). | <span class="proof-gate">`check_std_rules.py`</span> | 5 |
+| STXC-CONC-W | Every blocking wait can be ended by the code that started it and is registered with its class and reason; no raw blocking I/O call sits outside STXlib's I/O layer. | Hangs: a wait no stop reaches, or a thread waiting on the thread that must wake it. | <span class="proof-verdict">`check_wait_rules.py`</span> | 5 |
+| | Application code runs only through the call-out primitive, which holds the caller's lifetime token and returns whether the caller survived; an overridable handler is never called directly. | Code that goes on in a control or a window the application destroyed during the call. | <span class="proof-gate">`check_call_outs.py`</span> | 5 |
+| | A component completes its state change before it notifies, and carries nothing taken from its state across the call. | A handler acting on half-changed state ([State and lifecycle](reliability-state)). | <span class="proof-tested">`hostile_handlers_tests`</span> | 5 |
+| | No data race on the paths the C ABI's thread tests and the event stack run. | Races between threads. | <span class="proof-tested">ThreadSanitizer (`abi_tsan.py`)</span> | |
+| F1 | In STXlib, guarded data is touched only with its lock held. | Unlocked access to shared data. | <span class="proof-compiler">Clang thread-safety analysis as errors (STXlib)</span> | |
 
-- nothing reads memory before it has been initialised (CERT EXP53-CPP);
-- nothing uses an object after it has been freed or its lifetime has ended
-  (CERT MEM50-CPP);
-- every index and every range stays inside the storage it addresses (CERT
-  CTR50-CPP and CTR52-CPP).
+## State and structure
 
-The owner: "lets treat no reading of uninitialized memory and use after
-free and indice/range bounding as mandatory to prove by some way or
-another."
+| Label | Rule | What it prevents | Enforced by | HS |
+|---|---|---|---|---|
+| | A switch over a closed set has a default or names every enumerator, and a default never hides enumerators without a stated reason. | An unexpected value (a corrupted byte, an added enumerator, a newer peer's input) reaching no defined fallback. | <span class="proof-gate">`check_state_machines.py`, STXC pass `switch-default`</span> | 2 |
+| | A stateful component's declaration and its generated contract lines, entry checks and fuzzer blocks agree. | Documentation, checks and tests drifting apart ([State and lifecycle](reliability-state)). | <span class="proof-gate">`ic_declarations.py check`</span> | 2 |
+| | Every handle the C ABI hands out is a generation-checked integer identity; no issued token is a pointer or is cast to one. | A stale or forged handle reaching freed memory. | <span class="proof-gate">`check_abi_handles.py`</span> | 3, 4 |
+| R5 | No reference points up the layer table ([Layer order](layer-order)). | Lower layers that depend on higher ones. | <span class="proof-gate">`check_layers.py`</span> | |
+| | A control reads its look from the resolved product, never from the theme; control code that paints without the theme engine only decreases. | A theme that has to know controls. | <span class="proof-gate">`check_theme_asks.py`, `paint_census.py`</span> | |
+| | Only files under `src/surface/<platform>/` include operating-system or platform headers; portable sources name no Win32 type; public headers name no renderer or platform type; the renderer-free core defines no Skia, Core Graphics or AppKit symbol. | Platform and renderer assumptions in the portable core. | <span class="proof-gate">`check_platform_headers.py`, boundary scripts in `cmake/`</span> | |
+| | The core, controls and renderer call STXlib's mathematics, never the host's `sin`, `cos`, `tan`, `atan2` or `hypot`. | Different bits on different hosts ([Reproducible floating point](reliability-math)). | <span class="proof-gate">`host_trig_check.py`</span> | |
+| | Shipped programs and the C ABI library import only the operating system's libraries; the C ABI library exports only its listed entry points; one compression and one PNG implementation are linked; the Windows build reads only its own runtime. | Behavior that depends on what the machine supplies. | <span class="proof-gate">`CheckSystemImports.cmake`, `CheckCAbiExports.cmake`, `audit_link_map.py`, `own_runtime.py evidence`</span> | |
+| | STXlib's compiled objects call nothing outside a listed set of host functions. | Host calls nobody reviewed. | <span class="proof-gate">`check_object_surface.py` (STXlib)</span> | |
+| | A call-free innermost loop keeps its values in registers, no constant is reloaded across an aliasing store, and a `noexcept` function carries no unwind code. | Spills, reloads and dead unwind paths in the library's hot code. | <span class="proof-verdict">`opt_lint.py`</span> | 8, 11 |
+| | Each macOS binary lists each function once in its unwind table. | Exceptions aborting through duplicate unwind entries. | <span class="proof-gate">`check_unwind_unique.py`</span> | |
 
-**Concurrency (STXC-CONC).** "Everything that touches threading must be
-proven concurrency-safe", with ownership across threads first (owner).
+## Where the checks run
 
-A proof can be any one of three kinds, and each module records which one it
-uses:
+The source-text checks run in the `house-style` job on every change, with their fixture tests;
+the native build jobs need it. clang-tidy, the analyzer and the STXC compiler passes run in
+`source-gates (linux-x64)`: a pull request checks the units its change can reach, a push to
+`main` every unit. The exception graph and the state-machine gate read a Linux tree without the
+native hosts or the Skia renderer; Objective-C++ is not analyzed. The optimization lint and the
+unwind-table check read the macOS arm64 objects; the boundary scripts, `check_native_boundaries.py`
+and the ABI audit run in gui_forms_tests. The sanitizer and ThreadSanitizer trees are built on
+request; Windows builds none. GUI.Forms' UI-thread rule is held at run time by
+`WrongThreadError`, not by annotations. `check_state_agreement.py` and `std_surface_census.py`
+print reports and never fail; `check_exact_reserve.py` and `check_allocator_startup.py` run in no
+CI job.
 
-| Kind | What it means |
-|---|---|
-| Analyser clean | A sound static analysis reports nothing: Clang's path-sensitive analyser for memory, Clang's thread-safety analysis for locks. |
-| By construction | The code cannot express the error: a generator that checks every access before it writes the code, or a loop whose extent is fixed before it starts. |
-| Exhaustive execution | Every input of a finite domain is run with every access checked. The FFT kernels are proved this way: what they touch depends only on the plan size and the processor tier, never on the data. |
+## Mandatory properties
 
-Sanitizer runs over the test suite count as evidence, not proof, unless
-they cover the whole domain.
+Every module proves two properties. Memory: no read of uninitialized memory, no use of an object
+after its lifetime ends, every index inside the storage it addresses. Concurrency: everything
+that touches threading is proved safe, ownership across threads first. A proof is analyzer clean,
+by construction (a generator that checks every access before it writes an FFT kernel),
+exhaustive checked execution, or model checked within a stated bound. Sanitizer runs are
+evidence, not proof.
 
-## Gates
+## Auxiliary principles
 
-A gate is one check that fails the build or the CI job. The table says what
-each one checks, which published rules it covers, and whether it runs
-today. "1.0.7, item X" means it is being added in the 1.0.7 cleanup by the
-named item of the STXC audit summary, together with the one-time fixes
-that make it pass; until that item lands, the gate does not exist yet.
+These rules hold in review; no tool decides them. The detectors above ask the question behind
+P7 to P13 once per site.
 
-### Gates that run today
+- **P1.** A `noexcept` function proves its promise: a precondition that rules out a throw is
+  asserted through a non-throwing helper (`text_slice`, `push_within_capacity`). Prevents
+  `std::terminate` with no report when the assumption fails.
+- **P2.** An operation that may or may not take ownership says which in its result: taken, or
+  refused and handed back. Prevents ownership inferred from a moved-from argument.
+- **P3.** Storage becomes an object through placement new or `std::launder`, with its
+  alignment asserted; a caller-supplied stride is checked against `alignof`. Prevents
+  undefined behavior that tests rarely show.
+- **P4.** Concurrency is correct by construction and proved when the program is built;
+  run-time validation beyond the boundary check is a defect. Prevents checks that cost every
+  call and still miss the failing interleaving.
+- **P5.** Every wait can be ended by the code that started it: stop, then join; no thread
+  waits on its own waker; a timeout is application policy, never the safety mechanism.
+  Prevents hangs that a deadline only postpones.
+- **P6.** A program is sane for any value a property is given, or stops at once through
+  `fail_fast`. Prevents refusal paths nobody exercises.
+- **P7.** Recursion over runtime-shaped data checks its depth limit before it starts; a deep
+  owning structure is torn down iteratively. Prevents stack overflow on deep, small input.
+- **P8.** An object that lives for the whole process is made so on purpose (`ProcessStatic`).
+  Prevents leaks and double releases from an unowned pointer.
+- **P9.** Computed floating-point values are compared with a stated tolerance; exact `==` is
+  for change detection and exact zero or infinity. Prevents results that flip with rounding.
+- **P10.** A constructor converts implicitly only where the conversion keeps the meaning, as
+  the membrane string does from `const char*`. Prevents conversions nobody wrote.
+- **P11.** Values downcast through `type()` and `as_type(...)`; a polymorphic `dynamic_cast`
+  stays at a dispatch boundary. Prevents type tests spread through the code.
+- **P12.** A loop that counts down or subtracts uses a type that holds the difference.
+  Prevents an unsigned index that wraps.
+- **P13.** A growing container grows geometrically (`reserve_one_more`); an exact `reserve` is
+  for storage that stops growing. Prevents quadratic time in a run of appends.
 
-| Gate | What it checks | Rules it covers |
-|---|---|---|
-| Warnings are failures | The CI tree builds with `-Werror` (`GUI_FORMS_WARNINGS_AS_ERRORS`, {src}`tools/ci_build.py`). | Whatever the enabled warnings cover. |
-| State machines | {src}`tools/check_state_machines.py`: every switch has a default or names every enumerator, and a default never hides enumerators without a stated reason. The `state-machine-gate` job fails on any such finding in the units a change reaches; the daily run checks the whole tree. It reported without blocking from 2026-11-17 until rollup 2. | JSF AV 194; MISRA 9.4.2; house style section 2 |
-| Declared ranges | {src}`tools/check_property_ranges.py`: every numeric or index property states its range, the property its range depends on, or that its type is its range. | House style section 2 (STXC H2) |
-| Exception escape graph | {src}`tools/check_exception_edges.py` `graph` over the facts {src}`tools/exception_graph/run.sh` writes from a configured Linux tree (the shared engine, controls and audio; the native host adapters and the Skia renderer are not in that tree), on every pull request and push: every throw is caught or reaches a declared edge, and no exception type leaves a `noexcept` function, a destructor or an edge (G-EXC-1). | STXC-EXC; CERT ERR55-CPP |
-| House style | {src}`tools/check_house_style.py`: the house style's C++ subset (no `auto`, no lambdas, `(*p).member`, and the rest of section 11). | House style section 11 |
-| Lifetime rules | {src}`tools/check_lifetime_rules.py`: borrows that could outlive what they borrow. | House style section 1; CERT EXP54-CPP in part |
-| Standard-library rules | `tools/check_std_rules.py`: which `std::` facilities may appear where. | House style section 11 |
-| Object surface | STXlib's `tools/check_object_surface.py`: the compiled objects call nothing outside a listed set of host functions, each with its reason. | JSF AV 24 (as a measured list) |
-| System imports | {src}`cmake/CheckSystemImports.cmake`: a shipped program imports only the operating system's libraries. | |
-| Native boundaries | {src}`tools/check_native_boundaries.py`: every entry from the operating system goes through a fail-fast gate. | CERT ERR50-CPP's exception, at the host boundary |
+## Where it lives
 
-`tools/check_state_agreement.py` (a component's declared states agree with
-what its code does) runs in the house-style job as a report: it lists
-candidates and never fails, so it is not a gate.
+- Checkers: {src}`tools/` (`check_*.py`, `cast_smells.py`, `host_trig_check.py`),
+  {src}`tools/stxc_passes/`, {src}`tools/opt_lint/`, {src}`code_integrity_checker/`.
+- Verdicts and allowances: {src}`tools/stxc_smells/`, {src}`tools/stxc_passes/baselines/`,
+  {src}`tools/cast_smells_baseline.txt`, {src}`tools/analyzer_baseline.txt`,
+  {src}`manifests/wait_baseline.txt`, {src}`tools/opt_lint/baseline.txt`.
+- Rule tables: {src}`tools/exception_edges.toml`, {src}`tools/cast_zones.toml`,
+  {src}`tools/std_rules.toml`, {src}`tools/stxc_passes/passes.toml`, {src}`manifests/layers.toml`.
+- Jobs: {src}`.github/workflows/` (`native.yml`, `state-machines.yml`, `exception-graph.yml`,
+  `code-integrity.yml`, `native-platform.yml`).
+- Compiler flags: {src}`CMakeLists.txt`, {src}`cmake/Hardening.cmake`.
 
-### Gates added in 1.0.7
+## See also
 
-**Compiler and clang-tidy checks** (audit summary, item D1):
-
-| Gate | What it checks | Rules it covers |
-|---|---|---|
-| `-Werror=unreachable-code` | No statement that can never run. | JSF AV 186; MISRA 0.0.1 |
-| No float loop counters | A `for` loop counts with an integer. Past 2^53, `y += 1.0` stops changing `y` and the loop never ends. | CERT FLP30-C; JSF AV 197 |
-| No bare `abort`, `terminate`, `_Exit` | Every stop goes through `fail_fast`, which reports what failed and where. The automation runner's exit status is the one exception. | CERT ERR50-CPP; MISRA 18.5.2 |
-| One declarator per declaration | `int a, b;` becomes two declarations. The generated FFT kernels get this from their generator (item C1). | JSF AV 152; AUTOSAR A7-1-7; MISRA 10.0.1 |
-| No comma operator | | JSF AV 168; MISRA 8.19.1 |
-| No C-style casts | | JSF AV 185; AUTOSAR A5-2-2; MISRA 8.2.2 |
-| Switches are complete | A default, or every enumerator named (the house-style form). | JSF AV 194; MISRA 9.4.2 |
-| `constexpr` instead of macros | No `#define` for constants or for function-like macros. STXlib's `early_exit.hpp` is reviewed as a smell, not rewritten blindly. | JSF AV 29, 30, 31; AUTOSAR A16-0-1; MISRA 19.0.2 |
-| Public data means a struct | A class with public data members is declared `struct`. | JSF AV 67; AUTOSAR M11-0-1 |
-| `-Wshadow` | No name hides another in an outer scope. | AUTOSAR A2-10-1; MISRA 6.4.1 |
-| No implicit narrowing or sign change | | AUTOSAR A4-7-1; MISRA 7.0.5, 7.0.6 |
-| Overriders keep default arguments | An override does not give a parameter a different default. Seven sites in `painter.hpp` were real bugs. | MISRA 13.3.2 |
-| Special members all or none | A class that declares one of copy, move or destructor declares them all. | AUTOSAR A12-0-1; MISRA 15.0.1 |
-| Every variable initialised | At its declaration. The FFT kernels, proved by items C1 and C2, are exempt. | AUTOSAR A8-5-0; MISRA 11.6.1, 11.6.2; CERT EXP53-CPP |
-| No `<cctype>` | STXlib's `ascii.hpp` instead, whose answers do not depend on the locale. | MISRA 24.5.1 |
-| No unused variables, parameters or functions | | AUTOSAR A0-1-x; MISRA 0.2.x |
-| Thrown types derive from `std::exception` | | AUTOSAR A15-1-1 |
-| No implicit conversion to or from `bool` | Applied by automatic fixes, then held. | MISRA 7.0.1, 7.0.2 |
-| `noexcept` means nothing escapes | clang-tidy `bugprone-exception-escape` reports nothing (item A5). | CERT DCL57-CPP, ERR55-CPP; AUTOSAR A15-5-1 |
-| Static tables are built at compile time | clang-tidy `cert-err58-cpp` reports nothing: no allocation before `main` (item A6). | CERT ERR58-CPP; AUTOSAR A3-3-2 |
-| Results are checked | clang-tidy `cert-err33-c` reports nothing. A result ignored on purpose is written `static_cast<void>(...)` with a comment saying why its failure does not matter (item A7). | CERT ERR33-C |
-| Path-sensitive analyser | {src}`tools/check_analyzer.py`: Clang's `clang-analyzer-*` checks report nothing that {src}`tools/analyzer_baseline.txt` does not list as proved false, with the reason. Pull requests and pushes analyse the units their change reaches; the daily run analyses every unit (item F6). | CERT EXP34-C, ARR30-C, MEM31-C in part |
-
-**Integer types** (item D2). A one-time rewrite by a Clang tool: a counter
-over a container becomes `std::size_t`, and other `int` and `unsigned`
-become fixed-width types. Loops that count down or subtract (`i >= 0`,
-`a - b`) are flagged as smells instead, because rewriting them blindly can
-turn a working loop into an endless one. The gate then holds the result.
-Covers JSF AV 209, AUTOSAR A3-9-1, MISRA 6.9.2.
-
-**Pointer casts** (items B1 to B3):
-
-| Gate | What it checks | Rules it covers |
-|---|---|---|
-| Cast helpers | One `constexpr` helper per allowed kind of cast (listed under "The cast kinds" below), each with static assertions, so a wrong use does not compile. | JSF AV 182 (as a closed list) |
-| Zone gate (G1) | No raw `reinterpret_cast`, C-style pointer cast or pointer-to-integer cast outside three places: the helpers, the host-surface directories, and the allocator (`stx_minmallocpp`, `src/core/allocation/`). It reads every platform's files, not only those the macOS build compiles. | JSF AV 182; AUTOSAR A5-2-4; MISRA 8.2.5 |
-| Type check (G3) | The audit's clang tool (`tools/gfsym`) fails on a cast that is provably wrong: a non-character type read through a different character type, or `const` removed and then written through. | CERT EXP55-CPP; AUTOSAR A5-2-3; MISRA 8.2.3 |
-
-**The FFT kernels** (items C1 and C2). The generator of the small kernels
-checks every memory access against its extent before it writes any code,
-and refuses to write a kernel that would read or write outside; it also
-emits static assertions tying the lane width it assumed to the processor
-tier's. The hand-ported kernels are proved by exhaustive execution: a build
-switch makes every lane load and store check its extent, and every plan
-size up to a stated limit runs on every SIMD tier. The argument for sizes
-above the limit is written in STXlib's `proofs/REPORT.md`. Release builds
-are unchanged.
-
-**Concurrency** (items F1, F2, F4, F5):
-
-| Gate | What it checks |
-|---|---|
-| Clang thread-safety analysis | `-Werror=thread-safety`. Fields guarded by a mutex say so, functions that need a lock say so, and the UI thread is modelled as a capability, so touching a control from another thread does not compile. The runtime `WrongThreadError` stays as the boundary check. |
-| Lock-free protocols | The allocator's cross-thread ownership, channels, `AtomicPool` and atomic waits are model-checked: the existing interleaving checker, plus a checker for weak memory orderings. Each obligation is discharged in STXlib's `proofs/ic/GATE.md`. |
-| Globals | Every mutable global or static local is one of: atomic; `thread_local` and trivially destructible; guarded by an annotated lock; or written only before threads start, behind a constant-initialised flag. Covers JSF AV 207 and MISRA 6.7.1, 6.7.2. |
-| ThreadSanitizer | The whole test suite under TSan on every integration build. Evidence, not proof. |
-
-**Layering** (item R5, with the restructure). A table of which code areas
-may refer to which, and a check that fails on any new reference that goes
-the wrong way.
-
-## Smells
-
-A smell is a finding that needs one human look. Each detector writes its
-findings; a person reviews each one once and records a verdict (fixed, or
-fine and why) in the smell's baseline file. The build fails only on a
-finding the baseline does not hold. Baselines live beside their detector,
-one file per smell: in GUI.Forms the group E smells under
-`tools/stxc_smells/`, the cast smells in `tools/cast_smells_baseline.txt`,
-the catch-all sites in `tools/catch_all_baseline.txt` and the value
-conversions in `tools/value_conversion_verdicts.txt`; STXlib keeps the same
-names under its own `tools/`.
-
-| Smell | What it flags | Item |
-|---|---|---|
-| S1 lifetime | A pointer cast to an object type whose result is used without a placement-new or `std::launder` of that type reaching it. | B4 |
-| S2 alignment | A cast whose target needs more alignment than its source has, with no assertion covering it. | B4 |
-| S3 representation | A cast between two different non-character object types (for example `Complex64*` to `double*`). | B4 |
-| S4 provenance | An integer turned into a pointer, outside the allocator. | B4 |
-| S5 caller-supplied layout | A pointer formed from a stride or offset the caller supplied, with no `% alignof` check. Runs on the C ABI record walks too, although they are host surface. | B4 |
-| Recursion bounds | Every function in a call-graph cycle carries a machine-readable bound naming the limit constant it relies on (for example `maximum_control_tree_depth`) and its stack cost per level. An unannotated cycle fails. The re-entry cycles (invalidation, pointer capture, the composite evaluator, docking focus, overlay closing) each get one look. Covers JSF AV 119, AUTOSAR A7-5-2, MISRA 8.2.10 as bounded rather than forbidden. | E1 |
-| Float equality | `==` on computed floating-point results with no stated tolerance. Change detection, exact zero or infinity tests, and value types' own `operator==` are cleared automatically. Covers JSF AV 202. | E2 |
-| Raw `new` not immediately owned | A `new` whose result is not handed straight to an owner. A deliberate immortal singleton gets a verdict. Covers AUTOSAR A18-5-2, MISRA 21.6.2, CERT MEM51-CPP. | E3 |
-| Catch-all outside a boundary | `catch (...)` anywhere but a named boundary function. Covers AUTOSAR A15-3-4. | E4 |
-| Implicit single-argument constructors | A constructor with one argument that is not `explicit`. The membrane string's conversion from `const char*` is a recorded verdict. Covers AUTOSAR A12-1-4, MISRA 15.1.3. | E5 |
-| Raw `dynamic_cast` | A `dynamic_cast` outside the generated C ABI catalogue. Downcasts are meant to go through GUI.Forms' own downcast mechanism (see the deviation for JSF AV 178). | E6 |
-| Count-down and subtracting loops | Left by the integer-type rewrite for a person to check. | D2 |
-| Hand-written value conversions | A call to the kind-level conversions (`convert_binding_value`, `binding_value_to_bool` and the rest) outside the binding core, where `type()` and `as_type(...)` are the one conversion path ({src}`tools/check_value_conversions.py`, run in the house-style job). | H1 |
-
-## Rules
-
-These are the only parts of STXC that a person has to keep in mind, because
-no tool can decide them.
-
-**1. A `noexcept` function proves its own promise (STXC-CPP-1).**
-`noexcept` promises that nothing beneath it throws, including library calls
-that would throw only if their precondition failed. When the code knows the
-precondition holds, it says so with an assertion, through a non-throwing
-helper. For example, slicing a `std::string_view` at an offset already known
-to be in range goes through a `noexcept` slice that asserts the range,
-instead of calling `substr` and hoping. If the assumption is ever wrong, the
-program stops with a report instead of terminating silently. (The gate
-above finds every unproved call; this rule says how to prove one.)
-
-**2. Ownership is stated in the result (STXC-CPP-5).** An operation that
-may or may not take ownership of what it is given says which in its result:
-"taken", or "refused, here it is back". The caller never works it out from
-whether its argument looks moved-from. `WorkspaceTransaction::open_window`
-is the case that prompted this (item A8).
-
-**3. The cast kinds.** A pointer cast is allowed only as one of these kinds,
-each with a helper that checks what can be checked at compile time:
-
-| Kind | Helper | What it guarantees |
-|---|---|---|
-| Byte view | `byte_view` | The target is `std::byte`, `unsigned char` or `char`, and `const` is kept. Reading any object's bytes this way is defined behaviour. |
-| Address value | `address_value` | A pointer becomes a `std::uintptr_t`, for ordering, overlap tests and hashing. Nothing turns it back into a pointer. |
-| Storage | `storage_as<T>` | The storage is aligned for `T` (asserted) and the result is laundered, so the object placed there is the one read. |
-| First member | `first_member_of<Capability>` | The type has standard layout and the member is at offset zero (both asserted), the one case where the language lets a pointer to an object and to its first member stand for each other. |
-| Function handle | a typed handle | A function pointer stored as a handle is cast back only to its exact stored type. |
-
-The allocator and the host surface may cast directly, because carving
-storage and talking to the operating system is their job. The allocator's
-casts are covered by its own proofs (STXlib's IC engine and its ESBMC
-harnesses), and the smells still run there.
-
-**4. Concurrency is correct by design (the principle behind STXC-CONC).**
-Shared state, freedom from races and deterministic outcomes are designed
-in and proved when the program is built. They are not defended by checks at
-run time. A proof that costs nothing at run time is preferred, and
-validation or ceremony beyond that is itself a defect. The owner:
-"high-integrity code design principles (especially around shared state,
-race conditions, and deterministic outcomes) manages concurrency for faster
-execution without compromising correctness."
-
-**5. The mandatory properties.** Memory and concurrency, as stated above,
-proved for every module by one of the three accepted kinds, with the kind
-recorded.
-
-## Deviations
-
-These are the places where STXC knowingly does not follow a rule of one of
-the standards. Each has its reason. Most follow from the house style, which
-STXC never overrides.
-
-### From CERT C++
-
-| Rule | What STXC does instead | Why |
-|---|---|---|
-| MEM52-CPP: handle every allocation failure | The interface's own structures are not built to recover from running out of memory; content (a file, an image, a document) is bounded and its allocation failure is a named failure. | House style section 2. A toolkit that tried to survive exhaustion in every internal structure would be larger and less predictable, not safer. |
-| ERR50-CPP: do not terminate abruptly | `fail_fast` stops the program after reporting what failed and where. | CERT's own exception ERR50-CPP-EX1 allows a stop after reporting. A defect that continues running is worse than one that stops. |
-| DCL50-CPP: no C-style variadic functions | Allowed for a declared-only overload used inside an unevaluated `sizeof` in a type trait (STXlib `detail/construct.hpp`). | CERT's own exception DCL50-CPP-EX1. Nothing is ever called. |
-| OOP50-CPP: no virtual calls in destructors | Allowed in a destructor of a `final` class. | A `final` class has no derived class, so the call can only reach the class's own function. It is well defined. |
-| DCL51-CPP: no reserved identifiers | Allowed where the host's own interface uses them (`__ulock_wait`). | Host surface (below). |
-
-### From JSF AV C++
-
-| Rule | What STXC does instead | Why |
-|---|---|---|
-| AV 8: ISO C++ 2002 | C++20. | The house style fixes the language mode; the 2002 standard predates most of the safety tools STXC relies on. |
-| AV 113: one exit per function | Early returns are allowed. | House style section 9 asks for early exits: they keep the main path straight and the failure cases visible. |
-| AV 190 and 191: no `continue`, `break` only in switches | Both allowed. | The same reason: they keep loop bodies flat and their exits visible. |
-| AV 208: no exceptions | Exceptions at failure, adapter and dispatch boundaries that need them; STXlib's own code builds without them. | House style section 11. Native unwinding never crosses a boundary in either direction. |
-| AV 151: no magic numbers | Not adopted. | A named constant for every literal hides the formula it belongs to. The house style keeps formulas intact (section 9). |
-| AV 153: no unions | Allowed inside STXlib's vocabulary types. | They implement the result and optional types that make contradictory states unrepresentable (house style section 2). |
-| AV 178: downcasting only through virtual functions | Through GUI.Forms' own downcast mechanism, written like `dynamic_cast` but resolved like a static cast; a raw `dynamic_cast` is a smell (E6). | The owner: "we had/have our own manual casting that's supposed to be efficient and our own source-dependent dynamic cast". Where that mechanism lives today is still being located (audit summary, open item 1). |
-| AV 215: no pointer arithmetic | Allowed in kernels whose accesses are proved (the FFT generator and exhaustive checks) and in the allocator. | The proofs cover what the rule protects against, at no cost when the program runs. |
-| AV 17, 21, 22, 24, 25: no `errno`, signals, stdio, `getenv` or `time.h` | Allowed in the host surface and in the automation tools. | That code exists to talk to the operating system. |
-| AV 26 and 31: only include guards in the preprocessor | `#pragma once` and platform `#if` are allowed. | Every compiler GUI.Forms supports honours `#pragma once`, and platform selection has to happen somewhere. |
-| AV 206: no allocation after initialisation | Not in 1.0.7. A hardened build gets a fixed memory block sized at build time and refuses when it is full (item G1), and allocation after start-up is measured (G2). The literal rule needs "strict forms" and is designed now, built later (G3). | A retained-mode toolkit allocates while it runs; meeting the rule literally needs forms laid out in advance. |
-| AV 1 and 3: function size and complexity | Reported, not gated. Reviewed again after the restructure. | The owner: "probably a safe bet to ignore for now and see if it still hits us after the restructure." |
-
-### From AUTOSAR and MISRA
-
-| Rule | What STXC does instead | Why |
-|---|---|---|
-| A switch's default must be present | A switch that names every enumerator, leaves from each case and reaches its fallback right after the switch may omit `default`. | House style section 2: omitting it keeps the compiler's warning when someone adds an enumerator. |
-| No placement new (MISRA 21.6.3) | Allowed in the allocator and in storage helpers (`storage_as`). | It is how storage becomes an object with a lifetime; the lifetime smell (S1) checks each use. |
-| No `memcpy`, `memmove`, `memcmp` (MISRA 24.5.2) | Allowed on trivially copyable data. | A byte copy is the defined way to reinterpret bytes (it replaces unsafe casts, item B5). |
-| No bitwise operations on signed types | Allowed where the value is known non-negative. | Fixed-width types from the integer rewrite make the cases visible. |
-| No C arrays (AUTOSAR A18-1-1, MISRA 11.3.1) | Allowed for fixed bounds. | House style section 11: fixed arrays for real bounds; STXlib's public headers may not use `std::` types at all. |
-| No `#pragma` (MISRA 19.6.1), no stdio (MISRA 30.0.1) | `#pragma once` everywhere; stdio in tools and host code. | As AV 26 and AV 22 above. |
-
-### The host surface
-
-Code whose job is to talk to the operating system or the windowing system
-(the platform hosts, STXlib's `src/hosted/`, the C ABI's foreign side) does
-not count against the rules a portable program would break by calling the
-system. The owner: "Anything part of our surface to the host technically
-does not count." Such code is still checked where a check makes sense: it
-enters through fail-fast gates, its imports are listed, and the
-caller-supplied-layout smell (S5) runs on it.
-
-## What comes later
-
-- **Braces on every body.** The owner prefers it ("it is explicit. there is
-  no way to misunderstand the code, then"). It lands as an automatic format
-  step after the restructure, not by hand. Covers MISRA 9.3.1.
-- **Function size and complexity**, looked at again after the restructure.
-- **Literal JSF AV 206**, strict forms, in the Raspberry Pi phase.
-
-## Where this came from
-
-STXC was decided in the STXC audit of 2026-11-28 (the coordination
-repository's `desks/coordinator/roadmap/STXC_AUDIT_LEDGER.md` holds every
-decision with the owner's words; `STXC_AUDIT_SUMMARY.md` is the work list
-whose item numbers this page cites). The audit tool's rule table, with the
-detectors behind each count, is `tools/compliance/rules.py` in the audit
-workspace.
-
-### Inputs
-
-The owner set the direction and made each decision quoted on this page:
-the fusion of standards instead of compliance, house style always winning,
-the host-surface exemption, checks rather than rules, the mandatory memory
-properties, the concurrency principle, fail-fast stops for throwing
-listeners in `noexcept` teardown, compile-time static tables, CRC-32C and
-the moves of the 1.0.7 cleanup, the treatment of downcasting, and braces as
-a later format step. The audit (the Mythos audit tool, then the review
-recorded in the ledger) supplied the counts and the reading of the code
-that each decision was put on.
+- [STXC and published standards](reliability-stxc-standards): coverage and deviations.
+- [GUI.Forms evidence](reliability-evidence): proved, tested and argued.
+- [Repository tools](../dev/tools.md): how to run each checker.

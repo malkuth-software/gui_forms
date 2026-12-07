@@ -70,7 +70,8 @@ does.
 
 ## Talking to it
 
-Its controls belong to its thread. Never touch them from the window's.
+Its controls belong to its thread. A write to one from the window's thread
+throws and applies nothing ([GUI.Forms threading](threading.md#the-ui-thread)).
 
 - **Window to sub-surface:** post with `SubSurfaceHost::dispatcher()`, for
   example `begin_invoke` with a named callable. The dispatcher is empty

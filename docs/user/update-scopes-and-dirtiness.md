@@ -1,17 +1,19 @@
-# Update scopes and dirtiness
+# GUI.Forms update scopes and dirtiness
 
 Every mutation in GUI.Forms records exactly what it invalidated, and the
-window decides when to act on those records. This is what keeps a retained
-toolkit cheap: a text change does not re-lay-out an unrelated panel, and ten
-property changes in a row do not cause ten layout passes.
+window decides when to act on those records. A text change does not lay out
+an unrelated panel again, and ten property changes in a row cause one layout
+pass. Windows Forms lays out at each layout-affecting write unless
+`SuspendLayout` is in force; GUI.Forms lays out before a frame, or when code
+reads arranged geometry.
 
 ## The dirty vocabulary
 
-`Dirty` (`gui_forms/dirty.hpp`) is a typed bit set: `measure`, `arrange`,
+`Dirty` ({src}`include/gui_forms/dirty.hpp`) is a typed bit set: `measure`, `arrange`,
 `paint`, `hit_test`, `semantics`, `accessibility` and `style`, with
 `Dirty::layout` for `measure | arrange`. The `invalidation` namespace names
-the combinations property writes use. Each bit, each named set, and what
-the settle makes of them are on
+the combinations that property writes use. Each bit, each named set, and
+what the frame's settle step makes of them are on
 [GUI.Forms marks and frame bits](marks-and-frame-bits.md).
 
 ## Three ways to invalidate
@@ -39,12 +41,12 @@ not how much of it was coalesced.
 ## Update scopes
 
 `Window::begin_update()` returns a move-only `UpdateScope`. While any scope is
-open the window records dirtiness, and reading geometry no longer forces a
+open the window records dirtiness, and reading geometry does not force a
 layout pass: read barriers wait for the scope to close. An explicit
 `perform_layout()` still runs, and paint damage is recorded as each change is
 made, so the host may be woken; nothing is painted until the host's next
 frame. Closing the outermost scope (or letting it go out of scope) runs one
-bounded flush. Scopes nest; an inner close does nothing but decrement depth.
+bounded flush: a settle and a layout. Scopes nest; an inner close does nothing but decrement depth.
 Always obtain a scope from `begin_update()`: a default-constructed
 `UpdateScope` opens nothing but still closes a scope when it is destroyed.
 
@@ -69,43 +71,41 @@ event identity and publish once, in first-event order, after the outer
 `end_init()`. Entering initialization also revokes the control's focus and
 capture and makes it ineligible for routed input until commit. This is the
 mechanism behind designer-style staged construction and behind the
-`loaded()` ordering described in [Lifecycle](lifecycle).
+`loaded()` ordering described in [Lifecycle](lifecycle.md).
 
 ## Bounded flushes
 
-A flush is not a loop until clean. It runs at most a fixed number of
-measure/arrange passes; a layout that keeps dirtying itself hits the pass
-limit, the window keeps the last consistent geometry, and
-`MetricsSnapshot::bounded_pass_limit_hits` increments. The same bound applies
-to callback arbitration: handlers that mutate state during a flush are
-retried a bounded number of times (`callback_arbitration_retries`,
-`callback_arbitration_limit_hits`). The toolkit never spins; it stops and
+A flush is not a loop until clean. It settles the marks, then runs at most
+four measure and arrange passes; a layout that keeps dirtying itself hits
+the pass limit, the window keeps the layout it reached, drops the requests
+of the controls still dirty, and `MetricsSnapshot::bounded_pass_limit_hits`
+increments. Callback arbitration has the same bound: a hit test or a
+semantic snapshot whose handlers keep changing the tree is taken again at
+most four times (`callback_arbitration_retries`,
+`callback_arbitration_limit_hits`). GUI.Forms never spins; it stops and
 reports.
 
-The flush order is fixed: measure dirty controls (top down, preferred sizes
-flow up), arrange dirty containers, then convert paint marks into damage
-rectangles per paint plane. Hit-test and semantics marks are consumed lazily
-by the next hit test or snapshot. Text is shaped during measure, because
-shaping determines size.
-
-A frame follows [the order of a frame](retained-tree.md#the-order-of-a-frame):
-settle, resolve, layout, describe, collect, draw, each acting on the
-controls marked for it. A mark recorded while the frame describes or draws
-is owed to the next frame: nothing lays out, and the control shows its
-last chunk.
+The flush order is fixed: settle the marks, measure dirty controls (top
+down, preferred sizes flow up), then arrange dirty containers. Paint marks
+become damage in the frame
+([GUI.Forms painting and damage](painting-and-damage.md#the-frame)).
+Hit-test and semantics marks are consumed lazily by the next hit test or
+snapshot. Text is shaped during measure, because shaping determines size.
+A mark recorded while the frame describes or draws is owed to the next
+frame: nothing lays out, and the control shows its last chunk.
 
 `invalidate_states()` and `mark_items_moved()` are paint marks a frame can
 narrow: the first to a remembered specification, the second to the rows
 that moved ([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
 `Dirty::style` says what a control's parts are made of changed (its
-classes, inline style, look, theme, fonts or colours); it comes with paint,
+classes, inline style, look, theme, fonts or colors); it comes with paint,
 and it is what renews the control's kept look.
 
-## What a flush produces
+## Where damage goes
 
-After a flush the window holds a `DamageRegion` per paint plane. The host
-asks for it with `take_damage()` and paints its rectangles, each under its
-own clip ([Painting and damage](painting-and-damage.md#damage-regions)). If
+The window holds a `DamageRegion` per paint plane. The host asks for it
+with `take_damage()`, which runs the frame through its damage step, and
+paints its rectangles, each under its own clip ([Painting and damage](painting-and-damage.md#damage-regions)). If
 no native host is attached (tests, headless automation), the damage
 accumulates until something calls `paint`.
 

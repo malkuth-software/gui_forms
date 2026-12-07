@@ -1,11 +1,10 @@
 (live-surfaces)=
 # GUI.Forms live surfaces and pacing
 
-![A live surface between its producer and a window](diagrams/live-surface.svg)
-
 Content that changes on its own schedule (a game, video, a plot, a ticker)
-should not run a window's settle, layout and describe for every frame, and
-should not run on the window's UI thread. A GUI.Forms live surface
+does not need a window's {term}`settle <settle>`, layout and
+{term}`describe <describe>` steps for every frame, and does not belong on
+the window's UI thread. A GUI.Forms live surface
 (`<gui_forms/live_surface.hpp>`) is a small pool of pixel buffers between
 one producer thread and one window. The producer writes whole frames; the
 window shows the newest at each present tick, by copying rows. The control
@@ -19,6 +18,12 @@ surface keeps content off the UI thread while it stays an ordinary
 rectangle of one retained tree: other controls draw over it, clip it and
 scroll it. Sub-surfaces and content surfaces publish through live surfaces
 too ([GUI.Forms surfaces](surfaces.md)), so everything below holds for them.
+
+The figure below follows one frame from the producer through the buffer
+pool to the window and the display; look at which side names which: the
+pool names nothing and calls back into no producer or window code.
+
+![Four columns: the producer on its own thread (try_acquire_write, write the changed pixels, publish with damage), the live surface's pool of 2 to 8 buffers each marked free, being written, granted or presenting, the window on the UI thread (per present tick: acquire the newest frame and its region, place it, copy the changed rows, report the generation shown), and the display. Below, the two pacing policies are summarized.](diagrams/live-surface.svg)
 
 ## Buffer pool
 
@@ -34,7 +39,7 @@ premultiplied sRGB BGRA8, the format of every raster.
 | granted | published, waiting for a present tick | the window's `acquire_for_presentation`, or retired by a newer frame |
 | presenting | the frame the window last took | retired when a later frame is shown |
 
-A producer must meet three rules:
+The producer's contract has three rules; nothing checks them at run time:
 
 - **A publication is a whole frame.** Every pixel outside `damage` equals
   the previous frame. There are no partial frames.
@@ -44,7 +49,7 @@ A producer must meet three rules:
   `try_acquire_write(true)`, which copies the newest frame in first.
 - **`try_acquire_write()` never blocks.** An empty lease means no buffer is
   free: wait on `connect_presented_wake`, called after each refresh that
-  showed the surface or freed a buffer. Never sleep in a loop.
+  showed the surface or freed a buffer, rather than sleeping in a loop.
 
 `acquire_for_presentation` takes the newest frame and, in the same step,
 the region published since that presenter's previous call, as `BeginPaint`
@@ -54,7 +59,11 @@ damage folded into what it takes next, so nothing damaged is lost;
 
 ## Pacing
 
-![Inventory pacing: buffers, grants and receipts](diagrams/inventory.svg)
+The figure below draws three timelines of the same three buffers; compare
+the producer's waits (red) and how many refreshes show a new frame under
+each pacing.
+
+![Three timelines of buffers A, B and C against 60 Hz ticks. Inventory pacing with a 24 ms producer: the producer never waits and two of every three refreshes show a new frame, about 40 a second. Display pacing with the same producer: it waits for each frame to be shown, one new frame every second refresh, 30 a second. Inventory pacing with a 5 ms producer: at most two frames ahead, the tick takes the newest and retires the older ones unshown.](diagrams/inventory.svg)
 
 A live surface presents updates, not content. The content sets its own
 rate: a video its feed rate, an animation its step. Pacing decides only
@@ -114,7 +123,7 @@ Per present tick, for each registered surface:
    producer's pacer.
 
 A frame publishing alone costs a row copy of the changed rows plus a
-repaint of what sits above it: no describe, no layout. The live-surface
+repaint of what sits above it: no describe step and no layout. The live-surface
 counters (`live_frames_presented`, `live_pixels_presented` and the rest)
 are in [Painting and damage](painting-and-damage.md#reading-the-counters).
 
@@ -150,6 +159,6 @@ damage and a sub-surface side by side.
 | a 16 ms timer calling `Invalidate()` on a `DoubleBuffered` panel | a producer thread publishing to a `LiveSurface`; the panel is not painted per frame |
 | a child `HWND` for a renderer that controls cannot overlap | a live surface inside the tree; overlay-plane and later-painted controls draw over it |
 | a render thread calling `Control.Invoke` to push a bitmap | `publish(damage)`; no UI-thread call |
-| `Thread.Sleep(16)` render loops | `LiveSurfacePacer`; never sleep |
+| `Thread.Sleep(16)` render loops | `LiveSurfacePacer`, which waits on the presented wake instead of a fixed sleep |
 | vsync as a rate limiter | pacing bounds frames in flight; display timing is reported for motion, not imposed |
 | partial updates into a shared bitmap | whole frames with a damage rectangle |

@@ -21,8 +21,7 @@ names the type; what such a value is and how it is handled inside is
 GUI.Forms'. The program's `std::string` and GUI.Forms' need not mean
 exactly the same thing, because GUI.Forms' use of it is on its own side.
 
-So public standard types are not swapped for STXlib types, and a growing
-number of standard types in public headers is not a defect. An STXlib type
+So public standard types are not swapped for STXlib types. An STXlib type
 appears in a public signature only where it states something the standard
 type does not: `stxlib::Optional` (named queries, a copy that never throws),
 `stxlib::OperationResult` (a result that is its value or its failure), and
@@ -72,14 +71,16 @@ copy, copy assignment and `value_or` are `noexcept` in every build:
 - When `T`'s copy cannot throw, the copy is plain (and trivial for a
   trivially copyable `T`).
 - When it can (a record holding `std::string`, `std::vector` or
-  `std::variant`), the copy is handed to one guard compiled inside STXlib. A
+  `std::variant`), the copy is handed to one guarded copy compiled inside
+  STXlib (`stxlib::detail::optional_guarded_copy`). A
   copy that fails (`std::bad_alloc`) ends the process through STXlib's
   fail-fast path with an out-of-memory record; nothing is half-built, since
   presence is set only after the copy returns.
 - `clone()` is the copy whose failure is reported: it returns
   `stxlib::OperationResult<stxlib::Optional<T>>`, through `T`'s own
   reported copy where `T` declares one (`stxlib::FallibleCopy`), else
-  through the guard's reporting form.
+  through the reporting form of the guarded copy
+  (`stxlib::detail::optional_guarded_clone`).
 
 ## Why text is gui_forms::String
 
@@ -92,7 +93,7 @@ dialog's result), is a `gui_forms::String`. Other public text is
 `noexcept`: an allocation the copy cannot have ends the process through
 `stxlib::fail_fast` with an out-of-memory report, as STXlib's `Vector` and
 `Utf8String` copies do. A record of Strings, and an optional of one,
-therefore copies as plain data, without the guard, and its text is
+therefore copies as plain data, without the guarded copy, and its text is
 well-formed UTF-8 by invariant. To handle exhaustion yourself, ask for a
 reported copy:
 
@@ -105,7 +106,7 @@ stxlib::OperationResult<stxlib::Optional<gui_forms::String>> whole = change.curr
 
 ### Using a String where code expects std::string
 
-`String` was made to slot into code written for `std::string`:
+`String` slots into code written for `std::string`:
 
 - it converts implicitly from `const char*`, `std::string_view` and
   `std::string`, so `record.id = "page.one";` and `record.id = name;` work;
@@ -133,9 +134,9 @@ What it does not do:
   the `std::string_view` conversion are refused on an rvalue, so a view of
   text that ends with the statement does not compile.
 
-## The 13 types that keep std::optional
+## The 13 types that use std::optional
 
-Thirteen value types keep `std::optional`, and so does any optional of a
+Thirteen value types use `std::optional`, and so does any optional of a
 type that holds one of them:
 
 | Type | Holds |

@@ -1,6 +1,6 @@
-# Themes
+# GUI.Forms themes
 
-A theme decides how every control looks: its faces, borders, colours, fonts
+A theme decides how every control looks: its faces, borders, colors, fonts
 and motion. Themes are written in a subset of CSS. The program chooses its
 theme. A form never does: a form names roles with `classes`, and the theme
 gives each role its look. This page is the task guide. [The theme
@@ -14,7 +14,7 @@ There are three ways to give a program its look, and they combine:
 2. Write a **theme package**: a sheet compiled onto a base, for the program's
    own roles and adjustments.
 3. Let the user pick a **user theme**, which the program allows and checks
-   ([The theme language](theme-language.md#user-themes)).
+   ([User themes](user-themes.md)).
 
 ## The built-in themes
 
@@ -25,7 +25,7 @@ it unless the base (`ApplicationConfig::theme.base`,
 C ABI) names `windows-professional`, the stock Windows-familiar theme, light
 and dark. Both are written in the theme language: their control families
 come from a floor sheet of `:family()` blocks, read once into the theme's
-recipes when it is first built, and the parts the engine paints (strips,
+recipes when it is first built, and the parts the GUI.Forms theme engine paints (strips,
 tabs, the ribbon, scroll bars, headers, docking captions) from a parts sheet
 that is the first sheet of every package compiled onto them.
 
@@ -39,18 +39,21 @@ focus rectangle, with depth kept in gentle gradients and shadows. Its text
 is Selawik, the bundled Segoe UI-like face, at 12 px (`font-family: Selawik`).
 
 The **familiar themes** recreate looks that Windows and macOS users
-recognise. They are written in the theme language, and none of them uses a
+recognize. They are written in the theme language, and none of them uses a
 vendor's bitmaps:
 
-| Id | Look | Reference | Colour schemes |
+| ID | Look | Reference | Color schemes |
 |---|---|---|---|
 | `classic` | Windows 2000 bevels on #d4d0c8 | Windows 2000's standard scheme and frame controls | light |
 | `modern-flat` | flat, with unmistakable boundaries, hover and focus | none | light |
 | `xp-style` | Luna-like plates with navy frames | XP.css | light |
-| `windows7-style` | Aero-like; opaque until window glass arrives | 7.css | light |
+| `windows7-style` | Aero-like; opaque (no window glass) | 7.css | light |
 | `macos-style` | translucent plates with round corners; AppKit's accent default button, checked wells and drop button | Puppertino, AppKit | light and dark |
 | `windows-professional` | the stock Windows-familiar theme (above) | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
 | `glossy-messenger` | the lavender instant-messenger look of the late 2000s: warm off-white stock, a glass menu bar in the caption's purple, lilac rows and tabs | screenshots of a 2009 desktop messenger, sampled pixel by pixel; no names, logos or icons | light |
+| `lodestone` | self-adjusting: layers, states, text and accent derived from one color by the perceptual depth rules; `build_perceptual_theme` builds it from any color | none | light and dark |
+| `candy` | one dye washed over white paper, every surface the accent at a strength; `build_candy_theme` builds any dye, and as a program theme it follows the host's accent | a 2009 desktop messenger's lavender chrome | light |
+| `gui-material` | one near-neutral plane with a faint blue-green bias, shelves sunk into it, and illuminated keys lit by a soft green lamp; `build_gui_material_theme` builds it from a seed | none | light and dark |
 
 The reference systems' faces are not bundled: each of these themes
 draws its controls in the bundled body face at the reference size (11 px for
@@ -68,17 +71,17 @@ void show_classic(gf::Application& application) {
 }
 ```
 
-- `familiar_theme_named("xp-style")` finds a theme by its id, and
-  `familiar_theme_id` gives the id back.
+- `familiar_theme_named("xp-style")` finds a theme by its ID, and
+  `familiar_theme_id` gives the ID back.
 - Each theme is built on first use and kept for the life of the program.
   `familiar_theme_build` also returns the build's diagnostics and its measured
   work.
-- A light-only theme shows its light records in a dark colour scheme. High
-  contrast is derived for every theme from its colour roles.
-- Where a reference colour would put an enabled control below the contrast
-  gate (4.5:1 for text, 3:1 for boundaries, glyphs and focus), the colour is
+- A light-only theme shows its light records in a dark color scheme. High
+  contrast is derived for every theme from its color roles.
+- Where a reference color would put an enabled control below the contrast
+  gate (4.5:1 for text, 3:1 for boundaries, glyphs and focus), the color is
   changed to meet it, and the sheet's comment names each change. Disabled
-  controls keep the reference's colours, as WCAG exempts inactive
+  controls keep the reference's colors, as WCAG exempts inactive
   components.
 - A familiar theme is a theme a window shows, not a base a package compiles
   onto. To show one in a single window, call `window.set_theme(theme)`.
@@ -106,7 +109,7 @@ themes/my_app/
 The sheet styles the roles your forms name and adjusts the base:
 
 ```text
-/* The palette: colour roles, never literal text colours, so that forced
+/* The palette: color roles, never literal text colors, so that forced
    high contrast can replace each one by its meaning. */
 :root {
   ink-on-paper: #182d42 on #ffffff;
@@ -151,11 +154,8 @@ the parts of compound controls. That is how the built-in themes are written.
 A font property in a family rule is dropped with a warning, because fonts are
 resolved per control.
 
-Specificity is CSS's: stable IDs, then classes and states (a family counts
-as a state), then types and parts. A package compiled onto `gui-forms` sits
-above the base as CSS's author origin sits above the user agent's, so every
-package rule beats every base rule. [The theme language](theme-language.md#selectors)
-gives the full table and what is refused.
+Specificity and origins follow CSS; the table and what is refused are on
+[The theme language](theme-language.md#selectors).
 
 ### Building the package in
 
@@ -236,7 +236,7 @@ for (const gf::ThemeCompileDiagnostic& finding : validation.diagnostics) {
 
 The application compiles its theme once, when it is created: the base, then
 your packages in order. A later package overrides an earlier one and may read
-its colour roles.
+its color roles.
 
 ```cpp
 gf::ApplicationConfig config{};
@@ -253,7 +253,7 @@ if (!created) {
 - A **warning** drops one declaration or one rule. The rest applies, and
   `findings` lists each warning.
 
-A package compiled onto `gui-forms` writes its colours in light terms only.
+A package compiled onto `gui-forms` writes its colors in light terms only.
 Its dark variant is derived by the same rule as the base's.
 
 Without an application, as in a test, compile against a window's resources
@@ -277,4 +277,4 @@ A control uses the first theme it finds in this order:
 4. the built-in default theme, GUI.Forms' own (`gui-forms`).
 
 A user theme the program allows replaces or extends the program's theme in
-the resources ([The theme language](theme-language.md#user-themes)).
+the resources ([User themes](user-themes.md)).

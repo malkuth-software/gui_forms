@@ -4,12 +4,12 @@ GUI.Forms is C++20 from its controls down to its codecs and its CPU
 renderer. This page counts that code: the C++ (Objective-C++ included) and
 the C in this repository, in the stx packages it builds with (stx_zlib,
 stx_png, stx_conv, stx_raster3d, stx_rtf2md, stx_vorbis and stx_skia) at the
-commit `stx.lock` pins, and in STXlib
+commit {src}`stx.lock` pins, and in STXlib
 at the commit stx's `stxlib.lock` pins.
 
 ## What is counted
 
-`tools/code_statistics.py` reads the files git tracks at the HEAD commit of
+{src}`tools/code_statistics.py` reads the files git tracks at the HEAD commit of
 each checkout, so the same commits always give the same numbers and build
 output never enters them. It needs no build and no network.
 
@@ -27,19 +27,17 @@ output never enters them. It needs no build and no network.
 - **Components** are top-level directories, with `src/` split by subsystem
   and `third_party/` by library.
 - **Provenance** comes from the repositories' own records:
-  - *first-party original*: written for these repositories, including
-    the owner's own code wherever it is copied (the C thread pool
+  - **first-party original**: written for these repositories, including
+    first-party code wherever it is copied (the C thread pool
     threadpool_atomic_fast in STXlib);
-  - *first-party converted*: rewritten from an outside code base, as the
+  - **first-party converted**: rewritten from an outside code base, as the
     `PROVENANCE.md` records state: stx_skia's `skia/` (from Skia, converted
     to the house style under `stx_skia/house_style_allowance.txt`),
     stx_zlib's inflate (from zlib's puff), stx_raster3d and stx_conv's
     surfaces (from conv-teapot);
-  - *third-party*: code from outside parties, copied in and not
-    converted. None since 2026-11-16, when FreeType, HarfBuzz,
-    libunibreak, MD4C and SheenBidi left stx's `third_party/` for STXlib's
-    own font tables, shaper, text layout and Markdown reader; the row
-    stays, at zero.
+  - **third-party**: code from outside parties, copied in and not
+    converted. None: fonts, shaping, text layout and Markdown are STXlib's
+    own. The row is kept at zero.
 - **The headline figure** is first-party C++, original and converted, over
   all three repositories.
 
@@ -55,13 +53,15 @@ and `--json FILE` writes every count with stable keys. A checkout given as
 checkout is at the commit `stx.lock` pins (and STXlib at the commit stx's
 `stxlib.lock` pins), and names a pinned checkout that was not given.
 
-The `Code statistics` workflow (`.github/workflows/code-statistics.yml`)
+The `Code statistics` workflow ({src}`.github/workflows/code-statistics.yml`)
 runs the tool on every push to `main` and on request, writes the tables to
 its job summary and uploads the JSON report as the `code-statistics`
 artifact.
 
 ## The numbers
-Counted by `tools/code_statistics.py` at gui_forms `c0e1a31a8d28` (2026-11-18), stx `0fc2a32b393b` (2026-11-17), stxlib `b78906e7f1fb` (2026-11-17).
+
+Counted by `tools/code_statistics.py` at gui_forms `c0e1a31a8d28`, stx
+`0fc2a32b393b` and STXlib `b78906e7f1fb`.
 
 | Figure | Files | Lines | Code | Characters |
 |---|---:|---:|---:|---:|

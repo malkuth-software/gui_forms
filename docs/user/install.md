@@ -1,4 +1,4 @@
-# Install
+# Build and install GUI.Forms from source
 
 ```{note}
 This page builds GUI.Forms itself from source, for contributors. You do not
@@ -6,8 +6,10 @@ need it to build an application: apps build against the prebuilt SDK the
 devkit fetches. See [Get started](get-started.md).
 ```
 
-GUI.Forms is distributed as source. You build it once with the pinned LLVM 22
-toolchain, install it to a prefix, and consume that prefix from your own CMake
+A GUI.Forms release (a `v*` tag) carries a source SDK; each green build on
+main also publishes prebuilt SDKs in its `build-<commit>` pre-release, which
+the devkit fetches. From source you build GUI.Forms once with the pinned
+LLVM 22 toolchain, install it to a prefix, and consume that prefix from your own CMake
 project through `find_package(GUIForms)`. This page gets you from an empty
 machine to an installed SDK. [Building from source](../building/index) covers
 every option, the tests and the demonstration programs.
@@ -22,7 +24,7 @@ every option, the tests and the demonstration programs.
 
 Intel Macs are not supported. Wayland sessions need XWayland for the X11
 host. The portable core (`Core`, `Controls`, `Drawing`, `Threading`) is host
-independent, but its build still requires the pinned LLVM version below.
+independent, but its build requires the pinned LLVM version below.
 
 ## Prerequisites
 
@@ -35,7 +37,7 @@ macOS
 : Install the Xcode command-line tools and `brew install cmake ninja ccache llvm@22 lld@22`.
   Put `$(brew --prefix llvm@22)/bin` first on `PATH`. GUI.Forms links with
   `ld64.lld` of the same LLVM release, never Xcode's linker;
-  `cmake/llvm22.cmake` finds it in the `lld@22` keg, so it need not be on
+  {src}`cmake/llvm22.cmake` finds it in the `lld@22` keg, so it need not be on
   `PATH`. Homebrew's prebuilt
   libc++ targets a newer OS than GUI.Forms supports, so build the matching
   runtimes once and point the toolchain file at them:
@@ -56,8 +58,9 @@ Linux (Ubuntu 24.04)
   distribution's libstdc++, and the C++ runtime is the harness's own, not
   the distribution's libc++ packages: that clang only bootstraps it. Build
   it once with that compiler and point `GUI_FORMS_LLVM_RUNTIME` at it. The
-  two scripts belong to the template harness, checked out beside this
-  repository at the commit `harness.lock` pins
+  two scripts belong to GUI.Forms' build harness, the
+  `malkuth-software/template_harness` repository, checked out beside this
+  repository at the commit {src}`harness.lock` pins
   ([GUI.Forms builds through template_harness](../building/template-harness)):
 
   ```sh
@@ -90,8 +93,8 @@ Windows
   Windows release archive, CMake, Ninja and ccache, which the template
   harness pins by sha256 (`harness/windows_toolchain.json`).
   Build the runtime once with
-  `python tools/own_runtime.py build --out <dir>`, which fetches STXlib at
-  the commit stx pins and the LLVM source (sha256-pinned), and prints the
+  `python tools/own_runtime.py build --out <dir>`
+  ({src}`tools/own_runtime.py`), which fetches STXlib at the commit stx pins and the LLVM source (sha256-pinned), and prints the
   three settings the toolchain reads (`GUI_FORMS_OWN_RUNTIME_SOURCE`,
   `GUI_FORMS_OWN_RUNTIME_PREFIX`, `GUI_FORMS_LIBCXX_PREFIX`).
 
@@ -171,7 +174,7 @@ consumer built with different settings is not binary compatible.
 | `${CMAKE_INSTALL_LIBDIR}/` (usually `lib/`) | `GUIForms::Core`, `Controls`, `Drawing`, `Threading`, `GUIForms::Application` (when a native host is enabled) and `GUIForms::Audio` (when enabled), all static archives linked into the program |
 | `${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/` | `GUIFormsConfig.cmake` and exported target files |
 | C ABI files, when a native host is enabled | `include/gui_forms/c/gf_abi.h` (with the other headers), the one shared library, self-contained (`libgui_forms_abi.1.dylib`, `libgui_forms_abi.so.1`, or `gui_forms_abi1.dll` in `bin/` with its import libraries; on Windows it also carries the Win32 compatibility shim), `lib/pkgconfig/gui_forms_abi.pc`, and `share/GUIForms/abi/` (the audited manifest `gf_abi.json` and the export allowlist) |
-| `share/GUIForms/fonts/` | The bundled faces' licences and attribution (the faces themselves are compiled into the library), installed with a native host; exported as `GUIForms_FONT_DIR`. The Noto fallback faces' OFL texts are the separate `fallback_fonts` component, present when `GUI_FORMS_INSTALL_FALLBACK_FONTS` was ON (the default; `GUIForms_FALLBACK_FONTS` says which) |
+| `share/GUIForms/fonts/` | The bundled faces' licenses and attribution (the faces themselves are compiled into the library), installed with a native host; exported as `GUIForms_FONT_DIR`. The Noto fallback faces' OFL texts are the separate `fallback_fonts` component, present when `GUI_FORMS_INSTALL_FALLBACK_FONTS` was ON (the default; `GUIForms_FALLBACK_FONTS` says which) |
 | `share/licenses/` | Third-party notices |
 
 Nothing from Skia, AppKit, Win32 or X11 appears in the installed headers;
@@ -180,7 +183,7 @@ those remain private adapters inside the `Application` library.
 ### Checked borrowed views
 
 A build configured with `GUI_FORMS_CHECKED_BORROWS=ON` (the sanitizer tree:
-`tools/ci_build.py --sanitize` sets it) checks every borrowed view against its
+{src}`tools/ci_build.py` `--sanitize` sets it) checks every borrowed view against its
 owner ([Retained tree](retained-tree.md#borrowed-views)). The borrowed types
 differ between the two modes, so a consumer is built the same way as the SDK
 it links: an installed checked SDK adds `GUI_FORMS_CHECKED_BORROWS=1` to the
@@ -191,47 +194,15 @@ misbehaving at run time.
 
 ### Package components
 
-`find_package(GUIForms CONFIG REQUIRED COMPONENTS ...)` accepts these
-components. A component the prefix lacks fails at configure time with a
-message saying which build provides it.
+`find_package(GUIForms CONFIG REQUIRED COMPONENTS ...)` fails at configure
+time when the prefix lacks a component, with a message saying which build
+provides it. The components, what each is for and which build installs it
+are listed once, in [Consume the SDK](consume-the-sdk.md#components).
+`tools/build_sdk.py --features all` (below) installs every optional
+component.
 
-| Component | Target | Installed when |
-|---|---|---|
-| `Core`, `Controls`, `Drawing`, `Threading` | `GUIForms::Core`, `::Controls`, `::Drawing`, `::Threading` | Always |
-| `Application` | `GUIForms::Application` | A native host is enabled |
-| `Audio` | `GUIForms::Audio` | `GUI_FORMS_BUILD_AUDIO` (on in CI and in `build_sdk.py`) |
-| `TextMasks` | `GUIForms::TextMasks` | `GUI_FORMS_BUILD_TEXT_MASKS` with a native host (`build_sdk.py --features all`) |
-| `AudioLoopTransport` | `GUIForms::AudioLoopTransport` | `GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT` with audio (`build_sdk.py --features all`) |
-| `CAbi` | `GUIForms::CAbi` | A native host is enabled: the C ABI library, which links `Application` |
-| `CAbiConformance` | `GUIForms::CAbiConformance` | With `CAbi`: the C ABI conformance kit ([Running the C ABI conformance kit](c-abi-conformance-kit)) |
-| `HostedClient` | `GUIForms::HostedClient` | On macOS, Linux and Windows: the library a hosted content program links, and nothing of the interface ([Content surfaces](content-surfaces.md)) |
-| `GalleryModel`, `Lab`, `DemoControls` | `GUIForms::GalleryModel`, `::Lab`, `::DemoControls` | Every SDK (`GUI_FORMS_INSTALL_GALLERY_MODEL` with `GUI_FORMS_INSTALL_LAB`, on by default): the Gallery's model, which [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) builds the Gallery program from |
-
-`TextMasks` is an interface on `Application`, which already contains the
-text-mask service. Link it beside `Application`, never beside `Core`; see
-[Consume the SDK](consume-the-sdk). It installs `gui_forms/text_mask.hpp`
-and `gui_forms/text_mask/`. It also installs the prepared-text types, layout
-and service headers that the text-mask API includes for its vocabulary;
-the prepared-text service itself is not installed.
-
-The C++20 module, `GUIForms::Module` (`import gui_forms;`), is a target
-rather than a component: an SDK built with `GUI_FORMS_BUILD_MODULE=ON`
-installs it, and `find_package` defines it whenever the prefix holds it
-([Consume the SDK](consume-the-sdk.md#import-gui_forms)).
-
-`AudioLoopTransport` names an `Audio` library built with the loop transport.
-That `Audio` carries the `GUI_FORMS_AUDIO_LOOP_TRANSPORT` definition, which
-`audio.hpp` needs to declare the transport, and installs
-`gui_forms/audio/loop_transport/`.
-
-```cmake
-find_package(GUIForms CONFIG REQUIRED COMPONENTS Application TextMasks Audio AudioLoopTransport)
-target_link_libraries(my_app PRIVATE GUIForms::Application GUIForms::TextMasks GUIForms::AudioLoopTransport)
-```
-
-GUI.Forms no longer installs FreeType or HarfBuzz components: since
-2026-11-16 it builds no third-party code, and a product that calls
-either links its own copy.
+GUI.Forms installs no FreeType or HarfBuzz component and builds no
+third-party code; a product that calls either links its own copy.
 
 ## The source SDK
 
@@ -252,7 +223,7 @@ holds one directory, `gui-forms-sdk-<version>/`, containing:
 - `SDK_MANIFEST.json`, which names the build entry point (`"build":
   "tools/build_sdk.py"`) and the top directory. It also gives each vendored
   source's path, upstream, pinned commit and tree digest, and lists what a
-  build still downloads (`network_inputs`) or needs installed
+  build downloads (`network_inputs`) or needs installed
   (`prebuilt_inputs`). Its `revision` is the release commit, and
   `compiler_cache` names that commit's compiler-cache pre-release (see
   [Build with CI's compiler cache](#build-with-cis-compiler-cache)).
@@ -268,13 +239,13 @@ python3 tools/build_sdk.py --target <platform> --prefix "$HOME/gui-forms-sdk"
 
 `<platform>` is one of `macos-arm64`, `windows-x64`, `linux-x64` and
 `linux-arm64`. Only the platform of the machine running the build is
-accepted until per-target cross-compile toolchains exist.
+accepted.
 
 `build_sdk.py` runs the target's own preparation and points the configure
 step at the archive's `stx/` checkout. It then configures the toolkit with
 the options CI uses, minus the tests and the demonstration programs, builds
 it with `--jobs` jobs in `--work` (default `.build/sdk-<platform>`), and
-installs it into `--prefix`. The [Prerequisites](#prerequisites) still apply,
+installs it into `--prefix`. The [Prerequisites](#prerequisites) apply,
 including `GUI_FORMS_LLVM_RUNTIME` on macOS. Consume the installed prefix
 as in [Verify the installation](#verify-the-installation).
 
@@ -289,16 +260,16 @@ as in [Verify the installation](#verify-the-installation).
 : The default set, plus every optional component a product may link:
   `TextMasks` (`GUI_FORMS_BUILD_TEXT_MASKS`), `AudioLoopTransport`
   (`GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT`). The default set already carries
-  `GalleryModel` with `Lab` and `DemoControls`. One such install serves every product;
-  template_harness's lockstep build uses it.
+  `GalleryModel` with `Lab` and `DemoControls`. One such install serves every
+  product.
 
 The prepared-text service (`GUI_FORMS_BUILD_PREPARED_TEXT`) is in neither
 set. It cannot be installed, and it changes `Application`'s declarations for
 every consumer. The probes, benchmarks, fuzzers and diagnostics build
-programs or change behaviour rather than adding a component, so they are left
+programs or change behavior rather than adding a component, so they are left
 out as well.
 
-### What a source build still downloads
+### What a source build downloads
 
 | Input | Platforms | From |
 |---|---|---|
@@ -351,14 +322,14 @@ only in CI's layout, with the same LLVM 22.1.8 toolchain:
   `restore_local.py toolchain` puts it as CI does.
 
 The cache only accelerates: the source stays authoritative, and a missing
-archive, a wrong digest or another layout just means compiling more, with
+archive, a wrong digest or another layout means compiling more, with
 the same result. Check the archive against the digest GitHub lists for the
 asset before extracting it.
 
 ## Verify the installation
 
-The repository ships standalone consumer examples that use only the installed
-package. Build them against your prefix:
+The repository ships standalone consumer examples
+({src}`examples/reference/`) that use only the installed package. Build them against your prefix:
 
 ```sh
 cmake -S examples/reference -B build-examples -G Ninja \

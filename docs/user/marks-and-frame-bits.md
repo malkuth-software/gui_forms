@@ -5,9 +5,12 @@ Companion to [GUI.Forms window loop](the-window-loop.md). This page is the
 home of `Dirty` and of the frame bits; [Update scopes and
 dirtiness](update-scopes-and-dirtiness.md) covers batching and flushes.
 
-![What each kind of write owes a frame](diagrams/marks-and-bits.svg)
+The figure below has one row per kind of write and one column per engine;
+a filled cell is the work that write owes the next frame.
 
-## Problem this solves
+![A grid with one row per kind of write (value or state look, state mark, what parts are made of, size or text, enabled, focus, focusability, transition step) and one column per piece of work (resolve, layout, describe, present only, hit test, semantics); each row fills the cells it owes, and a state mark is decided once at the settle step from the final state.](diagrams/marks-and-bits.svg)
+
+## The problem this solves
 
 Windows Forms has one notion of staleness per mechanism: an update region
 per `HWND` for paint (`Invalidate` adds a rectangle, `WM_PAINT` drains
@@ -29,10 +32,10 @@ depends on it. Nothing walks a tree to find work.
 | `paint` | picture is stale |
 | `hit_test` | hit shape is stale |
 | `semantics`, `accessibility` | published semantic snapshot is retired |
-| `style` | what its parts are made of changed: classes, inline style, look, theme, fonts, back and fore colour. Always comes with `paint`. Only this clears kept resolutions |
+| `style` | what its parts are made of changed: classes, inline style, look, theme, fonts, back and fore color. Always comes with `paint`. Only this clears kept resolutions |
 
-`Dirty::layout` is `measure | arrange`. Named sets property writes use
-(`gui_forms/dirty.hpp`, `invalidation::`): `paint_only` (paint); `content`
+`Dirty::layout` is `measure | arrange`. The named sets that property writes
+use ({src}`include/gui_forms/dirty.hpp`, `invalidation::`): `paint_only` (paint); `content`
 and `style_only` (style, paint); `resource_content` (measure, arrange,
 paint); `bounds`, `text_content`, `visibility`, `visual_tree` (measure,
 arrange, paint, hit test, semantics, accessibility); `enabled` (paint, hit
@@ -41,7 +44,7 @@ accessibility); `focusability` (hit test, semantics, accessibility);
 `conservative_subtree` (every kind). Stock properties pick a narrowest
 correct set. A custom control states its own with
 `invalidate_declared(Dirty)`. There is no text or resource kind: shaping
-happens in measure, and an image that changes under the same id is caught
+happens in measure, and an image that changes under the same ID is caught
 by the revision each drawing command records
 ([Painting and damage](painting-and-damage.md#the-frame)).
 
@@ -55,17 +58,22 @@ are keys into them.
 | control's Record (`root` section) | exact `Dirty` bits pending; subtree flags for its descendants | control |
 | `Segment`, per surface | one bitset per `DirtyKind` (`layout`, `paint`, `other`, `subtree`, `states`); one `PendingTouch` per slot; frame bits; shown bits | slot index |
 
-A `PendingTouch` is what one control owes at next settle. Touches between
+A `PendingTouch` is what one control owes at the next settle step. Touches between
 two settles merge (`Segment::touch`): kinds and flags are or-ed, so each
 piece of work is owed once; a subtree mark stays "states only" only while
 every subtree mark merged into it was.
 
 ## At a write (`mark_dirty`)
 
-![One window: marks, regions and how updates aggregate](diagrams/window-regions.svg)
+The figure below shows six changes in one window, what each marked, the
+region that came of it and what ran, then how the rectangles aggregate into
+one host frame.
+
+![One window with six numbered changes: a hover on a button (a state mark; region that button), a caret blink (a localized mark; region that rectangle), a list scroll (a scroll copy; region the exposed band), a label that grows (layout and paint; region the place it left and took), a live surface publishing (rows copied, the overlay share repainted) and a write of an equal value (no mark, nothing painted); below, rectangles merge only into an exact rectangle, collapse to a bounding box past 64, and are kept per paint plane.](diagrams/window-regions.svg)
 
 1. `measure` adds `arrange`.
-2. Bits are set on control and in its segment's kind bitsets; touch merged.
+2. Bits are set on the control and in its segment's kind bitsets; the touch
+   is merged.
 3. Flags only: layout dirty, hit test dirty, semantic generation advanced.
 4. If paint was asked: one paint wake.
 
@@ -74,20 +82,20 @@ a mark made while layout or paint routines are running settles at once,
 and a layout mark made from a paint routine is reported
 (`layout_invalidated_in_paint`): paint reads layout, never changes it.
 
-## At settle (`settle_dirty`)
+## At the settle step (`settle_dirty`)
 
-Order is fixed:
+The order is fixed:
 
-1. Subtree marks. One lying inside another pending subtree mark of same
-   kinds is dropped first, so outcome does not depend on index order.
+1. Subtree marks. One lying inside another pending subtree mark of the same
+   kinds is dropped first, so the outcome does not depend on index order.
 2. Each other kind, in slot index order. Per control (`settle_touch`):
    - **State mark** (`invalidate_states`; hover, focus, focus cue,
-     enablement): decided once, from final state (`settle_states`). For a
+     enablement): decided once, from the final state (`settle_states`). For a
      type that follows GUI.Forms' states: if its current specification was
      written under these very states, nothing (a press and its release, a
      hover on and off, inside one frame); if these states were described
      before, that remembered specification is presented, no routine runs
-     and region is only where its picture differs from one shown; if new,
+     and the region is only where its picture differs from the one shown; if new,
      one description, remembered in turn. Up to eight specifications are
      remembered per control; any other mark on it drops them. For every
      other type a state mark is a paint mark.
@@ -102,18 +110,19 @@ Order is fixed:
 
 ## Frame bits (`FrameBit`)
 
-Bitsets that outlive settle and are walked by index by GUI.Forms engines.
+Frame bits are bitsets that outlive the settle step; the GUI.Forms engines
+(resolve, describe and present) walk them by index.
 
 | Bit | Set by | Taken by |
 |---|---|---|
-| `resolve_owed` | style mark at settle; attach | resolve engine |
-| `describe_owed` | paint mark at settle; committed size changed at arrange; frame scale changed; attach | describe engine: runs paint routine once, keeps picture |
-| `describe_deferred` | describe engine, for a control not shown | moved back to `describe_owed` when its `hidden` or `out_of_view` bit (or an ancestor's) clears, or at `end_init` |
-| `present_owed` | `mark_present_again`: a transition step, an ambient frame, an engine input a part reads, a remembered variant | present engine: picture recorded again from retained specification; routine not run |
-| `describe_next` | a routine marking its own control while engines describe | moved to `describe_owed` at next frame boundary, so such a control is described once a frame |
+| `resolve_owed` | a style mark at the settle step; attach | the resolve engine |
+| `describe_owed` | a paint mark at the settle step; a committed size changed at arrange; the frame scale changed; attach | the describe engine: runs the paint routine once and keeps the picture |
+| `describe_deferred` | the describe engine, for a control not shown | moved back to `describe_owed` when its `hidden` or `out_of_view` bit (or an ancestor's) clears, or at `end_init` |
+| `present_owed` | `mark_present_again`: a transition step, an ambient frame, an engine input a part reads, a remembered variant | the present engine: the picture is recorded again from the retained specification; the routine does not run |
+| `describe_next` | a routine marking its own control while the engines describe | moved to `describe_owed` at the next frame boundary, so such a control is described once a frame |
 
 Shown bits (`hidden`, `out_of_view`) are written where each fact becomes
-known: a visibility write, and GUI.Forms draw order build. A hidden or
+known: a visibility write, and the GUI.Forms draw-order build. A hidden or
 out-of-view control owes its description but does not run until shown.
 
 ## What a port should expect
@@ -123,8 +132,15 @@ out-of-view control owes its description but does not run until shown.
 | `Invalidate()` | `invalidate(Dirty::paint)`; most code never calls it, property writes mark |
 | `Invalidate(Rectangle)` | `invalidate(Rect)`: a localized mark |
 | `Invalidate(true)` (children) | `invalidate_subtree(Dirty)` |
-| `PerformLayout` after a batch | not needed; settle merges marks. `perform_layout()` exists for an explicit early flush |
-| handler toggles state repeatedly in one event | one decision at settle from final state |
+| `PerformLayout` after a batch | not needed; the settle step merges marks. `perform_layout()` exists for an explicit early flush |
+| handler toggles state repeatedly in one event | one decision at the settle step, from the final state |
 | owner-draw control repaints on hover | state mark; a remembered picture is reused if one exists for that state |
 | theme or font change invalidates everything | style mark on what changed; kept resolutions cleared for those controls only |
-| hidden control still receives `OnPaint` after `Invalidate` | description deferred until shown |
+
+## Where it lives
+
+`Dirty` and the named sets: {src}`include/gui_forms/dirty.hpp`. The settle
+step (`settle_dirty`, `settle_touch`):
+{src}`src/core/surface_root/surface_root_tree.cpp`; state marks
+(`settle_states`): {src}`src/core/surface_root/specification/surface_root_specification.cpp`. The engines that take
+the frame bits: {src}`src/core/window/frame/frame_sequence.cpp`.

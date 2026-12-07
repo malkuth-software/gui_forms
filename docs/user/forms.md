@@ -1,17 +1,17 @@
-# Forms
+# GUI.Forms form documents
 
 A **form document** (a `.form` file) describes an interface: which controls
 exist, their stable IDs, where they sit, their property values and their
 bindings. It holds nothing else. The build turns each document into a C++
-class, and your program attaches the behaviour.
+class, and your program attaches the behavior.
 
 A form has no theme and no handlers (a [mockup](mockups) may declare
 handlers that only record themselves):
 
-- Colours and fonts belong to the program's theme. The form names each
+- Colors and fonts belong to the program's theme. The form names each
   object's role with `classes`, and the theme gives that role its look
   ([Themes](themes)).
-- Behaviour belongs to program code. Event handlers attach to the generated
+- Behavior belongs to program code. Event handlers attach to the generated
   members, and a window's [rules](rules) live on the window.
 
 ## A document
@@ -43,7 +43,7 @@ handlers that only record themselves):
 </form>
 ```
 
-A form document is XML, read by GUI.Forms' own bounded XML reader: UTF-8
+A form document is XML, read by STXlib's bounded XML reader (`stxlib::xml`): UTF-8
 (a byte order mark is admitted), elements, attributes, comments, the five
 predefined entities and character references. There is no DTD, no CDATA and
 no processing instruction other than the leading XML declaration. The file
@@ -51,7 +51,8 @@ keeps the `.form` extension.
 
 - **The namespace.** The root element declares
   `xmlns="urn:gui-forms:form:1"`, and no other element declares one. The
-  version is in the name: a later, incompatible vocabulary is `:2`. An XML
+  version is in the name: an incompatible vocabulary takes a new number
+  (`:2`). An XML
   editor that knows the namespace's schema offers completion and checks
   the document as you type.
 - **Objects.** Each object is an element named by its registered type in
@@ -90,7 +91,7 @@ keeps the `.form` extension.
   `grid-panel`, `block-panel`) take their container declarations as their
   `style` property, and each child its `item-style`:
   `style="grid-template-columns: 1fr 2fr; column-gap: 6px"`. These are
-  geometry only, never colour or type. A grid's named spans are `span`
+  geometry only, never color or type. A grid's named spans are `span`
   elements directly inside it, before or between its children:
   `<span name="head" anchor="0 0" columns="2"/>`, placed with
   `area="head"` on a child.
@@ -115,17 +116,17 @@ A refused document generates nothing.
 | E809 `form_children_not_admitted` | a child element inside a type that holds no children, or anything inside a `bind` |
 | E810 `form_style_block` | an element named `style`: the look belongs to the theme, reached by `classes` |
 | E812 `form_generation_refused` | something the C++ generator cannot spell: a type without a C++ name, a stable ID that is no member name or clashes with another, a reserved source spelling, or a binding without `MODEL` |
-| E813 `form_presentation_property` | a colour or font property: it belongs in the theme |
+| E813 `form_presentation_property` | a color or font property: it belongs in the theme |
 | E814 `form_span_conflict` | grid spans that overlap, a span past the grid's limit or over a placed child, an `area` naming no span, a `cell` inside a span |
 | E815 `form_escape_invalid` | an escape the language does not admit, in a quoted list item |
-| E816 `form_handler_removed` | an `on-<interaction>` handler attribute: attach behaviour from program code |
+| E816 `form_handler_removed` | an `on-<interaction>` handler attribute: attach behavior from program code |
 | E817 `form_binding_invalid` | a `bind` without `property` or `to`, a `to` that is not one C++ identifier, an empty `field`, a `field` or `mode` on a Command, or a binding on a property that is not bindable |
 | E818 `form_binding_option_invalid` | an unknown `bind` attribute, or a misplaced one, such as `mode="two-way"` on a one-way property |
 | E820 `form_property_renamed` | a property the language spells another way: `layout-direction` is written `right-to-left` (left-to-right is `no`, right-to-left is `yes`, inherit is `inherit`) |
 | E821 `form_xml_invalid` | a document that is not well-formed XML in the reader's subset (the detail names what the reader found), text inside an object, or a missing, wrong or extra `xmlns` |
-| E999 `not_yet_built` | a form reserved for a later phase, such as a binding's `converter` |
+| E999 `not_yet_built` | a reserved form, such as a binding's `converter` |
 
-E808 is retired. Loading a document at run time adds two:
+Loading a document at run time adds two:
 
 | Code | Refused |
 |---|---|
@@ -135,8 +136,8 @@ E808 is retired. Loading a document at run time adds two:
 ## Loading a document at run time
 
 A program can load a document while it runs, with no build step, through
-`gui_forms/forms/form_documents/form_documents.hpp` and
-`gui_forms/forms/form_mockup/form_mockup.hpp`:
+{src}`include/gui_forms/forms/form_documents/form_documents.hpp` and
+{src}`include/gui_forms/forms/form_mockup/form_mockup.hpp`:
 
 - `check_form_document` checks a document as the form compiler would and
   returns every diagnostic with its file, line, column, code and detail.
@@ -158,7 +159,7 @@ the window's own attributes: `text` (the title), `client-size` or `size`,
 and the `accept-button` and `cancel-button`, each naming a button's stable
 ID. The form's single child element is the window's root control.
 
-`gui_forms_add_form` with `MODEL` generates a class that *is* the window. It
+`gui_forms_add_form` with `MODEL` generates a class that is the window. It
 is a `gui_forms::Window` subclass whose controls are typed members, made in
 document order and bound to the model when the class is constructed:
 
@@ -223,12 +224,12 @@ places exactly what the build compiles.
 
 The form schema and the control lock file describe what authors write, so they keep
 the document's kind words: an event declared `payload="boolean"` is listed as
-`boolean`. The control schema (`manifests/control-schema.json`) and the C ABI are the
+`boolean`. The control schema ({src}`manifests/control-schema.json`) and the C ABI are the
 run-time surface and use C++'s words for the same payload (`bool`; `double`,
 `std::int64_t`, `Point` and so on for the other kinds), the words every C++ event's
 payload is written in.
 
-Without `MODEL` or `DERIVED`, `gui_forms_add_form` generates the earlier
+Without `MODEL` or `DERIVED`, `gui_forms_add_form` generates the
 document class template over an owner, with `initialize_component(owner)`.
 
 ## Bindings
@@ -273,13 +274,14 @@ shown with a default value that a binding then overwrites.
   `mode="one-way"` to narrow a two-way default; `mode="two-way"` on a
   one-way property is refused (E818).
 - **`update`**: a two-way text bound to a field writes back when the
-  control validates, which is Forms' `OnValidation` and the default
+  control validates, as Windows Forms'
+  `DataSourceUpdateMode.OnValidation` does, and that is the default
   (`update="on-validate"`). Write `update="on-change"` to write back on
   every edit.
-- **`converter`** is reserved and refused for now (E999).
+- **`converter`** is reserved and refused (E999).
 - **Lifetime.** The control owns what the binding made and ends it when the
   control is destroyed. The model must outlive the window, so declare it
-  first. A disposed `Value` is no longer written.
+  first. A disposed `Value` is not written.
 - **Refusals.** An unbindable property or a malformed binding is E817, an
   unknown or misplaced attribute E818. A derived class that binds without
   `MODEL` is E812.
@@ -288,17 +290,17 @@ A composite control's `.control` document binds its children to its own
 properties the same way, with `to="self.<property>"`:
 `<bind property="text" to="self.title" mode="one-way"/>`.
 
-## Behaviour
+## Behavior
 
-A form names no program code. Attach behaviour to the generated members
+A form names no program code. Attach behavior to the generated members
 after the window is made, with an owning component:
 
 ```cpp
-class SettingsBehaviour final : public gf::Component {
+class SettingsBehavior final : public gf::Component {
 public:
-    SettingsBehaviour(my_app::SettingsWindow& window, my_app::Settings& settings) : settings_(settings) {
-        gf::on((*window.settings_interval).value_changed(), *this, &SettingsBehaviour::interval_changed);
-        gf::on(settings.accept.invoked(), *this, &SettingsBehaviour::save);
+    SettingsBehavior(my_app::SettingsWindow& window, my_app::Settings& settings) : settings_(settings) {
+        gf::on((*window.settings_interval).value_changed(), *this, &SettingsBehavior::interval_changed);
+        gf::on(settings.accept.invoked(), *this, &SettingsBehavior::save);
     }
     // ...
 };
@@ -327,7 +329,7 @@ window's rules end with the window.
 
 ## The pieces together
 
-[Converting an existing application](converting-an-app) moves a program
+[Move a C++ GUI.Forms program onto a form](converting-an-app) moves a program
 written in C++ onto a form, a model, a theme sheet and rules, one step at a
-time. `examples/reference/forms/collection_gallery.form` and its program are a
+time. {src}`examples/reference/forms/collection_gallery.form` and its program are a
 complete window in this shape.

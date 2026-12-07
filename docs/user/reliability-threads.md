@@ -10,8 +10,12 @@ silently allow.
 
 ## The usual approach, and how it fails
 
-Most C++ toolkits use the platform's threads directly, through
-`std::thread` or a thin wrapper, and inherit the platform's defaults.
+A Windows Forms application starts threads through .NET (`Thread`,
+`BackgroundWorker`, the thread pool), locks with `lock` (`Monitor`), which
+is re-entrant, and reaches the UI thread through `Control.Invoke` after
+checking `InvokeRequired`. Most C++ toolkits use the platform's threads
+directly, through `std::thread` or a thin wrapper, and inherit the
+platform's defaults.
 
 - **The stack size is whatever the host chooses.** `std::thread` has no
   way to ask for one. Qt's `QThread::setStackSize` lets you set one, and
@@ -30,7 +34,7 @@ Most C++ toolkits use the platform's threads directly, through
   overflow on Alpine Linux or on a macOS worker thread.
 - **Misusing a lock is undefined.** Locking a `std::mutex` the thread
   already holds, or unlocking one it does not hold, is undefined
-  behaviour: typically a deadlock in the field, or nothing at all until the
+  behavior: typically a deadlock in the field, or nothing at all until the
   day it corrupts what the lock protected.
 - **A wait can miss or invent its wake-up.** A condition variable may wake
   spuriously, and a notification sent before the wait begins is lost
@@ -44,12 +48,14 @@ Most C++ toolkits use the platform's threads directly, through
 ## What GUI.Forms does instead
 
 Every thread GUI.Forms starts is an `stxlib::Thread`
-(`src/core/threading/start_thread.hpp`), every lock an `stxlib::Mutex`,
+({src}`src/core/threading/start_thread.hpp`), every lock an `stxlib::Mutex`,
 every wait an `stxlib::ConditionVariable` predicate wait, and stop requests
-use STXlib's `StopToken`. STXlib's threading layer
-(STXlib `include/stxlib/threads.hpp`) sits over each host's native
-primitives, one interface module per host family, and gives these
-guarantees on every host (owner decision D11).
+use STXlib's `StopToken`. A window's objects used from a thread other than
+its root thread raise `WrongThreadError`; work reaches that thread through
+`WindowDispatcher::invoke` or `Control::invoke` ([Threading](threading.md)).
+STXlib's threading layer (STXlib `include/stxlib/threads.hpp`) sits over
+each host's native primitives, one interface module per host family, and
+gives these guarantees on every host.
 
 - **The same stack everywhere.** A thread's stack is the size the caller
   states, or 4 MiB, and never the host's default. A size outside 256 KiB to
@@ -58,8 +64,8 @@ guarantees on every host (owner decision D11).
 - **Lock misuse is trapped.** Locking a `Mutex` the thread already holds,
   or unlocking one it does not hold, fails fast in check builds (Debug and
   sanitizer builds), with a record. The death tests `recursive_lock` and
-  `foreign_unlock` cover both cases. Code that needs re-entry says so with
-  `RecursiveMutex`.
+  `foreign_unlock` cover both cases. A .NET `lock` re-enters silently; code
+  that needs re-entry here says so with `RecursiveMutex`.
 - **Waits cannot miss a notification.** Every wait takes a named
   predicate, checked under the lock before every host wait. It cannot
   return on a spurious wake-up, and it reports `timed_out` only once the
@@ -85,15 +91,12 @@ guarantees on every host (owner decision D11).
 `std::condition_variable` is used: each host family's module calls the host
 itself, and checks that the host's objects fit the fixed storage the
 portable types reserve, so no platform type appears in a header.
-GUI.Forms' standard-library rules check (`tools/check_std_rules.py`)
+GUI.Forms' standard-library rules check ({src}`tools/check_std_rules.py`)
 fails on any use of the standard thread, lock and wait vocabulary
 (`std::thread`, `std::mutex`, `std::condition_variable` and their
 relatives), and of `pthread` outside native code. On top of this layer, STXlib's `AtomicPool` runs each
 task of a batch exactly once, and its conformance test runs the same
 source against the original C implementation and against STXlib's pool.
-
-% Not on main yet: GUI.Forms' threads, locks, waits and stop tokens moving onto STXlib are gui_forms
-% branch claude/shield-threads-files, landing in checkpoint 37.
 
 ## Limits
 
@@ -101,8 +104,9 @@ source against the original C implementation and against STXlib's pool.
   undefined, as with the host's mutex.
 - STXlib's proof report lists the threading properties as tested, not
   proved: for example 64 sequential threads, 8 threads each making 20,000
-  locked increments, and 8 racing `call_once` callers. The C ABI's 53 tests
-  under ThreadSanitizer pass with no report. The timeout rule holds by
+  locked increments, and 8 racing `call_once` callers. ThreadSanitizer
+  covers GUI.Forms' C ABI thread tests on request
+  ([GUI.Forms evidence](reliability-evidence)). The timeout rule holds by
   construction and is not checked by a tool.
 - In a browser, threads come from a pool of Web Workers made at start, and
   starting one more than the pool holds fails instead of waiting

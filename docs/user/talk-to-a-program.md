@@ -1,13 +1,16 @@
 # Talk to a running program
 
-A GUI.Forms program launched with `--mcp-shared` or `--mcp-fcfs` (1.0.6 and
-later; see Launch) listens on a socket that only your user can reach, and
+A GUI.Forms program launched with `--mcp-shared` or `--mcp-fcfs` (see
+[Launch](#launch)) listens on a socket that only your user can reach, and
 the socket speaks MCP itself:
 newline-delimited JSON-RPC, MCP's stdio framing. Any agent, script or person
 can talk to a program the user already has open with standard tools and no
 configuration. A first line that is not JSON opens a plain-text console on
 the same socket instead. With no client at all, any shell reaches it through
-its command folder's named pipes (`/tmp/<id>`; see The command folder).
+its command folder's named pipes (`/tmp/<id>`; see
+[The command folder](#the-command-folder)). Windows Forms has no counterpart;
+UI Automation is the nearest, and it reaches controls, not the program's
+commands.
 
 ## Launch
 
@@ -193,9 +196,7 @@ $w = [IO.StreamWriter]::new($p); $r = [IO.StreamReader]::new($p)
 $w.WriteLine('help'); $w.Flush(); while (($l = $r.ReadLine()) -ne $null -and -not $l.StartsWith('gui-forms> ')) { $l }
 ```
 
-Until 2026-11-29 the Windows endpoint was an AF_UNIX socket
-(`<pid>.sock`); clients of it move to the pipe (gui-forms-attach does so
-itself). Python on Windows opens the pipe as a file:
+Python on Windows opens the pipe as a file:
 `open(name, "r+b", buffering=0)`.
 
 ## A client that wants a stdio server
@@ -224,7 +225,7 @@ relay:
 - When the last connection closes, a question the program raises from then
   on (its save question as the user closes it) is the user's. Control stays
   as it was (see Control).
-- The program's visible console shows every connection's calls, labelled
+- The program's visible console shows every connection's calls, labeled
   by the client's name, else `console pid <n>` or `client pid <n>`: MCP
   calls as `call <tool> <args>`, console lines as typed. It is never in a
   capture.
@@ -250,7 +251,7 @@ relay:
   without the countdown.
 - In a `--mcp-shared` launch `release_control` gives the program back and
   the next act asks again (the countdown); so does the user's take-back.
-- While the model holds control (AI mode) the window shows still grey
+- While the model holds control (AI mode) the window shows still gray
   stripes over its control surfaces, the X cursor and the band, and shows
   no tooltips (the model reads their text in snapshot and inspect). The
   user's input is held: a click or key aimed at the window's content
@@ -269,15 +270,14 @@ relay:
   question is shown to the user, or, with `discard_unsaved` true, unsaved
   changes are discarded. The next command, on any connection, starts
   over.
-- `disconnect` is an act (owner: telling the program to close is itself an
-  action), so it takes control first as any act does in the launch's mode:
+- `disconnect` is an act (telling the program to close is an action), so it takes control first as any act does in the launch's mode:
   under `--mcp-fcfs` at once; under `--mcp-shared`, when the model does not
   hold control, with the 10-second countdown, and if the user refuses, the
   program stays open and the reply says so. `release_control` is not an
   act.
 - `close` quits the program: every program window is asked to close, as
   the user's quit does. It is an act like `disconnect`, so a model may
-  simply connect and call `close`. A save question is the model's and never
+  connect and call `close`. A save question is the model's and never
   shown: without `on_unsaved` nothing closes and the reply names it;
   `on_unsaved=save` or `discard` answers it. A program's own exit command
   (Plan Paint's `command_file.exit`, say) behaves the same. The difference:

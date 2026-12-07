@@ -19,37 +19,25 @@ The devkit is a public, MIT-licensed repository that holds:
 
 An app pins GUI.Forms by major version with a floor, in its `devkit.toml`. A
 build takes the newest green GUI.Forms build in that range: the newest build
-whose SDK is published for every platform. GUI.Forms makes no breaking
-change within a major, so an app follows new builds without a pin change.
+whose SDK is published for every platform. GUI.Forms does its best not to
+make breaking changes, it is moving toward a stable ABI, and there have been
+few changes since 1.0.
 
 You need Git, Python 3.11 or later, CMake 3.25 or later, Ninja and ccache.
 On macOS and Linux you also need LLVM 22.1.8 (clang) on `PATH`. On Windows
 you need Git for Windows, whose Git Bash runs the bootstrap; the build
 restores the LLVM toolchain itself.
 
-## 1. Bootstrap
+## Bootstrap
 
-Clone the devkit.
-
-macOS:
-
-```sh
-git clone https://github.com/malkuth-software/gui_forms_devkit
-```
-
-Linux:
+Clone the devkit. The command is the same on every platform (in
+PowerShell on Windows):
 
 ```sh
 git clone https://github.com/malkuth-software/gui_forms_devkit
 ```
 
-Windows (PowerShell):
-
-```powershell
-git clone https://github.com/malkuth-software/gui_forms_devkit
-```
-
-## 2. Create your app
+## Create your app
 
 The bootstrap's `new-app` command makes an app from the devkit's template
 in a new directory, copies the devkit into it at `.devkit/`, and makes the
@@ -84,7 +72,7 @@ The app holds:
 | `harness.toml`, `harness.lock` | the project file the devkit's tools read, and the devkit commit the app uses |
 | `AGENTS.md`, `CLAUDE.md` | the rules for building on GUI.Forms, for you and for any coding agent you work with |
 
-## 3. Build
+## Build
 
 macOS and Linux:
 
@@ -106,8 +94,8 @@ up the toolchain and the C++ runtime, writes the build environment to
 `.ci/local-build-env.sh` (and `.ps1`), configures with CMake and Ninja,
 builds and runs the tests. GUI.Forms is not compiled.
 
-The first build on macOS and Linux also builds the C++ runtime once, which
-takes several minutes. On Windows it restores GUI.Forms' published LLVM
+The first build on macOS and Linux also builds the C++ runtime once. On
+Windows it restores GUI.Forms' published LLVM
 toolchain and its own C++ runtime, and builds the runtime only when no
 published one fits. To do that Windows step on its own, run
 `powershell -File .devkit\harness\bootstrap.ps1 own-runtime --workspace .`
@@ -116,7 +104,8 @@ in the app after a first build: it prints the runtime settings and the
 
 Later builds stay on the same GUI.Forms build until you move them with
 `python3 build.py --resolve`; `--floor` builds against the floor itself.
-`--configure-only`, `--no-tests` and `--dry-run` do what they say.
+`--configure-only` stops after configuring, `--no-tests` builds without
+running the tests, and `--dry-run` prints each step and changes nothing.
 `python3 build.py check` runs the checks for house style, lifetime rules and
 retained mode over `src`, `tests` and `reference`.
 
@@ -150,7 +139,7 @@ To build anyway, run `python3 build.py --allow-full-build`, configure with
 `-DGUI_FORMS_DEVKIT_ALLOW_FULL_BUILD=ON` or set
 `GUI_FORMS_DEVKIT_ALLOW_FULL_BUILD=1`, and expect a much longer build.
 
-## 4. Run
+## Run
 
 macOS:
 
@@ -194,7 +183,7 @@ programs under `programs/` beside it.
 
 ## Next
 
-- [Your first window](first-window) builds the shape GUI.Forms recommends
+- [Build your first window](first-window) builds the shape GUI.Forms recommends
   in your app: a form document, the model it binds, a theme and an event
   handler.
 - [Custom controls](custom-controls) is the tutorial for writing a control
