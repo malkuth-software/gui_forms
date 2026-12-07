@@ -144,3 +144,8 @@ sessions run GUI.Forms through XWayland, with the same behavior.
   families.
 - A Wayland-native host.
 - Embedded deployment, the Raspberry Pi and thin clients.
+
+## Long-term goal
+
+Compliance with ARINC 661, the Cockpit Display System interfaces
+specification.
