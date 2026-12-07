@@ -19,6 +19,13 @@ The headers are `<gui_forms/content.hpp>` (all of the below) and
 `<gui_forms/content/hosted/hosted_client.hpp>` (the hosted program's end).
 The examples are in `examples/content_boundary/`.
 
+A content surface is carried by a live surface: its channel makes a
+`LiveSurface` and the control registers it for presentation, as a raw
+producer's control does. Buffers, pacing and placement are therefore those
+of [GUI.Forms live surfaces and pacing](live-surfaces.md); this page covers
+what the boundary adds. [GUI.Forms surfaces](surfaces.md#per-kind) sets it
+beside a sub-surface, which holds GUI.Forms' own controls instead.
+
 ## Publishing frames
 
 A `ContentSurface` is a control with a region whose pixels come from you.

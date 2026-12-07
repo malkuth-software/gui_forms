@@ -49,6 +49,7 @@ The top bar has NumPy's five sections. Each is a directory with an index page.
 | `reference/` | Inputs of `tools/api_reference.py` (clang inventory, reviewed contracts) | generated or reviewed JSON; excluded |
 | `wiki/` | The GitHub wiki's pages, kept here and published to the wiki by hand | hand; excluded |
 | `images/` | Screenshots the repository README shows | hand |
+| `user/diagrams/` | The figures of the "How GUI.Forms works" pages: `make_diagrams.py` writes every SVG beside itself; `layer-matrix.svg` is drawn from `layer_matrix.json`, which `make_layer_matrix.py <checkout> <out.json>` writes from `tools/check_layers.py`'s scan of a checkout; regenerate it when `manifests/layers.toml` or core's references change | generated; do not edit the SVGs |
 
 ## The exclude list
 

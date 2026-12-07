@@ -7,26 +7,12 @@ property changes in a row do not cause ten layout passes.
 
 ## The dirty vocabulary
 
-`Dirty` is a typed bit set declared in `gui_forms/dirty.hpp`:
-
-| Flag | Means the control needs |
-|---|---|
-| `measure` | its preferred size recomputed |
-| `arrange` | its children repositioned |
-| `paint` | its pixels repainted |
-| `hit_test` | its hit-test shape rechecked |
-| `text` | its text shaped again |
-| `style` | its visual recipe re-resolved |
-| `resource` | an image or font resource reloaded |
-| `semantics` | its semantic (accessibility) node rebuilt |
-| `accessibility` | its native accessibility publication refreshed |
-
-`Dirty::layout` is `measure | arrange`. The `invalidation` namespace names the
-combinations property writes actually use: `invalidation::bounds` is measure, arrange,
-paint, hit test, semantics and accessibility; `invalidation::enabled` is paint,
-hit test, semantics and accessibility; `invalidation::text_content` adds `text`
-to the bounds set; `invalidation::paint_only` is paint alone. Stock properties
-pick the narrowest correct set.
+`Dirty` (`gui_forms/dirty.hpp`) is a typed bit set: `measure`, `arrange`,
+`paint`, `hit_test`, `semantics`, `accessibility` and `style`, with
+`Dirty::layout` for `measure | arrange`. The `invalidation` namespace names
+the combinations property writes use. Each bit, each named set, and what
+the settle makes of them are on
+[GUI.Forms marks and frame bits](marks-and-frame-bits.md).
 
 ## Three ways to invalidate
 
@@ -99,8 +85,8 @@ reports.
 The flush order is fixed: measure dirty controls (top down, preferred sizes
 flow up), arrange dirty containers, then convert paint marks into damage
 rectangles per paint plane. Hit-test and semantics marks are consumed lazily
-by the next hit test or snapshot. Text marks are consumed during measure,
-because shaping determines size.
+by the next hit test or snapshot. Text is shaped during measure, because
+shaping determines size.
 
 A frame follows [the order of a frame](retained-tree.md#the-order-of-a-frame):
 settle, resolve, layout, describe, collect, draw, each acting on the
@@ -118,11 +104,10 @@ and it is what renews the control's kept look.
 ## What a flush produces
 
 After a flush the window holds a `DamageRegion` per paint plane. The host
-asks for it with `take_damage()`. The current paint API takes a rectangle,
-so a host may paint the region's bounding box, including gaps. If no native host is
-attached (tests, headless automation), the damage simply accumulates until
-something calls `paint`. Painting is described in
-[Painting and damage](painting-and-damage).
+asks for it with `take_damage()` and paints its rectangles, each under its
+own clip ([Painting and damage](painting-and-damage.md#damage-regions)). If
+no native host is attached (tests, headless automation), the damage
+accumulates until something calls `paint`.
 
 ## Reading the counters
 

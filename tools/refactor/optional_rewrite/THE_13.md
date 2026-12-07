@@ -1,5 +1,7 @@
 # The 13 value types left on std::optional
 
+Settled (owner, 2026-12-06: "we already solved the optional problem"): the 13 keep `std::optional` as the present design, stated in docs/user/membrane-string.md ("The 13 types that keep std::optional"); `the_13.txt` stays the rewriter's input.
+
 Owner, 2026-11-28: "we can do (b) for now, temporarily. but later, we can do
 a, and maybe we can change the variant type. ... I say we fix up the rule and
 the 9, and then we think carefully about the 13 because they do cross the ABI

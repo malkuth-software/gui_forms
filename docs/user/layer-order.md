@@ -1,3 +1,4 @@
+(layer-order)=
 # GUI.Forms layer order
 
 Companion to [How GUI.Forms works](how-gui-forms-works.md).
@@ -51,20 +52,24 @@ of `dispatcher`, `tracker` or `theme` may name `control`, `surface_root`
 or `window` beyond theme's named declarations. Counts recorded for a pair
 may fall and may never rise.
 
-Four exceptions stand among core's nine areas, traced in the figure:
+The exceptions that touch core's nine areas, traced in the figure:
 
 - **E7.** `theme` declares functions that take a `Control` or a `Window`.
   They are defined in `control` and `resolver`, and callers call them
   there. Declaration and definition sit on opposite sides of the diagonal
   on purpose: a theme's public face may mention what it styles; its code
-  may not.
+  may not. Its row for `surface_root` names nothing.
 - **E1.** A control tree and its root are mutual by design. A control
   reaches its root to record a mark and to take capture and focus, through
-  a frozen list of names.
+  a frozen list of names. The pair also holds three includes at their
+  recorded count.
 - **E2.** A control and a surface root may name `Window`: a link back to
   whoever presents them, which observes and never owns.
-- **E3.** `surface_root` names `RuleSet`, a seam: core holds a window's
-  rule set and names none of its members.
+- **E3.** `surface_root` and `window` name `RuleSet`, a seam: core holds a
+  window's rule set and names none of its members.
+- **E4.** Any core area may name the renderer's offscreen raster parts
+  (`OffscreenRasterAccess`, `Parts`), a private implementation it names
+  and never calls.
 
 ## Scope
 

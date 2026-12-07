@@ -74,7 +74,7 @@ s.text(900, cy + ch + 30, 'asks OS to redraw region', 11.5, MUTED, 'end')
 py = 566; ph = 150
 s.rect(40, py, 868, ph, WHITE, ACC)
 s.text(56, py + 22, 'FRAME PREPARATION', 13, ACC, 'start', '700')
-s.text(215, py + 22, 'SurfaceRoot::prepare_frame(); inside take_damage and again at draw', 12, MUTED, 'start')
+s.text(215, py + 22, 'Window frame sequence (FrameSequence::prepare_frame); inside take_damage and again at draw', 12, MUTED, 'start')
 pst = [('settle', 'Evaluation'), ('resolve', 'Acquisition'), ('layout', 'Evaluation'), ('draw order', 'Production'), ('describe', 'Production'), ('present', 'Acquisition'), ('plan', 'Production'), ('region', 'Production')]
 pw = 96; gap = 9; px = 56
 for i, (t, layer) in enumerate(pst):
@@ -692,8 +692,8 @@ path([(1190, 506), (1190, 216)], GRN); label(1182, 400, 'writes size, scale, epo
 path([(1010, 216), (1010, 506)], ACC); label(1002, 440, 'returns unhandled keys; publishes', ACC, 'end'); label(1002, 456, 'semantics, heartbeat (per kind)', ACC, 'end')
 content = s.items[start:]
 s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
-s.text(40, 792, 'Built: all four publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and abandonment; GUI.Forms\' own controls get a window\'s theme, ordered input and unhandled keys back.', 11.5, MUTED, 'start')
-s.text(40, 812, 'Not yet built: sub-surface folds into content surface; no nesting; tooltips are splashes on a persistent thread. Each kind keeps its own input rule and stop.', 11.5, INK, 'start')
+s.text(40, 792, 'All four publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and abandonment; GUI.Forms\' own controls get a window\'s theme, ordered input and unhandled keys back.', 11.5, MUTED, 'start')
+s.text(40, 812, 'Each kind keeps its own input rule and its own stop.', 11.5, INK, 'start')
 s.out('unified-surface.svg', 'GUI.Forms surfaces: four producers, one route')
 
 # ---------------- diagram 11: generation
@@ -864,7 +864,7 @@ s.text(DX + 760, 118, 'entry ends', 10.6, MUTED)
 cf_conn(gin.r(), col.l(14)); cf_conn(col.r(-16), rd.l()); cf_conn(col.r(0), wk.l()); cf_conn(col.r(16), bo.l())
 
 # ---- lane 2: frame preparation
-cf_lane(420, 216, 'Frame preparation', ['Evaluation, Acquisition,', 'Production.', 'SurfaceRoot::prepare_frame(),', 'at take_damage and again at', 'draw. Bits drive every step:', 'cost follows what changed,', 'not tree size.'])
+cf_lane(420, 216, 'Frame preparation', ['Evaluation, Acquisition,', 'Production.', 'Window frame sequence,', 'at take_damage and again at', 'draw. Bits drive every step:', 'cost follows what changed,', 'not tree size.'])
 a2 = cf_port(60, 496, 150, 'α', 'PendingTouch'); b2 = cf_port(60, 566, 150, 'β', 'take_damage')
 st = cf_proc(250, 531, 100, 'settle', ['marks become', 'owed work'], 'Evaluation')
 fb = cf_wire(390, 531, 100, 'FrameBit', ['resolve_owed,', 'describe_owed,', 'present_owed'])
@@ -992,7 +992,7 @@ notes = [
     ('E2', EXC, [('control', 'window'), ('surface_root', 'window')], 'control and surface_root name Window',
      ['A control\'s window() and the root\'s link back to the window presenting it.',
       'It observes and never owns.']),
-    ('E3', EXC, [('surface_root', 'controls')], 'surface_root names RuleSet',
+    ('E3', EXC, [('surface_root', 'controls'), ('window', 'controls')], 'surface_root and window name RuleSet',
      ['A designed seam: core holds a window\'s rule set and never names its members.']),
 ]
 ny = 150

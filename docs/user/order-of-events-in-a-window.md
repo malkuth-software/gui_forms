@@ -1,3 +1,4 @@
+(order-of-events-in-a-window)=
 # Order of events in a GUI.Forms window
 
 Companion to [GUI.Forms window loop](the-window-loop.md).
@@ -85,21 +86,13 @@ guards with `IsDisposed` where someone remembered.
 
 ## Sequences
 
-From `manifests/abi/interaction_order.json` (format 1):
-
-| Sequence | Order |
-|---|---|
-| click | `pointer_preview_observed`, `mouse_down`, `mouse_move`, `mouse_up`, `click`, `mouse_click`, `ButtonBase.clicked`, `mouse_capture_changed` |
-| double click | `pointer_preview_observed`, `mouse_down`, `mouse_move`, `mouse_up`, `double_click`, `mouse_double_click`, `mouse_capture_changed` |
-| key | `preview_key_down`, `Window.key_down`, `Control.key_down`, `Window.key_press`, `Control.key_press`, `Window.key_up`, `Control.key_up` |
-| keyboard activation | `preview_key_down`, `key_down`, `key_up`, `ButtonBase.clicked` |
-| relative pointer | `relative_pointer` per host sample, never merged, then `relative_pointer_ended` |
-
-Cancellation: `suppress_click` set in `mouse_up` cancels clicks and
-activation; `suppress_key_press` set in `key_down` cancels `key_press` and
-text, except an IME commit. Core never counts clicks: a host supplies
-click count per press. `DoubleClick` arrives on second release, never on a
-press, and is not an activation.
+Each sequence (click, double click, key, keyboard activation, relative
+pointer) is recorded in `manifests/abi/interaction_order.json` and tabled
+per gesture in [Mouse events](mouse-events.md#order) and
+[Input and focus](input-and-focus.md#key-events). `suppress_click` set in
+`mouse_up` cancels clicks and activation; `suppress_key_press` set in
+`key_down` cancels `key_press` and text, except an input-method commit.
+Core never counts clicks: a host supplies the click count per press.
 
 ## Focus change
 
@@ -172,28 +165,10 @@ owes one.
 
 ## Window lifetime order
 
-Four identities stay separate: retained control, window session, native
-window, and (Windows compatibility only) a leased handle. Session phases:
-`constructed → attached → close_authorized → closed → shutdown`. Any
-other transition is rejected without touching retained state.
-
-Start-up, same on every host:
-
-1. Construct controls; connect handlers.
-2. Construct `Window`; subtree attaches.
-3. Create native window; bind it privately in adapter.
-4. Establish geometry, scale, renderer resources, services.
-5. Exactly one attach event.
-6. Publish wake, close, dialog, tooltip, clipboard services.
-7. Drain one snapshot of already-posted work; `ready` runs here (`Load`
-   in a Forms facade). Work posted by it waits for a later turn.
-8. Commit, request first presentation.
-9. Accept activation, input, paint.
-
-No half-initialised frame is shown: writes during step 7 coalesce into
-first frame. Close: `closing(HostCloseRequest&)` may cancel; otherwise
-`close_authorized`, native destroy, `closed`. `closed` revokes posted
-work, frame requests, capture and drag state synchronously.
+Start-up, attachment, `ready` (`Load` in a Forms facade) and closing follow
+one order on every host; it is [Lifecycle](lifecycle.md). Writes made in
+`ready` coalesce into the first frame, so no half-initialised frame is
+shown.
 
 ## Porting notes from Windows Forms
 
@@ -227,12 +202,3 @@ Windows Forms orders quoted on this page match
 describes. Where focus and capture fall relative to `MouseDown` inside a
 window procedure is not documented by Microsoft and is general knowledge
 here.
-
-## Read
-
-`src/core/surface_root/surface_root_tree.cpp`: `dispatch_pointer`,
-`dispatch_pointer_in_frame`, `route_pointer`, `raise_mouse_events`,
-`raise_release_clicks`, `request_focus`,
-`FocusChangePublication::operator()`, `dispatch_gesture`;
-`manifests/abi/interaction_order.json`; `docs/user/input-and-focus.md`,
-`mouse-events.md`, `lifecycle.md`, `reliability-errors.md`.

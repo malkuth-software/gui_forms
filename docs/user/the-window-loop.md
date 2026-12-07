@@ -1,3 +1,4 @@
+(the-window-loop)=
 # GUI.Forms window loop
 
 Symbols are C++ unless marked.
@@ -75,8 +76,8 @@ inside `service_windows`). A frame begins nowhere else.
    window), `engine_idle`, `ui_timer`.
 2. Publish accessibility changes if semantic generation or focused control
    changed.
-3. `take_damage()`: open a frame, run frame preparation (next section),
-   return its region.
+3. `take_damage()`: open a frame, run frame preparation (below), return
+   its region.
 4. `take_scroll_copies()`: moves done by copying presented pixels.
 5. Ask OS to redraw those rectangles: `setNeedsDisplayInRect:` per
    rectangle on macOS; `InvalidateRect` per rectangle on Windows, whose
@@ -92,25 +93,18 @@ Nothing owed: no redraw request, no timer. That is GUI.Forms idle state.
 
 ## Frame preparation
 
-`SurfaceRoot::prepare_frame()`, fixed order.
-
-
-| Step | Symbol | Effect | Layer |
-|---|---|---|---|
-| settle | `settle_dirty` | recorded marks become owed work | Evaluation |
-| resolve | `run_resolve_engine` | controls whose style inputs changed get current resolved style | Acquisition |
-| layout | `ensure_layout` | measure and arrange dirty subtrees | Evaluation |
-| draw order | `refresh_draw_order` | kept per-plane order of controls | Production |
-| describe | `run_describe_engine` | each control owing one runs its paint routine once; picture kept | Production |
-| present | `run_present_engine` | each part's kept product (raster, composite) made current | Acquisition into Production |
-| plan | `refresh_frame_plan` | window plan updated from pictures that changed | Production |
-| region | collected during describe | old picture against new; unchanged pictures add nothing | Production |
-
+`take_damage()` runs the frame sequence up to collect: settle, resolve,
+layout, describe, present, then the window plan and the region
+([Painting and damage](painting-and-damage.md#the-frame) states each step
+and its cases). The sequence is written once (`detail::FrameSequence`,
+`src/core/window/frame/`) and run by a `Window` and by a sub-surface's
+`SubSurface`; the surface root keeps the tree, the marks and the bits.
 Work is driven by per-control bits (`resolve_owed`, `describe_owed`,
-`present_owed`): cost follows what changed, not tree size. Preparation
-runs once at `take_damage()` and again at draw, since OS schedules draw
-and marks can arrive between. Input arriving while paint routines run is
-queued (`defer_input`) and delivered after.
+`present_owed`; [GUI.Forms marks and frame bits](marks-and-frame-bits.md)),
+so cost follows what changed, not tree size. Preparation runs at
+`take_damage()` and again at draw, since the OS schedules the draw and marks
+can arrive between. Input arriving while paint routines run is queued
+(`defer_input`) and delivered after.
 
 ## Draw and present
 
@@ -120,29 +114,22 @@ from window plan (select items, generate pixels); close frame; hand to OS;
 take `PaintReceipt`. Rendered revision becomes presented revision only by
 that receipt.
 
-A live surface publishing a new frame with nothing else changed costs: a
-row copy of changed rows, plus repaint of whatever sits above it. Its
-control is not described again and no layout runs.
+A live surface publishing a frame with nothing else changed costs a row
+copy of the changed rows plus a repaint of what sits above it
+([GUI.Forms live surfaces and pacing](live-surfaces.md#placement-in-a-window)).
 
 ## Writes
 
-A property write changes its value at once and records a mark. It lays out
-nothing and paints nothing. One paint wake is posted if a frame is now
-owed. Next collect settles all writes since last frame together.
-
-Consequences for ported code:
-
-- Fifty writes in a handler cost one settle, one layout, one frame.
-  `SuspendLayout` / `ResumeLayout` still exist per control;
-  `Window::begin_update()` batches every kind of change window-wide.
-- Reading arranged geometry outside an update scope forces layout for what
-  is dirty (a read barrier). A getter can therefore be expensive; a loop
-  alternating writes and geometry reads lays out per iteration.
-- `Invalidate()` followed by `Update()` or `Refresh()` to force a
-  synchronous paint has no counterpart. `invalidate(Dirty)` states what
-  changed; paint happens at next frame.
-- Writing an equal value does nothing: no mark, no event.
-- A write from a wrong thread throws and applies nothing.
+A property write changes its value at once, records a mark, and posts one
+paint wake if a frame is now owed. It lays out nothing and paints nothing;
+the next collect settles every write since the last frame together. Fifty
+writes in a handler cost one settle, one layout and one frame. A geometry
+read outside an update scope forces layout for what is dirty, so a loop
+alternating writes and reads lays out per iteration. `Invalidate()`
+followed by `Update()` or `Refresh()` has no counterpart. An equal value
+records nothing; a write from a wrong thread throws and applies nothing.
+Marks are [GUI.Forms marks and frame bits](marks-and-frame-bits.md);
+batching is [Update scopes and dirtiness](update-scopes-and-dirtiness.md).
 
 ## Time
 
@@ -151,7 +138,7 @@ Consequences for ported code:
 | `System.Windows.Forms.Timer` | `Timer(Window&)`, `tick()` on UI thread | keeps running; late deadlines coalesce into one callback |
 | animation | motion values on one `motion_clock` per window | every value jumps to its end; nothing scheduled |
 | caret-style blink | resting UI timer | stops; cadence restarts on show |
-| continuous content (games, video, plots) | `LiveSurface` on its own thread | frames are not placed while occluded |
+| continuous content (games, video, plots) | `LiveSurface` or a sub-surface, on its own thread ([GUI.Forms surfaces](surfaces.md)) | frames are not placed while occluded |
 
 Occluded and minimised are window states (`set_occluded`,
 `set_native_window_state`), not sizes. A hidden window keeps size, raster
@@ -159,29 +146,15 @@ and pictures; damage waits until shown.
 
 ## Threads
 
-One UI thread per window (thread that constructed it). `begin_invoke`
+One UI thread per window: the thread that constructed it. `begin_invoke`
 posts from any thread and returns a cancellable `DispatchOperation`. One
-drain consumes one FIFO snapshot, fixed by sequence number when a turn
-starts: work posted by a callback waits for a later turn. Each item
-leaves its queue only as it runs, so a callback that opens a modal window
-leaves rest of its turn for that nested loop. Limits
-(`dispatcher_types.hpp`): 4,096 pending, 1,024 per turn; overflow is
-rejected, not dropped. `invoke` from a worker blocks that
-worker until its callback ran. UI code blocking on a worker that is
-blocked in `invoke` deadlocks; nothing pumps to hide it.
-
-## Posting from another thread
-
-A post takes no lock. `begin_invoke` reserves a place against the pending
-bound with one atomic count (a full queue refuses) and hands its
-work to a lock-free queue. It asks its host for a wake only when it finds
-none already asked; a turn clears that flag before it takes work, so no
-work is left queued with no wake asked. Cancelling is one compare-exchange
-on a work's state, and a turn honours it with its own. Shutdown seals the
-queue: a racing post is refused or cancelled, never lost. That handoff is
-model-checked under two weak-memory models (four scenarios, and four
-broken variants that must fail). Windows Forms' `BeginInvoke` takes a lock
-and posts a window message; Qt's `postEvent` takes a per-thread mutex.
+drain consumes one FIFO snapshot, fixed when a turn starts: work posted by
+a callback waits for a later turn. Each item leaves the queue only as it
+runs, so a callback that opens a modal window leaves the rest of its turn
+to that nested loop. `invoke` from a worker blocks that worker until its
+callback ran; UI code blocking on a worker that is blocked in `invoke`
+deadlocks, and nothing pumps to hide it. Limits, the lock-free post and
+workers are in [Threading](threading.md).
 
 ## First frame
 
@@ -210,17 +183,13 @@ thread.
 Rows other than GUI.Forms come from general knowledge of those systems,
 not from reading their sources for this page.
 
-## Read
+## Where it lives
 
-macOS: `src/surface/macos/view/macos_view_scheduling.mm`, `macos_view.mm`,
-`macos_view_input.mm`, `macos_view_drawing.mm` (call order). Windows:
-`src/surface/windows/application/windows_host.cpp` (`collect_damage`,
-`arm_scheduled_wake`, `present_pending_frame`, run loop, edge names).
-Linux: `src/surface/linux/application/linux_host.cpp` (`Runtime::step`,
-edge names). Core: `scheduler/window_scheduler.cpp`,
-`engines/surface_root_engines.cpp`,
-`presentation/surface_root_presentation.cpp`,
-`dispatcher/surface_root_dispatcher.cpp`. Surface manager:
-`src/host/surface/manager/surface_manager.cpp`. Guide: `lifecycle.md`,
-`threading.md`, `painting-and-damage.md`,
-`for-windows-forms-developers.md`, `update-scopes-and-dirtiness.md`.
+macOS: {src}`src/surface/macos/view/macos_view_scheduling.mm` (`collectDamage`),
+`macos_view_input.mm`, `macos_view_drawing.mm`. Windows:
+{src}`src/surface/windows/application/windows_host.cpp` (`collect_damage`,
+`arm_scheduled_wake`, `present_pending_frame`, the run loop). Linux:
+{src}`src/surface/linux/application/linux_host.cpp` (`Runtime::step`).
+Frame sequence: {src}`src/core/window/frame/frame_sequence.cpp`. Dispatcher:
+{src}`src/core/surface_root/dispatcher/surface_root_dispatcher.cpp`. Surface
+manager: {src}`src/host/surface/manager/surface_manager.cpp`.

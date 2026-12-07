@@ -1,3 +1,4 @@
+(generation)=
 # GUI.Forms Generation: from pictures to pixels
 
 Companion to [How GUI.Forms works](how-gui-forms-works.md).
@@ -163,7 +164,9 @@ Properties stated by their contracts:
 
 ## Counters
 
-`FrameDrawCounts`, per frame: `through_plan`, `items`, `items_by_kind`,
-`plan_items`, `plan_items_placed`, `gather_touched`, `gathered_items`,
-`runs`, `batch_bytes`, and, for comparison with an earlier route,
-`commands`, `state_calls`, `chunks_replayed`.
+`FrameDrawCounts`, per frame, on the diagnostics card and in the frame
+benchmarks: among them `through_plan`, `items`, `items_by_kind`,
+`plan_items`, `gathered_items`, `hidden_items`, `levels`, `runs`,
+`runs_to_workers`, `kernel_items`, `by_call_items` (items a painter drew)
+and `batch_bytes`. `through_transaction` marks a frame recorded whole and
+replayed, which only the blend study does.

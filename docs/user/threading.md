@@ -22,6 +22,12 @@ loop, the Win32 message loop, the X11 event loop). The headless host used by
 tests pumps it explicitly. All of them drain the same renderer-free
 dispatcher.
 
+Two other kinds of thread hold interface state. A sub-surface's controls
+belong to the sub-surface's own thread
+([GUI.Forms sub-surfaces](sub-surfaces.md#talking-to-it)), and a live
+surface's producer is a thread of the program's
+([GUI.Forms live surfaces and pacing](live-surfaces.md)).
+
 ## The dispatcher
 
 `Window::begin_invoke(callback)` posts work to the UI thread from any thread
@@ -44,6 +50,19 @@ The rules are deliberately simple:
   explicit, thread-safe and effective only while the operation is pending.
 - Window or host shutdown synchronously rejects new work and cancels every
   pending operation.
+
+A post reserves its place against the pending bound with one atomic count
+(a full queue refuses) and enters a lock-free queue (STXlib's batch queue).
+It asks the host for a wake only when it finds none already asked; a turn
+clears that flag before it takes work, so no work is left queued with no
+wake asked. Cancelling is one compare-exchange on the work's state, which
+the turn honours. Shutdown seals the queue: a racing post is refused or
+cancelled, never lost. The handoff is model-checked with GenMC under the
+RC11 and IMM memory models: four scenarios pass and four broken variants
+fail (`tools/ic/model_checks.toml`). Windows Forms' `BeginInvoke` takes a
+lock and posts a window message; Qt's `postEvent` takes a per-thread mutex.
+Where a host drains the queue in its loop is
+[GUI.Forms window loop](the-window-loop.md).
 
 `Window::invoke(callback)` and `Control::invoke(callback)` run inline when
 called on the UI thread. From a worker they enqueue one synchronous

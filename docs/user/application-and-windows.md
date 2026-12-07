@@ -92,7 +92,8 @@ control can override it with `set_theme_override` ([Themes](themes.md#which-them
 
 A `gui_forms::Window` is a complete model of a top-level window: its control
 tree, its thread, its dispatcher, its focus, its rules and its dirtiness. It
-runs with or without a native window. The window class a form document
+is a surface root ([GUI.Forms surfaces](surfaces.md)), and runs with or
+without a native window; its loop is [GUI.Forms window loop](the-window-loop.md). The window class a form document
 generates is a `Window` subclass whose controls are typed members
 ([Forms](forms.md#the-window-is-the-form)); a window built in code passes its
 root control to `Window(root, client_size)`.
