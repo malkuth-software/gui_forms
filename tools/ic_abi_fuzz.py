@@ -53,6 +53,10 @@ MODELS: dict[str, tuple[str, ...]] = {
 # slot_bytes); a count beside a buffer is drawn below what fits.
 SLOT_BYTES: int = 4096
 MAXIMUM_PARAMETERS: int = 10
+# Input records the engine draws by a method of its own instead of zeroed
+# records (abi_fuzz.toml [inputs]: record type -> Arguments method), so a
+# record that names files on disk names them under the run's scratch root.
+INPUT_DRAWS: dict[str, str] = {}
 INTEGERS: dict[str, str] = {
     'uint64_t': 'u64', 'uint32_t': 'u32', 'int64_t': 'i64', 'int32_t': 'i32', 'double': 'real',
 }
@@ -237,6 +241,8 @@ def argument_line(manifest: Manifest, slot: Slot, index: int, member: bool) -> s
             return 'const ' + type_name + ' ' + name + ' = drawn.plain<' + type_name + '>(' + position + ');'
         return 'const ' + type_name + ' ' + name + ' = drawn.value<' + type_name + '>(' + position + ');'
     record_sized: str = 'true' if sized(manifest, inner) else 'false'
+    if constant and inner in INPUT_DRAWS:
+        return 'const ' + inner + '* const ' + name + ' = drawn.' + INPUT_DRAWS[inner] + '(' + position + ');'
     if constant:
         if inner == 'gf_object':
             return 'const gf_object* const ' + name + ' = drawn.objects_input(' + position + ');'
@@ -355,6 +361,8 @@ def generate() -> str:
     config: dict[str, object] = tomllib.loads(CONFIG.read_text(encoding='utf-8'))
     subjects: dict[str, str] = config.get('subjects', {})
     skips: dict[str, str] = config.get('skip', {})
+    INPUT_DRAWS.clear()
+    INPUT_DRAWS.update({str(record): str(method) for record, method in config.get('inputs', {}).items()})
     known_slots: set[str] = {table + '.' + name for table, name in manifest.slots}
     unknown: list[str] = sorted(name for name in skips if name not in known_slots)
     if unknown:
