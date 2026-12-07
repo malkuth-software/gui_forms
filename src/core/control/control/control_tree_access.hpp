@@ -467,7 +467,16 @@ public:
     static void commit_inline_restyles(std::vector<detail::InlineRestyle>& restyles) {
         Control::commit_inline_restyles(restyles);
     }
-    [[nodiscard]] static Dirty refresh_text_font(Control& control) noexcept { return control.refresh_text_font(); }
+    static void refresh_text_font(Control& control) noexcept { control.refresh_text_font(); }
+    // At a style mark's settle: whether the control's primary font, asked
+    // of the theme before, resolves differently now (a font is a layout
+    // input). A font no one has asked for owes nothing.
+    [[nodiscard]] static bool text_font_changed(Control& control) noexcept {
+        if (!control.last_text_font_.answered) return false;
+        const FontSpec before = control.last_text_font_.resolved.font;
+        const ResolvedFont after = control.resolved_text_font(control.last_text_font_.own);
+        return !(after.font == before);
+    }
     [[nodiscard]] static bool reads_ancestors(const Control& control) noexcept { return control.reads_ancestors(); }
     static void refresh_inline_style(Control& control) { control.refresh_inline_style(); }
     [[nodiscard]] static bool theme_sheet_due(const Control& control) noexcept { return control.theme_sheet_due(); }
