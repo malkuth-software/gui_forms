@@ -2581,6 +2581,10 @@ Types
 
    .. cpp:function:: void arm() noexcept
 
+   .. cpp:function:: void connect_ready(WindowDispatcher dispatcher, std::function<void()> ready)
+
+      For a producer on its window's UI thread, which must not block in wait_for_frame: posts ``ready`` to ``dispatcher`` after each report of a frame shown (LiveSurface::notify_presented, on every route a frame takes to the screen) and after each arm(), one post at a time, so the producer asks plan() again with no timer and no paint or show event. A producer that publishes at every frame plan allows, and idles when nothing moves, is woken once per frame shown. Replaces an earlier connection; ends with the pacer, after which no posted call runs. Empty pacers and empty callbacks connect nothing.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: LiveSurfaceSnapshot final

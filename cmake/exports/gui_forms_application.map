@@ -812,6 +812,7 @@
     _ZGVZN9gui_forms16PaintCornerRadii*;
     _ZGVZN9gui_forms16PaintFramebuffer*;
     _ZGVZN9gui_forms16PaintGroupEffect*;
+    _ZGVZN9gui_forms16PaintedLiveFrame*;
     _ZGVZN9gui_forms16ParagraphBuffers*;
     _ZGVZN9gui_forms16ParagraphMetrics*;
     _ZGVZN9gui_forms16ParagraphStorage*;
@@ -2683,6 +2684,7 @@
     _ZGVZNK9gui_forms16PaintCornerRadii*;
     _ZGVZNK9gui_forms16PaintFramebuffer*;
     _ZGVZNK9gui_forms16PaintGroupEffect*;
+    _ZGVZNK9gui_forms16PaintedLiveFrame*;
     _ZGVZNK9gui_forms16ParagraphBuffers*;
     _ZGVZNK9gui_forms16ParagraphMetrics*;
     _ZGVZNK9gui_forms16ParagraphStorage*;
@@ -4930,6 +4932,7 @@
     _ZN9gui_forms16PaintCornerRadii*;
     _ZN9gui_forms16PaintFramebuffer*;
     _ZN9gui_forms16PaintGroupEffect*;
+    _ZN9gui_forms16PaintedLiveFrame*;
     _ZN9gui_forms16ParagraphBuffers*;
     _ZN9gui_forms16ParagraphMetrics*;
     _ZN9gui_forms16ParagraphStorage*;
@@ -8451,6 +8454,7 @@
     _ZNK[RO]9gui_forms16PaintCornerRadii*;
     _ZNK[RO]9gui_forms16PaintFramebuffer*;
     _ZNK[RO]9gui_forms16PaintGroupEffect*;
+    _ZNK[RO]9gui_forms16PaintedLiveFrame*;
     _ZNK[RO]9gui_forms16ParagraphBuffers*;
     _ZNK[RO]9gui_forms16ParagraphMetrics*;
     _ZNK[RO]9gui_forms16ParagraphStorage*;
@@ -10322,6 +10326,7 @@
     _ZN[KRO]9gui_forms16PaintCornerRadii*;
     _ZN[KRO]9gui_forms16PaintFramebuffer*;
     _ZN[KRO]9gui_forms16PaintGroupEffect*;
+    _ZN[KRO]9gui_forms16PaintedLiveFrame*;
     _ZN[KRO]9gui_forms16ParagraphBuffers*;
     _ZN[KRO]9gui_forms16ParagraphMetrics*;
     _ZN[KRO]9gui_forms16ParagraphStorage*;
@@ -12193,6 +12198,7 @@
     _ZT[VIST]N9gui_forms16PaintCornerRadii*E;
     _ZT[VIST]N9gui_forms16PaintFramebuffer*E;
     _ZT[VIST]N9gui_forms16PaintGroupEffect*E;
+    _ZT[VIST]N9gui_forms16PaintedLiveFrame*E;
     _ZT[VIST]N9gui_forms16ParagraphBuffers*E;
     _ZT[VIST]N9gui_forms16ParagraphMetrics*E;
     _ZT[VIST]N9gui_forms16ParagraphStorage*E;
@@ -14064,6 +14070,7 @@
     _ZT[hvc]*9gui_forms16PaintCornerRadii*;
     _ZT[hvc]*9gui_forms16PaintFramebuffer*;
     _ZT[hvc]*9gui_forms16PaintGroupEffect*;
+    _ZT[hvc]*9gui_forms16PaintedLiveFrame*;
     _ZT[hvc]*9gui_forms16ParagraphBuffers*;
     _ZT[hvc]*9gui_forms16ParagraphMetrics*;
     _ZT[hvc]*9gui_forms16ParagraphStorage*;
@@ -15935,6 +15942,7 @@
     _ZZN9gui_forms16PaintCornerRadii*;
     _ZZN9gui_forms16PaintFramebuffer*;
     _ZZN9gui_forms16PaintGroupEffect*;
+    _ZZN9gui_forms16PaintedLiveFrame*;
     _ZZN9gui_forms16ParagraphBuffers*;
     _ZZN9gui_forms16ParagraphMetrics*;
     _ZZN9gui_forms16ParagraphStorage*;
@@ -17806,6 +17814,7 @@
     _ZZNK9gui_forms16PaintCornerRadii*;
     _ZZNK9gui_forms16PaintFramebuffer*;
     _ZZNK9gui_forms16PaintGroupEffect*;
+    _ZZNK9gui_forms16PaintedLiveFrame*;
     _ZZNK9gui_forms16ParagraphBuffers*;
     _ZZNK9gui_forms16ParagraphMetrics*;
     _ZZNK9gui_forms16ParagraphStorage*;

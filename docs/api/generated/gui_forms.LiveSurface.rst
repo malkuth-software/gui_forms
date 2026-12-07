@@ -57,6 +57,12 @@ gui_forms::LiveSurface
         - The newest published frame, as an immutable :cpp:class:`LiveSurfaceFrame <gui_forms::LiveSurfaceFrame>` read lease, or an empty frame before the first publication.
       * - :cpp:func:`acquire_for_presentation <gui_forms::LiveSurface::acquire_for_presentation>`
         - Used by the window's presenter, not by applications.
+      * - :cpp:func:`pending_presentation_damage <gui_forms::LiveSurface::pending_presentation_damage>`
+        - Used by the window's presenter, not by applications.
+      * - :cpp:func:`decline_presentation <gui_forms::LiveSurface::decline_presentation>`
+        - Used by the window's presenter, not by applications.
+      * - :cpp:func:`take_window_damage <gui_forms::LiveSurface::take_window_damage>`
+        - Used by the window, not by applications.
       * - :cpp:func:`connect_presentation_wake <gui_forms::LiveSurface::connect_presentation_wake>`
         - ``connect_presentation_wake(std::function<void()>)`` registers a callback that runs after every publication and every reconfiguration, on the thread that made it, once the surface's lock is released.
       * - :cpp:func:`notify_presented <gui_forms::LiveSurface::notify_presented>`
@@ -217,6 +223,25 @@ gui_forms::LiveSurface
       Used by the window's presenter, not by applications. It acquires the
       newest frame and takes the damage accumulated since that presenter's
       previous call, which :cpp:func:`acquire_latest <gui_forms::LiveSurface::acquire_latest>` never consumes.
+
+   .. cpp:function:: Rect pending_presentation_damage(const void* presenter) const noexcept
+
+      Used by the window's presenter, not by applications. The damage
+      :cpp:func:`acquire_for_presentation <gui_forms::LiveSurface::acquire_for_presentation>` would take now, without taking it; the
+      presenter's flush covers it, so one present shows one frame.
+
+   .. cpp:function:: void decline_presentation(const void* presenter, const LiveSurfaceFrame& frame) noexcept
+
+      Used by the window's presenter, not by applications. Gives back the
+      damage of a taken frame the presenter cannot show whole, for its next
+      take.
+
+   .. cpp:function:: Rect take_window_damage() noexcept
+
+      Used by the window, not by applications. Takes the damage published
+      since the window's previous live drain, kept apart from the presenter's,
+      so the controls painted above the surface are repainted only where the
+      frames since then changed it.
 
    .. cpp:function:: LiveSurfaceWakeConnection connect_presentation_wake(std::function<void()> wake)
 

@@ -382,6 +382,8 @@ Types
      - OKLCh (Ottosson's OKLab in polar form): lightness 0 to 1, chroma, hue in degrees.
    * - :cpp:class:`PaintCornerRadii <gui_forms::PaintCornerRadii>`
      - A rounded rectangle's four corner radii, in the rectangle's units: top-left, top-right, bottom-right and bottom-left.
+   * - :cpp:class:`PaintedLiveFrame <gui_forms::PaintedLiveFrame>`
+     - A live-surface frame a painter drew from a control's paint (Painter::draw_live_surface): the surface and the generation drawn.
    * - :cpp:class:`Painter <gui_forms::Painter>`
      - Painter is the renderer-neutral command vocabulary for transforms, clips, solids, rounded geometry, gradients, shadows, text, registered images, live surfaces, sampled regions, and bounded patterns; rich operations provide coherent minimal-host fallbacks.
    * - :cpp:class:`PaintGroup <gui_forms::PaintGroup>`
@@ -3146,6 +3148,10 @@ Types
    .. cpp:function:: void drop_window_backplane() noexcept
 
       Drops the window's backplane image (clear_backplanes): the window outgrew the largest image, or a new one is about to be made, so that two are never held at once.
+
+   .. cpp:function:: void restamp_window_backplane(std::uint64_t generation) noexcept
+
+      The held image stands for ``generation`` too: it moved for a reason that changed none of its pixels. Not a bake.
 
    .. cpp:function:: stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept
 
@@ -5979,6 +5985,18 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PaintedLiveFrame final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   A live-surface frame a painter drew from a control's paint (Painter::draw_live_surface): the surface and the generation drawn. The window reports it shown once the paint that drew it is presented (SurfaceRoot::notify_presented), as a host reports the frames it presents directly, so a producer's pacer hears of every frame shown, whichever way it reached the screen.
+
+   .. cpp:member:: std::shared_ptr<LiveSurface> surface
+
+   .. cpp:member:: std::uint64_t generation
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: Painter : public TextMetricsProvider
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
@@ -6216,6 +6234,10 @@ Types
    .. cpp:function:: virtual void draw_image(ImageId image, Rect destination, double opacity) = 0
 
    .. cpp:function:: virtual void draw_live_surface(std::shared_ptr<LiveSurface> surface, Rect destination, double opacity)
+
+   .. cpp:function:: virtual void take_painted_live_frames(std::vector<PaintedLiveFrame>& drawn)
+
+      Moves the frames draw_live_surface drew since the last call into ``drawn`` (appended); the window takes them after each paint. The default draws none.
 
    .. cpp:function:: virtual Rect live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination, double opacity)
 
