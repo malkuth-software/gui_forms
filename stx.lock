@@ -80,4 +80,4 @@
 # ccd7743 (stx#24) moves it to d4e3b31, the Windows API headers declaring every MSVC intrinsic.
 [stx]
 repository = "malkuth-software/stx"
-commit = "ccd7743b5c3da2bf86320359af7d5f04e76a1309"
+commit = "a5364b0fdc4c36d21d335e95e95e0312c630ce6e"
