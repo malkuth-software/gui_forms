@@ -376,7 +376,7 @@ gui_forms::ImageList
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ImageList``. Members declared here and by the counterpart: 17 supported, 0 deferred, 6 excluded, 6 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ImageList``. Members declared here and by the counterpart: 18 supported, 0 deferred, 6 excluded, 5 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -418,7 +418,7 @@ Counterpart: ``ImageList``. Members declared here and by the counterpart: 17 sup
    * - property
      - ``Tag``
      - ``tag``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TransparentColor``
      - none

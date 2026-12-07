@@ -395,7 +395,7 @@ gui_forms::TrackBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TrackBar``. Members declared here and by the counterpart: 15 supported, 2 deferred, 9 excluded, 16 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TrackBar``. Members declared here and by the counterpart: 25 supported, 2 deferred, 9 excluded, 6 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -421,15 +421,15 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 15 supp
    * - property
      - ``Maximum``
      - ``maximum``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Minimum``
      - ``minimum``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Orientation``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Padding``
      - ``padding``
@@ -437,7 +437,7 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 15 supp
    * - property
      - ``RightToLeftLayout``
      - ``layout_direction``
-     - unclassified (untested)
+     - supported
    * - property
      - ``SmallChange``
      - none
@@ -445,11 +445,11 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 15 supp
    * - property
      - ``TickFrequency``
      - ``tick_frequency``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TickStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Value``
      - ``value``
@@ -553,11 +553,11 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 15 supp
    * - property
      - GUI.Forms-only
      - ``thumb_extent``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``ticks_bounds``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``track_bounds``
@@ -569,8 +569,8 @@ Counterpart: ``TrackBar``. Members declared here and by the counterpart: 15 supp
    * - property
      - GUI.Forms-only
      - ``visual_style``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``track_bar_property_entries``
-     - unclassified (untested)
+     - supported

@@ -372,7 +372,7 @@ gui_forms::CheckedComboBox
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 11 supported, 0 deferred, 0 excluded, 6 unclassified; 17 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 14 supported, 0 deferred, 0 excluded, 3 unclassified; 17 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -402,15 +402,15 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 11 s
    * - property
      - GUI.Forms-only
      - ``max_drop_down_items``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``placeholder_text``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``separator``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``text``

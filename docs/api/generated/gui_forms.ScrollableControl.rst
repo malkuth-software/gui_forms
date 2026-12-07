@@ -711,7 +711,7 @@ gui_forms::ScrollableControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 18 supported, 0 deferred, 1 excluded, 16 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 24 supported, 0 deferred, 1 excluded, 10 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -729,23 +729,23 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - property
      - ``AutoScroll``
      - ``auto_scroll``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoScrollMargin``
      - ``auto_scroll_margin``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoScrollMinSize``
      - ``auto_scroll_min_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoScrollPosition``
      - ``auto_scroll_position``
-     - unclassified (untested)
+     - supported
    * - property
      - ``DockPadding``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``HorizontalScroll``
      - ``horizontal_scroll``
@@ -829,7 +829,7 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - property
      - GUI.Forms-only
      - ``wheel_scrolls``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``on_auto_scroll_changed``

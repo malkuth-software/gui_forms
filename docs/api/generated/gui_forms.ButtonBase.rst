@@ -862,7 +862,7 @@ gui_forms::ButtonBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 supported, 4 deferred, 9 excluded, 21 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 36 supported, 4 deferred, 9 excluded, 4 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -892,11 +892,11 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``FlatAppearance``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FlatStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Image``
      - ``image``
@@ -904,7 +904,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``ImageAlign``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ImageIndex``
      - ``image_index``
@@ -924,15 +924,15 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``IsDefault``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TextAlign``
      - ``text_alignment``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TextImageRelation``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseCompatibleTextRendering``
      - none
@@ -940,7 +940,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``UseMnemonic``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseVisualStyleBackColor``
      - none
@@ -996,7 +996,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - GUI.Forms-only
      - ``content_padding``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``focus_cue_visible``
@@ -1004,15 +1004,15 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - GUI.Forms-only
      - ``focused_visual``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Control.Font``
      - ``font``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``has_style_override``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``hovered_visual``
@@ -1032,7 +1032,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - GUI.Forms-only
      - ``visual_recipes_override``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``clicked``
@@ -1048,19 +1048,19 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - method
      - GUI.Forms-only
      - ``button_base_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``clear_image``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``clear_style``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``clear_visual_recipes``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``face_layer``
@@ -1084,4 +1084,4 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - method
      - GUI.Forms-only
      - ``unbind_command``
-     - unclassified (untested)
+     - supported

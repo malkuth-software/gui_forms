@@ -232,7 +232,7 @@ gui_forms::ToggleSwitch
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 3 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 0 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -250,11 +250,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 4 su
    * - property
      - GUI.Forms-only
      - ``off_text``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``on_text``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``state_text``
@@ -270,4 +270,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 4 su
    * - method
      - GUI.Forms-only
      - ``toggle_switch_property_entries``
-     - unclassified (untested)
+     - supported

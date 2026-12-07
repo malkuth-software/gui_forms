@@ -346,7 +346,7 @@ gui_forms::LookupComboBox
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 11 supported, 0 deferred, 0 excluded, 5 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 14 supported, 0 deferred, 0 excluded, 2 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -364,7 +364,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 11 s
    * - property
      - GUI.Forms-only
      - ``display_column``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``filter``
@@ -384,7 +384,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 11 s
    * - property
      - GUI.Forms-only
      - ``max_drop_down_rows``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``rows``
@@ -392,7 +392,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 11 s
    * - property
      - GUI.Forms-only
      - ``selected_key``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``shown_text``

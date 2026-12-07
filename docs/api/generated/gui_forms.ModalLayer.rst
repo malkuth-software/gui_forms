@@ -307,7 +307,7 @@ gui_forms::ModalLayer
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 3 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 10 supported, 0 deferred, 0 excluded, 2 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -325,7 +325,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - property
      - GUI.Forms-only
      - ``close_on_escape``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``content``

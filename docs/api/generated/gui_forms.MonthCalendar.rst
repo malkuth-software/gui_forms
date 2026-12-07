@@ -632,7 +632,7 @@ gui_forms::MonthCalendar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 23 supported, 3 deferred, 13 excluded, 26 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 30 supported, 3 deferred, 13 excluded, 19 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -658,11 +658,11 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 23
    * - property
      - ``CalendarDimensions``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FirstDayOfWeek``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ImeMode``
      - none
@@ -674,7 +674,7 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 23
    * - property
      - ``MaxSelectionCount``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MinDate``
      - ``min_date``
@@ -694,7 +694,7 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 23
    * - property
      - ``ScrollChange``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SelectionEnd``
      - ``selection_end``
@@ -710,15 +710,15 @@ Counterpart: ``MonthCalendar``. Members declared here and by the counterpart: 23
    * - property
      - ``ShowToday``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowTodayCircle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowWeekNumbers``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SingleMonthSize``
      - none

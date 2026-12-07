@@ -520,7 +520,7 @@ gui_forms::TreeView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TreeView``. Members declared here and by the counterpart: 21 supported, 31 deferred, 24 excluded, 7 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TreeView``. Members declared here and by the counterpart: 25 supported, 31 deferred, 24 excluded, 3 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -538,7 +538,7 @@ Counterpart: ``TreeView``. Members declared here and by the counterpart: 21 supp
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``CheckBoxes``
      - none
@@ -574,11 +574,11 @@ Counterpart: ``TreeView``. Members declared here and by the counterpart: 21 supp
    * - property
      - ``Indent``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ItemHeight``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``LabelEdit``
      - none
@@ -630,7 +630,7 @@ Counterpart: ``TreeView``. Members declared here and by the counterpart: 21 supp
    * - property
      - ``ShowPlusMinus``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowRootLines``
      - none

@@ -347,7 +347,7 @@ gui_forms::DomainUpDown
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 5 supported, 1 deferred, 1 excluded, 8 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 9 supported, 1 deferred, 1 excluded, 4 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -369,7 +369,7 @@ Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 5 s
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``SelectedIndex``
      - none
@@ -381,11 +381,11 @@ Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 5 s
    * - property
      - ``Sorted``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Wrap``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``PaddingChanged``
      - none
@@ -401,7 +401,7 @@ Counterpart: ``DomainUpDown``. Members declared here and by the counterpart: 5 s
    * - method
      - GUI.Forms-only
      - ``domain_up_down_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``initialize_control_tree``

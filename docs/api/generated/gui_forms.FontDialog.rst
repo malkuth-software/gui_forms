@@ -342,7 +342,7 @@ gui_forms::FontDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 supported, 1 deferred, 13 excluded, 5 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``FontDialog``. Members declared here and by the counterpart: 19 supported, 1 deferred, 13 excluded, 2 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -384,7 +384,7 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - property
      - ``Font``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FontMustExist``
      - none
@@ -396,7 +396,7 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - property
      - ``MinSize``
      - ``minimum_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Options``
      - none
@@ -408,7 +408,7 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - property
      - ``ShowApply``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowColor``
      - none

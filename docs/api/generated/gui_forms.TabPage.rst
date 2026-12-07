@@ -170,7 +170,7 @@ gui_forms::TabPage
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TabPage``. Members declared here and by the counterpart: 6 supported, 2 deferred, 7 excluded, 7 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TabPage``. Members declared here and by the counterpart: 7 supported, 2 deferred, 7 excluded, 6 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -192,7 +192,7 @@ Counterpart: ``TabPage``. Members declared here and by the counterpart: 6 suppor
    * - property
      - ``ImageIndex``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ImageKey``
      - none

@@ -2625,7 +2625,7 @@ gui_forms::DataGridView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179 supported, 63 deferred, 139 excluded, 71 unclassified; 71 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216 supported, 63 deferred, 139 excluded, 34 unclassified; 71 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -2659,55 +2659,55 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``AllowUserToAddRows``
      - ``allow_user_to_add_rows``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AllowUserToDeleteRows``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AllowUserToOrderColumns``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AllowUserToResizeColumns``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AllowUserToResizeRows``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AlternatingRowsDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoGenerateColumns``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoSizeColumnsMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoSizeRowsMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``BackgroundColor``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CellBorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ClipboardCopyMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnCount``
      - ``columns``
@@ -2715,23 +2715,23 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``ColumnHeadersBorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersHeight``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersHeightSizeMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Columns``
      - ``columns``
@@ -2755,11 +2755,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``DataSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``EditingControl``
      - ``editing_control``
@@ -2771,11 +2771,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``EditMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``EnableHeadersVisualStyles``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FirstDisplayedCell``
      - ``first_displayed_row``
@@ -2795,7 +2795,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``GridColor``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``HorizontalScrollBar``
      - ``horizontal_scroll_bar``
@@ -2819,7 +2819,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``MultiSelect``
      - ``multi_select``
-     - unclassified (untested)
+     - supported
    * - property
      - ``NewRowIndex``
      - ``new_row_index``
@@ -2827,11 +2827,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ReadOnly``
      - ``read_only``
-     - unclassified (untested)
+     - supported
    * - property
      - ``RowCount``
      - ``row_count``
@@ -2839,19 +2839,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``RowHeadersBorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersWidth``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersWidthSizeMode``
      - none
@@ -2863,11 +2863,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``RowsDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowTemplate``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ScrollBars``
      - none
@@ -2891,19 +2891,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``ShowCellErrors``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowCellToolTips``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowEditingIcon``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowRowErrors``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SortedColumn``
      - ``sorted_column``
@@ -2915,7 +2915,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``StandardTab``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``this[]``
      - ``cell_value``

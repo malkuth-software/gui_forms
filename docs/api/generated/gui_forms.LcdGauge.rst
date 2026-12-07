@@ -176,7 +176,7 @@ gui_forms::LcdGauge
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 3 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 0 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -194,11 +194,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 5 su
    * - property
      - GUI.Forms-only
      - ``backlight``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_color``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_level``
@@ -214,7 +214,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 5 su
    * - method
      - GUI.Forms-only
      - ``lcd_gauge_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``note_activity``

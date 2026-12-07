@@ -277,7 +277,7 @@ gui_forms::NotifyIcon
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 19 supported, 5 deferred, 0 excluded, 2 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 21 supported, 5 deferred, 0 excluded, 0 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -307,11 +307,11 @@ Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 19 su
    * - property
      - ``ContextMenuStrip``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Icon``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Tag``
      - none

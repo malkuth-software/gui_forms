@@ -448,7 +448,7 @@ gui_forms::NumericUpDown
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 10 supported, 2 deferred, 1 excluded, 13 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 20 supported, 2 deferred, 1 excluded, 3 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -470,31 +470,31 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 10
    * - property
      - ``DecimalPlaces``
      - ``decimal_places``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Hexadecimal``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Increment``
      - ``increment``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Maximum``
      - ``maximum``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Minimum``
      - ``minimum``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ThousandsSeparator``
      - ``thousands_separator``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Value``
      - ``value``
@@ -530,7 +530,7 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 10
    * - property
      - GUI.Forms-only
      - ``scrub``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``scrub_glow``
@@ -550,7 +550,7 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 10
    * - property
      - GUI.Forms-only
      - ``text_alignment``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``initialize_control_tree``
@@ -558,7 +558,7 @@ Counterpart: ``NumericUpDown``. Members declared here and by the counterpart: 10
    * - method
      - GUI.Forms-only
      - ``numeric_up_down_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_range``

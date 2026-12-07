@@ -420,7 +420,7 @@ gui_forms::Button
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Button``. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 7 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Button``. Members declared here and by the counterpart: 15 supported, 0 deferred, 0 excluded, 1 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -438,7 +438,7 @@ Counterpart: ``Button``. Members declared here and by the counterpart: 9 support
    * - property
      - ``AutoSizeMode``
      - ``auto_size_mode``
-     - unclassified (untested)
+     - supported
    * - property
      - ``DialogResult``
      - none
@@ -462,7 +462,7 @@ Counterpart: ``Button``. Members declared here and by the counterpart: 9 support
    * - property
      - GUI.Forms-only
      - ``danger``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``danger_glow``
@@ -474,11 +474,11 @@ Counterpart: ``Button``. Members declared here and by the counterpart: 9 support
    * - property
      - GUI.Forms-only
      - ``flat_border_width``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``visual_style``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``dialog_result_changed``
@@ -490,8 +490,8 @@ Counterpart: ``Button``. Members declared here and by the counterpart: 9 support
    * - method
      - GUI.Forms-only
      - ``button_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``danger_glow_level``
-     - unclassified (untested)
+     - supported

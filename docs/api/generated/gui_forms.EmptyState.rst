@@ -200,7 +200,7 @@ gui_forms::EmptyState
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 2 supported, 0 deferred, 0 excluded, 3 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 0 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -222,12 +222,12 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 2 su
    * - property
      - GUI.Forms-only
      - ``image``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``title``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``empty_state_property_entries``
-     - unclassified (untested)
+     - supported

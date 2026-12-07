@@ -341,7 +341,7 @@ gui_forms::IndicatorLamp
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 6 supported, 0 deferred, 0 excluded, 7 unclassified; 13 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 1 unclassified; 13 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -363,19 +363,19 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 6 su
    * - property
      - GUI.Forms-only
      - ``lamp_color``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_sparkle``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_style``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``light_planes``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``light_planes_shown``
@@ -391,7 +391,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 6 su
    * - property
      - GUI.Forms-only
      - ``state``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``text``
@@ -399,7 +399,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 6 su
    * - method
      - GUI.Forms-only
      - ``indicator_lamp_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``state_name``

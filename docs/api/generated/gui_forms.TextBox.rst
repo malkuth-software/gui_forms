@@ -940,7 +940,7 @@ gui_forms::TextBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 supported, 4 deferred, 1 excluded, 21 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBox``. Members declared here and by the counterpart: 32 supported, 4 deferred, 1 excluded, 14 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -962,15 +962,15 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``AutoCompleteCustomSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCompleteMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCompleteSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CharacterCasing``
      - none
@@ -978,11 +978,11 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``PasswordChar``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``PlaceholderText``
      - ``placeholder_text``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ScrollBars``
      - none
@@ -990,11 +990,11 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``TextAlign``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseSystemPasswordChar``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``TextAlignChanged``
      - none

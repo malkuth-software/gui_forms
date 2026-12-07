@@ -233,7 +233,7 @@ gui_forms::Sparkline
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 6 supported, 0 deferred, 0 excluded, 4 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 1 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -247,7 +247,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 6 su
    * - property
      - GUI.Forms-only
      - ``capacity``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``extent``
@@ -255,7 +255,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 6 su
    * - property
      - GUI.Forms-only
      - ``fill``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``latest``
@@ -283,4 +283,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 6 su
    * - method
      - GUI.Forms-only
      - ``sparkline_property_entries``
-     - unclassified (untested)
+     - supported

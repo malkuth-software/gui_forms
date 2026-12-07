@@ -539,7 +539,7 @@ gui_forms::DateTimePicker
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 14 supported, 5 deferred, 20 excluded, 17 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 21 supported, 5 deferred, 20 excluded, 10 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -585,19 +585,19 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 1
    * - property
      - ``CustomFormat``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DropDownAlign``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Format``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MaxDate``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MaximumDateTime``
      - none
@@ -605,7 +605,7 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 1
    * - property
      - ``MinDate``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MinimumDateTime``
      - none
@@ -625,11 +625,11 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 1
    * - property
      - ``ShowCheckBox``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowUpDown``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Value``
      - none

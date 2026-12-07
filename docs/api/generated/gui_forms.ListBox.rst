@@ -565,7 +565,7 @@ gui_forms::ListBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 supported, 17 deferred, 10 excluded, 13 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListBox``. Members declared here and by the counterpart: 24 supported, 17 deferred, 10 excluded, 9 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -583,7 +583,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ColumnWidth``
      - none
@@ -611,7 +611,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``ItemHeight``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Items``
      - ``items``
@@ -623,7 +623,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``PreferredHeight``
      - none
@@ -655,7 +655,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``TopIndex``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseCustomTabOffsets``
      - none

@@ -311,7 +311,7 @@ gui_forms::Panel
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Panel``. Members declared here and by the counterpart: 8 supported, 0 deferred, 1 excluded, 7 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Panel``. Members declared here and by the counterpart: 12 supported, 0 deferred, 1 excluded, 3 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -329,15 +329,15 @@ Counterpart: ``Panel``. Members declared here and by the counterpart: 8 supporte
    * - property
      - ``AutoSizeMode``
      - ``auto_size_mode``
-     - unclassified (untested)
+     - supported
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TabStop``
      - ``tab_stop``
-     - unclassified (untested)
+     - supported
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -381,7 +381,7 @@ Counterpart: ``Panel``. Members declared here and by the counterpart: 8 supporte
    * - method
      - GUI.Forms-only
      - ``clear_style``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``panel_property_entries``

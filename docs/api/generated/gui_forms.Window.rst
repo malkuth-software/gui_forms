@@ -928,7 +928,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 302 supported, 27 deferred, 52 excluded, 56 unclassified; 297 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 314 supported, 27 deferred, 52 excluded, 44 unclassified; 297 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -982,7 +982,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``ControlBox``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DesktopBounds``
      - none
@@ -1002,7 +1002,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``FormBorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FormCaptionBackColor``
      - none
@@ -1026,7 +1026,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``Icon``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``IsMdiChild``
      - none
@@ -1058,7 +1058,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``MaximizeBox``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MaximizedBounds``
      - none
@@ -1086,7 +1086,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``MinimizeBox``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Modal``
      - none
@@ -1094,7 +1094,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``Opacity``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``OwnedForms``
      - none
@@ -1102,7 +1102,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``Owner``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RestoreBounds``
      - none
@@ -1118,7 +1118,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``ShowInTaskbar``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowWithoutActivation``
      - none
@@ -1134,7 +1134,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``StartPosition``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TabIndex``
      - none
@@ -1150,7 +1150,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``TopMost``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TransparencyKey``
      - none
@@ -1158,7 +1158,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - ``WindowState``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``Activated``
      - none
@@ -1538,7 +1538,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 302 support
    * - property
      - GUI.Forms-only
      - ``chrome``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``chrome_insets``
