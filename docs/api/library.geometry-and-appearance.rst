@@ -4907,7 +4907,7 @@ Types
 
    .. cpp:member:: constexpr std::size_t maximum_points
 
-      Raised from 256 with the move of the path reader to STXlib (owner, 2026-12-02: "accepted on increasing the cap"). Default: ``16384U``.
+      What one theme string of path data can hold (coordinator ruling, 2026-12-06): a byte of path data adds at most two points (the densest form, an arc, lowers to at most twelve points from at least ten bytes; a repeated Z adds one move a byte), so 8192 points. Default: ``2U * maximum_theme_string_bytes``.
 
    .. cpp:member:: constexpr double maximum_units
 
@@ -13300,6 +13300,14 @@ Functions, constants and aliases
 .. cpp:var:: constexpr double maximum_procedural_tile
 
    Value: ``256.0``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
+
+.. cpp:var:: constexpr std::size_t maximum_theme_string_bytes
+
+   The most bytes a theme string holds between its quotes (E505 string_too_long): the theme language's maximum_string_bytes is this value, and a clip path's point cap is derived from it. Value: ``4U * 1024U``.
 
 .. cpp:namespace:: gui_forms
 

@@ -636,12 +636,14 @@ There is no `transform-origin`: the centre is the only origin.
 A material's `clip-path` (`none`, `polygon()` or `path()`) draws only the
 inside of an outline: the face, its shadows, glows, filters and
 reflection alike. `polygon([nonzero | evenodd,] <x> <y>, ...)` takes three
-to 16384 vertices, each a length or a percentage of the box (an em length
+to 8192 vertices, each a length or a percentage of the box (an em length
 refuses the theme, so the outline never follows the font).
 `path([nonzero | evenodd,] "<SVG path data>")` takes every SVG path
 command (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z`), absolute or
-relative, in pixels from the box's top-left corner, up to 16384 points
-after lowering. Written `path([nonzero | evenodd,] box <w> <h>, "...")`, the
+relative, in pixels from the box's top-left corner, up to 8192 points
+after lowering: what one string can hold, since a string is at most 4096
+bytes (E505) and a byte of path data adds at most two points. A path past
+it is refused with E403 (value_out_of_range), the detail naming the limit. Written `path([nonzero | evenodd,] box <w> <h>, "...")`, the
 path is drawn on a `w` by `h` grid stretched over the box, so an icon's
 outline (`box 24 24`) fits any size. The path data is read by STXlib's
 path reader, the one the SVG reader uses. `S` and `T` become a cubic and a quadratic whose first

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gui_forms/surface_material/types/surface_material_types.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -20,8 +22,10 @@ namespace gui_forms::theme_language {
 // CR LF and CR each end one line; a form feed is whitespace and ends none.
 
 inline constexpr std::size_t maximum_sheet_bytes = 1024U * 1024U;
-// The most bytes between a string's quotes, as written (E2).
-inline constexpr std::size_t maximum_string_bytes = 4U * 1024U;
+// The most bytes between a string's quotes, as written (E2); public as
+// gui_forms::maximum_theme_string_bytes, which MaterialClipPath's point cap
+// is derived from.
+inline constexpr std::size_t maximum_string_bytes = gui_forms::maximum_theme_string_bytes;
 
 // A byte position in a sheet, from its first byte (a byte order mark
 // included). Distinct from a column and from a token's index.

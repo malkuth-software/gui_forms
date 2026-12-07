@@ -20,7 +20,8 @@ clip-path: path(evenodd, "M 0 8 A 8 8 0 0 1 16 8 L 16 24 L 0 24 Z");
 
 `path()` takes every SVG path command (`M`, `L`, `H`, `V`, `C`, `S`, `Q`,
 `T`, `A`, `Z`), absolute or relative, in pixels from the box's top-left
-corner, up to 16384 points after lowering, with the `nonzero` or `evenodd`
+corner, up to 8192 points after lowering (two a byte of a theme string's
+4096), with the `nonzero` or `evenodd`
 fill rule. `path(box 24 24, "...")` draws it on a 24 by 24 grid
 stretched over the box instead. `S` and `T` reflect the previous control point as SVG does, and
 an arc becomes one to four cubic curves by SVG's own conversion to a centre

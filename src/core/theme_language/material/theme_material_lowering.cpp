@@ -2674,7 +2674,8 @@ bool MaterialReader::read_polygon(std::size_t function, MaterialClipPath& clip) 
     const std::size_t vertices = parts.size() - first_vertex;
     if (vertices < 3U) return fail(DiagnosticCode::value_syntax, written.token, "at least three vertices");
     if (vertices > MaterialClipPath::maximum_points) {
-        return fail(DiagnosticCode::value_out_of_range, written.token, "at most 16384 vertices");
+        return fail(DiagnosticCode::value_out_of_range, written.token,
+                    "at most " + std::to_string(MaterialClipPath::maximum_points) + " vertices");
     }
     for (std::size_t vertex = first_vertex; vertex < parts.size(); ++vertex) {
         const ComponentRange part = parts[vertex];
@@ -2752,7 +2753,10 @@ bool MaterialReader::read_svg_path(std::size_t function, MaterialClipPath& clip)
     switch (problem) {
     case SvgPathProblem::none: return true;
     case SvgPathProblem::too_large:
-        return fail(DiagnosticCode::value_out_of_range, data.token, "at most 16384 points within 100000px");
+        return fail(DiagnosticCode::value_out_of_range, data.token,
+                    "at most " + std::to_string(MaterialClipPath::maximum_points) +
+                        " points (two a byte of the string's " + std::to_string(maximum_string_bytes) +
+                        ") within 100000px");
     case SvgPathProblem::syntax:
     default: break;
     }
