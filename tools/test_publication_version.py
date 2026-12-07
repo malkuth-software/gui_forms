@@ -72,3 +72,26 @@ class SelectTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PublishedSeriesTests(unittest.TestCase):
+    def test_a_dispatched_publish_lands_above_every_published_release(self) -> None:
+        # release.yml's dispatch run 515 came out as 1.0.515 after native.yml's 1.0.1744.
+        published: set[int] = {1735, 1738, 1740, 1741, 1744}
+        data = pv.select("1.0.0", "workflow_dispatch", pv.MAIN_REF, 515, True, published)
+        self.assertEqual(data["version"], "1.0.1745")
+        self.assertEqual(data["publish"], "true")
+
+    def test_a_push_above_the_published_releases_keeps_its_run_number(self) -> None:
+        self.assertEqual(pv.select("1.0.0", "push", pv.MAIN_REF, 1760, False, {1744, 1745})["version"], "1.0.1760")
+
+    def test_a_rerun_keeps_the_version_its_run_already_published(self) -> None:
+        self.assertEqual(pv.select("1.0.0", "push", pv.MAIN_REF, 1760, False, {1744, 1760, 1761})["version"], "1.0.1760")
+
+    def test_only_the_baseline_series_counts(self) -> None:
+        tags: list[str] = ["refs/tags/v1.0.1744", "refs/tags/v1.1.9000", "refs/tags/v0.9.5000", "refs/tags/release-1",
+                           "refs/tags/v1.0.515", "v1.0.12"]
+        self.assertEqual(pv.published_patches("1.0.0", tags), {1744, 515, 12})
+
+    def test_no_published_release_leaves_patch_plus_run_number(self) -> None:
+        self.assertEqual(pv.select("0.1.0", "push", pv.MAIN_REF, 42, False, set())["version"], "0.1.42")
