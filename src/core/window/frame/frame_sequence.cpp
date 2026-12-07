@@ -693,6 +693,11 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_timed(Painter& paint
     std::vector<PaintedLiveFrame>& painted_live = Access::painted_live_frames(surface_);
     painted_live.clear();
     painter.take_painted_live_frames(painted_live);
+    // With what the window's own framebuffers drew since (the backplane
+    // replay, the band strips): this paint carries them to the screen.
+    std::vector<PaintedLiveFrame>& offscreen_live = Access::offscreen_live_frames(surface_);
+    painted_live.insert(painted_live.end(), offscreen_live.begin(), offscreen_live.end());
+    offscreen_live.clear();
     if (receipt.present()) {
         Access::painted_live_revision(surface_) = (*receipt.value()).rendered_revision;
     } else {

@@ -183,8 +183,13 @@ bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, 
     replay_backplane_subtree(root_, covered, painter);
     painter.restore();
     (*framebuffer).end();
+    keep_offscreen_live_frames(*framebuffer);
     copy_framebuffer_rows(image, *framebuffer, extent.width, extent.height, FramebufferCopy::from_framebuffer);
     return true;
+}
+
+void SurfaceRoot::keep_offscreen_live_frames(PaintFramebuffer& framebuffer) {
+    framebuffer.painter().take_painted_live_frames(offscreen_live_frames_);
 }
 
 // Recurses once per control level: bounded by maximum_control_tree_depth

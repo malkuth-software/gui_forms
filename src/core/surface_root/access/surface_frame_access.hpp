@@ -46,6 +46,9 @@ public:
     [[nodiscard]] static std::vector<PaintedLiveFrame>& painted_live_frames(SurfaceRoot& root) noexcept {
         return root.painted_live_frames_;
     }
+    [[nodiscard]] static std::vector<PaintedLiveFrame>& offscreen_live_frames(SurfaceRoot& root) noexcept {
+        return root.offscreen_live_frames_;
+    }
     [[nodiscard]] static std::uint64_t& painted_live_revision(SurfaceRoot& root) noexcept {
         return root.painted_live_revision_;
     }

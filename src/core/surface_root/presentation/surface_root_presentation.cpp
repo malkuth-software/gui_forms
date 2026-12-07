@@ -925,7 +925,13 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
         std::vector<PaintedLiveFrame> shown;
         shown.swap(painted_live_frames_);
         for (const PaintedLiveFrame& frame : shown) {
-            if (frame.surface) (*frame.surface).notify_presented(frame.generation, timing);
+            if (!frame.surface) continue;
+            // Once per surface and present: a host that presented this
+            // generation directly has reported it already (LiveSurface::
+            // notify_presented also folds a second report of the same
+            // generation in the same refresh into the first).
+            if ((*frame.surface).presentation_record().presented_generation >= frame.generation) continue;
+            (*frame.surface).notify_presented(frame.generation, timing);
         }
     }
     metrics_.record_present(duration_nanoseconds, presented.device_pixels,

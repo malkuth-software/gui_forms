@@ -2095,6 +2095,9 @@ bool SkiaRaster::carried_on_resize() const noexcept {
 }
 
 void SkiaRaster::begin_frame(const DamageRegion& damage) {
+    // A new frame: frames an earlier one drew and nobody took are not this
+    // frame's (a capture's framebuffer is never asked).
+    painted_live_frames_.clear();
     (*impl_).close_groups();
     SkCanvas* canvas = (*impl_).canvas();
     if (canvas == nullptr) {
@@ -2342,6 +2345,7 @@ PreparedTextStatus SkiaRaster::begin_prepared_frame(const Size logical_size,
 }
 PreparedTextStatus SkiaRaster::begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage) {
     if (!(*impl_).prepared_frame.on_executor()) return PreparedTextStatus::wrong_executor;
+    painted_live_frames_.clear();
     const PreparedTextStatus status = (*impl_).prepared_frame.begin(extent, damage);
     return enter_prepared_frame(status, extent.logical().size(), extent.scale().value(), damage);
 }

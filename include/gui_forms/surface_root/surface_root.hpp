@@ -4816,6 +4816,13 @@ private:
     // frames supersede theirs.
     std::vector<PaintedLiveFrame> painted_live_frames_{};
     std::uint64_t painted_live_revision_{};
+    // Live frames drawn into the window's own framebuffers (the backplane
+    // replay, the band strips), which the next paint's receipt carries to
+    // the screen with its own (keep_offscreen_live_frames).
+    std::vector<PaintedLiveFrame> offscreen_live_frames_{};
+    // Takes the live frames `framebuffer`'s painter drew into
+    // offscreen_live_frames_.
+    void keep_offscreen_live_frames(PaintFramebuffer& framebuffer);
 
 protected:
     // The owned_ accessors of the two members whose types are declared

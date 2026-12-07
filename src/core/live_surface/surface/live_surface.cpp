@@ -310,6 +310,13 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         LivePresentationRecord& record = (*state_).presentation_record;
+        // One present, one report: the same generation reported again for
+        // the same refresh (the host presented it directly and the window's
+        // paint drew it too) is the report already counted.
+        const bool repeated = record.presents > 0U && generation == record.presented_generation &&
+                              timing.source != LiveTimingSource::none && record.timing.source != LiveTimingSource::none &&
+                              timing.last_vblank == record.timing.last_vblank;
+        if (repeated) return;
         // Generations only grow: a late report of an older frame keeps the
         // newer one, but still counts as a tick.
         if (generation > record.presented_generation) record.presented_generation = generation;
