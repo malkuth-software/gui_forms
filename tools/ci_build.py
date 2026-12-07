@@ -57,9 +57,11 @@ def check_windows_sdk_imports(sdk: Path) -> None:
     build tree to check its programs the same way.
     """
     from package_notices import WINDOWS_FORBIDDEN_RUNTIME_DLL, WINDOWS_SYSTEM_DLLS
-    objdump: str | None = shutil.which('objdump') or shutil.which('llvm-objdump')
+    # llvm-objdump first: it reads every target's images, and a bare objdump on PATH can be a GNU
+    # binutils of another architecture (the windows-11-arm runner's C:\mingw64\bin reads no ARM64 image).
+    objdump: str | None = shutil.which('llvm-objdump') or shutil.which('objdump')
     if objdump is None:
-        raise RuntimeError('objdump (or llvm-objdump) is needed to check the installed DLLs')
+        raise RuntimeError('llvm-objdump (or objdump) is needed to check the installed DLLs')
     dlls: list[Path] = sorted(path for pattern in ('*.dll', '*.exe') for path in sdk.rglob(pattern)
                               if not {'CMakeFiles', 'meson-private'} & set(path.relative_to(sdk).parts))
     if not dlls:
