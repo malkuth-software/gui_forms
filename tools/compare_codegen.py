@@ -4,7 +4,7 @@
 Run by the integrator on the M4 after building BEFORE and AFTER with identical flags. It runs llvm-objdump
 and llvm-nm only; it compiles nothing:
 
-  compare_codegen.py --objdump $(brew --prefix llvm@22)/bin/llvm-objdump \\
+  compare_codegen.py --objdump $(brew --prefix llvm@23)/bin/llvm-objdump \\
       BEFORE/libgui_forms_core.a AFTER/libgui_forms_core.a [more pairs: BEFORE/x.a AFTER/x.a ...]
   compare_codegen.py --full ...      lists every name (default: the first 40 of each kind)
 

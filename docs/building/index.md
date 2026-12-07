@@ -19,22 +19,22 @@ All commands run from the repository root.
 First follow [Installation](../user/install.md#configure-build-install) to configure for
 your platform. Linux requires an enabled X11 host; the CPU renderer,
 `stx_skia` from the stx package (below), is linked on every platform.
-Every platform builds against LLVM's libc++ 22: the pinned macOS 14
+Every platform builds against LLVM's libc++ 23: the pinned macOS 14
 runtime, on Windows libc++ built against STXlib's own runtime
 (`tools/own_runtime.py`; below), and on Linux the
 harness's own runtime. `template_harness/harness/build_linux_runtimes.py`
-builds libc++, libc++abi and libunwind from the pinned LLVM 22.1.8 as
+builds libc++, libc++abi and libunwind from the pinned LLVM 23.1.7 as
 position-independent, hermetic static archives for the host's C library
-(glibc or musl) into `.build/toolchain/llvm-22.1.8-linux-<arch>-<libc>`;
+(glibc or musl) into `.build/toolchain/llvm-23.1.7-linux-<arch>-<libc>`;
 set `GUI_FORMS_LLVM_RUNTIME` to that prefix, as on macOS. The runtime is
 then the same on every distribution, and `gui_forms_abi` can carry it
 (Alpine's own `libc++abi.a` is not position independent). The
-distribution's clang 22 (apt.llvm.org's `clang-22`; Alpine's `clang`,
+distribution's clang 23 (apt.llvm.org's `clang-23`; Alpine's `clang`,
 `compiler-rt`) is only the bootstrap compiler. On Linux
-`cmake/llvm22.cmake` refuses to configure without the archives, compiles
+`cmake/llvm.cmake` refuses to configure without the archives, compiles
 against the runtime's headers, links the archives with `-nostdlib++` (they
 end every C++ link line), and the configure refuses a tree whose C++
-library is not libc++ 22. The Clang plugin
+library is not libc++ 23. The Clang plugin
 (`GUI_FORMS_LOCALIZABLE_PLUGIN`) is the exception: it is built with the
 distribution's libstdc++, because the compiler it loads into links that.
 Linux programs, like Windows ones, carry libc++ statically: each
@@ -156,7 +156,7 @@ every report stopping its test, with borrowed views checked
 (`GUI_FORMS_CHECKED_BORROWS`); [Contributing](../dev/contributing.md) has
 the details. On macOS the sanitizer flags reach CMake through `CFLAGS`,
 `CXXFLAGS`, `OBJCXXFLAGS` and `LDFLAGS` rather than `-DCMAKE_<LANG>_FLAGS`.
-`cmake/llvm22.cmake` puts the pinned libc++ headers and runtime link flags
+`cmake/llvm.cmake` puts the pinned libc++ headers and runtime link flags
 in `CMAKE_<LANG>_FLAGS_INIT`, which a command-line `-DCMAKE_<LANG>_FLAGS`
 replaces: the tree then compiles against Homebrew's libc++ headers (the
 first macOS attempt failed in `dock_site.cpp` with "'from_chars' is
@@ -165,8 +165,8 @@ uninstrumented. CMake reads those variables only when it first configures a
 tree, so delete a macOS `gui-forms-sanitize` tree configured before this
 change. On Linux the sanitizer flags still arrive as `-DCMAKE_<LANG>_FLAGS`,
 which would drop the toolchain's `-stdlib=libc++` the same way; there
-`cmake/llvm22.cmake` appends the libc++ flags to such a value, so the
-sanitized tree builds against libc++ 22 like the plain one (LeakSanitizer
+`cmake/llvm.cmake` appends the libc++ flags to such a value, so the
+sanitized tree builds against libc++ 23 like the plain one (LeakSanitizer
 then sees libc++'s allocations, as on macOS, and AddressSanitizer checks
 libc++'s container annotations).
 
@@ -266,8 +266,8 @@ architecture, `clang --version`) with the results in the notes repository
 Windows builds target x86_64-pc-windows-msvc on STXlib's own runtime
 (owner, 2026-11-24): no MinGW, Visual C++ tools or Windows SDK. Follow
 [Installation](../user/install): `tools/own_runtime.py build` makes the
-runtime (STXlib at the commit stx pins, libc++ 22.1.8 static with
-`_LIBCPP_NO_VCRUNTIME`), and `cmake/llvm22-windows-msvc.cmake` with
+runtime (STXlib at the commit stx pins, libc++ 23.1.7 static with
+`_LIBCPP_NO_VCRUNTIME`), and `cmake/llvm-windows-msvc.cmake` with
 `GUI_FORMS_MSVC_RUNTIME=OWN` builds against it. The include order is
 libc++, clang's resource headers, STXlib's C library headers and STXlib's
 Windows API headers, behind `-nostdinc`. Every link passes `-nostdlib` and
@@ -291,9 +291,9 @@ file. Every DLL the tree built, `gui_forms_abi1.dll` among them, must
 import only system DLLs and `ucrtbase.dll`.
 
 The target can be checked from a Mac: `tools/own_runtime.py build` cross
-builds the runtime with Homebrew's `llvm@22` and `lld`, and a configure with
+builds the runtime with Homebrew's `llvm@23` and `lld`, and a configure with
 a toolchain file that sets `CMAKE_SYSTEM_NAME` to `Windows` before including
-`cmake/llvm22-windows-msvc.cmake` compiles the tree for the target. Running
+`cmake/llvm-windows-msvc.cmake` compiles the tree for the target. Running
 a program still needs Windows or Wine.
 
 ### Cross builds
@@ -342,14 +342,14 @@ Release links prune what a program does not reach: sources are compiled
 with `-ffunction-sections -fdata-sections` and linked with `--gc-sections`
 (`-dead_strip` on macOS). Every platform links with lld of the pinned LLVM
 release, named by path: `lld-link` on Windows, `ld64.lld` on macOS and
-`ld.lld` on Linux (`cmake/llvm22.cmake` finds it beside clang;
+`ld.lld` on Linux (`cmake/llvm.cmake` finds it beside clang;
 `GUI_FORMS_LLD` names another). On macOS it is the patched `ld64.lld`
-template_harness pins (LLVM 22.1.8 with llvm/llvm-project PR #225055,
+template_harness pins (LLVM 23.1.7 with llvm/llvm-project PR #225055,
 against duplicate `__unwind_info` entries that abort exceptions;
 template_harness `docs/patched-linker.md`): the harness's `pinned_lld.py`
 downloads it once from its public release, checks its SHA-256 and caches it
 under `<workspace>/.toolchain/lld/`, with no fallback to Homebrew's
-`lld@22`; `GUI_FORMS_LLD_OVERRIDE` names a local build, which must match
+`lld@23`; `GUI_FORMS_LLD_OVERRIDE` names a local build, which must match
 the pin unless `HARNESS_LLD_UNPINNED=1`. The configure stops, naming the
 linker, when a link would run anything else, and macOS CI fails a build
 whose `__unwind_info` lists a function twice

@@ -80,7 +80,7 @@ def host_target() -> str:
 
 def check_target(target: str, host: str) -> None:
     """Raise ValueError unless target can be built on host: the host's own platform, or on a Windows host
-    either Windows target (the LLVM 22 toolchain emits both; main names the one chosen)."""
+    either Windows target (the LLVM 23 toolchain emits both; main names the one chosen)."""
     if target not in TARGETS:
         raise ValueError(f"unknown target {target}; the targets are {', '.join(TARGETS)}")
     if target.startswith("windows-") and host.startswith("windows-"):
@@ -156,7 +156,7 @@ def sdk_only_options(target: str, source: Path, work: Path, revision: str) -> li
     build-machine paths into the programs that link them. The maps go in the
     Release flags, with CMake's own Release flags repeated, not in
     CMAKE_<LANG>_FLAGS: an option for the latter replaces the toolchain's
-    CMAKE_<LANG>_FLAGS_INIT (cmake/llvm22.cmake's libc++ selection), as
+    CMAKE_<LANG>_FLAGS_INIT (cmake/llvm.cmake's libc++ selection), as
     tools/profile_cache.py notes. cmake/Stx.cmake forwards the Release flags
     to the stx package, so its sources, fetched under work, are mapped too.
     """

@@ -12,7 +12,7 @@ import ci_build
 
 # Options whose values are paths of the tree or build that ran the configure;
 # only their presence and file names are compared.
-PATH_OPTIONS: dict[str, str] = {"CMAKE_TOOLCHAIN_FILE": "cmake/llvm22.cmake"}
+PATH_OPTIONS: dict[str, str] = {"CMAKE_TOOLCHAIN_FILE": "cmake/llvm.cmake"}
 # Options the two set differently by design: CI also describes the tree for
 # the test cache (gui_forms_tests builds the tests against it); each
 # installs into its own prefix.

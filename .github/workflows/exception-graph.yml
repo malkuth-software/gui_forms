@@ -3,7 +3,7 @@ name: Exception escape graph
 # whole program's call graph, every throw is caught or reaches a declared
 # edge (tools/exception_edges.toml), and no exception type leaves a noexcept
 # function, a destructor or an edge. tools/exception_graph/exception_facts (a
-# libtooling extractor built here against LLVM 22) writes each first-party
+# libtooling extractor built here against LLVM 23) writes each first-party
 # unit's facts from the compile database; tools/exception_graph/run.sh fails
 # when a unit yields none, so the graph never covers less than it says; the
 # check fails on a finding tools/exception_graph_baseline.txt does not hold
@@ -146,7 +146,7 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
-      - name: Install LLVM 22, Ninja and ccache
+      - name: Install LLVM 23, Ninja and ccache
         if: steps.scope.outputs.scope != 'none'
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
@@ -178,7 +178,7 @@ jobs:
         if: steps.scope.outputs.scope != 'none'
         with:
           path: .ci/stx-package-tools
-          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml', 'gui_forms/.github/workflows/state-machines.yml') }}
+          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml', 'gui_forms/.github/workflows/state-machines.yml') }}
       - name: Configure compiler cache
         if: steps.scope.outputs.scope != 'none'
         run: |
@@ -204,7 +204,7 @@ jobs:
           cmake -S gui_forms -B tools-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_FLAGS_RELEASE="$TOOLS_FLAGS" -DCMAKE_CXX_FLAGS_RELEASE="$TOOLS_FLAGS" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm.cmake" \
             -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package-tools" \
             -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
             -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
@@ -298,7 +298,7 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
-      - name: Install LLVM 22, Ninja and ccache
+      - name: Install LLVM 23, Ninja and ccache
         if: steps.scope.outputs.scope != 'none'
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
@@ -307,7 +307,7 @@ jobs:
         if: steps.scope.outputs.scope != 'none'
         run: python template_harness/harness/compiler_identity.py
       # Linux links the harness's static position-independent C++ runtime
-      # (template_harness build_linux_runtimes.py; cmake/llvm22.cmake refuses
+      # (template_harness build_linux_runtimes.py; cmake/llvm.cmake refuses
       # a configure without it), cached under the native jobs' key.
       - name: Select the Linux runtime prefix
         id: linux-runtime
@@ -338,7 +338,7 @@ jobs:
       - name: Build the extractor and check it against its fixtures
         if: steps.scope.outputs.scope != 'none'
         env:
-          LLVM_CONFIG: /usr/lib/llvm-22/bin/llvm-config
+          LLVM_CONFIG: /usr/lib/llvm-23/bin/llvm-config
         run: |
           if [ ! -x gui_forms/build/exception_graph/exception_facts ]; then
             sh gui_forms/tools/exception_graph/build.sh
@@ -352,7 +352,7 @@ jobs:
         if: steps.scope.outputs.scope != 'none'
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-state-machines-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-state-machines-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       # The tools tree's own package (its flags are in the stamp), under the
       # same key inputs and the flags.
       - uses: actions/cache/restore@v4
@@ -360,7 +360,7 @@ jobs:
         if: steps.scope.outputs.scope != 'none'
         with:
           path: .ci/stx-package-tools
-          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml', 'gui_forms/.github/workflows/state-machines.yml') }}
+          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml', 'gui_forms/.github/workflows/state-machines.yml') }}
       # The tools tree's objects, as the native jobs configure ccache. A pull
       # request restores its own last objects first (family ...-pr<number>-),
       # then main's; every run starts from the newest entry it can see.
@@ -411,7 +411,7 @@ jobs:
           cmake -S gui_forms -B tools-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_FLAGS_RELEASE="$TOOLS_FLAGS" -DCMAKE_CXX_FLAGS_RELEASE="$TOOLS_FLAGS" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm.cmake" \
             -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package-tools" \
             -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
             -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
@@ -443,7 +443,7 @@ jobs:
         if: steps.scope.outputs.scope != 'none'
         run: |
           cmake -S gui_forms -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm.cmake" \
             -DCMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY=ON \
             -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package" \
             -DGUI_FORMS_HOST_TOOLS_DIR="$PWD/.ci/stx-package/stx;$PWD/tools-build" \
@@ -531,7 +531,7 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
-      - name: Install LLVM 22
+      - name: Install LLVM 23
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
       - uses: actions/download-artifact@v4

@@ -10,7 +10,7 @@
 #         -DBINARIES=<a|b|...> -P cmake/CheckSystemImports.cmake
 #
 # ALLOW_SHARED_CXX_RUNTIME admits libc++, libc++abi and libunwind, for a
-# macOS runtime tree that has no archives yet (cmake/llvm22.cmake,
+# macOS runtime tree that has no archives yet (cmake/llvm.cmake,
 # GUI_FORMS_STATIC_CXX_RUNTIME OFF); every other refusal stands.
 #
 # ELF: the NEEDED entries (`objdump -p`). Mach-O: `otool -L`. PE: the DLL

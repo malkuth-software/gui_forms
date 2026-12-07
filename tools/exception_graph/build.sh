@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds exception_facts against LLVM 22: Homebrew's llvm@22 on macOS (the M4),
-# or the llvm-config on PATH (CI's apt.llvm.org llvm-22). Usage:
+# Builds exception_facts against LLVM 23: Homebrew's llvm@23 on macOS (the M4),
+# or the llvm-config on PATH (CI's apt.llvm.org llvm-23). Usage:
 #   sh tools/exception_graph/build.sh [output-directory]
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
-if [ -x /opt/homebrew/opt/llvm@22/bin/llvm-config ]; then
-    llvm_config=/opt/homebrew/opt/llvm@22/bin/llvm-config
+if [ -x /opt/homebrew/opt/llvm@23/bin/llvm-config ]; then
+    llvm_config=/opt/homebrew/opt/llvm@23/bin/llvm-config
 else
     llvm_config="${LLVM_CONFIG:-llvm-config}"
 fi

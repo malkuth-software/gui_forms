@@ -15,7 +15,7 @@ class StageToolchainTests(unittest.TestCase):
         self.root: Path = Path(self.directory.name).resolve()
         self.source: Path = self.root / 'gui_forms'
         (self.source / 'cmake').mkdir(parents=True)
-        (self.source / 'cmake/llvm22-windows-msvc.cmake').write_text('# toolchain\n', encoding='utf-8')
+        (self.source / 'cmake/llvm-windows-msvc.cmake').write_text('# toolchain\n', encoding='utf-8')
         self.staging: Path = self.root / 'staging'
         self.staging.mkdir()
 
@@ -26,16 +26,16 @@ class StageToolchainTests(unittest.TestCase):
         wrapper: Path = self.root / 'own-runtime/gui-forms-cross.cmake'
         wrapper.parent.mkdir()
         wrapper.write_text('set(CMAKE_SYSTEM_NAME Windows)\n'
-                           'set(_gf_lld_link "/opt/homebrew/opt/lld@22/bin/lld-link" CACHE FILEPATH "LLVM COFF linker")\n'
-                           f'include("{(self.source / "cmake/llvm22-windows-msvc.cmake").as_posix()}")\n',
+                           'set(_gf_lld_link "/opt/homebrew/opt/lld@23/bin/lld-link" CACHE FILEPATH "LLVM COFF linker")\n'
+                           f'include("{(self.source / "cmake/llvm-windows-msvc.cmake").as_posix()}")\n',
                            encoding='utf-8')
         settings: dict[str, str] = {'CMAKE_TOOLCHAIN_FILE': wrapper.as_posix(), 'CMAKE_BUILD_TYPE': 'Release'}
         self.assertIsNone(test_cache.stage_toolchain(settings, self.source, self.staging))
         self.assertEqual(settings['CMAKE_TOOLCHAIN_FILE'], '${CMAKE_CURRENT_LIST_DIR}/toolchain/gui-forms-cross.cmake')
         staged: str = (self.staging / 'toolchain/gui-forms-cross.cmake').read_text(encoding='utf-8')
-        self.assertIn('include("${CMAKE_CURRENT_LIST_DIR}/../source/cmake/llvm22-windows-msvc.cmake")', staged)
+        self.assertIn('include("${CMAKE_CURRENT_LIST_DIR}/../source/cmake/llvm-windows-msvc.cmake")', staged)
         self.assertIn('set(CMAKE_SYSTEM_NAME Windows)', staged)
-        self.assertIn('/opt/homebrew/opt/lld@22/bin/lld-link', staged)
+        self.assertIn('/opt/homebrew/opt/lld@23/bin/lld-link', staged)
         self.assertIn('set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/toolchain/gui-forms-cross.cmake" CACHE FILEPATH',
                       test_cache.settings_text(settings))
 
@@ -48,9 +48,9 @@ class StageToolchainTests(unittest.TestCase):
         self.assertIn('include("/elsewhere/t.cmake")', (self.staging / 'toolchain/w.cmake').read_text(encoding='utf-8'))
 
     def test_a_toolchain_in_the_tree_is_left_alone(self) -> None:
-        settings: dict[str, str] = {'CMAKE_TOOLCHAIN_FILE': test_cache.SOURCE_TOKEN + '/cmake/llvm22.cmake'}
+        settings: dict[str, str] = {'CMAKE_TOOLCHAIN_FILE': test_cache.SOURCE_TOKEN + '/cmake/llvm.cmake'}
         self.assertIsNone(test_cache.stage_toolchain(settings, self.source, self.staging))
-        self.assertEqual(settings['CMAKE_TOOLCHAIN_FILE'], test_cache.SOURCE_TOKEN + '/cmake/llvm22.cmake')
+        self.assertEqual(settings['CMAKE_TOOLCHAIN_FILE'], test_cache.SOURCE_TOKEN + '/cmake/llvm.cmake')
         self.assertFalse((self.staging / 'toolchain').exists())
         self.assertIsNone(test_cache.stage_toolchain({}, self.source, self.staging))
 
@@ -84,8 +84,8 @@ class LinkerIdentityTests(unittest.TestCase):
         lock: Path = self.root / 'template_harness/harness/toolchain.lock'
         lock.parent.mkdir(parents=True)
         lock.write_text('schema = 1\n\n[lld]\nrepository = "malkuth-software/toolchain-cache"\n'
-                        'tag = "lld-22.1.8-gf1"\nasset = "lld.tar.xz"\nsha256 = "' + 'a' * 64 + '"\n'
-                        f'member = "bin/ld64.lld"\nprogram_sha256 = "{program_sha256}"\nrelease = "22.1.8"\n',
+                        'tag = "lld-23.1.7-gf1"\nasset = "lld.tar.xz"\nsha256 = "' + 'a' * 64 + '"\n'
+                        f'member = "bin/ld64.lld"\nprogram_sha256 = "{program_sha256}"\nrelease = "23.1.7"\n',
                         encoding='utf-8')
 
     def test_the_lld_flags_leave_the_link_settings(self) -> None:
@@ -111,7 +111,7 @@ class LinkerIdentityTests(unittest.TestCase):
         self.write_lock(self.program_sha256)
         identity: dict[str, str] | None = test_cache.linker_identity(self.program.as_posix(), self.source)
         self.assertEqual(identity, {'name': 'ld64.lld', 'program_sha256': self.program_sha256,
-                                    'tag': 'lld-22.1.8-gf1', 'sha256': 'a' * 64, 'release': '22.1.8'})
+                                    'tag': 'lld-23.1.7-gf1', 'sha256': 'a' * 64, 'release': '23.1.7'})
         self.assertNotIn(self.program.as_posix(), repr(identity))
 
     def test_another_linker_is_recorded_by_its_digest_only(self) -> None:
@@ -132,8 +132,8 @@ class LinkerIdentityTests(unittest.TestCase):
         self.assertEqual(test_cache.linker_path_named('', texts), [])
 
     def test_a_system_linker_directory_is_not_a_finding(self) -> None:
-        texts: dict[str, str] = {'settings.cmake': 'set(X "/usr/lib/llvm-22/bin/clang")\n'}
-        self.assertEqual(test_cache.linker_path_named('/usr/lib/llvm-22/bin/ld.lld', texts), [])
+        texts: dict[str, str] = {'settings.cmake': 'set(X "/usr/lib/llvm-23/bin/clang")\n'}
+        self.assertEqual(test_cache.linker_path_named('/usr/lib/llvm-23/bin/ld.lld', texts), [])
 
 
 if __name__ == '__main__':

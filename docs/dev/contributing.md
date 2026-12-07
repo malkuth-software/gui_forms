@@ -114,8 +114,8 @@ trees. The sanitized objects carry `-fdebug-compilation-dir=.`, so checkouts
 with the CI layout share them through one `ccache`; a second checkout of the
 same sources compiles almost nothing.
 
-The `sanitizers` CI job builds the same tree on Linux, with Clang 22 and
-libc++ 22 like every Linux build, and packs its test cache; gui_forms_tests'
+The `sanitizers` CI job builds the same tree on Linux, with Clang 23 and
+libc++ 23 like every Linux build, and packs its test cache; gui_forms_tests'
 `sanitizers` job runs the whole suite against it. Both run only when
 requested by hand (`workflow_dispatch` with `run_sanitizers`); the gate is
 the local sanitized run of every test when a checkpoint is folded.

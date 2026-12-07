@@ -291,10 +291,10 @@ jobs:
         env:
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
           HOMEBREW_NO_AUTO_UPDATE: '1'
-        # No lld@22: macOS links run the pinned, patched ld64.lld (below).
+        # No lld@23: macOS links run the pinned, patched ld64.lld (below).
         run: |
-          brew install cmake ninja ccache llvm@22
-          echo "$(brew --prefix llvm@22)/bin" >> "$GITHUB_PATH"
+          brew install cmake ninja ccache llvm@23
+          echo "$(brew --prefix llvm@23)/bin" >> "$GITHUB_PATH"
       # The Ubuntu mirror is sometimes slow (7-11 minutes for 30 MB), so the
       # downloaded Ubuntu packages are kept in an Actions cache, refreshed once
       # per runner image; only main saves it (tools/install_linux_ci_packages.sh).
@@ -333,7 +333,7 @@ jobs:
       # The patched ld64.lld (template_harness harness/toolchain.lock;
       # docs/patched-linker.md there): an Actions cache keyed by the asset's
       # SHA-256, then pinned_lld.py, which downloads it from the public
-      # release on a miss and checks it either way. cmake/llvm22.cmake finds
+      # release on a miss and checks it either way. cmake/llvm.cmake finds
       # it in the same directory (<workspace>/.toolchain/lld/<sha256>).
       - name: Name the pinned macOS linker
         id: pinned-lld
@@ -354,7 +354,7 @@ jobs:
         run: python3 template_harness/harness/pinned_lld.py path
       - name: Select macOS 14 runtime prefix
         if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-22.1.8-macos14" >> "$GITHUB_ENV"
+        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-23.1.7-macos14" >> "$GITHUB_ENV"
       - name: Identify and verify LLVM release compiler
         if: steps.decide.outputs.skip != 'true'
         id: compiler
@@ -362,7 +362,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
         with:
-          path: .build/toolchain/llvm-22.1.8-macos14
+          path: .build/toolchain/llvm-23.1.7-macos14
           key: gui-runtimes-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
       # The pinned release when template_harness pins one, else a build
       # (tools/install_macos_runtime.sh).
@@ -510,7 +510,7 @@ jobs:
         if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         with:
           path: .ci/own-runtime
-          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake') }}
+          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake') }}
       - name: Build STXlib's own runtime and libc++ for the Windows target
         if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
@@ -519,7 +519,7 @@ jobs:
         id: stx-package
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       # tools/configure_deployment.sh: the options, shared with native.yml's
       # deployment compile shards, whose compile commands must match these.
       - name: Configure the deployment tree

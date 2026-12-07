@@ -23,7 +23,7 @@ whose SDK is published for every platform. GUI.Forms makes no breaking
 change within a major, so an app follows new builds without a pin change.
 
 You need Git, Python 3.11 or later, CMake 3.25 or later, Ninja and ccache.
-On macOS and Linux you also need LLVM 22.1.8 (clang) on `PATH`. On Windows
+On macOS and Linux you also need LLVM 23.1.7 (clang) on `PATH`. On Windows
 you need Git for Windows, whose Git Bash runs the bootstrap; the build
 restores the LLVM toolchain itself.
 

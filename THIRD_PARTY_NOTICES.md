@@ -14,7 +14,7 @@ fonts' `ATTRIBUTION.md`, the Unicode data provenance and the provenance
 records of the vendored sources. The Windows rows were checked again on
 2026-11-24, after the switch to STXlib's own runtime, from the link commands
 `tools/own_runtime.py evidence` reads: every Windows link names libc++
-22.1.8 (`libc++.lib`, `libc++experimental.lib`), STXlib's startup and C++
+23.1.7 (`libc++.lib`, `libc++experimental.lib`), STXlib's startup and C++
 runtime, STXlib's import libraries and GUID data (`ucrtbase.lib`,
 `kernel32.lib`, `uuid.lib` and the others) and GUI.Forms' and stx's own
 archives, and nothing else. gui_forms_devkit's `programs/tools/package_programs.py` checks every
@@ -42,8 +42,8 @@ program package against this file (see the end of this file).
 | Unicode Character Database (grapheme tables) | Unicode 17.0.0 | Unicode License v3 | all | `licenses/Unicode.txt` | `Unicode-LICENSE.txt` |
 | Skia (in stx_skia) | `chrome/m152`, `2a9b593b`, pruned and converted in stx's `stx_skia/` | BSD-3-Clause | all | `licenses/Skia.txt` | `Skia-LICENSE.txt` |
 | stx_skia (the CPU renderer derived from Skia) | in the stx repository, at `stx.lock`'s commit | MIT; Skia's BSD-3-Clause notices are retained | all | `licenses/stx_skia.txt` | `stx_skia-LICENSE.txt` |
-| LLVM libc++ and libc++abi | 22.1.8 | Apache-2.0 WITH LLVM-exception | macOS (bundled dylibs), Linux (statically linked) and Windows (libc++ only, statically linked; STXlib's runtime takes libc++abi's place) | `licenses/LLVM/libcxx-LICENSE.TXT`; macOS and Linux also `licenses/LLVM/libcxxabi-LICENSE.TXT` | `libc++-LICENSE.txt` (Windows); `libcxx-LICENSE.txt` and `libcxxabi-LICENSE.txt` (Linux) |
-| LLVM libunwind | 22.1.8 | Apache-2.0 WITH LLVM-exception | macOS (bundled dylib) and Linux (statically linked); Windows unwinds with the system's table-based exception handling | `licenses/LLVM/libunwind-LICENSE.TXT` | `libunwind-LICENSE.txt` (Linux) |
+| LLVM libc++ and libc++abi | 23.1.7 | Apache-2.0 WITH LLVM-exception | macOS (bundled dylibs), Linux (statically linked) and Windows (libc++ only, statically linked; STXlib's runtime takes libc++abi's place) | `licenses/LLVM/libcxx-LICENSE.TXT`; macOS and Linux also `licenses/LLVM/libcxxabi-LICENSE.TXT` | `libc++-LICENSE.txt` (Windows); `libcxx-LICENSE.txt` and `libcxxabi-LICENSE.txt` (Linux) |
+| LLVM libunwind | 23.1.7 | Apache-2.0 WITH LLVM-exception | macOS (bundled dylib) and Linux (statically linked); Windows unwinds with the system's table-based exception handling | `licenses/LLVM/libunwind-LICENSE.TXT` | `libunwind-LICENSE.txt` (Linux) |
 | miniaudio | `f40cf03f` | MIT No Attribution (its alternative 2) | SDK only (`GUIForms::Audio`) | not in a program | `miniaudio-LICENSE.txt` |
 | stx_vorbis (the owner's Vorbis decoder; its inverse MDCT runs on STXlib's FFT, under the STXlib row) | in this repository | MIT | SDK only (`GUIForms::Audio`) | not in a program | `stx_vorbis-LICENSE.txt` |
 | Portsmouth and Portsmouth Rapids fonts (the owner's) | 1.0 | MIT | all | `fonts/LICENSE-PortsmouthRapids.txt` | font directory |

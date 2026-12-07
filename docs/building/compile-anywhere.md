@@ -33,9 +33,9 @@ Only 64-bit targets are planned. Intel Macs are not a target.
 
 ## One pinned toolchain
 
-Every host builds with one LLVM release, 22.1.8: clang, lld and the LLVM
+Every host builds with one LLVM release, 23.1.7: clang, lld and the LLVM
 tools. template_harness pins it, and the configure refuses any compiler
-outside LLVM 22.1. Because clang is a cross compiler by design, the target is a
+outside LLVM 23.1. Because clang is a cross compiler by design, the target is a
 command-line choice (`-target arm64-apple-macos14`,
 `x86_64-pc-windows-msvc`, `aarch64-linux-gnu`), not a different compiler.
 
@@ -56,8 +56,8 @@ link-time optimisation on for its own release build.
 
 ### The patched macOS linker
 
-On macOS, every link runs a patched `ld64.lld`: LLVM 22.1.8's, with six
-upstream changes that are not in LLVM 22.1.8:
+On macOS, every link runs a patched `ld64.lld`: LLVM 23.1.7's, with five
+upstream changes that are not in LLVM 23.1.7:
 
 - the unwind fix,
   [llvm/llvm-project PR #225055](https://github.com/llvm/llvm-project/pull/225055)
@@ -66,8 +66,6 @@ upstream changes that are not in LLVM 22.1.8:
   ([#233911](https://github.com/llvm/llvm-project/pull/233911),
   [#234006](https://github.com/llvm/llvm-project/pull/234006) and
   [#233895](https://github.com/llvm/llvm-project/pull/233895));
-- unwind entries for functions without a symbol
-  ([#180009](https://github.com/llvm/llvm-project/pull/180009));
 - alt entries that coincide with the next atom kept with their own atom
   ([#224466](https://github.com/llvm/llvm-project/pull/224466)).
 
@@ -78,7 +76,7 @@ The unwind fix is why the patched linker exists. It concerns a rule the
 Mach-O format never writes down. The unwinder that finds a function's unwind information during a C++ exception expects
 each function offset in `__unwind_info` to appear once. Apple's own linker
 meets that expectation by never writing an entry for a code section of
-size zero. lld 22.1.8 did write one: a "no unwind info" entry at the same
+size zero. lld 23.1.7 did write one: a "no unwind info" entry at the same
 offset as the next real function. When the empty entry sorted last, an
 exception thrown through that function found no unwind information, and
 the program terminated. The format's documentation does not forbid the
@@ -102,12 +100,12 @@ nothing has to be installed beside it. On macOS it is linked statically
 when the pinned runtime carries the static archives; until then a macOS
 package bundles LLVM's runtime libraries and nothing else.
 
-- **macOS and Linux:** libc++, libc++abi and libunwind of LLVM 22.1.8,
+- **macOS and Linux:** libc++, libc++abi and libunwind of LLVM 23.1.7,
   built by the harness as static, hermetic archives: for a macOS 14
   minimum on macOS, and position independent for the host's C library on
   Linux. They are published as checksum-pinned releases beside the linker
   and fetched instead of rebuilt.
-- **Windows:** libc++ 22.1.8, built static against STXlib's own C runtime
+- **Windows:** libc++ 23.1.7, built static against STXlib's own C runtime
   and startup, over the C library every Windows 10 and 11 installation
   carries, `ucrtbase.dll`.
 

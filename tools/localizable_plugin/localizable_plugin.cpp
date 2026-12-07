@@ -1,4 +1,4 @@
-// The GUI.Forms Clang 22 plugin, with three passes (owner's choice,
+// The GUI.Forms Clang 23 plugin, with three passes (owner's choice,
 // 2026-11-02: one plugin): the localizable-literal pass below, the
 // effect pass (effect_pass.cpp), which verifies every effect program
 // registered in the unit and records what it proved, and the cast pass

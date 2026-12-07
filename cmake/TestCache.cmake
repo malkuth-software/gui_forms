@@ -60,7 +60,7 @@ endfunction()
 # records the linker by identity only (GF_TC_LINKER; tools/test_cache.py
 # refuses a cache that names it): a consumer's toolchain file finds the
 # pinned lld in its own workspace, and on Linux its own distribution's
-# ld.lld (cmake/llvm22.cmake). A value naming none is returned as it is.
+# ld.lld (cmake/llvm.cmake). A value naming none is returned as it is.
 function(_gui_forms_test_cache_without_linker value output)
     set(needles "--ld-path=" "-fuse-ld=lld")
     if(GUI_FORMS_LLD)
@@ -135,7 +135,7 @@ function(gui_forms_describe_test_cache)
                               CMAKE_CXX_STANDARD_LIBRARIES CMAKE_OBJCXX_STANDARD_LIBRARIES
                               CMAKE_C_STANDARD_LIBRARIES
                               # Windows: the own runtime the toolchain file reads
-                              # (cmake/llvm22-windows-msvc-own.cmake).
+                              # (cmake/llvm-windows-msvc-own.cmake).
                               GUI_FORMS_MSVC_RUNTIME GUI_FORMS_OWN_RUNTIME_SOURCE GUI_FORMS_OWN_RUNTIME_PREFIX
                               GUI_FORMS_LIBCXX_PREFIX GUI_FORMS_LINK_MAP
                               # A cross build: the native build whose tools the
@@ -148,7 +148,7 @@ function(gui_forms_describe_test_cache)
     # The linker the tree linked with, for its identity only (tools/test_cache.py
     # records its name and SHA-256, and the toolchain.lock pin it matches): a
     # consumer's toolchain file finds the same pinned lld in its own workspace
-    # (cmake/llvm22.cmake, pinned_lld.py), never by this machine's path.
+    # (cmake/llvm.cmake, pinned_lld.py), never by this machine's path.
     _gui_forms_test_cache_quote("${GUI_FORMS_LLD}" quoted)
     string(APPEND description "set(GF_TC_LINKER ${quoted})\n")
 

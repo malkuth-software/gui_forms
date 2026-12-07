@@ -9,45 +9,45 @@ endif()
 project(GUIForms VERSION 1.0.6 LANGUAGES C CXX)
 
 # The browser target's compiler is the pinned emsdk's clang
-# (cmake/emscripten.cmake checks the release); every other target is LLVM 22.1.
+# (cmake/emscripten.cmake checks the release); every other target is LLVM 23.1.
 if(EMSCRIPTEN)
     if(NOT DEFINED GUI_FORMS_EMSDK_VERSION)
         message(FATAL_ERROR "GUI.Forms' browser target requires cmake/emscripten.cmake as the toolchain file")
     endif()
 elseif(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR
-       NOT CMAKE_CXX_COMPILER_VERSION MATCHES "^22\\.1\\.")
-    message(FATAL_ERROR "GUI.Forms requires LLVM 22.1.x; use cmake/llvm22.cmake")
+       NOT CMAKE_CXX_COMPILER_VERSION MATCHES "^23\\.1\\.")
+    message(FATAL_ERROR "GUI.Forms requires LLVM 23.1.x; use cmake/llvm.cmake")
 endif()
 # macOS and Linux link with lld of the compiler's release, by path
-# (cmake/llvm22.cmake; owner, 2026-11-29); a configure whose links would run
+# (cmake/llvm.cmake; owner, 2026-11-29); a configure whose links would run
 # any other linker stops here, naming it. The toolchain file also runs this
 # check as every project's CMAKE_PROJECT_INCLUDE; it runs once.
 if(DEFINED GUI_FORMS_LLD)
-    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/llvm22-check-linker.cmake")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/llvm-check-linker.cmake")
 endif()
-# Linux builds against libc++ 22 (cmake/llvm22.cmake), like macOS and
+# Linux builds against libc++ 23 (cmake/llvm.cmake), like macOS and
 # Windows: a tree that would compile against libstdc++ is refused here
 # rather than at the first library difference (owner decision, 2026-11-15).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     include(CheckCXXSourceCompiles)
     check_cxx_source_compiles([=[
 #include <version>
-#if !defined(_LIBCPP_VERSION) || _LIBCPP_VERSION < 220000 || _LIBCPP_VERSION >= 230000
-#error "not libc++ 22"
+#if !defined(_LIBCPP_VERSION) || _LIBCPP_VERSION < 230000 || _LIBCPP_VERSION >= 240000
+#error "not libc++ 23"
 #endif
 int main() { return 0; }
 ]=] GUI_FORMS_LINUX_LIBCXX_22)
     if(NOT GUI_FORMS_LINUX_LIBCXX_22)
         # Not cached as a failure: the next configure checks again.
         unset(GUI_FORMS_LINUX_LIBCXX_22 CACHE)
-        message(FATAL_ERROR "GUI.Forms on Linux builds against libc++ 22 and libc++abi, linked "
-                            "statically: use cmake/llvm22.cmake with GUI_FORMS_LLVM_RUNTIME naming "
+        message(FATAL_ERROR "GUI.Forms on Linux builds against libc++ 23 and libc++abi, linked "
+                            "statically: use cmake/llvm.cmake with GUI_FORMS_LLVM_RUNTIME naming "
                             "the static runtime template_harness/harness/build_linux_runtimes.py builds")
     endif()
 endif()
 # The browser target builds the library and its web host. The Gallery model,
 # the tests and the form compiler run natively, and the Clang plugin passes load
-# into the host's LLVM 22.1, not the emsdk's clang: off unless asked for.
+# into the host's LLVM 23.1, not the emsdk's clang: off unless asked for.
 if(EMSCRIPTEN)
     set(GUI_FORMS_BUILD_GALLERY_MODEL OFF CACHE BOOL "Build the Gallery model")
     set(GUI_FORMS_BUILD_FORM_COMPILER OFF CACHE BOOL "Build and install the form compiler")
@@ -66,8 +66,8 @@ if(WIN32)
     add_compile_definitions(_WIN32_WINNT=0x0A00 WINVER=0x0A00 NOMINMAX)
 endif()
 # The Windows targets: MinGW-w64 (MINGW, the MSYS2 CLANG64 toolchain,
-# cmake/llvm22.cmake) or the MSVC target, x86_64-pc-windows-msvc, compiled by
-# the same clang with its GNU command line (cmake/llvm22-windows-msvc.cmake).
+# cmake/llvm.cmake) or the MSVC target, x86_64-pc-windows-msvc, compiled by
+# the same clang with its GNU command line (cmake/llvm-windows-msvc.cmake).
 # CMake sets MSVC only for an MSVC-style command line (cl, clang-cl), so the
 # MSVC target is recognised by the ABI the compiler simulates.
 if(WIN32 AND NOT MINGW AND CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC"
@@ -207,7 +207,7 @@ include(cmake/LocalizablePlugin.cmake)
 # Windows: every executable and DLL this project builds links its C++
 # runtime statically, so no build output or program package imports a
 # runtime DLL. GUI.Forms 1.0 ships x86_64-pc-windows-msvc on STXlib's own
-# runtime (owner, 2026-11-24; cmake/llvm22-windows-msvc-own.cmake): libc++
+# runtime (owner, 2026-11-24; cmake/llvm-windows-msvc-own.cmake): libc++
 # and STXlib's startup and C++ runtime are linked in, and the C library is
 # ucrtbase.dll. A MinGW-w64 build (MINGW, below) still links the LLVM
 # runtimes, winpthreads and the MinGW-w64 CRT statically and never a GCC
@@ -259,8 +259,8 @@ endif()
 # Windows). A program that wants LTO across the toolkit builds GUI.Forms
 # from source with GUI_FORMS_LTO=ON beside its own build, with this
 # toolchain. Every platform's pinned linker is now lld of the compiler's
-# release (lld-link on Windows; ld64.lld and ld.lld, cmake/llvm22.cmake),
-# which reads LLVM 22's bitcode, so the option works on all three; the
+# release (lld-link on Windows; ld64.lld and ld.lld, cmake/llvm.cmake),
+# which reads LLVM 23's bitcode, so the option works on all three; the
 # high-integrity configuration turns it on (cmake/HighIntegrity.cmake).
 # Elsewhere (the browser target) it does nothing.
 option(GUI_FORMS_LTO "Link Release builds with ThinLTO (lld of the pinned LLVM on every platform); off for the SDK" OFF)
@@ -3068,9 +3068,9 @@ include(cmake/ApplicationPackage.cmake)
 
 include(cmake/CAbi.cmake)
 
-install(FILES cmake/llvm22.cmake cmake/llvm22-check-linker.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+install(FILES cmake/llvm.cmake cmake/llvm-check-linker.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 # The installed toolchain file links macOS consumers with the patched
-# ld64.lld template_harness pins (cmake/llvm22.cmake): the SDK carries the
+# ld64.lld template_harness pins (cmake/llvm.cmake): the SDK carries the
 # harness's pinned_lld.py and toolchain.lock beside it, since a consumer has
 # no harness checkout. Taken from the harness this build used.
 if(APPLE)
@@ -3083,12 +3083,12 @@ if(APPLE)
     install(FILES "${_gf_install_harness}/pinned_lld.py" "${_gf_install_harness}/toolchain.lock"
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/pinned_lld)
     # And the harness's macOS SDK rule (the macOS 15 SDK), which the installed
-    # llvm22.cmake includes from harness/.
-    if(NOT EXISTS "${_gf_install_harness}/cmake/llvm22-macos-sdk.cmake")
-        message(FATAL_ERROR "The macOS SDK carries template_harness's cmake/llvm22-macos-sdk.cmake, and "
+    # llvm.cmake includes from harness/.
+    if(NOT EXISTS "${_gf_install_harness}/cmake/llvm-macos-sdk.cmake")
+        message(FATAL_ERROR "The macOS SDK carries template_harness's cmake/llvm-macos-sdk.cmake, and "
                             "${_gf_install_harness} lacks it (template_harness claude/macos-sdk-15 or later)")
     endif()
-    install(FILES "${_gf_install_harness}/cmake/llvm22-macos-sdk.cmake"
+    install(FILES "${_gf_install_harness}/cmake/llvm-macos-sdk.cmake"
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/harness)
 endif()
 # The SDK carries the stx prefix it was built with whole (libraries, headers,
@@ -3186,8 +3186,8 @@ if(MINGW)
     endforeach()
 endif()
 # Linux: the installed shared libraries embed libc++, libc++abi and LLVM's
-# libunwind (cmake/llvm22.cmake links their archives), so the SDK carries
-# their notices, the checked-in LLVM 22.1.8 files (packaging/licenses/llvm).
+# libunwind (cmake/llvm.cmake links their archives), so the SDK carries
+# their notices, the checked-in LLVM 23.1.7 files (packaging/licenses/llvm).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(FILES packaging/licenses/llvm/libcxx-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libcxx-LICENSE.txt)
     install(FILES packaging/licenses/llvm/libcxxabi-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libcxxabi-LICENSE.txt)

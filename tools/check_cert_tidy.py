@@ -303,7 +303,7 @@ def main(argv: list[str]) -> int:
     database: list[dict[str, object]] = json.loads(database_path.read_text(encoding='utf-8'))
     tidy: str = find_tidy(arguments.clang_tidy, database)
     if not tidy:
-        print('check_cert_tidy: no clang-tidy beside the compiler or on PATH (Linux CI: clang-tidy-22)',
+        print('check_cert_tidy: no clang-tidy beside the compiler or on PATH (Linux CI: clang-tidy-23)',
               file=sys.stderr)
         return 2
     chosen: list[Path] = units(database, root)

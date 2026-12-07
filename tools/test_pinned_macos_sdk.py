@@ -1,8 +1,8 @@
 """GUI.Forms' macOS builds use the macOS 15 SDK by template_harness's rule (owner ruling, 2026-12-04).
 
-The rule, its stop and its override are template_harness's (harness/cmake/llvm22-macos-sdk.cmake and
+The rule, its stop and its override are template_harness's (harness/cmake/llvm-macos-sdk.cmake and
 harness/test_macos_sdk.py); these checks hold GUI.Forms' side of it in place:
-  S1  cmake/llvm22.cmake includes the harness's module, from the installed SDK's harness/ or the
+  S1  cmake/llvm.cmake includes the harness's module, from the installed SDK's harness/ or the
       template_harness checkout beside this one, stops when there is none, passes HARNESS_MACOS_SDK
       (cache, then environment) as the override, forces CMAKE_OSX_SYSROOT and never asks xcrun;
   S2  the SDK installs the module beside the toolchain file on macOS;
@@ -20,17 +20,17 @@ import tempfile
 import unittest
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-TOOLCHAIN: str = (ROOT / 'cmake' / 'llvm22.cmake').read_text(encoding='utf-8')
+TOOLCHAIN: str = (ROOT / 'cmake' / 'llvm.cmake').read_text(encoding='utf-8')
 WORKFLOWS: Path = ROOT / '.github' / 'workflows'
 HARNESS: Path = ROOT.parent / 'template_harness'
-MODULE: str = 'harness/cmake/llvm22-macos-sdk.cmake'
+MODULE: str = 'harness/cmake/llvm-macos-sdk.cmake'
 XCODE: str = '/Applications/Xcode_16.4.app/Contents/Developer'
 
 
 class ToolchainTests(unittest.TestCase):
     def test_s1_the_harness_rule_chooses_the_sdk(self) -> None:
-        self.assertIn('"${CMAKE_CURRENT_LIST_DIR}/harness/llvm22-macos-sdk.cmake"', TOOLCHAIN)
-        self.assertIn('"${_gf_sdk_workspace}/template_harness/harness/cmake/llvm22-macos-sdk.cmake"', TOOLCHAIN)
+        self.assertIn('"${CMAKE_CURRENT_LIST_DIR}/harness/llvm-macos-sdk.cmake"', TOOLCHAIN)
+        self.assertIn('"${_gf_sdk_workspace}/template_harness/harness/cmake/llvm-macos-sdk.cmake"', TOOLCHAIN)
         self.assertIn('include("${_gf_sdk_module}")', TOOLCHAIN)
         self.assertIn('harness_macos_sdk(_gf_sdk "${_gf_sdk_override}" ${_gf_sdk_folders})', TOOLCHAIN)
         self.assertIn('set(_gf_sdk_override "${HARNESS_MACOS_SDK}")', TOOLCHAIN)
@@ -48,7 +48,7 @@ class ToolchainTests(unittest.TestCase):
 class InstallTests(unittest.TestCase):
     def test_s2_the_sdk_carries_the_rule(self) -> None:
         cmake: str = (ROOT / 'CMakeLists.txt').read_text(encoding='utf-8')
-        self.assertRegex(cmake, r'install\(FILES "\$\{_gf_install_harness\}/cmake/llvm22-macos-sdk\.cmake"\s+'
+        self.assertRegex(cmake, r'install\(FILES "\$\{_gf_install_harness\}/cmake/llvm23-macos-sdk\.cmake"\s+'
                                 r'DESTINATION \$\{CMAKE_INSTALL_LIBDIR\}/cmake/GUIForms/harness\)')
 
 

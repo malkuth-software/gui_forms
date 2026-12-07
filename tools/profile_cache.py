@@ -52,7 +52,7 @@ def release_flag_options(host: str) -> list[str]:
 
     They go in the build-type flags, not CMAKE_<LANG>_FLAGS: an option for
     the latter replaces the toolchain's CMAKE_<LANG>_FLAGS_INIT, which
-    cmake/llvm22.cmake uses on macOS to select the pinned libc++ runtime.
+    cmake/llvm.cmake uses on macOS to select the pinned libc++ runtime.
     """
     languages: list[str] = ['C', 'CXX']
     if host == 'macos':

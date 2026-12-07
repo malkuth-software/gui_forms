@@ -31,7 +31,7 @@ the same names. A test cache is one archive per tested commit and platform:
 Every build and source path the description holds is written relative to the
 archive, so it unpacks anywhere. The linker is recorded by identity, never by
 path (gui_forms_tests#12): the settings drop the lld flags the toolchain file
-added (without_linker_path), so the consumer's cmake/llvm22.cmake adds its own
+added (without_linker_path), so the consumer's cmake/llvm.cmake adds its own
 for the pinned lld found in its workspace, and a pack whose settings or loader
 still name this machine's linker stops (linker_path_named). The loader is what gui_forms_tests'
 CMakeLists.txt includes; gui_forms_tests' tools/fetch_test_cache.py fetches the
@@ -165,7 +165,7 @@ class Relocation:
         return value
 
 
-# The link settings the toolchain file adds the lld flags to (cmake/llvm22.cmake:
+# The link settings the toolchain file adds the lld flags to (cmake/llvm.cmake:
 # -fuse-ld=lld and --ld-path=<the linker on this machine>).
 LINKER_FLAG_SETTINGS: tuple[str, ...] = ('CMAKE_EXE_LINKER_FLAGS', 'CMAKE_SHARED_LINKER_FLAGS',
                                          'CMAKE_MODULE_LINKER_FLAGS')
@@ -665,7 +665,7 @@ def pack(arguments: argparse.Namespace) -> int:
     named: list[str] = linker_path_named(program, {'settings.cmake': settings_file, 'GUIFormsTestCache.cmake': loader})
     if named:
         print(f'test_cache: {", ".join(named)} still name this machine\'s linker {program}; a consumer finds the '
-              'pinned linker in its own workspace (cmake/llvm22.cmake), so the cache records it by identity only',
+              'pinned linker in its own workspace (cmake/llvm.cmake), so the cache records it by identity only',
               file=sys.stderr)
         return 1
     manifest: dict[str, object] = {

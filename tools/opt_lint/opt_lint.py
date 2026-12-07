@@ -91,7 +91,7 @@ import subprocess
 import sys
 import time
 
-LLVM_BIN = '/opt/homebrew/opt/llvm@22/bin'
+LLVM_BIN = '/opt/homebrew/opt/llvm@23/bin'
 
 # ---------------------------------------------------------------------------
 # Parsing llvm-objdump output

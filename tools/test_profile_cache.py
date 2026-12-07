@@ -9,7 +9,7 @@ import profile_cache
 
 class ConfigureTests(unittest.TestCase):
     def test_profile_flags_keep_the_toolchain_language_flags(self) -> None:
-        # CMAKE_<LANG>_FLAGS would replace cmake/llvm22.cmake's _INIT flags
+        # CMAKE_<LANG>_FLAGS would replace cmake/llvm.cmake's _INIT flags
         # (the macOS libc++ runtime); the build-type flags carry the profile flags.
         options: list[str] = profile_cache.release_flag_options('macos')
         option: str

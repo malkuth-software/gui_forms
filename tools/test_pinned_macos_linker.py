@@ -2,15 +2,15 @@
 
 The pin, the download and its checks are template_harness's (harness/pinned_lld.py and its
 test_pinned_lld.py); these checks hold GUI.Forms' side of it in place:
-  L1  cmake/llvm22.cmake runs pinned_lld.py on a macOS host outside try_compile, from the
+  L1  cmake/llvm.cmake runs pinned_lld.py on a macOS host outside try_compile, from the
       installed SDK's pinned_lld/ or the template_harness checkout beside this one, stops
       the configure when it fails, by default with no environment variable; refuses
       GUI_FORMS_LLD and HARNESS_LLD in the environment there, passes GUI_FORMS_LLD_OVERRIDE
-      or HARNESS_LLD_OVERRIDE as --override, and no longer looks in Homebrew's lld@22 keg;
+      or HARNESS_LLD_OVERRIDE as --override, and no longer looks in Homebrew's lld@23 keg;
       off macOS, HARNESS_LLD in the environment names ld.lld when GUI_FORMS_LLD is not given;
-  L5  the release check accepts the pinned build's vendor prefix ("gf1 LLD 22.1.8");
+  L5  the release check accepts the pinned build's vendor prefix ("gf1 LLD 23.1.7");
   L2  the SDK installs pinned_lld.py and toolchain.lock beside the toolchain file on macOS;
-  L3  the macOS CI jobs install no lld@22, cache the linker by its SHA-256, and run the
+  L3  the macOS CI jobs install no lld@23, cache the linker by its SHA-256, and run the
       unwind gate (check_unwind_unique.py) on what they linked;
   L4  harness.lock pins a harness that has pinned_lld.py (when the harness is beside).
 """
@@ -22,7 +22,7 @@ import subprocess
 import unittest
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-TOOLCHAIN: str = (ROOT / 'cmake' / 'llvm22.cmake').read_text(encoding='utf-8')
+TOOLCHAIN: str = (ROOT / 'cmake' / 'llvm.cmake').read_text(encoding='utf-8')
 WORKFLOWS: Path = ROOT / '.github' / 'workflows'
 
 
@@ -36,7 +36,7 @@ class ToolchainTests(unittest.TestCase):
         self.assertIn('foreach(_gf_lld_variable GUI_FORMS_LLD HARNESS_LLD)', TOOLCHAIN)
         self.assertIn('foreach(_gf_lld_variable GUI_FORMS_LLD_OVERRIDE HARNESS_LLD_OVERRIDE)', TOOLCHAIN)
         self.assertIn('list(APPEND _gf_pinned_lld_command --override "${_gf_lld_override}")', TOOLCHAIN)
-        self.assertNotIn('lld@22/bin', TOOLCHAIN)
+        self.assertNotIn('lld@23/bin', TOOLCHAIN)
 
     def test_l1_the_pin_applies_by_default(self) -> None:
         # The macOS branch is entered on the host alone: no variable decides whether the pin applies.
@@ -55,12 +55,12 @@ class ToolchainTests(unittest.TestCase):
         # CMake's regular expression, unanchored, reads the same in Python for this pattern.
         pattern: str = found.group(1).replace('\\\\', '\\')
         text: str
-        for text in ('gf1 LLD 22.1.8\n', 'LLD 22.1.8 (compatible with GNU linkers)\n', 'Homebrew LLD 22.1.8\n'):
+        for text in ('gf1 LLD 23.1.7\n', 'LLD 23.1.7 (compatible with GNU linkers)\n', 'Homebrew LLD 23.1.7\n'):
             with self.subTest(text=text):
                 matched: re.Match[str] | None = re.search(pattern, text)
                 self.assertIsNotNone(matched)
                 assert matched is not None
-                self.assertEqual(matched.group(1), '22.1.8')
+                self.assertEqual(matched.group(1), '23.1.7')
 
 
 class InstallTests(unittest.TestCase):
@@ -77,7 +77,7 @@ class WorkflowTests(unittest.TestCase):
         for name in ('native-platform.yml', 'release.yml'):
             with self.subTest(workflow=name):
                 text: str = (WORKFLOWS / name).read_text(encoding='utf-8')
-                self.assertIsNone(re.search(r'brew install[^\n]*lld@22', text))
+                self.assertIsNone(re.search(r'brew install[^\n]*lld@23', text))
                 self.assertIn('template_harness/harness/pinned_lld.py ci-outputs', text)
                 self.assertIn('key: gui-pinned-lld-${{ steps.pinned-lld.outputs.sha256 }}', text)
                 self.assertIn('template_harness/harness/pinned_lld.py path', text)

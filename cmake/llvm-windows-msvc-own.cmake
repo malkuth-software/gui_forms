@@ -1,5 +1,5 @@
 # The MSVC target's "own runtime" mode (GUI_FORMS_MSVC_RUNTIME=OWN), read by
-# cmake/llvm22-windows-msvc.cmake after it has found the LLVM tools: the
+# cmake/llvm-windows-msvc.cmake after it has found the LLVM tools: the
 # no-MinGW switch (owner, 2026-11-17; projects desks/coordinator/
 # NO_MINGW_SWITCH.md). Every Microsoft-runtime-shaped piece is STXlib's:
 #   - the C library headers and the UCRT's export list
@@ -8,7 +8,7 @@
 #     (src/hosted/windows/api/include, api/lib/<dll>.def);
 #   - the startup objects (src/hosted/windows_msvc_startup) and the C++
 #     runtime (src/hosted/windows/msvc_runtime);
-#   - libc++ 22, static, built against those headers with
+#   - libc++ 23, static, built against those headers with
 #     _LIBCPP_NO_VCRUNTIME (tools/windows_libcxx).
 # The one system C library is the UCRT DLL (ucrtbase.dll). No Visual C++
 # tools, Windows SDK or MinGW folder is searched for a header or a library;
@@ -34,7 +34,7 @@
 #                                 The other platforms' lld spells it
 #                                 -Wl,-Map=<file> (ld.lld, Linux) and
 #                                 -Wl,-map,<file> (ld64.lld, macOS); the
-#                                 option is Windows' only (cmake/llvm22.cmake).
+#                                 option is Windows' only (cmake/llvm.cmake).
 #
 # Include order (the switch's contract): libc++'s headers, clang's resource
 # headers, the C library headers, the Windows API headers. -nostdinc drops
@@ -51,14 +51,14 @@
 # stays on the search path, and no library of that name is ever asked for.
 
 set(GUI_FORMS_OWN_RUNTIME_SOURCE "${GUI_FORMS_OWN_RUNTIME_SOURCE}" CACHE PATH
-    "STXlib source with the C library and Windows API headers and export lists (cmake/llvm22-windows-msvc-own.cmake)")
+    "STXlib source with the C library and Windows API headers and export lists (cmake/llvm-windows-msvc-own.cmake)")
 set(GUI_FORMS_OWN_RUNTIME_PREFIX "${GUI_FORMS_OWN_RUNTIME_PREFIX}" CACHE PATH
     "STXlib's own_runtime build tree (startup, runtime, import libraries); empty for the bootstrap")
 if(NOT GUI_FORMS_LIBCXX_PREFIX AND DEFINED ENV{GUI_FORMS_LIBCXX_PREFIX})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LIBCXX_PREFIX}" GUI_FORMS_LIBCXX_PREFIX)
 endif()
 set(GUI_FORMS_LIBCXX_PREFIX "${GUI_FORMS_LIBCXX_PREFIX}" CACHE PATH
-    "libc++ 22 for ${GUI_FORMS_WINDOWS_TARGET} (static, _LIBCPP_NO_VCRUNTIME); empty while it is built")
+    "libc++ 23 for ${GUI_FORMS_WINDOWS_TARGET} (static, _LIBCPP_NO_VCRUNTIME); empty while it is built")
 option(GUI_FORMS_LINK_MAP "Write a link map beside every image (lld-link /lldmap)" OFF)
 
 set(_gf_own_crt_include "${GUI_FORMS_OWN_RUNTIME_SOURCE}/src/hosted/windows/crt/include")
@@ -118,7 +118,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "" CACHE STRING "No Microsoft runtime library (ow
 set(_gf_no_microsoft_root "${CMAKE_BINARY_DIR}/gui_forms_no_microsoft_root")
 file(MAKE_DIRECTORY "${_gf_no_microsoft_root}")
 # _gf_lld_driver_flags: -B naming lld-link's directory when it is not
-# clang's (cmake/llvm22-windows-msvc.cmake).
+# clang's (cmake/llvm-windows-msvc.cmake).
 set(_gf_link "-fuse-ld=lld -nostdlib${_gf_lld_driver_flags}")
 string(APPEND _gf_link " -Xmicrosoft-visualc-tools-root \"${_gf_no_microsoft_root}\"")
 string(APPEND _gf_link " -Xmicrosoft-windows-sdk-root \"${_gf_no_microsoft_root}\" -Xmicrosoft-windows-sdk-version 10.0.0.0")
@@ -158,9 +158,9 @@ if(GUI_FORMS_OWN_RUNTIME_PREFIX)
     # library list (Platform/Windows-Clang.cmake), so the cache values are
     # given here.
     set(CMAKE_CXX_STANDARD_LIBRARIES "${_gf_libcxx_libraries}${_gf_own_libraries}"
-        CACHE STRING "libc++, STXlib's runtime and the import libraries (cmake/llvm22-windows-msvc-own.cmake)" FORCE)
+        CACHE STRING "libc++, STXlib's runtime and the import libraries (cmake/llvm-windows-msvc-own.cmake)" FORCE)
     set(CMAKE_C_STANDARD_LIBRARIES "${_gf_own_libraries}"
-        CACHE STRING "STXlib's runtime and the import libraries (cmake/llvm22-windows-msvc-own.cmake)" FORCE)
+        CACHE STRING "STXlib's runtime and the import libraries (cmake/llvm-windows-msvc-own.cmake)" FORCE)
     if(GUI_FORMS_LINK_MAP)
         string(APPEND _gf_link " -Xlinker /lldmap")
     endif()
@@ -174,6 +174,6 @@ set(CMAKE_EXE_LINKER_FLAGS_INIT "${_gf_link}")
 set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_gf_link}")
 set(CMAKE_MODULE_LINKER_FLAGS_INIT "${_gf_link}")
 
-set(GUI_FORMS_STATIC_CXX_RUNTIME ON CACHE BOOL "The C++ library is linked statically (cmake/llvm22-windows-msvc.cmake)" FORCE)
+set(GUI_FORMS_STATIC_CXX_RUNTIME ON CACHE BOOL "The C++ library is linked statically (cmake/llvm-windows-msvc.cmake)" FORCE)
 set(GUI_FORMS_TEMPORARY_MSVC_STL OFF CACHE BOOL "Temporary: Microsoft's STL until libc++ is built for this target" FORCE)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)

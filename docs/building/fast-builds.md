@@ -5,7 +5,7 @@ builds quick by not compiling the same thing twice wherever it can
 prove it is the same. That is not one trick, such as a cache or a newer
 compiler. It is three parts used together:
 
-- **the configuration**: one pinned LLVM 22 toolchain, one fixed directory
+- **the configuration**: one pinned LLVM 23 toolchain, one fixed directory
   layout and one set of `ccache` settings, identical on every platform;
 - **the reuse**: a source tree that a platform's job already built and
   checked is recognised and not rebuilt;
@@ -58,15 +58,15 @@ CI and your local cache to help you.
 
 ## One toolchain, pinned and checked
 
-Every platform builds with LLVM 22.1.8, selected and checked in three places:
+Every platform builds with LLVM 23.1.7, selected and checked in three places:
 
 | Check | Where | Rejects |
 |---|---|---|
-| Configure | root `CMakeLists.txt` | any compiler that is not Clang 22.1.x |
-| CI identity | `tools/compiler_identity.py` | any `clang --version` other than 22.1.8 |
-| Cache manifest | `tools/cache_manifest.py` | an archive without LLVM 22.1.x; records the SHA-256 of the `clang` binary |
+| Configure | root `CMakeLists.txt` | any compiler that is not Clang 23.1.x |
+| CI identity | `tools/compiler_identity.py` | any `clang --version` other than 23.1.7 |
+| Cache manifest | `tools/cache_manifest.py` | an archive without LLVM 23.1.x; records the SHA-256 of the `clang` binary |
 
-`cmake/llvm22.cmake` is passed to both the toolkit and every consumer. It
+`cmake/llvm.cmake` is passed to both the toolkit and every consumer. It
 selects `clang` and `clang++` from `PATH` for C, C++ and Objective-C++. On
 macOS it also fixes the SDK to macOS 15 by template_harness's rule (the newest
 `MacOSX15.x.sdk` of the Command Line Tools or the selected Xcode; stops when
@@ -75,9 +75,9 @@ deployment target and the matched libc++ runtime in `GUI_FORMS_LLVM_RUNTIME`.
 
 | Platform | Runner | Compiler source |
 |---|---|---|
-| macOS arm64 | `macos-15` | Homebrew `llvm@22` and the pinned, patched `ld64.lld` (template_harness `harness/toolchain.lock`), plus libc++, libc++abi and libunwind built from SHA-256-pinned 22.1.8 source for macOS 14 (`tools/build_macos_runtimes.py`) |
-| Linux x64, arm64 | `ubuntu-24.04`, `ubuntu-24.04-arm` | apt.llvm.org `llvm-toolchain-noble-22`, packages `clang-22` and `lld-22` |
-| Windows x64 | `windows-2022` | LLVM 22.1.8's clang and lld from the MSYS2 CLANG64 tree in `tools/windows_toolchain.json` (restored from a published archive), building x86_64-pc-windows-msvc on STXlib's own runtime (`tools/own_runtime.py`) |
+| macOS arm64 | `macos-15` | Homebrew `llvm@23` and the pinned, patched `ld64.lld` (template_harness `harness/toolchain.lock`), plus libc++, libc++abi and libunwind built from SHA-256-pinned 23.1.7 source for macOS 14 (`tools/build_macos_runtimes.py`) |
+| Linux x64, arm64 | `ubuntu-24.04`, `ubuntu-24.04-arm` | apt.llvm.org `llvm-toolchain-noble-23`, packages `clang-23` and `lld-23` |
+| Windows x64 | `windows-2022` | LLVM 23.1.7's clang and lld from the MSYS2 CLANG64 tree in `tools/windows_toolchain.json` (restored from a published archive), building x86_64-pc-windows-msvc on STXlib's own runtime (`tools/own_runtime.py`) |
 
 The macOS runtime and the Windows toolchain are artefacts in their own right,
 with manifests that are verified before use; see
@@ -98,7 +98,7 @@ layout, so nothing in the job names an absolute directory:
     ├── native-<platform>/gui-forms/       toolkit build tree (with stx-package/)
     ├── native-<platform>/gui-forms-sdk/   install prefix
     ├── native-<platform>/gui-forms-sanitize/  the sanitizer tree
-    └── toolchain/llvm-22.1.8-macos14/     macOS runtime prefix
+    └── toolchain/llvm-23.1.7-macos14/     macOS runtime prefix
 ```
 
 `<platform>` is `macos-arm64`, `linux-x64`, `linux-arm64` or `windows-x64`.

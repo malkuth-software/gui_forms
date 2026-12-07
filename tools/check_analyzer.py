@@ -182,7 +182,7 @@ def main(argv: list[str]) -> int:
     database: list[dict[str, object]] = json.loads(database_path.read_text(encoding='utf-8'))
     tidy: str = tidy_gate.find_tidy(arguments.clang_tidy, database)
     if not tidy:
-        print('check_analyzer: no clang-tidy beside the compiler or on PATH (Linux CI: clang-tidy-22)',
+        print('check_analyzer: no clang-tidy beside the compiler or on PATH (Linux CI: clang-tidy-23)',
               file=sys.stderr)
         return 2
     chosen: list[Path] = tidy_gate.units(database, root)

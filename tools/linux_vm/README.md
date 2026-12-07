@@ -26,13 +26,13 @@ limactl shell gui-forms-linux
 `~/Developer/CodexBuilds` is mounted read-only at `/mnt/codexbuilds`. Copy or
 build from there into the guest's home directory; never write the mount.
 
-Clang 22 lives in `/usr/lib/llvm22/bin`:
+Clang 23 lives in `/usr/lib/llvm23/bin`:
 
 ```sh
-export PATH=/usr/lib/llvm22/bin:$PATH CC=clang CXX=clang++
+export PATH=/usr/lib/llvm23/bin:$PATH CC=clang CXX=clang++
 ```
 
-The guest builds against libc++ 22, as every Linux build does since
+The guest builds against libc++ 23, as every Linux build does since
 2026-11-15, and links libc++, libc++abi and libunwind statically from the
 harness's own runtime, not Alpine's archives (Alpine's `libc++abi.a` is not
 position independent, so `gui_forms_abi` could not carry it). Build the
@@ -45,7 +45,7 @@ python3 template_harness/harness/build_linux_runtimes.py --work "$PWD/.build/llv
 export GUI_FORMS_LLVM_RUNTIME="$runtime"
 ```
 
-`cmake/llvm22.cmake` then compiles against the runtime's headers, adds
+`cmake/llvm.cmake` then compiles against the runtime's headers, adds
 `-stdlib=libc++ -nostdlib++`, the three archives at the end of each C++ link
 and, on musl, `-rtlib=compiler-rt -unwindlib=none`. A build tree configured
 against another C++ library keeps working: the toolchain file adds the flags

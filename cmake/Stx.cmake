@@ -186,7 +186,7 @@ else()
         list(APPEND _gui_stx_settings CMAKE_C_FLAGS_${_gui_stx_build_type} CMAKE_CXX_FLAGS_${_gui_stx_build_type})
     endif()
     # The MSVC target's C++ library and runtime choices
-    # (cmake/llvm22-windows-msvc.cmake), so that anything the package links
+    # (cmake/llvm-windows-msvc.cmake), so that anything the package links
     # links the same startup objects and exception runtime as this build.
     if(GUI_FORMS_WINDOWS_MSVC_TARGET)
         list(APPEND _gui_stx_settings GUI_FORMS_LIBCXX_PREFIX GUI_FORMS_MSVC_VCRUNTIME GUI_FORMS_MSVC_STARTUP

@@ -1,7 +1,7 @@
 # Installed SDK references
 
 Configure this directory with the installed GUI.Forms prefix and the provider's
-LLVM 22 toolchain file, then build and run CTest. These examples use exported
+LLVM 23 toolchain file, then build and run CTest. These examples use exported
 targets rather than private source-tree includes or archives.
 
 Every example with a window is written the way GUI.Forms recommends: a form

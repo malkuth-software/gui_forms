@@ -36,7 +36,7 @@ if [ -f "$miniaudio/miniaudio.h" ]; then
   renderer="$renderer -DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_MINIAUDIO=$PWD/$miniaudio"
 fi
 # The host's toolchain (tools/toolkit_configure.py toolchain_options):
-# cmake/llvm22.cmake, or on Windows the own-runtime MSVC target.
+# cmake/llvm.cmake, or on Windows the own-runtime MSVC target.
 toolchain=$(python gui_forms/tools/toolkit_configure.py toolchain)
 # $toolchain and $renderer are word lists, split on purpose.
 # shellcheck disable=SC2086

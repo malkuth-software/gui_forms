@@ -28,7 +28,7 @@ class InstallMacosRuntimeTests(unittest.TestCase):
         log: Path = workspace / 'log.txt'
         log.write_text('', encoding='utf-8')
         completed: subprocess.CompletedProcess[str] = subprocess.run(
-            ['sh', str(SCRIPT), str(workspace / '.build/toolchain/llvm-22.1.8-macos14'), str(workspace / 'work')],
+            ['sh', str(SCRIPT), str(workspace / '.build/toolchain/llvm-23.1.7-macos14'), str(workspace / 'work')],
             cwd=workspace, capture_output=True, text=True,
             env={**os.environ, 'PYTHON': sys.executable, 'STUB_LOG': str(log), 'STUB_STATUS': str(status)})
         calls: list[str] = [line.split(' ', 1)[0] for line in log.read_text(encoding='utf-8').splitlines()]
@@ -53,7 +53,7 @@ class InstallMacosRuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             status, calls = self.run_script(Path(scratch), 0, with_pin_tool=False)
             self.assertEqual((status, calls), (0, ['build_macos_runtimes.py']))
-            prefix: Path = Path(scratch) / '.build/toolchain/llvm-22.1.8-macos14'
+            prefix: Path = Path(scratch) / '.build/toolchain/llvm-23.1.7-macos14'
             prefix.mkdir(parents=True)
             (prefix / 'runtime-manifest.json').write_text('{}', encoding='utf-8')
             self.assertEqual(self.run_script(Path(scratch), 0), (0, []))

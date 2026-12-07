@@ -14,7 +14,7 @@ compiler fields from the job's cache-manifest.json and the compile
 environment (the ccache settings and the locale) from the job's own
 environment, plus the macOS SDK version on macOS (SDK_VERSION, else the
 cache manifest's sdk_version, else the version of the SDK template_harness's
-macos_sdk.py pins: macOS 15, the one cmake/llvm22.cmake builds against;
+macos_sdk.py pins: macOS 15, the one cmake/llvm.cmake builds against;
 never `xcrun --show-sdk-version`, which names the selected Xcode's newest). assemble runs once every platform has passed: it
 joins the records of every platform into the manifest and refuses a missing
 platform or a record of another revision.

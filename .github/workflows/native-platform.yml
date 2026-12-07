@@ -173,10 +173,10 @@ jobs:
         env:
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
           HOMEBREW_NO_AUTO_UPDATE: '1'
-        # No lld@22: macOS links run the pinned, patched ld64.lld (below).
+        # No lld@23: macOS links run the pinned, patched ld64.lld (below).
         run: |
-          brew install cmake ninja ccache llvm@22
-          echo "$(brew --prefix llvm@22)/bin" >> "$GITHUB_PATH"
+          brew install cmake ninja ccache llvm@23
+          echo "$(brew --prefix llvm@23)/bin" >> "$GITHUB_PATH"
       # The Ubuntu mirror is sometimes slow (7-11 minutes for 30 MB), so the
       # downloaded Ubuntu packages are kept in an Actions cache, refreshed once
       # per runner image; only main saves it (harness/install_linux_ci_packages.sh).
@@ -195,8 +195,8 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
-      # The toolkit profile and clang 22, the bootstrap compiler of the
-      # harness's static Linux runtime (cmake/llvm22.cmake).
+      # The toolkit profile and clang 23, the bootstrap compiler of the
+      # harness's static Linux runtime (cmake/llvm.cmake).
       - name: Install Linux dependencies
         if: steps.promotion.outputs.reused != 'true' && (runner.os == 'Linux')
         timeout-minutes: 20
@@ -240,7 +240,7 @@ jobs:
       # The patched ld64.lld (template_harness harness/toolchain.lock;
       # docs/patched-linker.md there): an Actions cache keyed by the asset's
       # SHA-256, then pinned_lld.py, which downloads it from the public
-      # release on a miss and checks it either way. cmake/llvm22.cmake finds
+      # release on a miss and checks it either way. cmake/llvm.cmake finds
       # it in the same directory (<workspace>/.toolchain/lld/<sha256>).
       - name: Name the pinned macOS linker
         id: pinned-lld
@@ -261,7 +261,7 @@ jobs:
         run: python3 template_harness/harness/pinned_lld.py path
       - name: Select macOS 14 runtime prefix
         if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS')
-        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-22.1.8-macos14" >> "$GITHUB_ENV"
+        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-23.1.7-macos14" >> "$GITHUB_ENV"
       - name: Identify and verify LLVM release compiler
         if: steps.promotion.outputs.reused != 'true'
         id: compiler
@@ -325,12 +325,12 @@ jobs:
         uses: actions/cache/save@v4
         if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS' && steps.reuse.outputs.reused == 'true')
         with:
-          path: .build/toolchain/llvm-22.1.8-macos14
+          path: .build/toolchain/llvm-23.1.7-macos14
           key: gui-runtimes-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
       - uses: actions/cache@v4
         if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS' && steps.reuse.outputs.reused != 'true')
         with:
-          path: .build/toolchain/llvm-22.1.8-macos14
+          path: .build/toolchain/llvm-23.1.7-macos14
           key: gui-runtimes-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
       # The pinned release when template_harness pins one, else a build
       # (tools/install_macos_runtime.sh).
@@ -465,9 +465,9 @@ jobs:
       # Windows builds x86_64-pc-windows-msvc (windows-arm64:
       # aarch64-pc-windows-msvc, HARNESS_WINDOWS_ARCH above) on STXlib's own runtime
       # (owner, 2026-11-24: no MinGW, Visual C++ tools or Windows SDK; cmake/
-      # llvm22-windows-msvc-own.cmake). The MSYS2 CLANG64 package above gives
+      # llvm-windows-msvc-own.cmake). The MSYS2 CLANG64 package above gives
       # only the compiler binaries (clang, lld) and the shell; tools/
-      # own_runtime.py builds static libc++ 22.1.8 and STXlib's C and Windows
+      # own_runtime.py builds static libc++ 23.1.7 and STXlib's C and Windows
       # runtime from the STXlib commit stx pins, and sets the toolchain's
       # three locations in the environment. Cached per pin and recipe: the key
       # is the digest of the stamp own_runtime.py writes (the STXlib commit
@@ -518,7 +518,7 @@ jobs:
           # Each host's own toolchain file only (the stamp holds the content
           # of the one CMAKE_TOOLCHAIN_FILE names): a change to the Windows
           # toolchain files no longer rebuilds the macOS and Linux packages.
-          key: gui-stx-package-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ runner.os == 'Windows' && hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') || hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ runner.os == 'Windows' && hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') || hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       # The library, its install and smoke check, and the test cache
       # malkuth-software/gui_forms_tests builds against (tools/ci_build.py
       # --test-cache; tools/test_cache.py). The tests run there, not here.
@@ -768,7 +768,7 @@ jobs:
         run: |
           python template_harness/harness/cache_manifest.py "${{ inputs.platform }}" "${{ steps.compiler.outputs.identity }}"
           if [ "$RUNNER_OS" = macOS ]; then
-            tar -czf gui-forms-cache-${{ inputs.platform }}.tar.gz .ccache cache-manifest.json .build/toolchain/llvm-22.1.8-macos14
+            tar -czf gui-forms-cache-${{ inputs.platform }}.tar.gz .ccache cache-manifest.json .build/toolchain/llvm-23.1.7-macos14
           else
             tar -czf gui-forms-cache-${{ inputs.platform }}.tar.gz .ccache cache-manifest.json
           fi

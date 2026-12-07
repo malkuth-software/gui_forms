@@ -69,7 +69,7 @@ class Fixture:
         self.revision: str = make_repository(self.root, {
             "CMakeLists.txt": "cmake_minimum_required(VERSION 3.25)\n",
             "tools/build_sdk.py": "# entry point\n",
-            "cmake/llvm22.cmake": "# toolchain\n",
+            "cmake/llvm.cmake": "# toolchain\n",
             "cmake/Audio.cmake": "FetchContent_Declare(gui_forms_miniaudio\n    GIT_TAG "
                                  + self.revisions["miniaudio"] + "\n)\n",
             "third_party/.gitignore": "/miniaudio/\n",
