@@ -108,6 +108,11 @@ public:
     static void make_window_backplane(SurfaceRoot& root, const DeviceScale scale) {
         root.make_window_backplane(scale);
     }
+    // Whether a reader found no backplane image this frame
+    // (SurfaceRoot::engine_backplane).
+    [[nodiscard]] static bool backplane_wanted(const SurfaceRoot& root) noexcept {
+        return root.backplane_wanted_;
+    }
     static void apply_deferred_image_fills(SurfaceRoot& root) noexcept {
         if (root.resources_) (*root.resources_).apply_deferred_image_fills();
     }

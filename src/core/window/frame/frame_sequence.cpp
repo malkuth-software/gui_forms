@@ -1211,6 +1211,14 @@ void detail::FrameSequence::prepare_frame() {
     present_backplane_readers();
     run_describe_engine(EnginePlanes::rest);
     run_present_engine(EnginePlanes::rest);
+    // A reader described here for the first time found no image (the
+    // image is made only while some part reads it): the settle makes it
+    // now, and the readers are presented again over it, in this frame.
+    if (Access::backplane_wanted(surface_)) {
+        Access::make_window_backplane(surface_, DeviceScale{Access::scale(surface_)});
+        present_backplane_readers();
+        run_present_engine(EnginePlanes::rest);
+    }
     // Readers a routine's mark of the backplane plane damaged while the
     // rest was described: presented at the next frame, after its image.
     present_backplane_readers();

@@ -2826,11 +2826,32 @@ private:
     // hold it or there is no theme.
     [[nodiscard]] std::shared_ptr<PartRaster> make_backplane_image(const BackplaneRegion& region,
                                                                    std::uint64_t& skipped, bool& replayed);
+    // Draws the backplane over `region` into `image` (material, then the
+    // backplane plane replayed or composited); false without a theme.
+    bool paint_backplane_into(const BackplaneRegion& region, const PartRasterView& image, std::uint64_t& skipped,
+                              bool& replayed);
+    // Makes again, in the held image of `region` (or a copy while another
+    // holds it), the whole rows under each damaged rectangle of the
+    // backplane plane since it was made (backplane_dirty_), and holds it at
+    // the current generation; false, holding nothing new, when it cannot.
+    bool remake_backplane_bands(const BackplaneRegion& region);
+    // What the backplane image is made of, as one value: the material's
+    // facts and each shown backplane-plane chunk with its place. Equal
+    // values make equal images.
+    [[nodiscard]] std::uint64_t backplane_signature() const;
+    void sign_backplane_subtree(const Control::Ptr& control, Rect clip, std::uint64_t& hash) const;
+    static void mix_backplane_signature(std::uint64_t& hash, std::uint64_t value) noexcept;
+    // Damages, or while the engines describe or the image is made keeps
+    // for present_backplane_readers, every backplane reader within `damage`
+    // (window logical units), or every reader when `damage` is null.
+    void queue_backplane_readers(const Rect* damage);
     // Called by ThemeEngine::paint for a keyed part: whether its paint
     // sampled the backplane (EnginePartTable::note_backplane_reader).
     void note_engine_backplane_reader(PartRecordHandle handle, bool reads) noexcept;
-    // The backplane's damage generation (E9-B): advanced by every damage
-    // to the backplane plane, a theme change and an activation change.
+    // The backplane's generation (E9-B): advanced when the image's pixels
+    // change: its own inputs (theme, activation, transparency, a pattern it
+    // drew), or a backplane-plane chunk or its place
+    // (make_window_backplane).
     [[nodiscard]] std::uint64_t backplane_generation() const noexcept { return backplane_generation_; }
     // The pointer's window position for the engine's pointer inputs, or
     // none while it is outside the window.
@@ -2841,12 +2862,11 @@ private:
     // counts it in the metrics.
     void damage_engine_readers(std::uint64_t inputs, bool hot_only);
     void damage_published_readers(std::string_view name);
-    // Advances the backplane's damage generation and invalidates the extent
-    // of every keyed part that sampled the backplane within `damage`
-    // (window logical units), or every such part when `damage` is null.
-    // While the engines describe, the readers are kept (backplane_readers_owed_)
-    // and presented after the backplane plane's descriptions
-    // (present_backplane_readers).
+    // Damage to the backplane plane within `damage` (window logical
+    // units) is noted for the settle, which makes again the bands whose
+    // pixels changed and damages the readers there (make_window_backplane).
+    // With `damage` null the backplane's own inputs changed: the generation
+    // advances and every reader is damaged (queue_backplane_readers).
     void damage_backplane_readers(const Rect* damage);
     // After the engine made a procedural pattern (E10): invalidates the
     // extent of every keyed part whose raster drew a fill's ground in its
@@ -4547,6 +4567,22 @@ private:
     // Engine-part slots of backplane readers damaged while the engines
     // described: presented again once those descriptions are done.
     std::vector<std::size_t> backplane_readers_owed_{};
+    // Damage to the backplane plane since the image was made: the bands
+    // made again when the plane's signature changed (remake_backplane_bands).
+    DamageRegion backplane_dirty_{};
+    // The signature (backplane_signature) the held image was made from.
+    std::uint64_t backplane_signature_{};
+    // The backplane's own inputs changed since the image was made: it is
+    // made whole.
+    bool backplane_inputs_changed_{true};
+    // A reader asked for the image and none was lent (engine_backplane):
+    // the settle makes it before the frame ends.
+    bool backplane_wanted_{};
+    // While make_window_backplane runs: readers it damages are kept for
+    // present_backplane_readers.
+    bool making_backplane_{};
+    // The held image, writable for remake_backplane_bands.
+    std::shared_ptr<PartRaster> backplane_image_writable_{};
     using FrameRequestList =
         std::vector<std::shared_ptr<detail::ScheduledFrameRequest>>;
     FrameRequestList frame_requests_;
