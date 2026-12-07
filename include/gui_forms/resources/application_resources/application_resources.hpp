@@ -28,8 +28,17 @@ class ThemeLibrary;
 class Window;
 class SurfaceRoot;
 class SubSurface;
+class ApplicationResources;
 namespace detail {
 class SurfaceFrameAccess;
+// The resources' lifetime cell: names the resources until their destructor
+// clears it, so a call-out into a window (whose handler may destroy the
+// last window holding the resources) can tell afterwards whether the
+// resources survived (call_out.hpp's rule: nothing of the caller is read
+// after a call-out that destroyed it).
+struct ResourcesLifetime final {
+    const ApplicationResources* resources{};
+};
 }
 struct DeferredThemeRequest;
 struct ThemeCompileOptions;
@@ -319,7 +328,19 @@ private:
     void adopt_locale(HostLocale locale);
     // A window's host reported `hints` (Window::set_compositor_state).
     void note_system_colour_hints(const SystemColourHints& hints);
-    void follow_host_accent();
+    // Installs `theme` as the program theme without telling the windows (no
+    // call-out): compiles the windows' inline styles against it and commits
+    // them. Returns whether the theme the windows show changed.
+    bool install_theme(std::shared_ptr<const Theme> theme);
+    // A program theme derived from an accent that follows the host,
+    // rebuilt from the host's accent and installed (install_theme); false
+    // when nothing changed or the windows refuse it.
+    bool install_host_accent_theme();
+    // Each window takes the theme in force (SurfaceRoot::apply_theme, whose
+    // theme_changed handler may destroy windows and, with the last one
+    // holding these resources, the resources). Returns whether the
+    // resources survived; the caller reads nothing of itself otherwise.
+    [[nodiscard]] bool show_theme_in_windows();
     // Window's consumer-scoped operations reach the registry directly.
     [[nodiscard]] ImageRegistry& registry() noexcept { return images_; }
 
@@ -338,8 +359,8 @@ private:
     bool automatic_colour_scheme_{};
     SystemColourHints system_colour_hints_{};
     Event<const SystemColourHints&> system_colour_hints_changed_{};
-    // Set while follow_host_accent installs its rebuilt theme.
-    bool following_host_accent_{};
+    // Cleared by the destructor (detail::ResourcesLifetime).
+    std::shared_ptr<detail::ResourcesLifetime> lifetime_;
     // The (theme, scheme) pairs W403 was written for. Bounded by the themes
     // the program makes, two schemes each.
     struct VariantReport final {

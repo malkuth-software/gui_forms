@@ -496,7 +496,10 @@ inline constexpr std::size_t maximum_diagnostic_records = 1000U;
 class ThemeDiagnosticList final {
 public:
     // Keeps the record if fewer than maximum_diagnostic_records are kept,
-    // and counts it either way.
+    // and counts it either way. When the records are full, an error takes
+    // the place of the latest kept warning (that warning is counted as
+    // dropped), so an error is lost only behind maximum_diagnostic_records
+    // other errors.
     void add(ThemeDiagnostic diagnostic);
     // Gives each kept record from position `first_record` on the rule and
     // the property, where it names none: the lowering names them for the

@@ -78,6 +78,10 @@ struct DispatchWork final {
     // before anything ran it): the post failed as a whole, so the consumer
     // counts it nowhere. Relaxed: a count, not a hand-off.
     stxlib::AtomicWord withdrawn{};
+    // 1 once the work's place in the post bound was given back
+    // (DispatchPostQueue::give_back): by the pop, or earlier by the post
+    // that withdrew it, whichever comes first. The exchange makes it once.
+    stxlib::AtomicWord slot_returned{};
 };
 
 // A dispatcher count any thread may add to (relaxed: counts, read by the
@@ -168,6 +172,11 @@ public:
     // Queues `work` within the bound, or refuses it.
     // ic: Returns DispatchPost. Transfers a reference to the work from caller to queue.
     [[nodiscard]] DispatchPost post(const std::shared_ptr<DispatchWork>& work) noexcept;
+    // Gives back `work`'s place in the bound, once however many ask: the
+    // pop does, and a post that withdrew its work does at once, so a
+    // failed post leaves nothing pending while its work waits for the
+    // consumer to drop it.
+    void give_back(DispatchWork& work) noexcept;
     // A post whose host wake failed: the next post asks again.
     void forget_wake() noexcept { wake_asked_.store(0U, stxlib::MemoryOrder::release); }
     // Asks for a wake on the consumer's behalf (work left behind a turn):
@@ -177,7 +186,8 @@ public:
         const bool result = wake_asked_.load(stxlib::MemoryOrder::acquire) != 0U;
         return result;
     }
-    // Works posted and not yet popped, held or queued.
+    // Works posted and not yet popped, held or queued, less those a failed
+    // post withdrew.
     [[nodiscard]] std::size_t pending() const noexcept {
         const std::size_t result = pending_.load(stxlib::MemoryOrder::relaxed);
         return result;
