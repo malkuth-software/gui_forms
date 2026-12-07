@@ -1,7 +1,8 @@
 """Sphinx configuration for the GUI.Forms documentation site.
 
 The site is Markdown (MyST) and reStructuredText rendered with the PyData Sphinx
-Theme, in the layout of the NumPy documentation, and is built with
+Theme, in the layout of the NumPy documentation with a look of its own
+(_static/gui_forms.css), and is built with
 ``sphinx-build -W`` locally, in CI and on Read the Docs, so every warning is
 an error. See ``docs/README.md`` for maintainer notes.
 """
@@ -262,17 +263,18 @@ copyright = "GUI.Forms contributors"
 release = read_project_version()
 version = release
 
-# The site follows the layout and appearance of the NumPy documentation:
-# the PyData Sphinx Theme, sphinx-design overview cards, numpydoc-style
-# reference pages and copy buttons on code blocks.
+# The site keeps the NumPy documentation's layout (the PyData Sphinx Theme,
+# sphinx-design overview cards, numpydoc-style reference pages, copy buttons)
+# under a look of its own: _static/gui_forms.css.
 extensions = [
     "myst_parser",
     "sphinx_design",
     "sphinx_copybutton",
     "sphinx.ext.extlinks",
     "sphinx.ext.linkcode",
-    # docs/_ext: the preview directive (gf-preview).
+    # docs/_ext: the preview directive (gf-preview) and inline, themed figures.
     "gf_preview",
+    "gf_figure",
 ]
 sys.path.insert(0, str(DOCS / "_ext"))
 # The preview directive's settings (docs/_ext/gf_preview.py).
@@ -329,11 +331,16 @@ exclude_patterns = [
 ]
 
 html_theme = "pydata_sphinx_theme"
-html_title = f"{project} v{version} Manual"
+# No page names the package version; the footer names the edition (gf-edition.html).
+html_title = f"{project} Manual"
 html_favicon = "_static/gui_forms_mark.svg"
-html_static_path = ["_static"]
+# The site is set in GUI.Forms' own typeface, Portsmouth, copied from the bundled faces.
+PORTSMOUTH_FACES: tuple[str, ...] = (
+    "Portsmouth.ttf", "Portsmouth-Bold.ttf", "Portsmouth-Italic.ttf",
+    "PortsmouthRapids.ttf", "PortsmouthRapids-Bold.ttf", "PortsmouthMono.ttf",
+)
+html_static_path = ["_static", *(f"../assets/fonts/{face}" for face in PORTSMOUTH_FACES)]
 html_css_files = ["gui_forms.css"]
-html_last_updated_fmt = "%b %d, %Y"
 html_context = {
     "default_mode": "light",
     # docs/_templates/page-source.html: each page's source at GF_COMMIT.
@@ -358,7 +365,7 @@ html_theme_options = {
     ],
     "navbar_persistent": [],
     "secondary_sidebar_items": {"**": ["page-toc", "page-source"], "index": []},
-    "footer_start": ["copyright"],
+    "footer_start": ["gf-edition", "copyright"],
     "footer_end": ["sphinx-version", "theme-version"],
 }
 # As on NumPy's site: section navigation only (no collapse button), and no
