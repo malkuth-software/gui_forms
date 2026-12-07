@@ -10,7 +10,10 @@ inside one library no order is stated or checked.
 The figure below is the matrix of who names whom inside core; look for the
 filled cells above the diagonal, each of which is a named exception.
 
-![A matrix with the nine core areas and the controls and render libraries as rows and columns, lowest first. Each cell gives how many distinct names the row's area uses from the column's area. Nearly every filled cell lies below the diagonal; the few above it are labeled with the exception that allows them (E1, E2, E3, E4, E7), and dashed cells are recorded counts that may only fall.](diagrams/layer-matrix.svg)
+![A matrix with the nine core areas and the controls and render libraries as rows and columns, lowest first. Each cell gives how many distinct names the row's area uses from the column's area. Nearly every filled cell lies below the diagonal; the few above it are labeled with the exception that allows them (E1, E2, E3, E7) and how many names it covers; a legend gives the third kind, recorded counts above the diagonal that may only fall.](diagrams/layer-matrix.svg)
+
+The next figure gives the reason for each labeled exception; match it to
+its cells by ID.
 
 ![Each exception to the layer order (E7, E1, E2, E3), the cells it covers and why it is needed](diagrams/layer-matrix-exceptions.svg)
 

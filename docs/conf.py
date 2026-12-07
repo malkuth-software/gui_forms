@@ -56,8 +56,7 @@ def read_project_version() -> str:
 # from its source of truth, and pages use it by name: {{ gf_version }} in
 # Markdown (MyST substitutions) and |gf_version| in reStructuredText
 # (rst_prolog). tools/readme_numbers.py writes the same values into the
-# GitHub README, which cannot run code, and checks them in CI;
-# tools/make_roadmap_svg.py draws with them. A number that cannot be read
+# GitHub README, which cannot run code, and checks them in CI. A number that cannot be read
 # stops the build: no page shows a guessed one.
 
 

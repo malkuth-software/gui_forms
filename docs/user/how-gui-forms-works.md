@@ -6,13 +6,17 @@ whoever ports an application from Windows Forms. Each layer and mechanism
 has its own page; this one says where each lives, and its glossary defines
 the GUI.Forms terms the other pages use.
 
-The figure below sets the seven GUI.Forms layers in a column, from a thing
-coming to exist to its pixels on a screen; read each row across to the
-right-hand column, which shows what Windows Forms does at the same point.
+The figure below sets the first four GUI.Forms layers as rows, from a thing
+coming to exist to its look being known; under each row, read what Windows
+Forms has at the same point.
 
-![Seven rows, Instantiation to Emission. Each row names what GUI.Forms does at that layer (form document and tracker record; one dispatch to completion and marks recorded; settle, layout and theme engine; resolver and presenter; describe once into a picture per control and a window plan; kernels draw from the plan; the window raster goes to the OS) beside what Windows Forms does there (one HWND per control, WndProc and nested sent messages, layout at each write, OnPaint drawing through GDI+).](diagrams/seven-layers.svg)
+![Four rows, Instantiation to Acquisition. Each row names what GUI.Forms does at that layer (form document, program code, controls with a tracker Record each, one native window; native entries, one dispatch to completion, marks recorded by kind; settle, layout and theme engine part plans; the resolver renewing resolved state, controls reading their look there, the presenter gathering kept products) and, under it, what Windows Forms has there (one HWND per control; a WndProc per control with nested sent messages; layout at each write; no gathering, colors and fonts read at paint).](diagrams/seven-layers.svg)
 
-![Layers 5 to 7 of GUI.Forms, production, generation and emission, beside what Windows Forms has at each](diagrams/seven-layers-output.svg)
+The next figure continues with the three layers that turn the look into
+pixels; compare them with Windows Forms, which does all three inside one
+`OnPaint` call.
+
+![Three rows, Production to Emission: describe once into a retained specification, a picture per control, the window plan and the exact region; kernels select items from the plan and draw with no control code; the window raster goes to the OS with live-surface buffers and pacing, and goes out opaque. Under each row, Windows Forms: OnPaint draws at once through Graphics and GDI+; an update region per HWND, composed by DWM.](diagrams/seven-layers-output.svg)
 
 ## In one paragraph
 
@@ -27,6 +31,12 @@ Content with its own clock publishes into buffers and is copied in. An idle
 window does nothing. Windows Forms instead gives every control a native
 window, lays out at each write unless `SuspendLayout` is held, and runs
 `OnPaint` against live state at each repaint.
+
+The figure below draws the form and the theme in one specification layer
+above the controls they lead to; look at the form instantiating controls and
+the theme compiling into rule tables, with no line between the two.
+
+![Two horizontal layers. Specification: the theme's five layers (built-in, library pack, project theme, user theme, inline code), later overriding earlier, compile into rule tables; the form, in program code, says what exists. Instantiation: the window, its root, owns its tree; a container grants values and room to a control and reads its desired room; the control writes its tracker Record (own facts, granted values, style marks, layout, parts slot). The form instantiates controls; no line joins theme and form.](diagrams/look-hierarchy.svg)
 
 ## Seven layers
 
@@ -44,14 +54,24 @@ From a thing coming to exist to its pixels on a screen:
 
 ## Control flow
 
-The figure below splits the same work into lanes by where it runs; follow
-a wire from one lane to the other by the pair of ports that share its name.
+The four figures below split the same work into lanes by where it runs;
+follow a wire from one lane to another by the pair of ports that share its
+name (α to η). In lane 1, look at how every entry ends in damage collection.
 
 ![Lane 1, per entry: a native entry is dispatched, a write records a typed mark, a question settles and lays out or resolves what it needs, and every entry ends in damage collection, which asks the OS to redraw and calls take_damage](diagrams/control-flow.svg)
 
+Lane 2 starts from lane 1's marks (α) and `take_damage` (β); look at how
+the frame bits decide which steps run.
+
 ![Lane 2, frame preparation: marks and take_damage become owed bits, then resolve, layout, describe, present and plan, ending in a region and a window plan](diagrams/control-flow-frame.svg)
 
+Lanes 3 and 4 take lane 2's window plan (δ) to the screen; look at the
+window raster (ε) passing from draw to emission.
+
 ![Lanes 3 and 4, draw and emission: gather and generate write the window raster, which is handed to the OS with live frames placed](diagrams/control-flow-output.svg)
+
+Lane 5 is a producer on its own thread; look at its two ports, the frame
+(ζ) and the presented report (η), which meet lane 4.
 
 ![Lane 5, a producer: from the presented report through its pacer and a write lease to a published frame](diagrams/control-flow-producer.svg)
 
@@ -100,6 +120,18 @@ areas before it; a gate holds that on every change
   revision presented. Output goes out opaque; a transparent or material
   window backdrop is a declared exception
   ([Transparency](transparency.md)).
+
+The figure below sets the style resolver beside the layers it reads; look at
+the lines that all start at the resolver, and at the one store it writes,
+the resolved state, which the window and the controls read.
+
+![The resolver, in an accumulation layer of its own, reads the rule tables in cascade order, the window's media facts, activity, text scale and theme in force, and each control's own facts, content marks and place among ancestors. It writes (renews) the resolved state: style place, recipe and plan per part and state, font, clarity and activity reading, reached through product::part_recipe, part_plan, part_font and canvas_look. The window reads the activity reading at the settle step; a control reads its look only there.](diagrams/look-resolver.svg)
+
+The next figure sets the presenter beside the resolver; look at the
+presenter using the state the resolver renews, rather than following the
+resolver as a step.
+
+![Resolver and presenter side by side in the accumulation layer. The resolver writes the resolved state; the presenter reads from it the plan and recipe of each part it draws, reads each control's retained specification (parts in paint order, covers, commands), and writes a picture per control, whose old and new versions give the exact region. Pictures feed the window plan, then pixels.](diagrams/look-presenter.svg)
 
 ## Words with more than one meaning
 

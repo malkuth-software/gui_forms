@@ -3,11 +3,14 @@
 
 Companion to [GUI.Forms window loop](the-window-loop.md).
 
-The figure below sets one primary press and release in Windows Forms (left)
-beside the same gesture in GUI.Forms (right); compare where focus, capture
-and `MouseUp` fall.
+The figure below sets one primary press in Windows Forms (left) beside the
+same press in GUI.Forms (right); compare where focus moves and where
+capture is set.
 
 ![The press in Windows Forms and GUI.Forms: in Windows Forms the press reaches the control's WndProc and focus messages are sent inside it before MouseDown; in GUI.Forms the host normalizes the press, the target is the captured control or the hit-test result, focus moves and may cancel the press, then MouseDown](diagrams/press-and-release.svg)
+
+The next figure continues with the release; compare where capture is
+released and where `MouseUp` falls against `Click`.
 
 ![The release in Windows Forms and GUI.Forms: in GUI.Forms the pressed state and capture are cleared before MouseUp, Click, MouseClick and activation, and one frame follows if a mark owes one](diagrams/release-and-after.svg)
 

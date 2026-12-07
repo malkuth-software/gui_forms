@@ -109,9 +109,13 @@ host-input-settings
 host-dialogs
 compositor-cooperation
 multiple-windows
+mcp
 ai-mode
 mcp-tools
 talk-to-a-program
+mcp-reading-state
+mcp-limits-and-failures
+mcp-program-tools
 presentation
 presentation-shim
 factory-bundle

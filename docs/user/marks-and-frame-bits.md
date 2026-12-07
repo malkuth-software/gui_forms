@@ -65,13 +65,18 @@ every subtree mark merged into it was.
 
 ## At a write (`mark_dirty`)
 
-The figure below shows six changes in one window, what each marked, the
-region that came of it and what ran, then how the rectangles aggregate into
-one host frame.
+The figure below numbers six changes in one window; look at each outline,
+drawn as the GUI.Forms invalidation overlay draws it.
 
 ![One window with six numbered changes: a hover on a button, a caret blink, a list scroll, a label that grows, a live surface publishing, and a write of an equal value](diagrams/window-regions.svg)
 
+The next figure takes the six changes by number; compare what each marked
+with the region that came of it and what ran.
+
 ![For each of the six changes: what was marked, the region that came of it, and what ran](diagrams/window-regions-changes.svg)
+
+The last figure shows how those rectangles aggregate into one host frame;
+look at when two rectangles merge and when they stay apart.
 
 ![How damage rectangles aggregate: the merge rule, 64 rectangles per region, one region per paint plane, one host frame](diagrams/window-regions-aggregation.svg)
 
@@ -111,6 +116,23 @@ The order is fixed:
      `resolve_owed`.
    - Layout ancestors marked; ancestors' subtree flags updated.
 3. Localized damage (`invalidate(Rect)`), in mark order.
+
+The three figures below draw the rules the settle and describe steps apply:
+each dot is one rule, joined to the facts that must hold (solid) or must not
+(dashed). The first covers style, layout and paint marks; look at how a
+hidden control defers its description.
+
+![Facts (mark has style; mark has measure or arrange; mark has paint; control is shown; committed size changed at arrange) joined through rule dots to outcomes: style resolves; measure or arrange lays out; paint on a shown control describes; paint on a hidden one is deferred; a committed size change on a shown control describes.](diagrams/decision-paths.svg)
+
+The second covers state marks; look at the three outcomes for a type that
+follows GUI.Forms states.
+
+![For a state mark on a type that follows GUI.Forms states: if its current specification was written under these states, nothing; if these states were described before, present only; if not, describe. A state mark on any other type describes.](diagrams/decision-paths-state-marks.svg)
+
+The third covers presentations and regions; look at the equal-picture rule,
+which holds whatever ran.
+
+![An engine input or a transition step on a shown control presents only; a localized mark collects exactly its rectangle; a new picture that draws the same as the old one collects no region and paints nothing; otherwise the region is the old and new extents, grown by effect reach.](diagrams/decision-paths-regions.svg)
 
 ## Frame bits (`FrameBit`)
 

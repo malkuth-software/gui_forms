@@ -89,8 +89,12 @@ std::string batch_schema() {
     schema += target_properties;
     schema += ",\"state\":{\"type\":\"string\",\"description\":\"a state the node has, or -state for one it lacks\"},"
               "\"value\":{\"type\":\"string\"},\"exists\":{\"type\":\"boolean\"},"
-              "\"drawn\":{\"type\":\"boolean\",\"description\":\"visual: whether the state is drawn\"}}}},"
-              "\"stop_on_error\":{\"type\":\"boolean\"},\"terse\":{\"type\":\"boolean\"}},\"required\":[\"steps\"],"
+              "\"drawn\":{\"type\":\"boolean\",\"description\":\"visual: whether the state is drawn\"}}},"
+              "\"description\":\"the steps, 1 to 512, run in order\"},"
+              "\"stop_on_error\":{\"type\":\"boolean\",\"description\":\"default true: the batch stops at "
+              "the first failed step or unmet expectation; false runs the rest (the user taking control back still "
+              "stops it)\"},\"terse\":{\"type\":\"boolean\",\"description\":\"true gives each act's "
+              "changes as counts\"}},\"required\":[\"steps\"],"
               "\"additionalProperties\":false}";
     return schema;
 }
@@ -108,51 +112,66 @@ void section_lists(std::span<const InspectSectionEntry> sections, std::string& i
 
 void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const InspectSectionEntry> sections) {
     const std::string targets = target_properties;
-    specs.push_back(built_in("windows", "Windows", "Every window: stable ID, title, active, modal, size.",
+    specs.push_back(built_in("windows", "Windows",
+                             "Lists every window with its stable ID, title and size, and whether it is active or "
+                             "modal, then says who holds control. A read: it needs no control.",
                              "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
                              ToolAccess::read_only));
     specs.push_back(built_in(
         "snapshot", "Snapshot",
-        "The control tree as an outline: role, name, [stable ID], states, value, the actions each node takes and "
-        "what its press opens (needs_user: it opens a dialog the user answers; instead= names a tool that does the "
-        "same without one; default and cancel: the buttons Enter and Escape press). A virtualised list says how "
-        "many rows it does not show. Narrow it with root and filter; "
-        "actions false leaves the actions out. A read: needs no control.",
-        object_schema("\"root\":{\"type\":\"string\"},\"filter\":{\"type\":\"string\"},"
-                      "\"limit\":{\"type\":\"integer\",\"minimum\":1},\"bounds\":{\"type\":\"boolean\"},"
-                      "\"actions\":{\"type\":\"boolean\"}"),
+        "The control tree as an outline: each node's role, name, [stable ID], states and value, the actions it "
+        "takes and what its press opens (needs_user: it opens a dialog the user answers; instead= names a tool "
+        "that does the same without one; default and cancel: the buttons Enter and Escape press). A virtualized "
+        "list says how many rows it does not show. Narrow it with root and filter; actions false leaves the "
+        "actions out. A read: it needs no control.",
+        object_schema("\"root\":{\"type\":\"string\",\"description\":\"a node's stable ID: only its subtree "
+                      "is shown\"},\"filter\":{\"type\":\"string\",\"description\":\"only nodes whose role, "
+                      "name or stable ID holds this text (any case), with their ancestors\"},"
+                      "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"the most nodes "
+                      "shown: default 400, at most 5000\"},\"bounds\":{\"type\":\"boolean\",\"description\":"
+                      "\"true adds each node's bounds as x,y,widthxheight in window coordinates\"},"
+                      "\"actions\":{\"type\":\"boolean\",\"description\":\"false leaves out each node's "
+                      "actions and what its press opens; default true\"}"),
         ToolAccess::read_only));
     specs.push_back(built_in(
         "find", "Find",
-        "Nodes by role, name (any case, part of it) and state, each with its [stable ID] and parent; cheaper than a "
-        "snapshot when you know what you look for.",
-        object_schema("\"role\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},"
-                      "\"state\":{\"type\":\"string\"},\"within\":{\"type\":\"string\"},"
-                      "\"limit\":{\"type\":\"integer\",\"minimum\":1}"),
+        "Finds nodes by role, by name (any case, any part of it) and by state, each with its [stable ID] and its "
+        "parent; cheaper than a snapshot when you know what you look for. A read: it needs no control.",
+        object_schema("\"role\":{\"type\":\"string\",\"description\":\"a role as snapshot names it, such "
+                      "as button or text_box; an unknown role is refused with the list\"},"
+                      "\"name\":{\"type\":\"string\",\"description\":\"part of the node's name, in any "
+                      "case\"},\"state\":{\"type\":\"string\",\"description\":\"a state the node has, or "
+                      "-state for one it lacks\"},\"within\":{\"type\":\"string\",\"description\":\"an "
+                      "ancestor's stable ID: only its subtree is searched\"},"
+                      "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"the most matches "
+                      "listed: default 400, at most 5000\"}"),
         ToolAccess::read_only));
     specs.push_back(built_in(
         "act", "Act",
         "A semantic action on a node (press, select, expand, collapse, focus, set_value, increment, decrement, "
-        "show_menu, close), scroll_into_view, or invoke_command on a command's stable ID. A row a virtualised list "
+        "show_menu, close), scroll_into_view, or invoke_command on a command's stable ID. A row a virtualized list "
         "does not show is reached by its ID. A dialog you opened may be closed (close on the dialog, as Cancel), "
         "never submitted. close on a program window's own ID closes the window: save first, then close. A "
         "question the program raises during an act (save changes?) is yours and never shown: with no "
         "on_unsaved the act stops there, the program stays as it was, and the reply gives the question and its "
         "choices; on_unsaved save or discard answers it. Waits for idle and replies with what changed; terse "
-        "gives counts. Acts need control: in a shared launch (--mcp-shared) your first act asks the user (a "
-        "10-second countdown that allows).",
+        "gives the changes as counts. An act: it takes control first; in a shared launch (--mcp-shared) your "
+        "first act asks the user (a 10-second countdown that allows when it ends).",
         object_schema(targets +
                       ",\"action\":{\"type\":\"string\",\"enum\":[\"press\",\"select\",\"expand\",\"collapse\","
                       "\"focus\",\"set_value\",\"increment\",\"decrement\",\"show_menu\",\"close\","
-                      "\"scroll_into_view\",\"invoke_command\"]},\"value\":{\"type\":\"string\"},"
-                      "\"terse\":{\"type\":\"boolean\"}," + std::string(on_unsaved_property)),
+                      "\"scroll_into_view\",\"invoke_command\"],\"description\":\"the action; a node's own "
+                      "actions are in snapshot's actions=\"},\"value\":{\"type\":\"string\",\"description\":"
+                      "\"the new value, for set_value\"},"
+                      "\"terse\":{\"type\":\"boolean\",\"description\":\"true gives the reply's changes as "
+                      "counts\"}," + std::string(on_unsaved_property)),
         ToolAccess::acting));
     specs.push_back(built_in(
         "reset", "Reset",
         "Puts the interface back in order: closes the dialogs you opened (as Cancel), popups and menus, tooltips "
         "and drags, releases pointer capture, and stops content that froze; replies with what it reset "
-        "and what it left (a dialog the user opened). Acts need control: in a shared launch (--mcp-shared) "
-        "your first act asks the user (a 10-second countdown that allows).",
+        "and what it left (a dialog the user opened). An act: it takes control first; in a shared launch "
+        "(--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).",
         object_schema(std::string_view{}), ToolAccess::acting));
     // A point's schema, in the space `space` names (round 2: the pointer's
     // arguments were bare objects).
@@ -175,47 +194,68 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
     specs.push_back(built_in(
         "pointer", "Pointer",
         "Pointer input through the program's own input path: move, hover, click, double_click, right_click, down, "
-        "up, drag, wheel. Aim with a target (offset inside it, default its centre) or with position in window "
+        "up, drag, wheel. Aim with a target (offset inside it, default its center) or with position in window "
         "coordinates, not both. A drag presses at that point and moves through path: with a target, path points "
-        "are in the target's space like offset; without one, window coordinates like position. Acts need "
-        "control: in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that "
-        "allows).",
+        "are in the target's space like offset; without one, window coordinates like position. An act: it takes "
+        "control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown "
+        "that allows when it ends).",
         object_schema(targets +
                       ",\"action\":{\"type\":\"string\",\"enum\":[\"move\",\"hover\",\"click\",\"double_click\","
-                      "\"right_click\",\"down\",\"up\",\"drag\",\"wheel\"]},"
+                      "\"right_click\",\"down\",\"up\",\"drag\",\"wheel\"],\"description\":\"what the "
+                      "pointer does; click, double_click and right_click press and release, drag presses, moves "
+                      "through path and releases\"},"
                       "\"offset\":" + target_point + ",\"position\":" + window_point +
-                      ",\"path\":{\"type\":\"array\",\"items\":" + path_point + ",\"minItems\":1,\"maxItems\":256},"
-                      "\"button\":{\"type\":\"string\",\"enum\":[\"primary\",\"secondary\",\"middle\"]},"
-                      "\"modifiers\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},"
-                      "\"delta\":" + wheel_delta + ",\"terse\":{\"type\":\"boolean\"}"),
+                      ",\"path\":{\"type\":\"array\",\"items\":" + path_point + ",\"minItems\":1,\"maxItems\":256,"
+                      "\"description\":\"a drag's points after the press, 1 to 256\"},"
+                      "\"button\":{\"type\":\"string\",\"enum\":[\"primary\",\"secondary\",\"middle\"],"
+                      "\"description\":\"the button pressed: default primary; right_click presses secondary\"},"
+                      "\"modifiers\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":"
+                      "\"keys held through the events: shift, ctrl, alt, meta (cmd and win name meta)\"},"
+                      "\"delta\":" + wheel_delta + ",\"terse\":{\"type\":\"boolean\",\"description\":\"true "
+                      "gives the reply's changes as counts\"}"),
         ToolAccess::acting));
     specs.push_back(built_in(
         "keyboard", "Keyboard",
         "Key chords (\"Ctrl+S\") and sequences, committed text, and composition, to the focused control or to a "
-        "target focused first. Acts need control: in a shared launch (--mcp-shared) your first act asks the "
-        "user (a 10-second countdown that allows). Replies with what changed, as act does.",
+        "target focused first. Replies with what changed, as act does. An act: it takes control first; in a "
+        "shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it "
+        "ends).",
         object_schema(targets +
-                      ",\"keys\":{\"type\":[\"string\",\"array\"],\"items\":{\"type\":\"string\"}},"
-                      "\"text\":{\"type\":\"string\"},\"composition\":{\"type\":\"object\"},"
-                      "\"terse\":{\"type\":\"boolean\"}"),
+                      ",\"keys\":{\"type\":[\"string\",\"array\"],\"items\":{\"type\":\"string\"},"
+                      "\"description\":\"a chord or a list of chords, each pressed and released in turn, such as "
+                      "Ctrl+S, Shift+Tab, Enter, F2, Alt+Down\"},"
+                      "\"text\":{\"type\":\"string\",\"description\":\"committed text, typed after the "
+                      "keys\"},\"composition\":{\"type\":\"object\",\"description\":\"an input method's "
+                      "composition after the text: {text, replacement_start, replacement_length}\"},"
+                      "\"terse\":{\"type\":\"boolean\",\"description\":\"true gives the reply's changes as "
+                      "counts\"}"),
         ToolAccess::acting));
     specs.push_back(built_in(
         "text", "Text",
-        "A node's whole text: a text control's value, selection and lines (with select, sets the selection, UTF-8 "
-        "byte offsets); any other node's full name, value and description, such as a label cut in the outline.",
+        "A node's whole text: a text control's value, selection and lines; any other node's full name, value and "
+        "description, such as a label cut short in the outline. Reading needs no control. With select it sets "
+        "the selection (UTF-8 byte offsets): that is an act, and it takes control first.",
         object_schema(targets + ",\"select\":{\"type\":\"object\",\"properties\":{\"anchor\":{\"type\":\"integer\","
                                 "\"minimum\":0},\"caret\":{\"type\":\"integer\",\"minimum\":0}},"
-                                "\"required\":[\"anchor\",\"caret\"]}"),
+                                "\"required\":[\"anchor\",\"caret\"],\"description\":\"{anchor, caret} in UTF-8 "
+                                "byte offsets: sets the selection of a text control\"}"),
         ToolAccess::acting));
     specs.push_back(built_in(
         "wait", "Wait",
-        "Waits until the next frame, idle, a time (ms), a condition on a node (state, value, exists) or a user step "
-        "done.",
+        "Waits until the next frame, until the window is idle, for a time (ms), for a condition on a node (state, "
+        "value, exists) or until a user step is done. A read: it needs no control.",
         object_schema(targets +
-                      ",\"until\":{\"type\":\"string\",\"enum\":[\"frame\",\"idle\",\"ms\",\"node\",\"user_step\"]},"
-                      "\"ms\":{\"type\":\"number\",\"minimum\":0},\"timeout_ms\":{\"type\":\"number\",\"minimum\":0},"
-                      "\"state\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},"
-                      "\"exists\":{\"type\":\"boolean\"},\"step\":{\"type\":\"string\"}"),
+                      ",\"until\":{\"type\":\"string\",\"enum\":[\"frame\",\"idle\",\"ms\",\"node\",\"user_step\"],"
+                      "\"description\":\"what to wait for: default idle\"},"
+                      "\"ms\":{\"type\":\"number\",\"minimum\":0,\"description\":\"with until ms: how long, "
+                      "in milliseconds, at most 60000\"},\"timeout_ms\":{\"type\":\"number\",\"minimum\":0,"
+                      "\"description\":\"the longest wait in milliseconds: default 5000, at most 60000\"},"
+                      "\"state\":{\"type\":\"string\",\"description\":\"with until node: a state the node "
+                      "has, or -state for one it lacks\"},\"value\":{\"type\":\"string\",\"description\":"
+                      "\"with until node: the node's value\"},"
+                      "\"exists\":{\"type\":\"boolean\",\"description\":\"with until node: whether the node "
+                      "exists\"},\"step\":{\"type\":\"string\",\"description\":\"with until user_step: the "
+                      "stable ID a needs_user reply named\"}"),
         ToolAccess::read_only));
     specs.push_back(built_in(
         "capture", "Capture",
@@ -223,14 +263,23 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
         "drop-downs) and its tooltip window are composited over it unless popups is false. Password fields are "
         "painted out. The in-use sign (the band, AI mode's stripes) is left out unless include_sign is true, so "
         "you see the program as its user does without a model. points [{x, y}, ...] (or [x, y] pairs; logical "
-        "units from the captured area's top left, at most 1024) answers the colour at each instead of an image, to check a "
-        "drawing cheaply. A read: needs no control.",
-        object_schema(targets + ",\"mode\":{\"type\":\"string\",\"enum\":[\"rendered\"]},"
+        "units from the captured area's top left, at most 1024) answers the color at each instead of an image, to "
+        "check a drawing cheaply. A read: it needs no control.",
+        object_schema(targets + ",\"mode\":{\"type\":\"string\",\"enum\":[\"rendered\"],\"description\":"
+                                "\"rendered, the one mode: drawn afresh from the current state\"},"
                                 "\"points\":{\"type\":\"array\",\"maxItems\":1024,\"items\":" +
-                                detail::point_schema("") + "},"
-                                "\"scale\":{\"type\":\"number\"},\"margin\":{\"type\":\"number\"},"
-                                "\"include_overlays\":{\"type\":\"boolean\"},\"popups\":{\"type\":\"boolean\"},"
-                                "\"include_sign\":{\"type\":\"boolean\"}"),
+                                detail::point_schema("") + ",\"description\":\"points whose colors are answered "
+                                "instead of an image, in logical units from the captured area's top left\"},"
+                                "\"scale\":{\"type\":\"number\",\"description\":\"device pixels per logical "
+                                "unit, above 0 and at most 8; default the window's own\"},\"margin\":{\"type\":"
+                                "\"number\",\"description\":\"with a target: logical units drawn around the "
+                                "control, 0 to 64\"},"
+                                "\"include_overlays\":{\"type\":\"boolean\",\"description\":\"overlays opened "
+                                "in the window (menus, drop-downs, tooltips) drawn over its content; default "
+                                "true\"},\"popups\":{\"type\":\"boolean\",\"description\":\"a window "
+                                "capture's popup and tooltip windows composited over it; default true\"},"
+                                "\"include_sign\":{\"type\":\"boolean\",\"description\":\"the in-use sign drawn "
+                                "as the screen shows it; default false\"}"),
         ToolAccess::read_only));
     std::string section_items{};
     std::string section_names{};
@@ -238,18 +287,20 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
     // The sections are named, the program's own among them (MCP round 1:
     // the description named a section that did not exist).
     const std::string inspect_description =
-        "Beyond accessibility, sections chosen with what: " + section_names +
-        ". With a target, state, layout and schema by default; without, metrics, dispatcher and interaction.";
+        "The program's state beyond the accessibility tree, in sections chosen with what: " + section_names +
+        ". With a target the default is state, layout and schema; without one, metrics, dispatcher and "
+        "interaction. A read: it needs no control.";
     specs.push_back(built_in(
         "inspect", "Inspect", inspect_description.c_str(),
         object_schema(targets + ",\"what\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[" +
-                      section_items + "]}}"),
+                      section_items + "]},\"description\":\"the sections shown, in this order\"}"),
         ToolAccess::read_only));
     specs.push_back(built_in(
         "batch", "Batch",
         "Several steps in one call with one combined reply: each step is {\"tool\": name, ...that tool's arguments} "
-        "or an expect guard {\"expect\": \"node\"|\"visual\", target, state, value, exists, drawn}; the batch stops at "
-        "the first failure or unmet expectation; at most 512 steps. terse gives each act's changes as counts.",
+        "or an expect guard {\"expect\": \"node\"|\"visual\", target, state, value, exists, drawn}. The batch stops "
+        "at the first failure or unmet expectation unless stop_on_error is false; at most 512 steps. terse gives "
+        "each act's changes as counts. Each act among the steps takes control as that act does.",
         batch_schema(), ToolAccess::acting));
     specs.push_back(built_in(
         "release_control", "Release control",
@@ -275,8 +326,10 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
         "what to save; save it, then disconnect again. mode hard ends the session regardless: control returns to "
         "the user and the program's own save question is shown to the user, or, with discard_unsaved true, "
         "unsaved changes are discarded and nothing is asked.",
-        "{\"type\":\"object\",\"properties\":{\"mode\":{\"type\":\"string\",\"enum\":[\"soft\",\"hard\"]},"
-        "\"discard_unsaved\":{\"type\":\"boolean\"}},\"additionalProperties\":false}",
+        "{\"type\":\"object\",\"properties\":{\"mode\":{\"type\":\"string\",\"enum\":[\"soft\",\"hard\"],"
+        "\"description\":\"soft (the default) closes only when nothing is unsaved; hard ends the session "
+        "regardless\"},\"discard_unsaved\":{\"type\":\"boolean\",\"description\":\"with mode hard: "
+        "unsaved changes are discarded and nothing is asked\"}},\"additionalProperties\":false}",
         ToolAccess::acting));
 }
 

@@ -20,11 +20,15 @@ sent messages that nest inside a running handler; layout runs at each
 layout-affecting write unless suspended; paint is a low-priority message
 per control window.
 
-The figure below shows the entries on the left, each ending in GUI.Forms
-damage collection, the frame preparation it starts, and the draw and present
-that follow when the OS asks for the region.
+The figure below shows the native entries, each ending in GUI.Forms damage
+collection; look at its seven steps and at where `take_damage` and the
+redraw request lead.
 
-![The native entries end in damage collection (poll, publish, take_damage, take scroll copies, ask the OS to redraw, start the display tick, arm the wake timer); take_damage runs frame preparation and the OS's request leads to the draw](diagrams/window-loop.svg)
+![Five native entries (input and window events, dispatch wake, paint, schedule and live-surface wakes, wake timer, display tick) end in damage collection: poll the frame schedule, publish accessibility, take_damage, take scroll copies, ask the OS to redraw, start the display tick, arm the wake timer. take_damage leads to frame preparation; the redraw request leads to the OS's draw request.](diagrams/window-loop.svg)
+
+The next figure shows what `take_damage` starts and what follows when the
+OS asks for the region; look at which draw steps are Generation and which
+are Emission.
 
 ![Frame preparation (settle, resolve, layout, draw order, describe, present, plan, region), run inside take_damage and again at the draw; then the draw and present steps from opening a frame to the receipt](diagrams/window-loop-frame.svg)
 

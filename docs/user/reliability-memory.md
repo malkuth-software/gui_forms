@@ -173,7 +173,7 @@ release checking, level at 1 KiB, and faster from 8 KiB up, in batches of
 4 KiB blocks, at 1 MiB and across threads. Against mimalloc with its own
 checking on, it was level on the smallest blocks and faster on everything
 else. A churn of 100,000 live blocks remains slower than unchecked
-mimalloc (16 to 17 ns against about 14). Not measured on Linux, FreeBSD or
+mimalloc (16 to 17 ns against about 14). Measured on macOS only; not on Linux or
 Windows (STXlib `proofs/REPORT.md`).
 
 ### Limits

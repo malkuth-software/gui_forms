@@ -152,7 +152,9 @@ platform offers no keyboard request sends none.
 A touch screen or a pen reaches controls as the same pointer, wheel, gesture
 and context events as the mouse, decided by one set of rules every host
 feeds ({src}`src/host/touch/touch_contact_rules.hpp`), so a control behaves the
-same on every platform:
+same on every platform. Touch input is tested; touches and gestures are collected
+through the surface root that holds the control, like every other input. No
+shipped theme sizes its parts for touch.
 
 | What the finger or pen does | What the window receives |
 |---|---|

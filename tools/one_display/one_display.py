@@ -4,7 +4,7 @@ with the include graph traced on hover.
 
 Each tracked code file is a rectangle whose area is its line count;
 directories are outlined blocks named in their top band, and each repository
-is a top-level block with the heaviest outline. Colour gives the file's kind.
+is a top-level block with the heaviest outline. Color gives the file's kind.
 Hovering (or tapping) a file draws marching-ants curves to every file it
 includes; Shift, or the "Whole closure" switch, follows includes of includes.
 
@@ -831,17 +831,7 @@ def statistics_page(summary: dict[str, object]) -> str:
         'three trees (generated headers mostly, and the LLVM headers of the clang',
         'tools), and %s include a macro; none of them is an edge.' % number_text(unresolved['macro']),
         '',
-        '## Rebuilding this page',
-        '',
-        'From a GUI.Forms checkout with stx and STXlib clones beside it:',
-        '',
-        '```sh',
-        'python3 -B tools/one_display/one_display.py --docs docs --locked \\',
-        '    gui_forms=. stx=../stx stxlib=../stxlib',
-        '```',
-        '',
-        'It writes this page and the code map\'s data from the git trees, with no',
-        'build and no network.',
+        'The [code map](code-map.md) says how this page is made and how to rebuild it.',
     ])
     return '\n'.join(lines) + '\n'
 

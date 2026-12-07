@@ -44,13 +44,6 @@ template_harness, checked out beside this repository at the commit
   differs.
   `python3 tools/generate_library_docs.py --check`
 
-`tools/make_roadmap_svg.py`
-: Draws the chevron bar at the top of the [Roadmap](roadmap.md) page,
-  `docs/_static/roadmap.svg`, with the Portsmouth Rapids faces subset and
-  embedded. Edit its `STAGES` list and the matching section of the roadmap
-  page together, then commit the regenerated image.
-  `python3 tools/make_roadmap_svg.py`
-
 `tools/api_reference.py`
 : Extracts the exact declaration inventory `docs/reference/inventory.json`
   with `clang -ast-dump=json` and validates the reviewed contracts in

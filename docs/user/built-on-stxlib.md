@@ -37,6 +37,23 @@ GUI.Forms builds against, so no MinGW, Visual C++ or Windows SDK file is
 used, and its threads are Win32 threads, so no winpthreads library is linked
 ([Install](install.md#prerequisites)).
 
+The figure below draws the send side of STXlib's I/O layer, under the
+attach channel and the MCP server; look at the gate word, where one
+compare-exchange claims lanes, and at the ticket ring that keeps messages in
+order.
+
+![A stream's send lanes: a 64-bit gate word (accepting, discard, sends, taken, a 32-bit generation and 16 free-lane bits); 16 lanes in one slab, in an example state holding tickets t7, t8, t9 and t10 as published or claimed; a 16-slot ticket ring the waiter walks from send_next. Six steps: claim, ticket, encode in place, publish, gather into one writev or WSASend, retire.](diagrams/stxlib-io-buffering.svg)
+
+The receive side is a window over slack; look at its four offsets and at
+which side owns each.
+
+![A receive buffer from base to end with head, scan and tail marking granted bytes not yet retired, the message delivered next, unframed bytes, and room for reads. Four steps: the waiter reads into tail..end, frames by newline, bytes or length prefix, delivers in place or as a grant, and a consumer on any thread retires the grant.](diagrams/stxlib-io-receive.svg)
+
+GUI.Forms' live-surface buffers were derived from the send lanes; compare
+the two point by point.
+
+![A table setting STXlib send lanes beside GUI.Forms live-surface buffers: their ownership states, who holds a buffer, refusal as a state (would_block, an empty lease), the free set as a bitmask, order by ticket or by generation, the wake when one frees, and the bound by lanes or buffers rather than by latency or display rate.](diagrams/stxlib-io-and-inventory.svg)
+
 [algorithms]: https://github.com/malkuth-software/stxlib/blob/main/docs/modules/algorithms.md
 [boundary]: https://github.com/malkuth-software/stxlib/blob/main/docs/modules/boundary.md
 [conv]: https://github.com/malkuth-software/stxlib/blob/main/docs/modules/conv.md

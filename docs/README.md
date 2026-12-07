@@ -218,11 +218,6 @@ python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx
                                                  # writes _static/code_map/ and dev/code-map-statistics.md
 ```
 
-The chevron bar at the top of the Roadmap page, `_static/roadmap.svg`, is drawn
-by `python3 tools/make_roadmap_svg.py`. When a release changes, edit its `STAGES`
-list and the matching section of `dev/roadmap.md` together, then commit the
-regenerated image.
-
 The `docs` CI job builds the site. The `house-style` job runs the registry
 checks, the generator's unit tests and `generate_library_docs.py --check`; a
 stale generated page fails the job rather than being rewritten silently. The

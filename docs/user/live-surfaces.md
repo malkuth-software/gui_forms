@@ -19,11 +19,14 @@ rectangle of one retained tree: other controls draw over it, clip it and
 scroll it. Sub-surfaces and content surfaces publish through live surfaces
 too ([GUI.Forms surfaces](surfaces.md)), so everything below holds for them.
 
-The figure below follows one frame from the producer through the buffer
-pool to the window and the display; look at which side names which: the
-pool names nothing and calls back into no producer or window code.
+The figure below follows one frame from the producer into the buffer pool;
+look at which side names which: the pool names nothing and calls back into
+no producer or window code.
 
-![Four columns: the producer on its own thread (try_acquire_write, write the changed pixels, publish with damage), the live surface's pool of 2 to 8 buffers each marked free, being written, granted or presenting, the window on the UI thread (per present tick: acquire the newest frame and its region, place it, copy the changed rows, report the generation shown), and the display. Below, the two pacing policies are summarized.](diagrams/live-surface.svg)
+![Two bands. The producer on its own thread: try_acquire_write, write the changed pixels, publish with damage, and its LiveSurfacePacer. The live surface's pool of 2 to 8 buffers: one being written (write lease held), one granted (waiting for a tick), one presenting (on screen), and the presentation record. The producer takes a free buffer, writes pixels into it and grants it; its pacer reads the generation shown and the display timing. Below, the two pacing policies are summarized.](diagrams/live-surface.svg)
+
+The next figure takes the same pool from the window's side; look at what
+the present tick reads from the pool and what the window writes back.
 
 ![The window side of a live surface: the present tick reads the newest frame, retires older ones, places and copies rows, and writes what was shown](diagrams/live-surface-window.svg)
 
@@ -61,13 +64,16 @@ damage folded into what it takes next, so nothing damaged is lost;
 
 ## Pacing
 
-The figure below draws three timelines of the same three buffers; compare
-the producer's waits (red) and how many refreshes show a new frame under
-each pacing.
+The figure below draws the same three buffers under both pacings with one
+slow producer; compare the producer's waits (red) and how many refreshes
+show a new frame under each.
 
-![Three timelines of buffers A, B and C against 60 Hz ticks. Inventory pacing with a 24 ms producer: the producer never waits and two of every three refreshes show a new frame, about 40 a second. Display pacing with the same producer: it waits for each frame to be shown, one new frame every second refresh, 30 a second. Inventory pacing with a 5 ms producer: at most two frames ahead, the tick takes the newest and retires the older ones unshown.](diagrams/inventory.svg)
+![Two timelines of buffers A, B and C against 60 Hz ticks, with a 24 ms producer. Inventory pacing: the producer never waits and two of every three refreshes show a new frame, about 40 a second. Display pacing: it waits for each frame to be shown, one new frame every second refresh, 30 a second.](diagrams/inventory.svg)
 
-![A fast producer under inventory pacing: refused a buffer while two frames are granted, released by the next tick](diagrams/inventory-fast-producer.svg)
+The next figure gives inventory pacing a 5 ms producer; look at where it is
+refused a buffer and which frames are retired unshown.
+
+![Inventory pacing with a 5 ms producer and three buffers: at most two frames ahead; try_acquire_write is refused while two frames are granted and one presents; each tick takes the newest frame, retires the older ones unshown (g2, g4), and its wake releases the producer.](diagrams/inventory-fast-producer.svg)
 
 A live surface presents updates, not content. The content sets its own
 rate: a video its feed rate, an animation its step. Pacing decides only

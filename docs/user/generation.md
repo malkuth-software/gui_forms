@@ -16,13 +16,17 @@ no GPU path: no devices, shaders or swap chains appear in any contract, so
 output is identical in a remote session, a virtual machine or a headless
 test.
 
-The figure below runs from a control's pictures through the
-{term}`window plan` and the frame to the kernels and the raster; look at
-the first band, below which no control code, theme lookup or layout runs.
+The figure below shows a control's pictures and the {term}`window plan`
+built from them; look at the item kinds by color, and at the keep policy
+that turns a shape, gradient or shadow into coverage or pixels once.
 
-![Five columns, left to right: pictures (one paint list per control per plane, written at the describe step and kept), the window plan (kept, updated only where a picture changed), the frame (Gather selects items under the painted rectangles, Generate draws them level by level), the stx_skia kernels (blitters and generators) and the raster. Below them, the item kinds are colored by group: straight through, to generate, and scopes.](diagrams/generation.svg)
+![Two bands. Pictures: one paint list per control per plane, written at the describe step and kept; its item kinds are colored as straight through (fill, pixels, coverage), to generate (shape, gradient, shadow, glyphs), scopes (group, clip shape) and live; a keep policy decides at write time whether a shape, gradient or shadow becomes coverage or pixels once. Window plan, kept and updated only where a picture changed: items placed per plane in drawing order, grouped into levels that share no pixel, hidden items found, and ordered by kind.](diagrams/generation.svg)
 
-![From the window plan to pixels: gather, generate and the route table call stx_skia kernels, which write the window raster](diagrams/generation-kernels.svg)
+The next figure continues below the window plan, where no control code,
+theme lookup or layout runs; follow the plan through gather and generate to
+the kernels that write the raster.
+
+![Gather reads the window plan and selects items under the painted rectangles; Generate draws them level by level in runs of one kind, each kind's route taken from a route table, and calls the stx_skia kernels (blitters, generators, image painter, clip), which write the window raster, CPU premultiplied BGRA8.](diagrams/generation-kernels.svg)
 
 ## Input: a picture is a list of items
 
