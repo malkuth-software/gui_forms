@@ -29,6 +29,8 @@ jobs:
           python-version: '3.12'
       - name: Test the checker
         run: python3 -B -m unittest discover -s code_integrity_checker -p test_check.py
+      - name: Test the web host's file bridge
+        run: node tools/test_web_host_files.mjs
       - name: Check include and src
         run: python3 -B code_integrity_checker/check.py include src --gate --json build/code-integrity.json
       - name: Keep the report

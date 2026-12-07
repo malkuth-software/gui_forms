@@ -85,16 +85,37 @@ addToLibrary({
       }
     },
 
+    // Past this many candidate names a file is refused (writeFiles throws).
+    nameAttempts: 1000,
+
+    // The first path under `directory` for `name` that `exists` does not
+    // claim: the name itself, then 1-name, 2-name, ... The prefix counts
+    // attempts, not the file's place in its batch, so every candidate is
+    // new and the search ends. Null past nameAttempts candidates.
+    freeName(directory, name, exists) {
+      const safe = GFWeb.safeName(name);
+      let path = directory + '/' + safe;
+      for (let attempt = 1; exists(path); ++attempt) {
+        if (attempt > GFWeb.nameAttempts) return null;
+        path = directory + '/' + attempt + '-' + safe;
+      }
+      return path;
+    },
+
     // Writes `files` (File objects) under `directory` and returns their
-    // paths.
+    // paths. Throws when a file finds no free name (freeName).
     async writeFiles(files, directory) {
       FS.mkdirTree(directory);
       const paths = [];
+      const exists = (path) => FS.analyzePath(path).exists;
       for (let index = 0; index < files.length; ++index) {
         const file = files[index];
         const bytes = new Uint8Array(await file.arrayBuffer());
-        let path = directory + '/' + GFWeb.safeName(file.name);
-        while (FS.analyzePath(path).exists) path = directory + '/' + index + '-' + GFWeb.safeName(file.name);
+        const path = GFWeb.freeName(directory, file.name, exists);
+        if (path === null) {
+          throw new Error('no free name for ' + file.name + ' in ' + directory + ' after ' +
+                          GFWeb.nameAttempts + ' attempts');
+        }
         FS.writeFile(path, bytes);
         paths.push(path);
       }
@@ -584,7 +605,13 @@ addToLibrary({
         const position = GFWeb.position(event);
         const modifiers = GFWeb.modifiers(event);
         GFWeb.drops = (GFWeb.drops || 0) + 1;
-        const paths = await GFWeb.writeFiles(event.dataTransfer.files, '/web/drops/' + GFWeb.drops);
+        let paths;
+        try {
+          paths = await GFWeb.writeFiles(event.dataTransfer.files, '/web/drops/' + GFWeb.drops);
+        } catch (error) {
+          console.error('GUI.Forms: reading the dropped files failed', error);
+          return;
+        }
         const joined = stringToNewUTF8(paths.join('\n'));
         try {
           _gf_web_post_drop(position[0], position[1], joined, modifiers);
