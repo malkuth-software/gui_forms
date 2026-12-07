@@ -79,7 +79,7 @@ gui_forms::MenuStrip
          Whether one of the strip's menus is open.
 
       **mdi_window_list_item** : ``stxlib::Optional<std::size_t>``, read-only
-         -- the multiple document interface (DK decisions 60 to 63) -- The menu the window list joins: the first visible item whose spec sets window_list, or none (WinForms' MdiWindowListItem). The list is read from the attached window's document area (Window::mdi_children) each time the menu opens.
+         -- the multiple document interface -- The menu the window list joins: the first visible item whose spec sets window_list, or none (WinForms' MdiWindowListItem). The list is read from the attached window's document area (Window::mdi_children) each time the menu opens.
 
       **document_frame_buttons** : ``bool``, default ``false``
          Whether the strip shows a maximized MDI child's minimize, restore and
@@ -97,7 +97,7 @@ gui_forms::MenuStrip
          parts are in :cpp:func:`realized_items <gui_forms::MenuStrip::realized_items>`.
 
       **realized_items** : ``std::vector<Item>``, read-only
-         The items currently realized, in paint order (owner decision 5).
+         The items currently realized, in paint order.
 
    :Events:
 
@@ -289,7 +289,7 @@ gui_forms::MenuStrip
 
    .. cpp:function:: stxlib::Optional<std::size_t> mdi_window_list_item() const noexcept
 
-      -- the multiple document interface (DK decisions 60 to 63) -- The menu the window list joins: the first visible item whose spec sets window_list, or none (WinForms' MdiWindowListItem). The list is read from the attached window's document area (Window::mdi_children) each time the menu opens.
+      -- the multiple document interface -- The menu the window list joins: the first visible item whose spec sets window_list, or none (WinForms' MdiWindowListItem). The list is read from the attached window's document area (Window::mdi_children) each time the menu opens.
 
    .. cpp:function:: bool document_frame_buttons() const noexcept
 
@@ -314,7 +314,7 @@ gui_forms::MenuStrip
 
    .. cpp:function:: std::vector<Item> realized_items() const
 
-      The items currently realized, in paint order (owner decision 5).
+      The items currently realized, in paint order.
 
 
    .. rubric:: Events
@@ -398,11 +398,11 @@ gui_forms::MenuStrip
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 

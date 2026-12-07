@@ -341,7 +341,7 @@ gui_forms::ContentSurface
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Paints the newest frame as the content part (an image part carrying the surface, PartPaint::live_surface: drawn as given in every presentation), and while the status asks for them the veil (a scrim part) and the caption (a caption part), both in the interrupted state so that the theme styles them (the default and familiar sheets darken the frame and write the caption in white; high contrast covers it in its plate and text colours).
+      Paints the newest frame as the content part (an image part carrying the surface, PartPaint::live_surface: drawn as given in every presentation), and while the status asks for them the veil (a scrim part) and the caption (a caption part), both in the interrupted state so that the theme styles them (the default and familiar sheets darken the frame and write the caption in white; high contrast covers it in its plate and text colors).
 
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 
@@ -349,7 +349,7 @@ gui_forms::ContentSurface
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 

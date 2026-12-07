@@ -125,7 +125,7 @@ gui_forms::ApplicationResources
    :Events:
 
       **system_colour_hints_changed** : ``Event<const SystemColourHints&>``
-         Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent colour, Windows' "Accent colour"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
+         Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent color, Windows' "Accent color"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
 
    .. rubric:: Methods
 
@@ -326,7 +326,7 @@ gui_forms::ApplicationResources
 
    .. cpp:function:: Event<const SystemColourHints&>& system_colour_hints_changed() noexcept
 
-      Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent colour, Windows' "Accent colour"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
+      Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent color, Windows' "Accent color"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
 
 
    .. rubric:: Methods

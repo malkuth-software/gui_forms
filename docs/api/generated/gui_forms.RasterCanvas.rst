@@ -112,7 +112,7 @@ gui_forms::RasterCanvas
       * - :cpp:func:`clear_bitmap <gui_forms::RasterCanvas::clear_bitmap>`
         - Removes the bitmap and releases its uploaded tiles from the window.
       * - :cpp:func:`view_whole_bitmap <gui_forms::RasterCanvas::view_whole_bitmap>`
-        - The whole bitmap in view (stage VA, section 8): the visible-area guarantee's contain computation (place_viewport_content) of the bitmap into the client rectangle under this canvas's viewport_fit (media: no floor, centred by default), its scale kept within the zoom bounds [1/64, 256], then set_view.
+        - The whole bitmap in view: the visible-area guarantee's contain computation (place_viewport_content) of the bitmap into the client rectangle under this canvas's viewport_fit (media: no floor, centered by default), its scale kept within the zoom bounds [1/64, 256], then set_view.
       * - :cpp:func:`synchronize_bitmap <gui_forms::RasterCanvas::synchronize_bitmap>`
         - Brings the window's copy of the bitmap up to date after the application has edited it.
       * - :cpp:func:`bitmap_to_client <gui_forms::RasterCanvas::bitmap_to_client>`
@@ -333,7 +333,7 @@ gui_forms::RasterCanvas
 
    .. cpp:function:: void view_whole_bitmap()
 
-      The whole bitmap in view (stage VA, section 8): the visible-area guarantee's contain computation (place_viewport_content) of the bitmap into the client rectangle under this canvas's viewport_fit (media: no floor, centred by default), its scale kept within the zoom bounds [1/64, 256], then set_view. Nothing without a bitmap or with an empty client rectangle.
+      The whole bitmap in view: the visible-area guarantee's contain computation (place_viewport_content) of the bitmap into the client rectangle under this canvas's viewport_fit (media: no floor, centered by default), its scale kept within the zoom bounds [1/64, 256], then set_view. Nothing without a bitmap or with an empty client rectangle.
 
    .. cpp:function:: bool synchronize_bitmap()
 
@@ -379,7 +379,7 @@ gui_forms::RasterCanvas
 
    .. cpp:function:: bool shows_media_content() const noexcept override
 
-      Media (stage VA, section 8): its contain has no floor but its fit's.
+      Media: its contain has no floor but its fit's.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
@@ -389,7 +389,7 @@ gui_forms::RasterCanvas
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_attached_to_window() override
 

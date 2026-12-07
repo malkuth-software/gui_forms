@@ -63,7 +63,7 @@ Types
    * - :cpp:class:`gd_handle <gd_handle>`
      - gd_handle encodes one-based drawing registry slot plus generation for deterministic stale-object rejection.
    * - :cpp:class:`gd_marker_style <gd_marker_style>`
-     - A marker centred on each point: size its full width (finite, positive), fill its inside, edge its outline (or lines) edge_width wide (finite, non-negative).
+     - A marker centered on each point: size its full width (finite, positive), fill its inside, edge its outline (or lines) edge_width wide (finite, non-negative).
    * - :cpp:class:`gd_matrix <gd_matrix>`
      - gd_matrix projects the six coefficients of a 2D affine transform.
    * - :cpp:class:`gd_point <gd_point>`
@@ -77,7 +77,7 @@ Types
    * - :cpp:class:`gd_string_view <gd_string_view>`
      - gd_string_view is a non-owning bounded drawing-ABI string view with explicit validation before copying.
    * - :cpp:class:`gd_text_item <gd_text_item>`
-     - One string of recorder_draw_strings: UTF-8 text (borrowed for the call), its origin and its colour.
+     - One string of recorder_draw_strings: UTF-8 text (borrowed for the call), its origin and its color.
    * - :cpp:class:`gf_abi_version_info <gf_abi_version_info>`
      - gf_abi_version_info is the size-prefixed output record of the library and ABI versions.
    * - :cpp:class:`gf_anchored_overlay_options <gf_anchored_overlay_options>`
@@ -181,7 +181,7 @@ Types
    * - :cpp:class:`gf_custom_controls_table <gf_custom_controls_table>`
      - gf_abi::custom_controls: generated from include/gui_forms/c/gf_abi_custom_controls.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_custom_layout_callbacks <gf_custom_layout_callbacks>`
-     - A custom control's layout callbacks (since 1.2), each optional (null keeps the base's behaviour) and called as the gf_custom_control_callbacks are, with their context: measure writes the control's preferred size for available (each axis finite; 1e9 stands for unbounded) into preferred, for auto-sizing layouts; hit_test writes 1 to hit when point (in the control's logical units, inside its bounds) is on the control, 0 to let the pointer through to what lies under it; semantics fills a gf_custom_semantics.
+     - A custom control's layout callbacks (since 1.2), each optional (null keeps the base's behavior) and called as the gf_custom_control_callbacks are, with their context: measure writes the control's preferred size for available (each axis finite; 1e9 stands for unbounded) into preferred, for auto-sizing layouts; hit_test writes 1 to hit when point (in the control's logical units, inside its bounds) is on the control, 0 to let the pointer through to what lies under it; semantics fills a gf_custom_semantics.
    * - :cpp:class:`gf_custom_property <gf_custom_property>`
      - One property a custom control declares.
    * - :cpp:class:`gf_custom_semantics <gf_custom_semantics>`
@@ -375,7 +375,7 @@ Types
    * - :cpp:class:`gf_schema_property <gf_schema_property>`
      - A property: kind is a gf_value_kind, and an enumeration names its type and counts its choices.
    * - :cpp:class:`gf_schema_table <gf_schema_table>`
-     - GF_TABLE_SCHEMA: the control schema (stage T1) and the engine it themes, as manifests/control-schema.json records them.
+     - GF_TABLE_SCHEMA: the control schema and the engine it themes, as manifests/control-schema.json records them.
    * - :cpp:class:`gf_schema_type <gf_schema_type>`
      - The schema's records are output records: the caller sets struct_size, at least the 1.0 size, and the library writes the 1.0 fields after it.
    * - :cpp:class:`gf_scroll_axis <gf_scroll_axis>`
@@ -2182,7 +2182,7 @@ Types
 
    .. cpp:member:: gd_result (*recorder_draw_string_over_fill)(gd_handle recorder, gd_string_view text, gd_handle font, gd_handle brush, gd_color on_fill_color, gd_point origin, gd_handle format, gd_rect fill)
 
-      The string in brush's colour, and in on_fill_color where it lies over fill; up to five draw_string commands. The transform must be a scale and translation.
+      The string in brush's color, and in on_fill_color where it lies over fill; up to five draw_string commands. The transform must be a scale and translation.
 
    .. cpp:member:: gd_result (*contrast_ratio)(gd_color first, gd_color second, double* ratio)
 
@@ -2206,7 +2206,7 @@ Types
 
    .. cpp:member:: gd_result (*recorder_fill_rectangles_each)(gd_handle recorder, const gd_rect* rects, const gd_color* colors, uint64_t count)
 
-      Each of count (1 through 1,000,000) finite rectangles filled in its own colour, colors[i] for rects[i]; each run of equal colours records one fill_rectangles with a solid brush.
+      Each of count (1 through 1,000,000) finite rectangles filled in its own color, colors[i] for rects[i]; each run of equal colors records one fill_rectangles with a solid brush.
 
    .. cpp:member:: gd_result (*recorder_draw_string_in_rect)(gd_handle recorder, gd_string_view text, gd_handle font, gd_handle brush, gd_rect layout, gd_handle format)
 
@@ -2214,7 +2214,7 @@ Types
 
    .. cpp:member:: gd_result (*recorder_draw_strings)(gd_handle recorder, gd_handle font, gd_handle format, const gd_text_item* items, uint64_t count)
 
-      count (1 through 65,536) strings in one font and format, items[i] at its origin in its colour: one draw_string command each, in order.
+      count (1 through 65,536) strings in one font and format, items[i] at its origin in its color: one draw_string command each, in order.
 
    .. cpp:member:: gd_result (*recorder_reset)(gd_handle recorder)
 
@@ -2242,7 +2242,7 @@ Types
 
    .. cpp:member:: gd_result (*graphics_path_add_pie)(gd_handle path, gd_rect bounds, double start_angle, double sweep_angle)
 
-      A closed pie wedge: the centre of bounds, the arc as add_arc says, and back to the centre.
+      A closed pie wedge: the center of bounds, the arc as add_arc says, and back to the center.
 
    .. cpp:member:: gd_result (*graphics_path_set_fill_mode)(gd_handle path, uint32_t fill_mode)
 
@@ -2254,7 +2254,7 @@ Types
 
    .. cpp:member:: gd_result (*recorder_draw_string_rotated)(gd_handle recorder, gd_string_view text, gd_handle font, gd_handle brush, gd_point origin, double degrees, gd_handle format)
 
-      ABI 0.7, text at any angle. The string as recorder_draw_string draws it at origin, turned about origin by degrees (finite; positive turns anticlockwise as seen, so 90 reads up the surface), with the same font, shaping, format and colour, under the transform and clip in force. One draw_string command whose recorded transform is the turn followed by the transform in force; the state in force is unchanged. 0 degrees records exactly what recorder_draw_string records. A refusal records nothing.
+      ABI 0.7, text at any angle. The string as recorder_draw_string draws it at origin, turned about origin by degrees (finite; positive turns anticlockwise as seen, so 90 reads up the surface), with the same font, shaping, format and color, under the transform and clip in force. One draw_string command whose recorded transform is the turn followed by the transform in force; the state in force is unchanged. 0 degrees records exactly what recorder_draw_string records. A refusal records nothing.
 
    .. cpp:member:: gd_result (*recorder_paint_target)(gd_handle recorder, const struct gf_paint_target* target, uint64_t* commands_executed)
 
@@ -2314,19 +2314,19 @@ Types
 
    .. cpp:member:: gd_result (*radial_gradient_brush_create)(gd_point center, double radius, gd_color center_color, gd_color edge_color, uint32_t wrap_mode, gd_handle* brush)
 
-      A radial gradient from center_color at the centre to edge_color on the circle of radius (positive, at most 1,000,000) about center (finite). Past the circle wrap_mode repeats the colours (GD_WRAP_TILE), reflects them (the three flips) or holds the edge colour (GD_WRAP_CLAMP). Colours interpolate premultiplied, in sRGB-encoded values.
+      A radial gradient from center_color at the center to edge_color on the circle of radius (positive, at most 1,000,000) about center (finite). Past the circle wrap_mode repeats the colors (GD_WRAP_TILE), reflects them (the three flips) or holds the edge color (GD_WRAP_CLAMP). Colors interpolate premultiplied, in sRGB-encoded values.
 
    .. cpp:member:: gd_result (*radial_gradient_brush_set_interpolation)(gd_handle brush, const gd_color* colors, const double* positions, uint64_t count)
 
-      As linear_gradient_set_interpolation: 2 through 4,096 colours at strictly ascending positions from 0 to 1.
+      As linear_gradient_set_interpolation: 2 through 4,096 colors at strictly ascending positions from 0 to 1.
 
    .. cpp:member:: gd_result (*radial_gradient_brush_set_focus)(gd_handle brush, gd_point focus)
 
-      Moves position 0 to focus, which must lie strictly inside the circle: the colour at a point is then the one at offset t whose circle, of radius t \* radius about focus + t \* (center - focus), passes through it. A focus on or outside the circle fails GD_ERROR_INVALID_ARGUMENT.
+      Moves position 0 to focus, which must lie strictly inside the circle: the color at a point is then the one at offset t whose circle, of radius t \* radius about focus + t \* (center - focus), passes through it. A focus on or outside the circle fails GD_ERROR_INVALID_ARGUMENT.
 
    .. cpp:member:: gd_result (*radial_gradient_brush_set_radii)(gd_handle brush, double radius_x, double radius_y)
 
-      Makes the edge an ellipse of radius_x across and radius_y down about the centre (each positive, at most 1,000,000; owner, 2026-11-16): every circle above becomes the ellipse of those radii scaled by t. A radius out of range, or a focus that would not lie strictly inside the new ellipse, fails GD_ERROR_INVALID_ARGUMENT and changes nothing.
+      Makes the edge an ellipse of radius_x across and radius_y down about the center (each positive, at most 1,000,000; owner, 2026-11-16): every circle above becomes the ellipse of those radii scaled by t. A radius out of range, or a focus that would not lie strictly inside the new ellipse, fails GD_ERROR_INVALID_ARGUMENT and changes nothing.
 
    .. cpp:member:: gd_result (*pen_set_trim)(gd_handle pen, double start, double end, double offset)
 
@@ -2334,7 +2334,7 @@ Types
 
    .. cpp:member:: gd_result (*recorder_fill_triangles)(gd_handle recorder, const gd_point* points, const gd_color* colors, uint64_t count)
 
-      ABI 1.1, provisional (the number is a placeholder the integrator assigns in fold order; this slot may still move until it is fixed): shaded triangles (owner, 2026-11-17), GraphicsRecorder:: fill_triangles in C++. count points, three corners per triangle, and one colour per corner in colors[i] for points[i]: count a multiple of 3, 3 through 999,999, every point finite. Records one fill_triangles command. A triangle's colour is its corners' colours weighted by barycentric coordinates, interpolated premultiplied in linear light (alpha as it is), so a corner draws its own colour exactly. Corners are rounded to 1/16 device pixel; a sample on an edge belongs to the triangle for which the edge is a top or left edge, so triangles sharing an edge leave no gap and no double coverage, and where triangles of one call overlap the later one wins. Each pixel is drawn once per call: one sample at its centre with smoothing none or high speed, else 4 by 4 samples, its colour their linear-light mean and its coverage the share covered. The transform and clip in force apply as for every command (the clip cuts whole pixels). A count of 0 or not a multiple of 3 fails GD_ERROR_INVALID_ARGUMENT, more than 1,000,000 points GD_ERROR_LIMIT_EXCEEDED, a closed recorder GD_ERROR_INVALID_STATE; a refusal records nothing. At execution a corner farther than 8,388,608 device pixels from the origin fails GD_ERROR_LIMIT_EXCEEDED.
+      ABI 1.1, provisional (the number is a placeholder the integrator assigns in fold order; this slot may still move until it is fixed): shaded triangles (owner, 2026-11-17), GraphicsRecorder:: fill_triangles in C++. count points, three corners per triangle, and one color per corner in colors[i] for points[i]: count a multiple of 3, 3 through 999,999, every point finite. Records one fill_triangles command. A triangle's color is its corners' colors weighted by barycentric coordinates, interpolated premultiplied in linear light (alpha as it is), so a corner draws its own color exactly. Corners are rounded to 1/16 device pixel; a sample on an edge belongs to the triangle for which the edge is a top or left edge, so triangles sharing an edge leave no gap and no double coverage, and where triangles of one call overlap the later one wins. Each pixel is drawn once per call: one sample at its center with smoothing none or high speed, else 4 by 4 samples, its color their linear-light mean and its coverage the share covered. The transform and clip in force apply as for every command (the clip cuts whole pixels). A count of 0 or not a multiple of 3 fails GD_ERROR_INVALID_ARGUMENT, more than 1,000,000 points GD_ERROR_LIMIT_EXCEEDED, a closed recorder GD_ERROR_INVALID_STATE; a refusal records nothing. At execution a corner farther than 8,388,608 device pixels from the origin fails GD_ERROR_LIMIT_EXCEEDED.
 
 .. cpp:namespace:: 0
 
@@ -2590,7 +2590,7 @@ Types
 
    ``#include <gui_forms/drawing_c_api.h>`` (:src:`source <include/gui_forms/drawing_c_api.h>`)
 
-   A marker centred on each point: size its full width (finite, positive), fill its inside, edge its outline (or lines) edge_width wide (finite, non-negative). An empty colour or a zero width draws nothing of that part.
+   A marker centered on each point: size its full width (finite, positive), fill its inside, edge its outline (or lines) edge_width wide (finite, non-negative). An empty color or a zero width draws nothing of that part.
 
    .. cpp:member:: uint32_t shape
 
@@ -2746,7 +2746,7 @@ Types
 
    ``#include <gui_forms/drawing_c_api.h>`` (:src:`source <include/gui_forms/drawing_c_api.h>`)
 
-   One string of recorder_draw_strings: UTF-8 text (borrowed for the call), its origin and its colour.
+   One string of recorder_draw_strings: UTF-8 text (borrowed for the call), its origin and its color.
 
    .. cpp:member:: gd_string_view text
 
@@ -3126,7 +3126,7 @@ Types
 
    .. cpp:member:: gf_utf8_view name
 
-      1 to 64 bytes: ASCII letters, digits, '_', '-' and '.', starting with a letter
+      1 to 64 bytes: ASCII letters, digits, '_' and '-', starting with a letter (no '.')
 
    .. cpp:member:: gf_utf8_view title
 
@@ -3755,7 +3755,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   A content effect. has_colour_matrix and has_colour_table are 0 or 1; colour_matrix is row-major 4 x 5 on straight colour with channels in [0, 1] (rows red, green, blue, alpha; the fifth column a constant; each result clamped), the identity when has_colour_matrix is 0 and only the table is given; colour_table is 256 entries each of red, green, blue and alpha in that order, applied after the matrix (CSS feComponentTransfer's table). blur is 0 to GF_CONTENT_EFFECT_MAXIMUM_BLUR. masks is mask_count (at most GF_CONTENT_EFFECT_MAXIMUM_MASKS) layers, bottom first, null for none; the library copies everything during the call.
+   A content effect. has_colour_matrix and has_colour_table are 0 or 1; colour_matrix is row-major 4 x 5 on straight color with channels in [0, 1] (rows red, green, blue, alpha; the fifth column a constant; each result clamped), the identity when has_colour_matrix is 0 and only the table is given; colour_table is 256 entries each of red, green, blue and alpha in that order, applied after the matrix (CSS feComponentTransfer's table). blur is 0 to GF_CONTENT_EFFECT_MAXIMUM_BLUR. masks is mask_count (at most GF_CONTENT_EFFECT_MAXIMUM_MASKS) layers, bottom first, null for none; the library copies everything during the call.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -4819,7 +4819,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   A custom control's layout callbacks (since 1.2), each optional (null keeps the base's behaviour) and called as the gf_custom_control_callbacks are, with their context: measure writes the control's preferred size for available (each axis finite; 1e9 stands for unbounded) into preferred, for auto-sizing layouts; hit_test writes 1 to hit when point (in the control's logical units, inside its bounds) is on the control, 0 to let the pointer through to what lies under it; semantics fills a gf_custom_semantics. Each returns GF_STATUS_OK to answer; any other status, a negative or non-finite size, or a hit other than 0 or 1 makes the library use the base's answer. Like paint, they must not change controls. (They are a record of their own because the spec holds the 1.0 callbacks by value, which cannot grow.) reserved is zero.
+   A custom control's layout callbacks (since 1.2), each optional (null keeps the base's behavior) and called as the gf_custom_control_callbacks are, with their context: measure writes the control's preferred size for available (each axis finite; 1e9 stands for unbounded) into preferred, for auto-sizing layouts; hit_test writes 1 to hit when point (in the control's logical units, inside its bounds) is on the control, 0 to let the pointer through to what lies under it; semantics fills a gf_custom_semantics. Each returns GF_STATUS_OK to answer; any other status, a negative or non-finite size, or a hit other than 0 or 1 makes the library use the base's answer. Like paint, they must not change controls. (They are a record of their own because the spec holds the 1.0 callbacks by value, which cannot grow.) reserved is zero.
 
 
    .. rubric:: Methods
@@ -5454,7 +5454,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   How a dialog closed. An output record. choice is a message dialog's button; rgba a colour dialog's colour; path_count the paths an accepted file or folder dialog chose (dialog_path_at) and chosen_filter the request's filter in force when it was accepted, or GF_DIALOG_NO_FILTER.
+   How a dialog closed. An output record. choice is a message dialog's button; rgba a color dialog's color; path_count the paths an accepted file or folder dialog chose (dialog_path_at) and chosen_filter the request's filter in force when it was accepted, or GF_DIALOG_NO_FILTER.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -5677,7 +5677,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   A workspace's options, read during the call; struct_size at least the 1.1 size, reserved zero. flags (gf_dock_option_flags); area_background a colour as 0xRRGGBBAA, read only with AREA_BACKGROUND.
+   A workspace's options, read during the call; struct_size at least the 1.1 size, reserved zero. flags (gf_dock_option_flags); area_background a color as 0xRRGGBBAA, read only with AREA_BACKGROUND.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -8357,7 +8357,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   GF_TABLE_SCHEMA: the control schema (stage T1) and the engine it themes, as manifests/control-schema.json records them. Types are numbered from zero in the registry's order; every other list from zero in its own. An index past the end gives GF_STATUS_INVALID_ARGUMENT. The first call builds the schema from the library's types; it is the same in every later call.
+   GF_TABLE_SCHEMA: the control schema and the engine it themes, as manifests/control-schema.json records them. Types are numbered from zero in the registry's order; every other list from zero in its own. An index past the end gives GF_STATUS_INVALID_ARGUMENT. The first call builds the schema from the library's types; it is the same in every later call.
 
 
    .. rubric:: Methods
@@ -8871,7 +8871,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   One styled text run (since 1.2; C++ TextDecoration): UTF-8 byte offsets [start, end) into the text and the look it gives that text. Colours are 0xRRGGBBAA; weight is 1 to 1000; italic is 0 or 1. tag belongs to the caller and comes back unchanged. reserved is 0.
+   One styled text run (since 1.2; C++ TextDecoration): UTF-8 byte offsets [start, end) into the text and the look it gives that text. Colors are 0xRRGGBBAA; weight is 1 to 1000; italic is 0 or 1. tag belongs to the caller and comes back unchanged. reserved is 0.
 
    .. cpp:member:: uint64_t start
 
@@ -9339,7 +9339,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   The band's appearance (windows.set_band_appearance). An input record: struct_size at least its 1.5 size, 80; reserved is zero. Colours are 0xRRGGBBAA. frequency is in cycles a second (finite, not negative; 0 holds the band lit), lowered to the limiter's 1.
+   The band's appearance (windows.set_band_appearance). An input record: struct_size at least its 1.5 size, 80; reserved is zero. Colors are 0xRRGGBBAA. frequency is in cycles a second (finite, not negative; 0 holds the band lit), lowered to the limiter's 1.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -9443,7 +9443,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   The band's report (windows.band_report). An output record: struct_size at least its 1.5 size, 72. edges are the reserved widths after snapping; drawn_colour is the colour the strips draw now; frequency is the running motion's after the limiter (0 when none runs); flash_changes and cycle_frames count the strip repaints of each motion since the window was made.
+   The band's report (windows.band_report). An output record: struct_size at least its 1.5 size, 72. edges are the reserved widths after snapping; drawn_colour is the color the strips draw now; frequency is the running motion's after the limiter (0 when none runs); flash_changes and cycle_frames count the strip repaints of each motion since the window was made.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -9629,7 +9629,7 @@ Types
 
    .. cpp:member:: gf_status (*window_properties)(gf_object window, gf_window_property_flags* supported, gf_window_property_flags* applied)
 
-      The window properties window's host applies (since 1.2): supported receives the GF_WINDOW_PROPERTY\_\* bits of those the host honours, 0 before the window runs; applied the bits of the written properties the host applied when each was last sent. Either output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window; GF_STATUS_DISPOSED once the window is gone.
+      The window properties window's host applies (since 1.2): supported receives the GF_WINDOW_PROPERTY\_\* bits of those the host honors, 0 before the window runs; applied the bits of the written properties the host applied when each was last sent. Either output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window; GF_STATUS_DISPOSED once the window is gone.
 
    .. cpp:member:: gf_status (*focused_control)(gf_object window_or_root, gf_object* control)
 
@@ -10041,7 +10041,7 @@ Types
 
    .. cpp:function:: gf_status reset() noexcept
 
-      Releases the reference now; GF_STATUS_OK when there was none. The owner is empty afterwards whatever release answered. The owner is emptied before the call (A-gf-abi-01-F4): the release may end subscriptions whose callbacks' release destroys this owner.
+      Releases the reference now; GF_STATUS_OK when there was none. The owner is empty afterwards whatever release answered. The owner is emptied before the call: the release may end subscriptions whose callbacks' release destroys this owner.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -10593,7 +10593,7 @@ Types
 
    .. cpp:function:: gf_status reset() noexcept
 
-      Disconnects now; GF_STATUS_OK when there was nothing to disconnect. The owner is empty afterwards whatever disconnect answered. The owner is emptied before the call (A-gf-abi-01-F4): disconnect runs the callback's release, which may destroy this owner.
+      Disconnects now; GF_STATUS_OK when there was nothing to disconnect. The owner is empty afterwards whatever disconnect answered. The owner is emptied before the call: disconnect runs the callback's release, which may destroy this owner.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -10976,7 +10976,7 @@ Types
 
    .. cpp:function:: gf_status window_properties(gf_object window, gf_window_property_flags* supported, gf_window_property_flags* applied) const noexcept
 
-      The window properties window's host applies (since 1.2): supported receives the GF_WINDOW_PROPERTY\_\* bits of those the host honours, 0 before the window runs; applied the bits of the written properties the host applied when each was last sent. Either output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window; GF_STATUS_DISPOSED once the window is gone. Calls ``gf_windows_table.window_properties``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      The window properties window's host applies (since 1.2): supported receives the GF_WINDOW_PROPERTY\_\* bits of those the host honors, 0 before the window runs; applied the bits of the written properties the host applied when each was last sent. Either output may be null. UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window; GF_STATUS_DISPOSED once the window is gone. Calls ``gf_windows_table.window_properties``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status focused_control(gf_object window_or_root, gf_object* control) const noexcept
 

@@ -11,6 +11,10 @@
 
 namespace gui_forms {
 
+// Where a routed event stands on its route: preview runs from the window
+// down to the target before it (Windows Forms' PreviewKeyDown, WPF's
+// tunneling events), target at the control the event is for, bubble from its
+// parent up. A handler that sets `handled` ends the route.
 enum class EventPhase : std::uint8_t {
     preview,
     target,
@@ -120,14 +124,27 @@ inline constexpr std::uint32_t contact_identity_mask = 0x3FFF'FFFFU;
     return (pointer_id & pen_pointer_bit) != 0U ? PointerSource::pen : PointerSource::touch;
 }
 
+// One pointer event as a host hands it to a window (SurfaceRoot::
+// dispatch_pointer): a mouse, touch or pen action at a place in the window.
+// Controls see it as MouseEventArgs, relative to themselves.
 struct GUI_FORMS_API PointerEvent {
+    // What happened: a move, a press or release, a wheel turn, or the pointer
+    // entering or leaving the window.
     PointerAction action{PointerAction::move};
+    // The button a press or release is for; none for the other actions.
     PointerButton button{PointerButton::none};
+    // Where the pointer is, in the window's logical coordinates.
     Point position{};
+    // A wheel event's movement on each axis, in wheel_unit; zero otherwise.
     Point wheel_delta{};
+    // The modifier keys held when the host took the event.
     Modifier modifiers{Modifier::none};
+    // Which pointer: 1 for the mouse, a contact_pointer_id for a touch or
+    // pen contact (pointer_source reads it).
     std::uint32_t pointer_id{};
+    // The event's place on its route.
     EventPhase phase{EventPhase::target};
+    // Set by a handler that consumed the event; routing stops there.
     bool handled{};
     // Host-normalized click cardinality. Move/wheel events report zero or one;
     // a second native press in the platform double-click sequence reports two.
@@ -148,12 +165,22 @@ struct GUI_FORMS_API PointerEvent {
     std::uint64_t timestamp_nanoseconds{};
 };
 
+// One key press or release as a host hands it to a window
+// (SurfaceRoot::dispatch_key), routed to the focused control. Text typed
+// arrives separately as TextInputEvent.
 struct GUI_FORMS_API KeyEvent {
+    // Down or up.
     KeyAction action{KeyAction::down};
+    // The key's place on the keyboard as a USB HID usage ID (PhysicalKey),
+    // the same whatever the keyboard layout.
     std::uint32_t physical_key{};
+    // The modifier keys held with it.
     Modifier modifiers{Modifier::none};
+    // The event's place on its route.
     EventPhase phase{EventPhase::target};
+    // Whether this down is the host's auto-repeat of a held key.
     bool repeat{};
+    // Set by a handler that consumed the key; routing stops there.
     bool handled{};
     // The host's own hardware code for the key, carried to KeyEventArgs
     // for applications that want it: a Windows scan code (0xE000 added for
@@ -237,11 +264,22 @@ struct GUI_FORMS_API PhysicalKey final {
     static constexpr std::uint32_t right_meta = 0xE7U;
 };
 
+// Text a host's keyboard or input method gives the focused control
+// (Windows Forms' KeyPress and the IME's composition messages in one).
 struct GUI_FORMS_API TextInputEvent {
+    // The text to insert, UTF-8. During a composition it is the marked text
+    // so far; empty while composing cancels the composition.
     std::string text_utf8;
+    // Whether this is an input method's unfinished composition, which the
+    // next event replaces; false for committed text.
     bool composing{};
+    // The UTF-16 offset of the range the text replaces, or -1 to replace the
+    // selection (or the marked text of a composition in progress).
     std::int32_t replacement_start{-1};
+    // The length, in UTF-16 units, of the range the text replaces; read only
+    // when replacement_start is 0 or more.
     std::int32_t replacement_length{};
+    // Set by the control that took the text.
     bool handled{};
 };
 
@@ -259,6 +297,9 @@ enum class DragEffect : std::uint8_t {
     link = 1U << 2U,
 };
 
+// The bounds every drag's data is held to (detail::valid_drag_items): item
+// count, path count and size, text size, media-type length and the total.
+// Data past them is refused, never truncated.
 struct GUI_FORMS_API DragLimits final {
     static constexpr std::size_t maximum_items = 16U;
     static constexpr std::size_t maximum_paths = 4096U;
@@ -281,40 +322,63 @@ struct GUI_FORMS_API DragLimits final {
            static_cast<std::uint8_t>(requested);
 }
 
+// Dragged text (Windows Forms' DataFormats.UnicodeText).
 struct GUI_FORMS_API DragTextData final {
+    // The text, valid UTF-8 without NUL.
     std::string text_utf8;
 };
 
+// A dragged file list (DataFormats.FileDrop).
 struct GUI_FORMS_API DragFileListData final {
+    // 1 to DragLimits::maximum_paths paths, each non-empty UTF-8.
     std::vector<std::string> paths_utf8;
 };
 
+// Dragged bytes of a named media type.
 struct GUI_FORMS_API DragBinaryData final {
+    // The bytes' media type, such as "image/png"; never empty.
     std::string media_type;
+    // The data.
     std::vector<std::uint8_t> bytes;
 };
 
 using DragDataItem = std::variant<DragTextData, DragFileListData, DragBinaryData>;
 
+// One step of a drag over a window (Windows Forms' DragEnter, DragOver,
+// DragLeave and DragDrop).
 struct GUI_FORMS_API DragEvent final {
+    // Enter, over, leave or drop.
     DragAction action{DragAction::enter};
+    // The drag's identity, the same for every event of one drag; never 0.
     std::uint64_t session_id{};
+    // Where the pointer is, in the window's logical coordinates.
     Point position{};
+    // The modifier keys held, which choose between copy, move and link.
     Modifier modifiers{Modifier::none};
+    // The effects the drag's source permits.
     DragEffect allowed_effects{DragEffect::none};
+    // The effect the handler accepts, one of allowed_effects or none; the
+    // source shows it as the cursor and, on a drop, performs it.
     DragEffect accepted_effect{DragEffect::none};
+    // The dragged data, within DragLimits.
     std::vector<DragDataItem> items;
+    // The event's place on its route.
     EventPhase phase{EventPhase::target};
+    // Set by a handler that answered the drag.
     bool handled{};
 };
 
+// What a window's dispatch of a DragEvent answers its host.
 struct GUI_FORMS_API DragDispatchResult final {
+    // Whether a control handled the event.
     bool handled{};
+    // The effect accepted, or none.
     DragEffect accepted_effect{DragEffect::none};
     // Lease-time drag dispatch cannot synchronously enter application code.
     // A deferred result reuses only the last valid effect for the same session;
     // capacity rejection is explicit and never pretends acceptance.
     bool deferred{};
+    // Whether the event was refused because the posted-input queue was full.
     bool capacity_rejected{};
 };
 

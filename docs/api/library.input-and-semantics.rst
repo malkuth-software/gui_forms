@@ -119,11 +119,11 @@ Types
    * - :cpp:class:`SemanticTextGrapheme <gui_forms::SemanticTextGrapheme>`
      - One grapheme of a text node's layout: its UTF-8 range in the node's value, the index of its visual line in SemanticTextLayout::lines, and its box.
    * - :cpp:class:`SemanticTextLayout <gui_forms::SemanticTextLayout>`
-     - The layout of a text node (owner decision A-T1, 12.13), built only when a host asks through Window::semantic_text_layout.
+     - The layout of a text node, built only when a host asks through Window::semantic_text_layout.
    * - :cpp:class:`SemanticTextLine <gui_forms::SemanticTextLine>`
      - One visual line of a text node's layout: the UTF-8 range of the node's value it shows (without the line break that ends it) and its box.
    * - :cpp:class:`SemanticTextSelection <gui_forms::SemanticTextSelection>`
-     - The selection and caret of a node's text (owner decision A-T1, 12.13), as UTF-8 byte offsets into the node's value, on grapheme boundaries; with nothing selected the anchor and the caret are the same offset.
+     - The selection and caret of a node's text, as UTF-8 byte offsets into the node's value, on grapheme boundaries; with nothing selected the anchor and the caret are the same offset.
    * - :cpp:class:`TextInputEvent <gui_forms::TextInputEvent>`
      - TextInputEvent owns UTF-8 text or composition payload plus replacement range and mutable handled state.
 
@@ -203,7 +203,11 @@ Types
 
    .. cpp:member:: std::string media_type
 
+      The bytes' media type, such as "image/png"; never empty.
+
    .. cpp:member:: std::vector<std::uint8_t> bytes
+
+      The data.
 
 .. cpp:namespace:: gui_forms
 
@@ -215,15 +219,19 @@ Types
 
    .. cpp:member:: bool handled
 
+      Whether a control handled the event.
+
    .. cpp:member:: DragEffect accepted_effect
 
-      Default: ``{DragEffect::none}``.
+      The effect accepted, or none. Default: ``{DragEffect::none}``.
 
    .. cpp:member:: bool deferred
 
       Lease-time drag dispatch cannot synchronously enter application code. A deferred result reuses only the last valid effect for the same session; capacity rejection is explicit and never pretends acceptance.
 
    .. cpp:member:: bool capacity_rejected
+
+      Whether the event was refused because the posted-input queue was full.
 
 .. cpp:namespace:: gui_forms
 
@@ -235,31 +243,39 @@ Types
 
    .. cpp:member:: DragAction action
 
-      Default: ``{DragAction::enter}``.
+      Enter, over, leave or drop. Default: ``{DragAction::enter}``.
 
    .. cpp:member:: std::uint64_t session_id
 
+      The drag's identity, the same for every event of one drag; never 0.
+
    .. cpp:member:: Point position
+
+      Where the pointer is, in the window's logical coordinates.
 
    .. cpp:member:: Modifier modifiers
 
-      Default: ``{Modifier::none}``.
+      The modifier keys held, which choose between copy, move and link. Default: ``{Modifier::none}``.
 
    .. cpp:member:: DragEffect allowed_effects
 
-      Default: ``{DragEffect::none}``.
+      The effects the drag's source permits. Default: ``{DragEffect::none}``.
 
    .. cpp:member:: DragEffect accepted_effect
 
-      Default: ``{DragEffect::none}``.
+      The effect the handler accepts, one of allowed_effects or none; the source shows it as the cursor and, on a drop, performs it. Default: ``{DragEffect::none}``.
 
    .. cpp:member:: std::vector<DragDataItem> items
 
+      The dragged data, within DragLimits.
+
    .. cpp:member:: EventPhase phase
 
-      Default: ``{EventPhase::target}``.
+      The event's place on its route. Default: ``{EventPhase::target}``.
 
    .. cpp:member:: bool handled
+
+      Set by a handler that answered the drag.
 
 .. cpp:namespace:: gui_forms
 
@@ -270,6 +286,8 @@ Types
    DragFileListData owns a bounded list of local path strings without implying remote discovery.
 
    .. cpp:member:: std::vector<std::string> paths_utf8
+
+      1 to DragLimits::maximum_paths paths, each non-empty UTF-8.
 
 .. cpp:namespace:: gui_forms
 
@@ -351,7 +369,7 @@ Types
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 
-   A placement: the subject's top-left kept inside ``bounds`` (with the subject's size; empty bounds use the window's client area), moved only on the axes ``axis_lock`` leaves, on ``grid`` from bounds' origin when the grid is on. The grid is on when ``grid_by_default`` is true, and the reverse while the modifiers ``grid_toggle`` are held (none: no toggle); a grid with a zero side is off on that axis. Targets: the owner writes them into ``targets`` (borrowed for the plan call). With ``snap_radius`` zero a target is hit when it contains the pointer; above zero the nearest target within that distance of the subject's centre (zero inside, the grab kept) attracts it, a magnet, and holds it until the centre is farther than ``release_radius`` (hysteresis against flicker; zero: the snap radius; otherwise at least the snap radius). A nearer target within the snap radius takes over at once. Of overlapping or equidistant targets the earlier one wins. While the modifiers ``targets_suppressed_by`` are held (none: never) no target is hit. A release off every target places the subject (free) when ``free_drop``, and is rejected otherwise; without targets ``free_drop`` must be true.
+   A placement: the subject's top-left kept inside ``bounds`` (with the subject's size; empty bounds use the window's client area), moved only on the axes ``axis_lock`` leaves, on ``grid`` from bounds' origin when the grid is on. The grid is on when ``grid_by_default`` is true, and the reverse while the modifiers ``grid_toggle`` are held (none: no toggle); a grid with a zero side is off on that axis. Targets: the owner writes them into ``targets`` (borrowed for the plan call). With ``snap_radius`` zero a target is hit when it contains the pointer; above zero the nearest target within that distance of the subject's center (zero inside, the grab kept) attracts it, a magnet, and holds it until the center is farther than ``release_radius`` (hysteresis against flicker; zero: the snap radius; otherwise at least the snap radius). A nearer target within the snap radius takes over at once. Of overlapping or equidistant targets the earlier one wins. While the modifiers ``targets_suppressed_by`` are held (none: never) no target is hit. A release off every target places the subject (free) when ``free_drop``, and is rejected otherwise; without targets ``free_drop`` must be true.
 
    .. cpp:member:: Rect bounds
 
@@ -389,7 +407,7 @@ Types
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 
-   The plan callback's record: the tracker fills the inputs, the owner the rest. Only the terms of ``kind`` are read (placement, value or reorder); the others keep their initial values. key, press, source, mode, epoch: the drag (inputs). press is where the pointer was pressed, or the subject's centre for the keyboard; source the subject's rectangle; both move with the content when an auto-scroll step plans again. epoch is 1 at the first plan and one more at each later one. travel: the pointer's travel from the press when the plan is made (input; zero for the keyboard). auto_scroll: read for pointer sessions; replanned each step. container: borrowed for the call; the rules' drop_candidate condition names it while a session runs (null: none). updates: on_release or live (DragUpdates); read at every plan, so a replan keeps it only if the owner sets it again. settles: asks for a settling phase after the end (the owner animates and calls finish_settling). refused: the owner has nothing to drag now; the session ends rejected.
+   The plan callback's record: the tracker fills the inputs, the owner the rest. Only the terms of ``kind`` are read (placement, value or reorder); the others keep their initial values. key, press, source, mode, epoch: the drag (inputs). press is where the pointer was pressed, or the subject's center for the keyboard; source the subject's rectangle; both move with the content when an auto-scroll step plans again. epoch is 1 at the first plan and one more at each later one. travel: the pointer's travel from the press when the plan is made (input; zero for the keyboard). auto_scroll: read for pointer sessions; replanned each step. container: borrowed for the call; the rules' drop_candidate condition names it while a session runs (null: none). updates: on_release or live (DragUpdates); read at every plan, so a replan keeps it only if the owner sets it again. settles: asks for a settling phase after the end (the owner animates and calls finish_settling). refused: the owner has nothing to drag now; the session ends rejected.
 
    .. cpp:member:: std::uint64_t key
 
@@ -484,6 +502,8 @@ Types
    DragTextData owns one validated UTF-8 text payload.
 
    .. cpp:member:: std::string text_utf8
+
+      The text, valid UTF-8 without NUL.
 
 .. cpp:namespace:: gui_forms
 
@@ -861,25 +881,31 @@ Types
 
    .. cpp:member:: KeyAction action
 
-      Default: ``{KeyAction::down}``.
+      Down or up. Default: ``{KeyAction::down}``.
 
    .. cpp:member:: std::uint32_t physical_key
 
+      The key's place on the keyboard as a USB HID usage ID (PhysicalKey), the same whatever the keyboard layout.
+
    .. cpp:member:: Modifier modifiers
 
-      Default: ``{Modifier::none}``.
+      The modifier keys held with it. Default: ``{Modifier::none}``.
 
    .. cpp:member:: EventPhase phase
 
-      Default: ``{EventPhase::target}``.
+      The event's place on its route. Default: ``{EventPhase::target}``.
 
    .. cpp:member:: bool repeat
 
+      Whether this down is the host's auto-repeat of a held key.
+
    .. cpp:member:: bool handled
+
+      Set by a handler that consumed the key; routing stops there.
 
    .. cpp:member:: std::uint32_t scan_code
 
-      The host's own hardware code for the key, carried to KeyEventArgs for applications that want it: a Windows scan code (0xE000 added for an extended key), an X11 keycode, an AppKit keyCode; zero when the host gives none. Portable behaviour reads physical_key only.
+      The host's own hardware code for the key, carried to KeyEventArgs for applications that want it: a Windows scan code (0xE000 added for an extended key), an X11 keycode, an AppKit keyCode; zero when the host gives none. Portable behavior reads physical_key only.
 
 .. cpp:namespace:: gui_forms
 
@@ -1077,7 +1103,7 @@ Types
 
    .. cpp:member:: const char* name
 
-      1 to 64 bytes of ASCII letters, digits, '_' and '-', starting with a letter (no '.': clients rename dotted names, round 2); unique among the program's tools and the built-in ones, and not starting ``command_`` (the commands' own tools).
+      1 to 64 bytes of ASCII letters, digits, '_' and '-', starting with a letter (no '.': clients rename dotted names); unique among the program's tools and the built-in ones, and not starting ``command_`` (the commands' own tools).
 
    .. cpp:member:: const char* title
 
@@ -1441,27 +1467,35 @@ Types
 
    .. cpp:member:: PointerAction action
 
-      Default: ``{PointerAction::move}``.
+      What happened: a move, a press or release, a wheel turn, or the pointer entering or leaving the window. Default: ``{PointerAction::move}``.
 
    .. cpp:member:: PointerButton button
 
-      Default: ``{PointerButton::none}``.
+      The button a press or release is for; none for the other actions. Default: ``{PointerButton::none}``.
 
    .. cpp:member:: Point position
 
+      Where the pointer is, in the window's logical coordinates.
+
    .. cpp:member:: Point wheel_delta
+
+      A wheel event's movement on each axis, in wheel_unit; zero otherwise.
 
    .. cpp:member:: Modifier modifiers
 
-      Default: ``{Modifier::none}``.
+      The modifier keys held when the host took the event. Default: ``{Modifier::none}``.
 
    .. cpp:member:: std::uint32_t pointer_id
 
+      Which pointer: 1 for the mouse, a contact_pointer_id for a touch or pen contact (pointer_source reads it).
+
    .. cpp:member:: EventPhase phase
 
-      Default: ``{EventPhase::target}``.
+      The event's place on its route. Default: ``{EventPhase::target}``.
 
    .. cpp:member:: bool handled
+
+      Set by a handler that consumed the event; routing stops there.
 
    .. cpp:member:: std::uint32_t click_count
 
@@ -1808,15 +1842,15 @@ Types
 
    .. cpp:member:: std::string tool_tip
 
-      The thing's plain tooltip text (owner, 2026-10-28): a control's Control::tool_tip_text, or an authored part's, such as a strip item's or a tab header's. Data items never carry one. Empty for none.
+      The thing's plain tooltip text: a control's Control::tool_tip_text, or an authored part's, such as a strip item's or a tab header's. Data items never carry one. Empty for none.
 
    .. cpp:member:: Rect bounds
 
-      In window coordinates, as the node is seen: under a contain or cover above it, the scaled rectangle (stage VA).
+      In window coordinates, as the node is seen: under a contain or cover above it, the scaled rectangle.
 
    .. cpp:member:: double effective_scale
 
-      The scale the node is seen at (its control's Control::window_frame scale): 1 outside every contain or cover; below 1 its targets are that much smaller than authored (stage VA, section 9). Default: ``{1.0}``.
+      The scale the node is seen at (its control's Control::window_frame scale): 1 outside every contain or cover; below 1 its targets are that much smaller than authored. Default: ``{1.0}``.
 
    .. cpp:member:: SemanticState states
 
@@ -1867,7 +1901,7 @@ Types
 
    ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
 
-   The layout of a text node (owner decision A-T1, 12.13), built only when a host asks through Window::semantic_text_layout. Lines and graphemes are in text order. ``word_starts`` are the offsets at which the control's own word rule stops (its Ctrl+Left and Ctrl+Right), ascending: 0, each word start, and the end of the text; empty for empty text. Sentences are not reported (A-T2).
+   The layout of a text node, built only when a host asks through Window::semantic_text_layout. Lines and graphemes are in text order. ``word_starts`` are the offsets at which the control's own word rule stops (its Ctrl+Left and Ctrl+Right), ascending: 0, each word start, and the end of the text; empty for empty text. Sentences are not reported (A-T2).
 
 
    .. rubric:: Methods
@@ -1900,7 +1934,7 @@ Types
 
    ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
 
-   The selection and caret of a node's text (owner decision A-T1, 12.13), as UTF-8 byte offsets into the node's value, on grapheme boundaries; with nothing selected the anchor and the caret are the same offset.
+   The selection and caret of a node's text, as UTF-8 byte offsets into the node's value, on grapheme boundaries; with nothing selected the anchor and the caret are the same offset.
 
    .. cpp:member:: Utf8Offset anchor
 
@@ -1916,15 +1950,23 @@ Types
 
    .. cpp:member:: std::string text_utf8
 
+      The text to insert, UTF-8. During a composition it is the marked text so far; empty while composing cancels the composition.
+
    .. cpp:member:: bool composing
+
+      Whether this is an input method's unfinished composition, which the next event replaces; false for committed text.
 
    .. cpp:member:: std::int32_t replacement_start
 
-      Default: ``{-1}``.
+      The UTF-16 offset of the range the text replaces, or -1 to replace the selection (or the marked text of a composition in progress). Default: ``{-1}``.
 
    .. cpp:member:: std::int32_t replacement_length
 
+      The length, in UTF-16 units, of the range the text replaces; read only when replacement_start is 0 or more.
+
    .. cpp:member:: bool handled
+
+      Set by the control that took the text.
 
 Enumerations
 ------------
@@ -2716,7 +2758,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool require_user_step(const char* stable_id, const char* what_user_must_do)
 
-   A step inside an instrumented dialog that needs the user (study 9.3): a security approval, an administrator password, a licence. While it is pending, a model acting on the node ``stable_id`` is answered needs_user with ``what_user_must_do``, and the interface shows the step to the user. The program completes it once the user has done it; a model's wait on it then reports it done. False for invalid text, changing nothing.
+   A step inside an instrumented dialog that needs the user (study 9.3): a security approval, an administrator password, a license. While it is pending, a model acting on the node ``stable_id`` is answered needs_user with ``what_user_must_do``, and the interface shows the step to the user. The program completes it once the user has done it; a model's wait on it then reports it done. False for invalid text, changing nothing.
 
 .. cpp:function:: void complete_user_step(const char* stable_id)
 
@@ -2944,7 +2986,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr SemanticRole semantic_role_fallback(SemanticRole role) noexcept
 
-   The role ``role`` specialises, which a host without a mapping for ``role`` publishes, and whose behaviour (patterns, interfaces, checked value and text) ``role`` shares: check_box for toggle_switch, text_box for search_box, image for figure, pane for document (a read-only page of text, such as a help page) and static_text for heading (a heading in a document, with its level in SemanticNode::level). Every other role is its own fallback.
+   The role ``role`` specializes, which a host without a mapping for ``role`` publishes, and whose behavior (patterns, interfaces, checked value and text) ``role`` shares: check_box for toggle_switch, text_box for search_box, image for figure, pane for document (a read-only page of text, such as a help page) and static_text for heading (a heading in a document, with its level in SemanticNode::level). Every other role is its own fallback.
 
 .. cpp:function:: constexpr bool has_semantic_state(SemanticState states, SemanticState requested) noexcept
 
@@ -2972,7 +3014,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool semantic_announcement_due(const SemanticNode* previous, const SemanticNode& current) noexcept
 
-   Whether a host asks assistive technology to speak ``current``'s name now, at polite priority (DK-51; the toast, owner ruling 2026-11-08). ``current`` is a node the host is publishing and ``previous`` the same node (same control, same virtual child) at the host's last publication, or null when the node is new. Due when ``current`` is a live region with a non-empty name and either ``previous`` had another name, or the node is new and announces on appearance. Every host decides through this one rule: UI Automation raises the live-region event, AppKit posts an announcement request, AT-SPI emits object:announcement; the text spoken is ``current.name``.
+   Whether a host asks assistive technology to speak ``current``'s name now, at polite priority. ``current`` is a node the host is publishing and ``previous`` the same node (same control, same virtual child) at the host's last publication, or null when the node is new. Due when ``current`` is a live region with a non-empty name and either ``previous`` had another name, or the node is new and announces on appearance. Every host decides through this one rule: UI Automation raises the live-region event, AppKit posts an announcement request, AT-SPI emits object:announcement; the text spoken is ``current.name``.
 
 .. cpp:function:: std::uint64_t virtual_semantic_runtime_id(std::string_view stable_id) noexcept
 

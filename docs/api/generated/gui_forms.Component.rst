@@ -44,7 +44,7 @@ gui_forms::Component
          list, so use it for diagnostics and tests rather than in a loop.
 
       **interactions** : ``std::vector<InteractionDeclaration>``, read-only
-         The interactions the dynamic type raises (stage T1): one record per public event, its base types' first.
+         The interactions the dynamic type raises: one record per public event, its base types' first.
 
    .. rubric:: Methods
 
@@ -160,7 +160,7 @@ gui_forms::Component
 
    .. cpp:function:: std::vector<InteractionDeclaration> interactions() const
 
-      The interactions the dynamic type raises (stage T1): one record per public event, its base types' first.
+      The interactions the dynamic type raises: one record per public event, its base types' first.
 
 
    .. rubric:: Methods

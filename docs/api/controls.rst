@@ -6,7 +6,7 @@
 Controls by function
 ********************
 
-The stock controls, grouped by what they are for, as the Windows Forms control catalogue groups them. Each control has its own page with its constructor, properties, events, methods and examples.
+The stock controls, grouped by what they are for, as the Windows Forms control catalog groups them. Each control has its own page with its constructor, properties, events, methods and examples.
 
 .. toctree::
    :maxdepth: 1

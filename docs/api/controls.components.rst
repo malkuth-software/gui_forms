@@ -75,7 +75,7 @@ Related types
    * - :cpp:class:`BackgroundWorkerTask <gui_forms::BackgroundWorkerTask>`
      - The one object the work function may touch on the worker thread: the argument, the result, the cancellation request and progress reports.
    * - :cpp:class:`DockActivationChange <gui_forms::DockActivationChange>`
-     - What ``DockWorkspace::activation_changed`` carries: which activation ``track`` changed (the active panel, tool or document, or the active document), the panel active before and after (none when there was or is none), and the ``cause`` (program, pointer, keyboard, focus, navigator, or a replacement after the active panel left the layout).
+     -  
    * - :cpp:class:`DockDocumentClosing <gui_forms::DockDocumentClosing>`
      - Documents about to close at the user's request (DockWorkspace:: document_closing).
    * - :cpp:class:`DockNamedLayout <gui_forms::DockNamedLayout>`
@@ -83,7 +83,7 @@ Related types
    * - :cpp:class:`DockPanelCreation <gui_forms::DockPanelCreation>`
      - A factory's request: build the content of ``panel`` and store it in ``content``.
    * - :cpp:class:`DockPanelRegistration <gui_forms::DockPanelRegistration>`
-     - What the program registers for one panel with ``DockWorkspace::register_panel`` or ``add_panels``: the layout's :cpp:class:`DockPanelDescriptor <gui_forms::DockPanelDescriptor>`, the ``title`` its caption and tab show, and the ``factory`` that builds its content the first time the panel is shown selected.
+     -  
    * - :cpp:class:`DockPanelsAdded <gui_forms::DockPanelsAdded>`
      - What DockWorkspace::add_panels did: how many panels it registered and how many of those the layout then placed.
    * - :cpp:class:`DockWorkspaceCapabilities <gui_forms::DockWorkspaceCapabilities>`
@@ -117,9 +117,9 @@ Related types
    * - :cpp:class:`ErrorProviderTagCapability <gui_forms::ErrorProviderTagCapability>`
      - The component's own application metadata (Windows Forms Tag): inert, released on disposal, stored even when equal.
    * - :cpp:class:`HelpBookSystemOptions <gui_forms::HelpBookSystemOptions>`
-     - How a :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>` is made: the ``stable_id`` prefix of everything it creates (``"help"`` by default); the language of the built-in locale file (``"en"``); the help window's title and size (900 by 640 logical units); the ``home`` page (empty takes the contents' first page); the viewer's and book's labels; the "More..." link text of a window card; the images pages may show; the compile options; and the width of the What's This paper popup (360 logical units; its height follows the page).
+     -  
    * - :cpp:class:`HelpBookSystemSnapshot <gui_forms::HelpBookSystemSnapshot>`
-     - Counters of a :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>`, from ``snapshot()``: compiles of the help book, entries the last compile rejected, help requests (F1, Shift+F1, :cpp:class:`HelpProvider <gui_forms::HelpProvider>` and ribbon requests), pages shown, popups opened, What's This entries and external links raised; and, now, the number of attached windows and whether a popup is open or What's This mode is on.
+     -  
    * - :cpp:class:`HelpBookWindow <gui_forms::HelpBookWindow>`
      - HelpBookWindow: a HelpBookViewer in a window of its own (help system study, section 6), owned by one of the program's windows.
    * - :cpp:class:`HelpProviderCapabilities <gui_forms::HelpProviderCapabilities>`
@@ -241,8 +241,6 @@ Related types
 
    ``#include <gui_forms/controls/dock_workspace.hpp>`` (:src:`source <include/gui_forms/controls/dock_workspace.hpp>`)
 
-   What ``DockWorkspace::activation_changed`` carries: which activation ``track`` changed (the active panel, tool or document, or the active document), the panel active before and after (none when there was or is none), and the ``cause`` (program, pointer, keyboard, focus, navigator, or a replacement after the active panel left the layout). The panel track is raised first when both change.
-
    .. cpp:member:: DockActivationTrack track
 
       Default: ``{DockActivationTrack::panel}``.
@@ -279,7 +277,7 @@ Related types
 
    ``#include <gui_forms/controls/dock_workspace.hpp>`` (:src:`source <include/gui_forms/controls/dock_workspace.hpp>`)
 
-   What the program registers for one panel: the layout's descriptor, the title its caption and tab show, and the factory that builds its content. The factory is a named delegate: its object must outlive the workspace's use of it (remove the panel or destroy the workspace first). A layout saved under a name (stage DK phase D7, owner decision DK-34, I6-1: Visual Studio's Window Layouts): the name the program shows and the layout's XML as DockLayout::write_xml wrote it. The program keeps and saves the list itself (decision DK-33: the framework never saves).
+   What the program registers for one panel: the layout's descriptor, the title its caption and tab show, and the factory that builds its content. The factory is a named delegate: its object must outlive the workspace's use of it (remove the panel or destroy the workspace first). A layout saved under a name (stage DK phase D7, owner decision DK-34, I6-1: Visual Studio's Window Layouts): the name the program shows and the layout's XML as DockLayout::write_xml wrote it. The program keeps and saves the list itself.
 
    .. cpp:member:: std::string name
 
@@ -302,8 +300,6 @@ Related types
 .. cpp:struct:: DockPanelRegistration final
 
    ``#include <gui_forms/controls/dock_workspace.hpp>`` (:src:`source <include/gui_forms/controls/dock_workspace.hpp>`)
-
-   What the program registers for one panel with ``DockWorkspace::register_panel`` or ``add_panels``: the layout's :cpp:class:`DockPanelDescriptor <gui_forms::DockPanelDescriptor>`, the ``title`` its caption and tab show, and the ``factory`` that builds its content the first time the panel is shown selected. The factory is a named delegate: its object must outlive the workspace's use of it.
 
    .. cpp:member:: DockPanelDescriptor descriptor
 
@@ -355,11 +351,11 @@ Related types
 
    .. cpp:function:: static void assign(DockWorkspaceClosePromptCapability& capability, DockClosePrompt incoming)
 
-      Writes ``close_prompt``; ``(*control).close_prompt = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<DockClosePrompt, DockWorkspaceClosePromptCapability<Declaring>> close_prompt
 
-      Default: ``{DockClosePrompt::each}``.
+      How the program is asked before documents close at the user's request: one closing event per document (each, the default) or one for all (combined). Default: ``{DockClosePrompt::each}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -374,11 +370,11 @@ Related types
 
    .. cpp:function:: static void assign(DockWorkspaceFlyoutOpeningCapability& capability, DockFlyoutOpening incoming)
 
-      Writes ``flyout_opening``; ``(*control).flyout_opening = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<DockFlyoutOpening, DockWorkspaceFlyoutOpeningCapability<Declaring>> flyout_opening
 
-      Default: ``{DockFlyoutOpening::hover_or_click}``.
+      The workspace setting for opening an auto-hidden panel's flyout from its side tab; hover_or_click by default. Default: ``{DockFlyoutOpening::hover_or_click}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -417,11 +413,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderBlinkRateCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``blink_rate``; ``(*control).blink_rate = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The blink interval, 50 ms to 1 minute (``std::invalid_argument`` otherwise).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, ErrorProviderBlinkRateCapability<Declaring>> blink_rate
 
-      Default: ``{std::chrono::milliseconds(250)}``.
+      The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise). Default: ``{std::chrono::milliseconds(250)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -436,11 +432,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderBlinkStyleCapability& capability, ErrorBlinkStyle incoming)
 
-      Writes ``blink_style``; ``(*control).blink_style = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown style throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ErrorBlinkStyle, ErrorProviderBlinkStyleCapability<Declaring>> blink_style
 
-      Default: ``{ErrorBlinkStyle::blink_if_different_error}``.
+      When an icon blinks (see ErrorBlinkStyle). An unknown style throws std::invalid_argument. Default: ``{ErrorBlinkStyle::blink_if_different_error}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -512,9 +508,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderDataMemberCapability& capability, std::string incoming)
 
-      Writes ``data_member``; ``(*control).data_member = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The member of the data source whose errors the provider shows, canonicalized; empty for the source's own. A name that is not valid UTF-8 throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, ErrorProviderDataMemberCapability<Declaring>> data_member
+
+      The member of the data source whose errors the provider shows, canonicalized; empty for the source's own. A name that is not valid UTF-8 throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -529,11 +527,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderDataSourceCapability& capability, std::shared_ptr<BindingSource> incoming)
 
-      Writes ``data_source``; ``(*control).data_source = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The binding source whose errors the provider shows, or null; held weakly. A source that is not live or belongs to another window throws ``std::invalid_argument``.
-
    .. cpp:function:: static std::shared_ptr<BindingSource> read(const ErrorProviderDataSourceCapability& capability)
-
-      Returns the current ``data_source``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).data_source.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::shared_ptr<BindingSource>, ErrorProviderDataSourceCapability<Declaring>> data_source
 
@@ -550,9 +544,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderIconCapability& capability, stxlib::Optional<ImageId> incoming)
 
-      Writes ``icon``; ``(*control).icon = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The icon image, or none for the stock glyph. An image that is not live in the provider's window throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<ImageId>, ErrorProviderIconCapability<Declaring>> icon
+
+      The icon image, or none for the stock glyph. An image that is not live in the provider's window throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -567,11 +563,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderIconSizeCapability& capability, double incoming)
 
-      Writes ``icon_size``; ``(*control).icon_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The icon's side in logical units, 8 to 64. A size outside that, or not finite, throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, ErrorProviderIconSizeCapability<Declaring>> icon_size
 
-      Default: ``{16.0}``.
+      The icon's side in logical units, 8 to 64. A size outside that, or not finite, throws std::invalid_argument. Default: ``{16.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -586,9 +582,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderRightToLeftCapability& capability, bool incoming)
 
-      Writes ``right_to_left``; ``(*control).right_to_left = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ErrorProviderRightToLeftCapability<Declaring>> right_to_left
+
+      Whether icon alignments are mirrored. A change raises right_to_left_changed.
 
 .. cpp:namespace:: gui_forms
 
@@ -617,11 +615,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderTagCapability& capability, std::any incoming)
 
-      Writes ``tag``; ``(*control).tag = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Inert, released on disposal, stored even when equal.
-
    .. cpp:function:: static std::any read(const ErrorProviderTagCapability& capability)
-
-      Returns the current ``tag``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::any, ErrorProviderTagCapability<Declaring>> tag
 
@@ -630,8 +624,6 @@ Related types
 .. cpp:struct:: HelpBookSystemOptions final
 
    ``#include <gui_forms/controls/help_book_system.hpp>`` (:src:`source <include/gui_forms/controls/help_book_system.hpp>`)
-
-   How a :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>` is made: the ``stable_id`` prefix of everything it creates (``"help"`` by default); the language of the built-in locale file (``"en"``); the help window's title and size (900 by 640 logical units); the ``home`` page (empty takes the contents' first page); the viewer's and book's labels; the "More..." link text of a window card; the images pages may show; the compile options; and the width of the What's This paper popup (360 logical units; its height follows the page).
 
    .. cpp:member:: std::string stable_id
 
@@ -675,8 +667,6 @@ Related types
 
    ``#include <gui_forms/controls/help_book_system.hpp>`` (:src:`source <include/gui_forms/controls/help_book_system.hpp>`)
 
-   Counters of a :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>`, from ``snapshot()``: compiles of the help book, entries the last compile rejected, help requests (F1, Shift+F1, :cpp:class:`HelpProvider <gui_forms::HelpProvider>` and ribbon requests), pages shown, popups opened, What's This entries and external links raised; and, now, the number of attached windows and whether a popup is open or What's This mode is on.
-
    .. cpp:member:: std::uint64_t compiles
 
    .. cpp:member:: std::size_t rejections
@@ -715,8 +705,6 @@ Related types
 
    .. cpp:function:: bool is_open() const noexcept
 
-      Whether the help window exists: true from an accepted :cpp:func:`open <gui_forms::HelpBookWindow::open>` until ``close()`` or the window's destruction. A window the user closed is hidden, not destroyed, and still counts.
-
    .. cpp:function:: std::shared_ptr<HelpBookViewer> viewer() const noexcept
 
       The window's viewer while the window exists, else null. A new viewer is made for each new window: created() says when.
@@ -725,8 +713,6 @@ Related types
    .. rubric:: Events
 
    .. cpp:function:: Event<HelpBookViewer&>& created() noexcept
-
-      Raised with the new viewer each time :cpp:func:`open <gui_forms::HelpBookWindow::open>` makes a new window, before the window opens, so the program can configure the viewer.
 
 
    .. rubric:: Methods
@@ -771,9 +757,11 @@ Related types
 
    .. cpp:function:: static void assign(HelpProviderHelpNamespaceCapability& capability, std::string incoming)
 
-      Writes ``help_namespace``; ``(*control).help_namespace = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The help file or URL the provider's keyword and navigator requests name (Windows Forms' HelpNamespace). Text that is not valid UTF-8 throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, HelpProviderHelpNamespaceCapability<Declaring>> help_namespace
+
+      The help file or URL the provider's keyword and navigator requests name (Windows Forms' HelpNamespace). Text that is not valid UTF-8 throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -804,11 +792,7 @@ Related types
 
    .. cpp:function:: static void assign(HelpProviderTagCapability& capability, std::any incoming)
 
-      Writes ``tag``; ``(*control).tag = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Inert, released on disposal, stored even when equal.
-
    .. cpp:function:: static std::any read(const HelpProviderTagCapability& capability)
-
-      Returns the current ``tag``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::any, HelpProviderTagCapability<Declaring>> tag
 
@@ -926,9 +910,11 @@ Related types
 
    .. cpp:function:: static void assign(NotifyIconContextMenuCapability& capability, std::shared_ptr<ContextMenu> incoming)
 
-      Writes ``context_menu``; ``(*control).context_menu = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. UI thread only (``std::logic_error``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ContextMenu>, NotifyIconContextMenuCapability<Declaring>> context_menu
+
+      The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. UI thread only (std::logic_error).
 
 .. cpp:namespace:: gui_forms
 
@@ -943,11 +929,7 @@ Related types
 
    .. cpp:function:: static void assign(NotifyIconIconCapability& capability, std::vector<HostImage> incoming)
 
-      Writes ``icon``; ``(*control).icon = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws ``std::invalid_argument`` for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. UI thread only (``std::logic_error``).
-
    .. cpp:function:: static std::vector<HostImage> read(const NotifyIconIconCapability& capability)
-
-      Returns the current ``icon``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).icon.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::vector<HostImage>, NotifyIconIconCapability<Declaring>> icon
 
@@ -964,11 +946,7 @@ Related types
 
    .. cpp:function:: static void assign(NotifyIconVisibleCapability& capability, bool incoming)
 
-      Writes ``visible``; ``(*control).visible = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. UI thread only (``std::logic_error``).
-
    .. cpp:function:: static bool read(const NotifyIconVisibleCapability& capability)
-
-      Returns the current ``visible``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).visible.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, NotifyIconVisibleCapability<Declaring>> visible
 
@@ -1028,11 +1006,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogCheckFileExistsCapability& capability, bool incoming)
 
-      Writes ``check_file_exists``; ``(*control).check_file_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogCheckFileExistsCapability<Declaring>> check_file_exists
 
-      Default: ``{true}``.
+      Whether the host accepts only files that exist (Windows Forms' CheckFileExists; on by default). Off, a typed name of a file that does not exist is accepted where the host can (the X11 dialog, Windows); macOS's open panel always requires an existing file. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1047,11 +1025,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogCheckPathExistsCapability& capability, bool incoming)
 
-      Writes ``check_path_exists``; ``(*control).check_path_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogCheckPathExistsCapability<Declaring>> check_path_exists
 
-      Default: ``{true}``.
+      Whether the host accepts only names in a folder that exists (Windows Forms' CheckPathExists; on by default). macOS's open panel always requires one. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1066,11 +1044,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogFileNameCapability& capability, std::string incoming)
 
-      Writes ``file_name``; ``(*control).file_name = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Valid UTF-8 without NUL (``std::invalid_argument``).
-
    .. cpp:function:: static std::string read(const OpenFileDialogFileNameCapability& capability)
-
-      Returns the current ``file_name``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).file_name.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::string, OpenFileDialogFileNameCapability<Declaring>> file_name
 
@@ -1087,9 +1061,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogFilterCapability& capability, std::string incoming)
 
-      Writes ``filter``; ``(*control).filter = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogFilterCapability<Declaring>> filter
+
+      The filter in Windows Forms' syntax, as set; filters() holds the host filters it parsed into. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -1104,9 +1080,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogFilterIndexCapability& capability, std::size_t incoming)
 
-      Writes ``filter_index``; ``(*control).filter_index = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::size_t, OpenFileDialogFilterIndexCapability<Declaring>> filter_index
+
+      The filter the dialog starts with, an index into filters() (Windows Forms' FilterIndex, which counts from one; this counts from zero). After the user accepts it is the filter they had selected, where the host tells; an index past the filters starts the dialog on the first.
 
 .. cpp:namespace:: gui_forms
 
@@ -1121,9 +1099,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogInitialDirectoryCapability& capability, std::string incoming)
 
-      Writes ``initial_directory``; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogInitialDirectoryCapability<Declaring>> initial_directory
+
+      The directory the dialog starts in; empty lets the host choose. Valid UTF-8 without NUL (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -1138,9 +1118,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogMultiselectCapability& capability, bool incoming)
 
-      Writes ``multiselect``; ``(*control).multiselect = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogMultiselectCapability<Declaring>> multiselect
+
+      Whether the user may choose more than one file (Windows Forms' Multiselect).
 
 .. cpp:namespace:: gui_forms
 
@@ -1155,9 +1137,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogTitleCapability<Declaring>> title
+
+      The dialog's title; empty gives the host's own. Valid UTF-8 without NUL (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -1199,9 +1183,11 @@ Related types
 
    .. cpp:function:: static void assign(ToastNotificationSilentCapability& capability, bool incoming)
 
-      Writes ``silent``; ``(*control).silent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. UI thread only (``std::logic_error``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToastNotificationSilentCapability<Declaring>> silent
+
+      Whether the platform is asked not to play its notification sound. Read by the next show. UI thread only (std::logic_error).
 
 .. cpp:namespace:: gui_forms
 
@@ -1216,9 +1202,11 @@ Related types
 
    .. cpp:function:: static void assign(ToastNotificationTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The notification's title, at most 255 bytes of UTF-8 without NUL (``std::invalid_argument`` otherwise). UI thread only (``std::logic_error``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, ToastNotificationTitleCapability<Declaring>> title
+
+      The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. UI thread only (std::logic_error).
 
 .. cpp:namespace:: gui_forms
 
@@ -1233,11 +1221,11 @@ Related types
 
    .. cpp:function:: static void assign(ToastNotificationUrgencyCapability& capability, HostDesktopNotificationUrgency incoming)
 
-      Writes ``urgency``; ``(*control).urgency = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Throws ``std::invalid_argument`` outside the enumeration. UI thread only (``std::logic_error``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<HostDesktopNotificationUrgency, ToastNotificationUrgencyCapability<Declaring>> urgency
 
-      Default: ``{HostDesktopNotificationUrgency::normal}``.
+      How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. UI thread only (std::logic_error). Default: ``{HostDesktopNotificationUrgency::normal}``.
 
 Enumerations
 ------------

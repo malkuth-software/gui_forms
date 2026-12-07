@@ -154,7 +154,7 @@ gui_forms::AnchoredOverlayLayer
           std::shared_ptr<gf::Panel> root =
               gf::make_control<gf::Panel>(gf::StableId("picker"));
           std::shared_ptr<gf::Button> button =
-              gf::make_control<gf::Button>(gf::StableId("picker.open"), "Colour");
+              gf::make_control<gf::Button>(gf::StableId("picker.open"), "Color");
           std::shared_ptr<gf::Panel> content =
               gf::make_control<gf::Panel>(gf::StableId("picker.content"));
           std::shared_ptr<gf::TextBox> value =
@@ -314,7 +314,7 @@ gui_forms::AnchoredOverlayLayer
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 

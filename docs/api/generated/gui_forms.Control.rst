@@ -70,10 +70,10 @@ gui_forms::Control
          :cpp:func:`effective_cursor <gui_forms::Control::effective_cursor>` resolves it; the default at the root is the arrow.
 
       **back_color** : ``stxlib::Optional<Color>``
-         The own background colour; empty takes the parent's.
+         The own background color; empty takes the parent's.
 
       **fore_color** : ``stxlib::Optional<Color>``
-         The own text colour; empty takes the parent's.
+         The own text color; empty takes the parent's.
 
       **minimum_size** : ``Size``, default ``{0, 0}``
          The smallest size layout may give the control. A minimum larger than a
@@ -85,10 +85,10 @@ gui_forms::Control
          ``std::invalid_argument``.
 
       **viewport_fit** : ``ViewportFit``
-         What this control does when its content, after layout, does not fit its viewport (stage VA): clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
+         What this control does when its content, after layout, does not fit its viewport: clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
 
       **design_size** : ``Size``
-         The extent this control's content is designed at (stage VA); 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
+         The extent this control's content is designed at; 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
 
       **margin** : ``Insets``, default ``{3, 3, 3, 3}``
          Space that flow and table layout panels leave around the control. The
@@ -274,7 +274,7 @@ gui_forms::Control
          The map from this control's local coordinates into its window's (stage VA, the in-tree scale frame): its position, at the product of every contain or cover scale the window carries out above it (scale 1 in a subtree nothing contains). point_to_window, point_from_window, rectangle_to_window and rectangle_from_window map through it, and so do the pointer's location and the text input caret; a local length is window_frame().scale window units long.
 
       **content_frame** : ``ScaleFrame``, read-only
-         The frame the window applies to this control's children as the viewport owner carrying out a contain or cover (stage VA): their coordinates into this control's. The identity otherwise. Set by the window's viewport check after each layout flush.
+         The frame the window applies to this control's children as the viewport owner carrying out a contain or cover: their coordinates into this control's. The identity otherwise. Set by the window's viewport check after each layout flush.
 
       **hit_frame** : ``stxlib::Optional<ScaleFrame>``, read-only
          The same maps for a hit test or a placement read on a path that must not throw: none when this control is disposed (nothing hits a disposed control). A call from a thread other than the window's is a defect and fails fast at its check, as does a layout flush that throws.
@@ -303,10 +303,10 @@ gui_forms::Control
          ancestor, else the window's theme, else the default theme.
 
       **application_colours_suspended** : ``bool``, read-only
-         Whether the control is drawn in GUI.Forms' own theme in place of the theme it was given (effective_theme): its back_color, fore_color, authored surface material and parts' authored colours are then not applied, since they were chosen against the other theme. They apply again when that theme is shown.
+         Whether the control is drawn in GUI.Forms' own theme in place of the theme it was given (effective_theme): its back_color, fore_color, authored surface material and parts' authored colors are then not applied, since they were chosen against the other theme. They apply again when that theme is shown.
 
       **back_color_warned** : ``bool``, read-only
-         Whether back_color or fore_color has been set on this control, which writes the warning W404 ``inline_colour`` once for each (T4 theme variants, stage A: colour belongs in the theme).
+         Whether back_color or fore_color has been set on this control, which writes the warning W404 ``inline_colour`` once for each (T4 theme variants, stage A: color belongs in the theme).
 
       **fore_color_warned** : ``bool``, read-only
          Whether :cpp:member:`fore_color <gui_forms::Control::fore_color>` has been set on this control. The first write logs
@@ -338,7 +338,7 @@ gui_forms::Control
          the control.
 
       **ambient_back_color** : ``stxlib::Optional<Color>``, read-only
-         The background and foreground colours the application authored for this control (WinForms' BackColor and ForeColor), or none: the theme's colours stand. They are the T4-1 authored colours of the control's parts (PartPaint::authored_background and authored_foreground), with the same rules: a part's own authored colour, the most specific, stands over them; the theme's important declarations stand over them; forced high contrast drops them; and a disabled part keeps the theme's disabled colours, so disabled text stays greyed. - The background paints the control's bounds before its content, as WinForms' OnPaintBackground does, and fills the control's grounds (faces, wells, plates) flat, keeping their borders. - The foreground draws the control's text, marks and rules. They reach what a control paints through paint_part; a control that draws its own text or surfaces directly reads ambient_back_color and ambient_fore_color. Ambient inheritance, as WinForms: a control without its own colour takes its nearest ancestor's (ambient_back_color, ambient_fore_color), so a colour set on a container flows to every descendant that sets none. An inherited background is not painted again over the bounds (the ancestor already painted it) and does not fill a well: an editor's or a list's well keeps the theme's window colour, as WinForms' text and list boxes keep SystemColors.Window under a coloured form. A check box's box is a well too: it keeps the theme's colour under an inherited background, but the check box's own background fills it, where WinForms' box stays white. Writing one (std::nullopt clears it) repaints the control and its descendants. This control's own colour, else its nearest ancestor's, else none.
+         The background and foreground colors the application authored for this control (WinForms' BackColor and ForeColor), or none: the theme's colors stand. They are the T4-1 authored colors of the control's parts (PartPaint::authored_background and authored_foreground), with the same rules: a part's own authored color, the most specific, stands over them; the theme's important declarations stand over them; forced high contrast drops them; and a disabled part keeps the theme's disabled colors, so disabled text stays grayed. - The background paints the control's bounds before its content, as WinForms' OnPaintBackground does, and fills the control's grounds (faces, wells, plates) flat, keeping their borders. - The foreground draws the control's text, marks and rules. They reach what a control paints through paint_part; a control that draws its own text or surfaces directly reads ambient_back_color and ambient_fore_color. Ambient inheritance, as WinForms: a control without its own color takes its nearest ancestor's (ambient_back_color, ambient_fore_color), so a color set on a container flows to every descendant that sets none. An inherited background is not painted again over the bounds (the ancestor already painted it) and does not fill a well: an editor's or a list's well keeps the theme's window color, as WinForms' text and list boxes keep SystemColors.Window under a colored form. A check box's box is a well too: it keeps the theme's color under an inherited background, but the check box's own background fills it, where WinForms' box stays white. Writing one (std::nullopt clears it) repaints the control and its descendants. This control's own color, else its nearest ancestor's, else none.
 
       **ambient_fore_color** : ``stxlib::Optional<Color>``, read-only
          The foreground color in effect for the control: its own :cpp:member:`fore_color <gui_forms::Control::fore_color>`,
@@ -441,7 +441,7 @@ gui_forms::Control
          tab header. A control type chooses it in its constructor.
 
       **publishes_item_tool_tips** : ``bool``, read-only
-         Whether this control's semantic virtual children may carry tooltips of authored parts (SemanticNode::tool_tip), as a strip's items and a tab control's headers do. The tooltip presenter looks for a part's tooltip only in such a control; a list of data items never sets it, with one exception (owner decision, 2026-11-02): DataGridView sets it for its error glyphs, which are the grid's interface, not data, and tooltip their error text. Its cells' contents still carry none.
+         Whether this control's semantic virtual children may carry tooltips of authored parts (SemanticNode::tool_tip), as a strip's items and a tab control's headers do. The tooltip presenter looks for a part's tooltip only in such a control; a list of data items never sets it, with one exception: DataGridView sets it for its error glyphs, which are the grid's interface, not data, and tooltip their error text, and for its cells and column headers while show_cell_tool_tips is on.
 
       **command_target** : ``std::shared_ptr<CommandTarget>``
          The command target this control offers its window's command routing chain while focus is on it or inside it (the focused route, owner decision DK-29; see gui_forms/commands/command_route). The control shares ownership, so a docking workspace may also name the same target as an active panel's or document's. None by default.
@@ -535,7 +535,7 @@ gui_forms::Control
          The rectangle Control::arrange lays the children out in: the child viewport, or, while this control has a design_size and its viewport_fit answers contain or cover (and it neither scrolls its content nor scales it itself, scales_design_space), that size at the viewport's origin. A layout container overriding arrange lays out in it too to take part in a designed contain.
 
       **effective_layout_direction** : ``LayoutDirection``, read-only
-         layout_direction stores the authored inline direction, ``inherit`` by default (stage L, PLAN section 4): Windows Forms' RightToLeft. The registry, the property grid and forms spell it ``right_to_left`` (No, Yes, Inherit; RightToLeft in layout_types.hpp; owner ruling of 2026-11-11); the :cpp:member:`layout_direction <gui_forms::Control::layout_direction>` name is hidden there and refused in forms. Writing it re-arranges and repaints every control whose resolved direction changes. The direction this control lays out in: its own when not ``inherit``, otherwise the nearest ancestor's, and left to right at a root (the top-level window's default, No). Kept resolved: a read walks nothing; a write or a reparenting refreshes the affected subtree once. Directional controls (progress and scroll bars, track bars, up-downs, combo boxes, check boxes) mirror when it is right_to_left.
+         layout_direction stores the authored inline direction, ``inherit`` by default: Windows Forms' RightToLeft. The registry, the property grid and forms spell it ``right_to_left`` (No, Yes, Inherit; RightToLeft in layout_types.hpp; owner ruling of 2026-11-11); the :cpp:member:`layout_direction <gui_forms::Control::layout_direction>` name is hidden there and refused in forms. Writing it re-arranges and repaints every control whose resolved direction changes. The direction this control lays out in: its own when not ``inherit``, otherwise the nearest ancestor's, and left to right at a root (the top-level window's default, No). Kept resolved: a read walks nothing; a write or a reparenting refreshes the affected subtree once. Directional controls (progress and scroll bars, track bars, up-downs, combo boxes, check boxes) mirror when it is right_to_left.
 
       **pointer_location** : ``PointerLocation``, read-only
          Where the pointer is, as this control's window last saw it, in this control's coordinates and the window's (PointerLocation): the position on_mouse_enter and on_mouse_leave, which carry no arguments, read for the crossing. All zero while detached.
@@ -771,7 +771,7 @@ gui_forms::Control
       * - :cpp:func:`snap_text_baseline <gui_forms::Control::snap_text_baseline>`
         - Rounds a baseline position, in logical units, to a whole device pixel at the control's surface scale.
       * - :cpp:func:`theme_role_colours <gui_forms::Control::theme_role_colours>`
-        - The colours of the application colour role :cpp:member:`name <gui_forms::Control::name>` (a role the theme package declares with ``color-roles``, such as ``syntax-keyword``) for this control's window (window_media_facts; light, unforced while detached): from effective_theme, else, where that is GUI.Forms' own in place of the chosen theme, from the chosen theme.
+        - The colors of the application color role :cpp:member:`name <gui_forms::Control::name>` (a role the theme package declares with ``color-roles``, such as ``syntax-keyword``) for this control's window (window_media_facts; light, unforced while detached): from effective_theme, else, where that is GUI.Forms' own in place of the chosen theme, from the chosen theme.
       * - :cpp:func:`clear_theme_override <gui_forms::Control::clear_theme_override>`
         - Removes :cpp:func:`theme_override <gui_forms::Control::theme_override>`, so the subtree inherits its theme again.
       * - :cpp:func:`clear_authored_surface_material <gui_forms::Control::clear_authored_surface_material>`
@@ -849,7 +849,7 @@ gui_forms::Control
       * - :cpp:func:`should_serialize_child_property <gui_forms::Control::should_serialize_child_property>`
         - Whether a form writer should save ``child``'s value of a child property this container provides: false for an unknown property, else whether it differs from its default.
       * - :cpp:func:`measure_for_layout <gui_forms::Control::measure_for_layout>`
-        - The measure entry layout solvers call (stage L).
+        - The measure entry layout solvers call.
       * - :cpp:func:`mouse_event_arguments <gui_forms::Control::mouse_event_arguments>`
         - The MouseEventArgs a routed pointer event carries on this control, as the window builds its mouse raisers' (SurfaceRoot:: mouse_event_arguments), for a handler of the routed form that reads the raisers' fields; key_event_arguments is the keys' counterpart.
       * - :cpp:func:`apply_provider_semantics <gui_forms::Control::apply_provider_semantics>`
@@ -1039,11 +1039,11 @@ gui_forms::Control
 
    .. cpp:member:: stxlib::Optional<Color> back_color
 
-      The own background colour; empty takes the parent's.
+      The own background color; empty takes the parent's.
 
    .. cpp:member:: stxlib::Optional<Color> fore_color
 
-      The own text colour; empty takes the parent's.
+      The own text color; empty takes the parent's.
 
    .. cpp:member:: Size minimum_size
 
@@ -1058,11 +1058,11 @@ gui_forms::Control
 
    .. cpp:member:: ViewportFit viewport_fit
 
-      What this control does when its content, after layout, does not fit its viewport (stage VA): clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
+      What this control does when its content, after layout, does not fit its viewport: clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
 
    .. cpp:member:: Size design_size
 
-      The extent this control's content is designed at (stage VA); 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
+      The extent this control's content is designed at; 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
 
    .. cpp:member:: Insets margin
 
@@ -1295,7 +1295,7 @@ gui_forms::Control
 
    .. cpp:function:: ScaleFrame content_frame() const noexcept
 
-      The frame the window applies to this control's children as the viewport owner carrying out a contain or cover (stage VA): their coordinates into this control's. The identity otherwise. Set by the window's viewport check after each layout flush.
+      The frame the window applies to this control's children as the viewport owner carrying out a contain or cover: their coordinates into this control's. The identity otherwise. Set by the window's viewport check after each layout flush.
 
    .. cpp:function:: stxlib::Optional<ScaleFrame> hit_frame() const noexcept
 
@@ -1332,11 +1332,11 @@ gui_forms::Control
 
    .. cpp:function:: bool application_colours_suspended() const noexcept
 
-      Whether the control is drawn in GUI.Forms' own theme in place of the theme it was given (effective_theme): its back_color, fore_color, authored surface material and parts' authored colours are then not applied, since they were chosen against the other theme. They apply again when that theme is shown.
+      Whether the control is drawn in GUI.Forms' own theme in place of the theme it was given (effective_theme): its back_color, fore_color, authored surface material and parts' authored colors are then not applied, since they were chosen against the other theme. They apply again when that theme is shown.
 
    .. cpp:function:: bool back_color_warned() const noexcept
 
-      Whether back_color or fore_color has been set on this control, which writes the warning W404 ``inline_colour`` once for each (T4 theme variants, stage A: colour belongs in the theme).
+      Whether back_color or fore_color has been set on this control, which writes the warning W404 ``inline_colour`` once for each (T4 theme variants, stage A: color belongs in the theme).
 
    .. cpp:function:: bool fore_color_warned() const noexcept
 
@@ -1383,7 +1383,7 @@ gui_forms::Control
 
    .. cpp:function:: stxlib::Optional<Color> ambient_back_color() const noexcept
 
-      The background and foreground colours the application authored for this control (WinForms' BackColor and ForeColor), or none: the theme's colours stand. They are the T4-1 authored colours of the control's parts (PartPaint::authored_background and authored_foreground), with the same rules: a part's own authored colour, the most specific, stands over them; the theme's important declarations stand over them; forced high contrast drops them; and a disabled part keeps the theme's disabled colours, so disabled text stays greyed. - The background paints the control's bounds before its content, as WinForms' OnPaintBackground does, and fills the control's grounds (faces, wells, plates) flat, keeping their borders. - The foreground draws the control's text, marks and rules. They reach what a control paints through paint_part; a control that draws its own text or surfaces directly reads ambient_back_color and ambient_fore_color. Ambient inheritance, as WinForms: a control without its own colour takes its nearest ancestor's (ambient_back_color, ambient_fore_color), so a colour set on a container flows to every descendant that sets none. An inherited background is not painted again over the bounds (the ancestor already painted it) and does not fill a well: an editor's or a list's well keeps the theme's window colour, as WinForms' text and list boxes keep SystemColors.Window under a coloured form. A check box's box is a well too: it keeps the theme's colour under an inherited background, but the check box's own background fills it, where WinForms' box stays white. Writing one (std::nullopt clears it) repaints the control and its descendants. This control's own colour, else its nearest ancestor's, else none.
+      The background and foreground colors the application authored for this control (WinForms' BackColor and ForeColor), or none: the theme's colors stand. They are the T4-1 authored colors of the control's parts (PartPaint::authored_background and authored_foreground), with the same rules: a part's own authored color, the most specific, stands over them; the theme's important declarations stand over them; forced high contrast drops them; and a disabled part keeps the theme's disabled colors, so disabled text stays grayed. - The background paints the control's bounds before its content, as WinForms' OnPaintBackground does, and fills the control's grounds (faces, wells, plates) flat, keeping their borders. - The foreground draws the control's text, marks and rules. They reach what a control paints through paint_part; a control that draws its own text or surfaces directly reads ambient_back_color and ambient_fore_color. Ambient inheritance, as WinForms: a control without its own color takes its nearest ancestor's (ambient_back_color, ambient_fore_color), so a color set on a container flows to every descendant that sets none. An inherited background is not painted again over the bounds (the ancestor already painted it) and does not fill a well: an editor's or a list's well keeps the theme's window color, as WinForms' text and list boxes keep SystemColors.Window under a colored form. A check box's box is a well too: it keeps the theme's color under an inherited background, but the check box's own background fills it, where WinForms' box stays white. Writing one (std::nullopt clears it) repaints the control and its descendants. This control's own color, else its nearest ancestor's, else none.
 
    .. cpp:function:: stxlib::Optional<Color> ambient_fore_color() const noexcept
 
@@ -1500,7 +1500,7 @@ gui_forms::Control
 
    .. cpp:function:: InlineStyleResult set_inline_style(std::string_view text)
 
-      The control's inline style (T3, R2-10): declarations for the control, then blocks for its own parts and states with its selector implied, as ``opacity: 0.9; border-radius: 6px !important; ::part(face):hover { scale: 1.04 }``. The control owns it: it styles this control alone, whatever its stable ID, and it survives theme replacement. In the cascade (the owner's rule E1) an ``!important`` declaration wins whichever side it is on, and where neither or both are important the inline style wins; under forced high contrast only the inline ``!important`` declarations that are not colours stand. A refused style changes nothing: the control keeps its previous one, and the result holds the diagnostics. Empty text clears the style. Its diagnostics name the file ``inline:<stable ID>``. A style defining custom properties (``--accent: #c00; ::part(face) { fill: var(--accent) }``), or reading one the theme defines, is compiled against the theme in effect for the control (the default theme while it has none): where its definitions win for a part, the theme's rules reading them read the style's values, and where they do not, its own var()s read the theme's. A change of that theme compiles it again (ApplicationResources::set_theme, set_theme_override, attachment).
+      The control's inline style (T3, R2-10): declarations for the control, then blocks for its own parts and states with its selector implied, as ``opacity: 0.9; border-radius: 6px !important; ::part(face):hover { scale: 1.04 }``. The control owns it: it styles this control alone, whatever its stable ID, and it survives theme replacement. In the cascade (the owner's rule E1) an ``!important`` declaration wins whichever side it is on, and where neither or both are important the inline style wins; under forced high contrast only the inline ``!important`` declarations that are not colors stand. A refused style changes nothing: the control keeps its previous one, and the result holds the diagnostics. Empty text clears the style. Its diagnostics name the file ``inline:<stable ID>``. A style defining custom properties (``--accent: #c00; ::part(face) { fill: var(--accent) }``), or reading one the theme defines, is compiled against the theme in effect for the control (the default theme while it has none): where its definitions win for a part, the theme's rules reading them read the style's values, and where they do not, its own var()s read the theme's. A change of that theme compiles it again (ApplicationResources::set_theme, set_theme_override, attachment).
 
    .. cpp:function:: const CompiledThemeRules* inline_style_rules() const noexcept
 
@@ -1536,7 +1536,7 @@ gui_forms::Control
 
    .. cpp:function:: bool publishes_item_tool_tips() const noexcept
 
-      Whether this control's semantic virtual children may carry tooltips of authored parts (SemanticNode::tool_tip), as a strip's items and a tab control's headers do. The tooltip presenter looks for a part's tooltip only in such a control; a list of data items never sets it, with one exception (owner decision, 2026-11-02): DataGridView sets it for its error glyphs, which are the grid's interface, not data, and tooltip their error text. Its cells' contents still carry none.
+      Whether this control's semantic virtual children may carry tooltips of authored parts (SemanticNode::tool_tip), as a strip's items and a tab control's headers do. The tooltip presenter looks for a part's tooltip only in such a control; a list of data items never sets it, with one exception: DataGridView sets it for its error glyphs, which are the grid's interface, not data, and tooltip their error text, and for its cells and column headers while show_cell_tool_tips is on.
 
    .. cpp:function:: const std::shared_ptr<CommandTarget>& command_target() const noexcept
 
@@ -1669,7 +1669,7 @@ gui_forms::Control
 
    .. cpp:function:: LayoutDirection effective_layout_direction() const noexcept
 
-      layout_direction stores the authored inline direction, ``inherit`` by default (stage L, PLAN section 4): Windows Forms' RightToLeft. The registry, the property grid and forms spell it ``right_to_left`` (No, Yes, Inherit; RightToLeft in layout_types.hpp; owner ruling of 2026-11-11); the :cpp:member:`layout_direction <gui_forms::Control::layout_direction>` name is hidden there and refused in forms. Writing it re-arranges and repaints every control whose resolved direction changes. The direction this control lays out in: its own when not ``inherit``, otherwise the nearest ancestor's, and left to right at a root (the top-level window's default, No). Kept resolved: a read walks nothing; a write or a reparenting refreshes the affected subtree once. Directional controls (progress and scroll bars, track bars, up-downs, combo boxes, check boxes) mirror when it is right_to_left.
+      layout_direction stores the authored inline direction, ``inherit`` by default: Windows Forms' RightToLeft. The registry, the property grid and forms spell it ``right_to_left`` (No, Yes, Inherit; RightToLeft in layout_types.hpp; owner ruling of 2026-11-11); the :cpp:member:`layout_direction <gui_forms::Control::layout_direction>` name is hidden there and refused in forms. Writing it re-arranges and repaints every control whose resolved direction changes. The direction this control lays out in: its own when not ``inherit``, otherwise the nearest ancestor's, and left to right at a root (the top-level window's default, No). Kept resolved: a read walks nothing; a write or a reparenting refreshes the affected subtree once. Directional controls (progress and scroll bars, track bars, up-downs, combo boxes, check boxes) mirror when it is right_to_left.
 
    .. cpp:function:: PointerLocation pointer_location() const
 
@@ -2008,7 +2008,7 @@ gui_forms::Control
 
    .. cpp:function:: stxlib::Optional<ThemeRoleColours> theme_role_colours(std::string_view name) const noexcept
 
-      The colours of the application colour role :cpp:member:`name <gui_forms::Control::name>` (a role the theme package declares with ``color-roles``, such as ``syntax-keyword``) for this control's window (window_media_facts; light, unforced while detached): from effective_theme, else, where that is GUI.Forms' own in place of the chosen theme, from the chosen theme. None where neither declares the role. Code draws program-meant colours through this rather than hard-coding them (T4 theme variants).
+      The colors of the application color role :cpp:member:`name <gui_forms::Control::name>` (a role the theme package declares with ``color-roles``, such as ``syntax-keyword``) for this control's window (window_media_facts; light, unforced while detached): from effective_theme, else, where that is GUI.Forms' own in place of the chosen theme, from the chosen theme. None where neither declares the role. Code draws program-meant colors through this rather than hard-coding them (T4 theme variants).
 
    .. cpp:function:: void clear_theme_override()
 
@@ -2227,7 +2227,7 @@ gui_forms::Control
 
    .. cpp:function:: Size measure_for_layout(const LayoutConstraint& constraint)
 
-      The measure entry layout solvers call (stage L). It answers from this control's measure cache when an entry was stored under exactly this constraint since the control last became measure-dirty, and otherwise calls measure_intrinsic once and stores the answer. The cache holds four entries: one min-content width, one max-content width, and the two most recent other queries. A result with a negative or non-finite dimension is clamped to zero and counted. Throws std::invalid_argument, with the cache unchanged, when valid_layout_constraint rejects the constraint. An attached control is measured on its window's UI thread only. The window's own measure pass calls this too, so a container's later query under the same constraint is a hit.
+      The measure entry layout solvers call. It answers from this control's measure cache when an entry was stored under exactly this constraint since the control last became measure-dirty, and otherwise calls measure_intrinsic once and stores the answer. The cache holds four entries: one min-content width, one max-content width, and the two most recent other queries. A result with a negative or non-finite dimension is clamped to zero and counted. Throws std::invalid_argument, with the cache unchanged, when valid_layout_constraint rejects the constraint. An attached control is measured on its window's UI thread only. The window's own measure pass calls this too, so a container's later query under the same constraint is a hit.
 
    .. cpp:function:: MouseEventArgs mouse_event_arguments(const PointerEvent& event) const
 
@@ -2345,7 +2345,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual bool size_depends_on_content() const noexcept
 
-      Layout boundaries (stage L, PLAN section 3.3). A descendant's measure dirtiness marks an ancestor for measure only while the ancestor's size can depend on it: while the ancestor's own measure reads its children (size_depends_on_content) or its parent sizes it from its measure (sizes_children_from_content). The first ancestor for which neither holds is a layout boundary: it is marked for arrange only, and nothing above it is marked. Both default to true, which keeps every existing control's measure propagation unchanged; a container overrides them only when it can state the answer for every configuration.
+      Layout boundaries. A descendant's measure dirtiness marks an ancestor for measure only while the ancestor's size can depend on it: while the ancestor's own measure reads its children (size_depends_on_content) or its parent sizes it from its measure (sizes_children_from_content). The first ancestor for which neither holds is a layout boundary: it is marked for arrange only, and nothing above it is marked. Both default to true, which keeps every existing control's measure propagation unchanged; a container overrides them only when it can state the answer for every configuration.
 
    .. cpp:function:: virtual bool sizes_children_from_content() const noexcept
 
@@ -2360,7 +2360,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual void gather_content_regions()
 
-      Content regions (property-capabilities study, decision 10). A control owning ContentRegion members overrides both. gather_content_regions runs after the window's layout when one of its regions asked for it: it turns each region's pending items into damage at their final geometry (invalidate with a rectangle) and clears them. fold_content_regions returns the union of every region's folded kinds (ContentRegion::fold_pending), drawing nothing; redraw_all and the control's detach call it. The defaults do nothing.
+      Content regions. A control owning ContentRegion members overrides both. gather_content_regions runs after the window's layout when one of its regions asked for it: it turns each region's pending items into damage at their final geometry (invalidate with a rectangle) and clears them. fold_content_regions returns the union of every region's folded kinds (ContentRegion::fold_pending), drawing nothing; redraw_all and the control's detach call it. The defaults do nothing.
 
    .. cpp:function:: virtual Dirty fold_content_regions() noexcept
 
@@ -2374,11 +2374,11 @@ gui_forms::Control
 
    .. cpp:function:: virtual bool sizes_unrequested_extents_from_content() const noexcept
 
-      Whether a requested width or height of 0 means "from content" when this control is placed by its parent's dock and anchor layout without AutoSize (coordinator ruling, cp32 return 1: exhibit gap E12). The parent then measures it once, at the requested width (else the client's), and takes each zero axis from the answer: width first, then the height at that width (the A8 rule), so one layout pass converges. False by default, so a 0 stays 0 for every control that does not say otherwise; Label answers true.
+      Whether a requested width or height of 0 means "from content" when this control is placed by its parent's dock and anchor layout without AutoSize. The parent then measures it once, at the requested width (else the client's), and takes each zero axis from the answer: width first, then the height at that width (the A8 rule), so one layout pass converges. False by default, so a 0 stays 0 for every control that does not say otherwise; Label answers true.
 
    .. cpp:function:: virtual bool content_scrolls() const noexcept
 
-      The visible-area guarantee (stage VA). Whether this control scrolls its content: its scroll range reaches every part of what overflows its viewport, so it answers an overflow by scrolling whatever its viewport_fit says (OverflowAnswer::scroll). False by default; ScrollableControl answers its auto_scroll, and a control that positions its children in a scrolled space of its own answers true.
+      The visible-area guarantee. Whether this control scrolls its content: its scroll range reaches every part of what overflows its viewport, so it answers an overflow by scrolling whatever its viewport_fit says (OverflowAnswer::scroll). False by default; ScrollableControl answers its auto_scroll, and a control that positions its children in a scrolled space of its own answers true.
 
    .. cpp:function:: virtual stxlib::Optional<double> applied_viewport_scale() const noexcept
 
@@ -2386,7 +2386,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual bool shows_media_content() const noexcept
 
-      Whether this control shows media (an image, a video, a canvas, a game in a sub-surface) rather than controls (stage VA, decision 5): a contain of media is bounded by its viewport_fit's minimum_scale alone; one of controls also by the presentation settings' floor (PresentationSettings::minimum_content_scale). False by default.
+      Whether this control shows media (an image, a video, a canvas, a game in a sub-surface) rather than controls: a contain of media is bounded by its viewport_fit's minimum_scale alone; one of controls also by the presentation settings' floor (PresentationSettings::minimum_content_scale). False by default.
 
    .. cpp:function:: virtual bool scales_design_space() const noexcept
 
@@ -2401,7 +2401,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual Insets visual_outsets() const noexcept
 
-      Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+      Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override: the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: virtual bool on_ambient_frame(FrameTime now)
 
@@ -2486,7 +2486,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout)
 
-      Editable text for hosts (owner decision A-T1, 12.13), reached only through Window::semantic_text_layout and Window::set_semantic_text_selection, which have already refused stale identities and calls during paint. A control whose own node publishes editable text fills ``layout`` (empty on entry) with offsets into the value its descriptor publishes and returns done. It may build the stale layout its next paint would build (such as a multiline box's rows and scroll bars) but changes no text, selection or scroll position. The base returns no_text.
+      Editable text for hosts, reached only through Window::semantic_text_layout and Window::set_semantic_text_selection, which have already refused stale identities and calls during paint. A control whose own node publishes editable text fills ``layout`` (empty on entry) with offsets into the value its descriptor publishes and returns done. It may build the stale layout its next paint would build (such as a multiline box's rows and scroll bars) but changes no text, selection or scroll position. The base returns no_text.
 
    .. cpp:function:: virtual SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection)
 
@@ -2551,7 +2551,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual const ControlAnatomy& anatomy() const noexcept
 
-      Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: virtual AnatomyStateSet anatomy_states() const
 
@@ -2559,7 +2559,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual std::size_t realized_item_count() const
 
-      Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: virtual std::string realized_item_stable_id(std::size_t item) const
 
@@ -2915,7 +2915,7 @@ gui_forms::Control
 
       *Protected.*
 
-      Paints the control's background, before its owned decorations and on_paint: the base paints the back colour and the authored surface. An override that does not call the base leaves the background unpainted. No event.
+      Paints the control's background, before its owned decorations and on_paint: the base paints the back color and the authored surface. An override that does not call the base leaves the background unpainted. No event.
 
    .. cpp:function:: virtual void on_change_ui_cues(bool visible)
 
@@ -2933,7 +2933,7 @@ gui_forms::Control
 
       *Protected.*
 
-      Stops the application colours an ancestor authored (back_color and fore_color, the ambient colours paint_part applies) at this control: it and its descendants then take only their own authored colours and the theme's. For a layer drawn over the window rather than in it, such as a tooltip's (cp29: a tooltip's ink and plate are the tool_tip role's, as a Windows Forms ToolTip, which is no child control, inherits no ForeColor). Called from the layer's constructor; it advances the inherited-value generation, so a later call also holds.
+      Stops the application colors an ancestor authored (back_color and fore_color, the ambient colors paint_part applies) at this control: it and its descendants then take only their own authored colors and the theme's. For a layer drawn over the window rather than in it, such as a tooltip's (cp29: a tooltip's ink and plate are the tool_tip role's, as a Windows Forms ToolTip, which is no child control, inherits no ForeColor). Called from the layer's constructor; it advances the inherited-value generation, so a later call also holds.
 
    .. cpp:function:: void set_font_from_code(bool from_code) noexcept
 
@@ -2945,7 +2945,7 @@ gui_forms::Control
 
       *Protected.*
 
-      The opaque cover hint (owner, 2026-10-28). Called from a paint callback right after drawing an opaque solid fill of ``local``, in this control's coordinates, with nothing translated, clipped or grouped: the control's display chunk then leaves ``local`` opaque whatever lay beneath, and the window skips painting what lies under it (the backplane and the controls painted before this one). Ignored unless the window is recording this control into ``painter``, and dropped if the recording later begins a copy group.
+      The opaque cover hint. Called from a paint callback right after drawing an opaque solid fill of ``local``, in this control's coordinates, with nothing translated, clipped or grouped: the control's display chunk then leaves ``local`` opaque whatever lay beneath, and the window skips painting what lies under it (the backplane and the controls painted before this one). Ignored unless the window is recording this control into ``painter``, and dropped if the recording later begins a copy group.
 
    .. cpp:function:: virtual Size measure_intrinsic(const LayoutConstraint& constraint)
 
@@ -3020,25 +3020,25 @@ gui_forms::Control
 
       *Protected.*
 
-      Declares that this type's visual_outsets depend on the window: its client size, and this control's place in it (stage C, 2.2). The root then marks the control's paint when the client size changes and samples its outsets again after each layout flush. Call it from the constructor with the declaring class's own type, as follow_framework_states. A type constant; off by default. Declines the enablement half of following (stage C, 2.6): a type that follows the framework's states but whose look on an enablement change is not a function of its states alone (Button restarts its danger glow) has every enablement change marked paint. Call it from the constructor; a type constant (TypeConstants::follows_enablement).
+      Declares that this type's visual_outsets depend on the window: its client size, and this control's place in it. The root then marks the control's paint when the client size changes and samples its outsets again after each layout flush. Call it from the constructor with the declaring class's own type, as follow_framework_states. A type constant; off by default. Declines the enablement half of following: a type that follows the framework's states but whose look on an enablement change is not a function of its states alone (Button restarts its danger glow) has every enablement change marked paint. Call it from the constructor; a type constant (TypeConstants::follows_enablement).
 
    .. cpp:function:: void paint_declared_parts(const std::type_info& declaring_type) noexcept
 
       *Protected.*
 
-      Declares that this type's paint routine reads each part's rectangle and states from its part declaration (parts(), drawn_bounds(), drawn_state_set()) and keys every part it draws (stage C, 2.10). Under published checking each part entry its specification stores is then compared with the declaration, and an unkeyed one fails. Call it from the constructor with the declaring class's own type, as follow_framework_states. A type constant; off by default.
+      Declares that this type's paint routine reads each part's rectangle and states from its part declaration (parts(), drawn_bounds(), drawn_state_set()) and keys every part it draws. Under published checking each part entry its specification stores is then compared with the declaration, and an unkeyed one fails. Call it from the constructor with the declaring class's own type, as follow_framework_states. A type constant; off by default.
 
    .. cpp:function:: void invalidate_states()
 
       *Protected.*
 
-      State-only mark (stage C, 2.6): this control's published states changed (its anatomy_states answer) and nothing else its routines read did. Recorded on the control's pending touch and decided once at the settle, from the control's final state: for a type that follows the framework's states, with a current specification, unchanged states cost nothing, states a remembered specification was written under present it (no routine run), and new states are a paint mark whose specification is remembered; any other control gets a paint mark. Several state changes before the settle (a click's release and check) are one decision. Detached, or while being initialized, it is invalidate(Dirty::paint). A change that starts a motion, or that any routine reads besides the states, is a paint mark.
+      State-only mark: this control's published states changed (its anatomy_states answer) and nothing else its routines read did. Recorded on the control's pending touch and decided once at the settle, from the control's final state: for a type that follows the framework's states, with a current specification, unchanged states cost nothing, states a remembered specification was written under present it (no routine run), and new states are a paint mark whose specification is remembered; any other control gets a paint mark. Several state changes before the settle (a click's release and check) are one decision. Detached, or while being initialized, it is invalidate(Dirty::paint). A change that starts a motion, or that any routine reads besides the states, is a paint mark.
 
    .. cpp:function:: void mark_items_moved()
 
       *Protected.*
 
-      Items moved (stage C, 2.9): a scroll changed only which of this list's items are shown and where, not any item's content, states or width. A paint mark, in whose specification the routine may keep the rows it specified before (PartItemScope::keep), unless any other paint mark comes with it. Detached, or with retained presenting or item pieces off, it is invalidate(Dirty::paint).
+      Items moved: a scroll changed only which of this list's items are shown and where, not any item's content, states or width. A paint mark, in whose specification the routine may keep the rows it specified before (PartItemScope::keep), unless any other paint mark comes with it. Detached, or with retained presenting or item pieces off, it is invalidate(Dirty::paint).
 
    .. cpp:function:: void outsets_follow_window(const std::type_info& declaring_type) noexcept
 
@@ -3054,7 +3054,7 @@ gui_forms::Control
 
       *Protected.*
 
-      The window frame from committed geometry (stage C, 2.2): this control's frame in its window as the last finished layout placed it, never forcing the layout read barrier (window_frame does). For an override of visual_outsets, which the root samples while laying out and painting. Detached: composed up the chain, as window_frame.
+      The window frame from committed geometry: this control's frame in its window as the last finished layout placed it, never forcing the layout read barrier (window_frame does). For an override of visual_outsets, which the root samples while laying out and painting. Detached: composed up the chain, as window_frame.
 
    .. cpp:function:: bool pointer_over_in_surface() const noexcept
 
@@ -3066,7 +3066,7 @@ gui_forms::Control
 
       *Protected.*
 
-      The hint a typed-text field paints in light grey while it has focus, is empty and has no placeholder: its own tooltip text, else that of the nearest enclosing field_hint control it edits for (a NumericUpDown's or an editable ComboBox's TextBox). Empty when this control is not a field_hint, or no such text is set.
+      The hint a typed-text field paints in light gray while it has focus, is empty and has no placeholder: its own tooltip text, else that of the nearest enclosing field_hint control it edits for (a NumericUpDown's or an editable ComboBox's TextBox). Empty when this control is not a field_hint, or no such text is set.
 
    .. cpp:function:: void set_publishes_item_tool_tips(bool publishes) noexcept
 
@@ -3162,7 +3162,7 @@ gui_forms::Control
 
       *Protected.*
 
-      Published as visual_outsets is (stage C, 2.2), under the same contract: the answer may change only together with a mark on the control or inside its arrange.
+      Published as visual_outsets is, under the same contract: the answer may change only together with a mark on the control or inside its arrange.
 
    .. cpp:function:: bool prepare_command_activation()
 
