@@ -12,7 +12,7 @@ machinery underneath; this page is the how-to.
 |---|---|---|
 | Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
 | A region that changes continuously, or work that should not load the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
-| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` | Your producer thread |
+| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` paced by its `LiveSurfacePacer` | Your producer thread, or the window's UI thread woken by the pacer |
 
 All three follow the same rule: change what changed, damage only that, and
 let the window decide when to paint. Nothing redraws every frame by itself,
@@ -214,6 +214,33 @@ When your code produces the pixels itself, use a `LiveSurface`
    with `arm()`. To stop, request the stop token and join the producer from
    the UI thread.
 
+### A producer on the window's UI thread
+
+A producer that draws on the window's UI thread (a game view that draws a
+frame in a few milliseconds) does not loop or block, and runs no timer. It
+connects its step with
+`LiveSurfacePacer::connect_ready(window.dispatcher(), step)`: the step is
+posted after each frame the window shows, by whatever route (presented
+directly, drawn by the control's paint, or drawn into a framebuffer), and
+after each `arm()`.
+
+1. The step asks `plan(now)`. On `frame` or `deadline` it steps its motion
+   to `frame_time` and publishes; on `pending` it returns, and the next
+   report posts it again.
+2. While anything moves, publish at every frame the pacer allows. Moving
+   content runs at the pacer's rate.
+3. When nothing moves, call `idle()`. Input that starts motion calls
+   `arm()`.
+4. A producer waiting on work of its own (a future, a delay, a scene that is
+   loading) arms the pacer when that work completes: the completion posts
+   the `arm()`. A producer that animates slower than the display on purpose
+   steps by `display_time` and may skip publishing between its own steps;
+   it wakes itself for its next step and arms then. A step that publishes
+   nothing is not woken by the pacer again until the next `arm()`.
+
+No window frame clock, paint or show event drives it, and the window copies
+no unchanged frames for it.
+
 [Pacing producers](painting-and-damage.md#pacing-producers) explains the
 pacer's reports.
 
@@ -226,7 +253,10 @@ pacer's reports.
   content that builds the root and starts its clock in `root_started`, a
   stage that steps on `SurfaceRoot::schedule_ui_timer`, and toolbar
   commands posted through the host's dispatcher. `tile_sweep.cpp` damages
-  one span per row and reports its counts back through atomics.
+  one span per row and reports its counts back through atomics. The strip
+  across their top, `frame_meter.hpp` and `frame_meter.cpp`, is the
+  smallest producer on the window's UI thread: a `LiveSurface` the program
+  writes, stepped by its pacer through `connect_ready`.
 - The devkit's `programs/labs/vsync_lab.cpp`: a raw
   `LiveSurface` with a producer thread paced by `LiveSurfacePacer`.
 - The Gallery's live surfaces page, {src}`src/controls/gallery/pages/live-surfaces.cpp`:

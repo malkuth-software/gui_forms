@@ -28,7 +28,9 @@
 //     reads the pixels, then drops the lease (acq_rel decrement).
 //   report (LiveSurface::notify_presented, LiveSurfaceSlots::
 //     retire_presented): under the mutex, every presenting slot other than
-//     the latest whose generation is at most the one reported is retired.
+//     the latest whose generation is at most the one reported is retired,
+//     and every granted slot other than the latest whose generation is below
+//     it (a frame shown through its control's paint was read, not taken).
 // The pixels are plain ints, as the buffer's bytes are: a write under a
 // read is a race GenMC reports, and a read of a frame's pixels that are not
 // its own trips the assertion pixels_are_the_frames.
@@ -141,7 +143,9 @@ static void retire_presented(int shown) {
     for (int index = 0; index < SLOTS; ++index) {
 #ifndef BROKEN_RETIRE_LATEST
         if (index == latest) continue;
-        if (state[index] != PRESENTING || generation[index] > shown) continue;
+        const int presented = state[index] == PRESENTING && generation[index] <= shown;
+        const int passed = state[index] == GRANTED && generation[index] < shown;
+        if (!presented && !passed) continue;
 #else
         (void)shown;
         if (state[index] != PRESENTING) continue;

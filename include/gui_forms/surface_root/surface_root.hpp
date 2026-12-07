@@ -4856,6 +4856,20 @@ private:
                                const MouseEventArgs* arguments){};
     // The paint and frame state (detail::FrameState).
     detail::FrameState frame_{};
+    // The live-surface frames the last paint drew from controls' paint
+    // (Painter::take_painted_live_frames) and that paint's revision: reported
+    // shown to their surfaces when a receipt of that revision is accepted
+    // (notify_presented). A newer paint replaces them unreported, as its
+    // frames supersede theirs.
+    std::vector<PaintedLiveFrame> painted_live_frames_{};
+    std::uint64_t painted_live_revision_{};
+    // Live frames drawn into the window's own framebuffers (the backplane
+    // replay, the band strips), which the next paint's receipt carries to
+    // the screen with its own (keep_offscreen_live_frames).
+    std::vector<PaintedLiveFrame> offscreen_live_frames_{};
+    // Takes the live frames `framebuffer`'s painter drew into
+    // offscreen_live_frames_.
+    void keep_offscreen_live_frames(PaintFramebuffer& framebuffer);
 
 protected:
     // The owned_ accessors of the two members whose types are declared

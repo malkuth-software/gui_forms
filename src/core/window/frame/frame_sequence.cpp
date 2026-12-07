@@ -687,6 +687,22 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_timed(Painter& paint
                                                      bool explicit_request) {
     const FrameTime started = FrameClock::now();
     stxlib::Optional<PaintReceipt> receipt = paint_rectangles(painter, rectangles, explicit_request);
+    // The live frames this paint drew from controls' paint, reported shown
+    // when its receipt is presented (SurfaceRoot::notify_presented). A paint
+    // with no receipt presents nothing of its own.
+    std::vector<PaintedLiveFrame>& painted_live = Access::painted_live_frames(surface_);
+    painted_live.clear();
+    painter.take_painted_live_frames(painted_live);
+    // With what the window's own framebuffers drew since (the backplane
+    // replay, the band strips): this paint carries them to the screen.
+    std::vector<PaintedLiveFrame>& offscreen_live = Access::offscreen_live_frames(surface_);
+    painted_live.insert(painted_live.end(), offscreen_live.begin(), offscreen_live.end());
+    offscreen_live.clear();
+    if (receipt.present()) {
+        Access::painted_live_revision(surface_) = (*receipt.value()).rendered_revision;
+    } else {
+        painted_live.clear();
+    }
     const FrameInterval elapsed = FrameClock::now() - started;
     // With the preparation take_damage did for this frame (the routines').
     const std::uint64_t nanoseconds = static_cast<std::uint64_t>(

@@ -15,6 +15,7 @@
 #include <span>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 
@@ -27,6 +28,17 @@ class PreparedTextLayout;
 struct LayoutAuthority;
 struct PreparedTextPaintResult;
 struct SurfaceMaterial;
+
+// A live-surface frame a painter drew from a control's paint
+// (Painter::draw_live_surface): the surface and the generation drawn. The
+// window reports it shown once the paint that drew it is presented
+// (SurfaceRoot::notify_presented), as a host reports the frames it presents
+// directly, so a producer's pacer hears of every frame shown, whichever way
+// it reached the screen.
+struct GUI_FORMS_API PaintedLiveFrame final {
+    std::shared_ptr<LiveSurface> surface;
+    std::uint64_t generation{};
+};
 
 // Renderer-derived data for one retained draw command, such as shaped text.
 // The command's recording owns it: a Window creates it when a control
@@ -748,6 +760,10 @@ public:
     virtual void draw_live_surface(std::shared_ptr<LiveSurface> surface,
                                    Rect destination,
                                    double opacity);
+    // Moves the frames draw_live_surface drew since the last call into
+    // `drawn` (appended); the window takes them after each paint. The
+    // default draws none.
+    virtual void take_painted_live_frames(std::vector<PaintedLiveFrame>& drawn);
     // The part of `destination`, in the current coordinates, that the
     // newest frame of `surface` covers if drawn now by
     // draw_live_surface(surface, destination, opacity): the frame is

@@ -918,6 +918,22 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
     }
     frame_.presented_revision = receipt.rendered_revision;
     ++frame_.presentation_receipts_accepted;
+    // The live frames that paint drew from controls' paint are on the screen
+    // now: their producers' pacers hear of them as of a direct present.
+    if (receipt.rendered_revision == painted_live_revision_ && !painted_live_frames_.empty()) {
+        const LiveDisplayTiming timing = live_display_timing(display_timing_, FrameClock::now());
+        std::vector<PaintedLiveFrame> shown;
+        shown.swap(painted_live_frames_);
+        for (const PaintedLiveFrame& frame : shown) {
+            if (!frame.surface) continue;
+            // Once per surface and present: a host that presented this
+            // generation directly has reported it already (LiveSurface::
+            // notify_presented also folds a second report of the same
+            // generation in the same refresh into the first).
+            if ((*frame.surface).presentation_record().presented_generation >= frame.generation) continue;
+            (*frame.surface).notify_presented(frame.generation, timing);
+        }
+    }
     metrics_.record_present(duration_nanoseconds, presented.device_pixels,
                             presented.rectangles);
     return true;
