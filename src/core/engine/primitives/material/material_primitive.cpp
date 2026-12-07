@@ -3253,9 +3253,7 @@ void bake_material(const SurfaceMaterial& authored, const PrimitiveTarget& targe
         const MaterialReflection& reflection = (*material.reflection.value());
         ReflectionSource source{destination.pixels, destination.row_bytes, 0U};
         const bool from_backplane = reflection.source == MaterialReflectionSource::backplane;
-        // The backplane image as lent covers the destination grown by its
-        // margin; one of any other size is not this destination's, and a
-        // window that lends none leaves no reflection.
+        // A window that lends no backplane image leaves no reflection.
         bool drawn = !from_backplane;
         // The window's image is lent at this destination's place in it: read
         // in place where the destination grown by the margin lies inside it,
