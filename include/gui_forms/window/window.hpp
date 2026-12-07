@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <utility>
+#include <vector>
 
 #include <stxlib/optional.hpp>
 
@@ -198,6 +200,12 @@ public:
     [[nodiscard]] bool has_live_surface_presentations() const noexcept {
         return !live_surface_registrations_.empty();
     }
+    // Each surface registered with queue_live_surface_presentation and the
+    // control placing it (null once that control is gone), in no order: for
+    // diagnostics, such as the MCP inspect frame section's live lines, which
+    // read each surface's snapshot() and presentation_record(). UI thread.
+    [[nodiscard]] std::vector<std::pair<Control::Ptr, std::shared_ptr<LiveSurface>>>
+        live_surface_registrations() const;
 
     // Native host idle handshake. Install/arm on the UI thread. The handler
     // may run on a producer thread and must only schedule lifetime-safe UI work.
