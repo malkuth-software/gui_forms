@@ -118,6 +118,8 @@ NS_ASSUME_NONNULL_BEGIN
     // one surface share one acquisition) and the part of its clip to copy.
     std::vector<std::size_t> _liveFrameSources;
     std::vector<GFRect> _liveRegions;
+    // The rectangles the current draw flushes (decideDrawReuse:).
+    std::vector<GFRect> _flushedRects;
     // Per acquired frame (indexed like _liveFrames): its generation, kept
     // after the frames are released so that a presented pass can report
     // what it showed (LiveSurface::notify_presented); 0 for no frame.

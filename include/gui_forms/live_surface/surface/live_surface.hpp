@@ -59,6 +59,19 @@ public:
     // calls the presented wakes, as a report does. acquire_latest() never
     // consumes the region or changes an owner.
     [[nodiscard]] LiveSurfaceFrame acquire_for_presentation(const void* presenter) noexcept;
+    // For the window presenter only: the region acquire_for_presentation
+    // would take for `presenter` now, without taking it (the whole surface
+    // for a different presenter or a carried frame; empty with no frame).
+    // A presenter asks its flush for this region, not for the newest
+    // frame's own damage, so a frame skipped since its last present is
+    // shown in the same flush as the frame that follows it.
+    [[nodiscard]] Rect pending_presentation_damage(const void* presenter) const noexcept;
+    // For the window presenter only: gives back the region of a frame it
+    // took (acquire_for_presentation) and cannot show whole in this flush,
+    // so its next take receives it again with whatever lands meanwhile.
+    // Nothing changes when another presenter has taken since, or the
+    // surface was reconfigured (either takes the whole surface next).
+    void decline_presentation(const void* presenter, const LiveSurfaceFrame& frame) noexcept;
     [[nodiscard]] LiveSurfaceSnapshot snapshot() const noexcept;
     [[nodiscard]] LiveSurfaceWakeConnection connect_presentation_wake(
         std::function<void()> wake);
