@@ -283,6 +283,7 @@ public:
     void draw_image(ImageId image, Rect destination, double opacity) override;
     void draw_live_surface(const std::shared_ptr<LiveSurface> surface,
                            const Rect destination, const double opacity) override;
+    void take_painted_live_frames(std::vector<PaintedLiveFrame>& drawn) override;
     // The device pixels whose centres lie inside `destination`, when the
     // newest frame covers them (Painter::live_surface_cover): promised
     // opaque premultiplied BGRA, so solid; at opacity one under a scale and
@@ -437,6 +438,8 @@ private:
     // live_surface_cover has promised.
     bool direct_patterns_{};
     std::uint64_t covers_promised_{};
+    // The frames draw_live_surface drew since take_painted_live_frames.
+    std::vector<PaintedLiveFrame> painted_live_frames_{};
     // stroke_path's trimmed sub-path (StrokeStyle::trim), cleared and
     // refilled by each trimmed stroke on the painting thread.
     PaintPath trimmed_stroke_{};

@@ -43,6 +43,12 @@ public:
 
     // The root's paint and frame state.
     [[nodiscard]] static FrameState& frame(SurfaceRoot& root) noexcept { return root.frame_; }
+    [[nodiscard]] static std::vector<PaintedLiveFrame>& painted_live_frames(SurfaceRoot& root) noexcept {
+        return root.painted_live_frames_;
+    }
+    [[nodiscard]] static std::uint64_t& painted_live_revision(SurfaceRoot& root) noexcept {
+        return root.painted_live_revision_;
+    }
 
     // The root state the sequence reads and writes beside its frame state,
     // one accessor per member (the member's name without its underscore).

@@ -232,15 +232,25 @@ public:
 
     // The presenter's report that it showed frame `shown`: retires every
     // presenting slot other than the latest that holds frame `shown` or an
-    // older one. The latest frame is never retired: it is what a presenter
-    // or reader acquires until a newer one is granted.
-    void retire_presented(const std::uint64_t shown) noexcept {
+    // older one, and every granted slot holding an older frame (skipped: a
+    // frame shown through its control's paint is read, not taken, so its
+    // predecessors were never taken either; without this they stayed
+    // granted and refused the producer its buffers). Returns the granted
+    // slots retired. The latest frame is never retired: it is what a
+    // presenter or reader acquires until a newer one is granted.
+    [[nodiscard]] std::uint32_t retire_presented(const std::uint64_t shown) noexcept {
+        std::uint32_t skipped = 0U;
         for (std::size_t index = 0U; index < count_; ++index) {
             if (index == latest_) continue;
             const LiveSurfaceSlot& held = slots_[index];
-            if (held.state() != LiveSlotState::presenting || held.generation() > shown) continue;
+            const LiveSlotState state = held.state();
+            const bool presented = state == LiveSlotState::presenting && held.generation() <= shown;
+            const bool passed = state == LiveSlotState::granted && held.generation() < shown;
+            if (!presented && !passed) continue;
+            if (passed) ++skipped;
             retire_slot(index);
         }
+        return skipped;
     }
 
 private:

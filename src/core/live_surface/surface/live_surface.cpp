@@ -315,7 +315,7 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
         if (generation > record.presented_generation) record.presented_generation = generation;
         // The frames the presenter showed before this one go back to the
         // producer (the latest stays: it is what the next tick acquires).
-        (*state_).slots.retire_presented(generation);
+        (*state_).skipped_frames += (*state_).slots.retire_presented(generation);
         record.timing = timing;
         ++record.presents;
         ++(*state_).wake_sequence;

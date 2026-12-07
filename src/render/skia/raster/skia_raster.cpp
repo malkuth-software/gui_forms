@@ -4728,7 +4728,19 @@ void SkiaRaster::draw_live_surface(const std::shared_ptr<LiveSurface> surface,
                                    const Rect destination, const double opacity) {
     if (!surface) return;
     const LiveSurfaceFrame frame = (*surface).acquire_latest();
-    static_cast<void>(draw_live_surface_frame(frame, destination, opacity));
+    if (!draw_live_surface_frame(frame, destination, opacity)) return;
+    // Reported shown when this paint is presented (SurfaceRoot::
+    // notify_presented): a frame that reaches the screen only through its
+    // control's paint is a presented frame for its producer's pacer too.
+    for (const PaintedLiveFrame& drawn : painted_live_frames_) {
+        if (drawn.surface == surface && drawn.generation == frame.generation()) return;
+    }
+    painted_live_frames_.push_back(PaintedLiveFrame{surface, frame.generation()});
+}
+
+void SkiaRaster::take_painted_live_frames(std::vector<PaintedLiveFrame>& drawn) {
+    drawn.insert(drawn.end(), painted_live_frames_.begin(), painted_live_frames_.end());
+    painted_live_frames_.clear();
 }
 
 ImageDrawOpacity SkiaRaster::image_draw_opacity(const ImageId image) const noexcept {

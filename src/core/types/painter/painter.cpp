@@ -496,6 +496,10 @@ void Painter::draw_live_surface(std::shared_ptr<LiveSurface>, Rect, double) {
     // the retained surface resource directly.
 }
 
+void Painter::take_painted_live_frames(std::vector<PaintedLiveFrame>&) {
+    // Draws no live frame, so none to report.
+}
+
 ImageDrawOpacity Painter::image_draw_opacity(ImageId) const noexcept {
     return ImageDrawOpacity{};
 }
