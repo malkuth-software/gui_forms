@@ -42,9 +42,17 @@ class ReferenceTests(unittest.TestCase):
             page = record["doc"][len("api/"):]
             self.assertIn(page, self.pages, record["type"])
 
-    def test_page_count_stays_bounded(self) -> None:
-        # One page per documented type and per category; never one per member.
-        self.assertLess(len(self.pages), 250)
+    def test_pages_are_types_and_topics_never_members(self) -> None:
+        # One page per documented type and per category or topic; never one
+        # per member. A type page is named for one type (namespaces lower
+        # case, the type capitalised); a member page would end in a member's
+        # lower-case name. The ceiling is coarse: about 250 types have pages,
+        # and a page per member would be thousands.
+        type_page = re.compile(r"generated/gui_forms(\.[a-z][a-z0-9_]*)*\.[A-Z][A-Za-z0-9_]*\.rst")
+        for name in self.pages:
+            if name.startswith("generated/"):
+                self.assertIsNotNone(type_page.fullmatch(name), f"{name}: a generated page that is not one type")
+        self.assertLess(len(self.pages), 400)
 
     def test_every_include_is_a_public_header(self) -> None:
         for name, text in self.pages.items():
