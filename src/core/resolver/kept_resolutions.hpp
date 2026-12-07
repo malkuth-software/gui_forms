@@ -52,7 +52,9 @@
 // the scope never writes: it takes a current entry, or resolves fresh,
 // keeps nothing, and is counted in its root's metrics
 // (MetricsSnapshot::fresh_resolutions, note_fresh_resolution), which names
-// a key the settle is missing. A control outside a root keeps its table on
+// the key the settle is missing when the window's own paint read it (a
+// routine an application calls itself between frames reads outside any
+// frame, and is counted only). A control outside a root keeps its table on
 // the process's style epoch as before: no settle runs for it.
 //
 // Ownership: the control's tracker record owns its table, in the record's

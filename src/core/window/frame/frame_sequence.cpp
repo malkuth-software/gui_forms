@@ -1470,6 +1470,14 @@ void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
         if (record == nullptr) continue;
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+        // Another run's control keeps its bit for that run, as in the
+        // describe engine: a backplane reader presented in the backplane
+        // run would bake before the window's image is made, find none lent
+        // (engine_backplane), and keep that raster under the generation's key.
+        if (!engine_run_takes(control, planes == EnginePlanes::backplane)) {
+            Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::present_owed);
+            continue;
+        }
         // Not shown: its presentation is deferred as a description
         // (describe_deferred), given back when a shown bit clears; its old
         // chunk is never shown again unchanged. Described again this frame,
