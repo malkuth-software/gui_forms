@@ -2828,8 +2828,11 @@ private:
                                                                    std::uint64_t& skipped, bool& replayed);
     // Draws the backplane over `region` into `image` (material, then the
     // backplane plane replayed or composited); false without a theme.
-    bool paint_backplane_into(const BackplaneRegion& region, const PartRasterView& image, std::uint64_t& skipped,
-                              bool& replayed);
+    // `whole` is the held image's region, of which `region` is the whole
+    // region or a band of its rows: a replay goes through the framebuffer
+    // of `whole`, so that a band reuses it.
+    bool paint_backplane_into(const BackplaneRegion& region, const BackplaneRegion& whole, const PartRasterView& image,
+                              std::uint64_t& skipped, bool& replayed);
     // Makes again, in the held image of `region` (or a copy while another
     // holds it), the whole rows under each damaged rectangle of the
     // backplane plane since it was made (backplane_dirty_), and holds it at
@@ -2891,10 +2894,14 @@ private:
     // the backplane plane's display chunks, clipped to `covered` (window
     // logical units), over `image`, which covers `region` and already
     // holds the base, through a framebuffer of the window's renderer, with
-    // the saves, translations and clips the window paint uses. False,
+    // the saves, translations and clips the window paint uses. The
+    // framebuffer is of `whole`'s extent, kept between replays; `region` is
+    // `whole` or a band of its rows, which alone are written. False,
     // leaving `image` as it was, without a renderer that makes a
-    // framebuffer of the region's exact extent.
-    [[nodiscard]] bool replay_backplane(Rect covered, const BackplaneRegion& region, const PartRasterView& image);
+    // framebuffer of the exact extent, or for a region that is not such a
+    // band.
+    [[nodiscard]] bool replay_backplane(Rect covered, const BackplaneRegion& region, const BackplaneRegion& whole,
+                                        const PartRasterView& image);
     void replay_backplane_subtree(const Control::Ptr& control, Rect clip, Painter& painter) const;
     struct EngineDamage final {
         std::uint64_t parts{};
