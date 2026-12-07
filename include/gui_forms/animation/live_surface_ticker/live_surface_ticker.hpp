@@ -113,7 +113,9 @@ public:
     // once. An unchanged interval changes nothing.
     void set_interval(FrameInterval interval);
 
-    // Starts ticking at the next grid point; nothing when already enabled.
+    // Starts ticking at the next grid point; nothing when already ticking.
+    // A ticker resting for a hidden owner resumes at once if the owner is
+    // visible again.
     void start();
     // Starts (or restarts) ticking at the first grid point after
     // `first_deadline`, for a producer whose next motion is due then (a
@@ -122,7 +124,10 @@ public:
     // Stops ticking; note_painted no longer starts it.
     void stop() noexcept;
     // The owner was painted: starts a ticker that rested while its owner
-    // was hidden. The owner calls it at the start of its on_paint.
+    // was hidden. The owner calls it at the start of its on_paint. The
+    // owner's own visible becoming true resumes it too (the ticker observes
+    // visible_changed); a hidden ancestor shown again resumes it at the
+    // owner's next paint or start().
     void note_painted();
 
     // Started and not stopped: ticking, resting in an occluded window, or
@@ -142,7 +147,16 @@ private:
         void operator()(FrameTime now) const;
     };
 
+    // The owner's visible_changed target: shown, a resting ticker resumes.
+    struct Shown final {
+        std::weak_ptr<State> state;
+        void operator()(bool visible) const;
+    };
+
     static void schedule(const std::shared_ptr<State>& state, FrameTime not_before);
+    // Resumes a ticker resting for a hidden owner (it waits again while the
+    // owner is still hidden); stops one whose window cancelled it.
+    static void resume(const std::shared_ptr<State>& state);
     static void on_tick(const std::shared_ptr<State>& state, FrameTime now);
     // The window ended the ticker's request (Window::cancel_frame_requests,
     // as it closes): a waiting ticker finds the window's count of

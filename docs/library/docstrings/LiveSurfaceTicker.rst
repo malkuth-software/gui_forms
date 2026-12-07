@@ -36,7 +36,9 @@ set_interval
     refresh one interval from now, as `Timer` does. An interval shorter than
     1 ms throws `std::invalid_argument`.
 start
-    Starts ticking at the next grid point; nothing when already enabled.
+    Starts ticking at the next grid point; nothing when already ticking. A
+    ticker resting for a hidden owner resumes at once if the owner is
+    visible again.
 start_at
     Starts ticking at the first grid point after a deadline, holding no
     earlier wake.
@@ -44,7 +46,9 @@ stop
     Stops ticking. A stopped ticker is not started by a paint.
 note_painted
     Call it at the start of the owner's `on_paint`; it starts a ticker that
-    rested while its owner was hidden.
+    rested while its owner was hidden. The owner's own `visible` becoming
+    true resumes it too; a hidden ancestor shown again resumes it at the
+    owner's next paint or `start`.
 
 See Also
 --------
