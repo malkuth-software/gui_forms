@@ -398,17 +398,16 @@ jobs:
   # within 30 minutes, every ThreadSanitizer report fatal to its test, and
   # reports the failures and every test over a minute
   # (gui_forms_tests tools/abi_tsan.py, tools/sanitizer/tsan.supp). STXlib's
-  # tsan legs are the model (its ci.yml). It runs on a dispatch with
-  # run_thread_sanitizer and on every checkpoint pull request; it is not a
-  # required check and continues on error, so it blocks no merge. A
-  # checkpoint pull request builds its head commit, not the merge commit,
-  # and publishes the cache under that commit, the one the checkpoint's
-  # gui_forms_tests pins; a dispatch publishes under the commit it ran on.
+  # tsan legs are the model (its ci.yml). It runs only on a dispatch with
+  # run_thread_sanitizer, and publishes the cache under the commit it ran
+  # on. Sanitizer jobs do not run on a checkpoint pull request (owner,
+  # 2026-12-06: they run on their own pull request or elsewhere, never on
+  # the merge-stacked one).
   # Clang 22 against libc++ 22, as every Linux job (cmake/llvm22.cmake).
   thread-sanitizer:
     name: Thread sanitizer (Linux, TSan)
     needs: house-style
-    if: (github.event_name == 'workflow_dispatch' && inputs.run_thread_sanitizer) || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'checkpoint/'))
+    if: github.event_name == 'workflow_dispatch' && inputs.run_thread_sanitizer
     runs-on: ubuntu-24.04
     # 50, the owner's line, as the Sanitizers job: one instrumented tree,
     # built whole (the tests link its libraries and programs). Not measured
