@@ -212,7 +212,7 @@ def network_inputs(root: Path) -> list[dict[str, Any]]:
 PREBUILT_INPUTS: tuple[dict[str, Any], ...] = (
     {"name": "llvm-23.1-toolchain",
      "platforms": ["macos-arm64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64"],
-     "source": "macOS: Homebrew llvm@23; Linux: apt.llvm.org clang-23; Windows: MSYS2 CLANG64 with the "
+     "source": "macOS: Homebrew llvm@23; Linux: LLVM's own 23.1.7 release archive (template_harness harness/linux_llvm.py, sha256-pinned in harness/toolchain.lock); Windows: MSYS2 CLANG64 with the "
                "packages in template_harness harness/windows_toolchain.json (the commit harness.lock pins); "
                "windows-arm64 hosts add LLVM's own aarch64-pc-windows-msvc 23.1.7 archive "
                "(harness/windows_llvm_native.json, sha256-pinned) for the compiler",

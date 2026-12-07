@@ -29,7 +29,8 @@ position-independent, hermetic static archives for the host's C library
 set `GUI_FORMS_LLVM_RUNTIME` to that prefix, as on macOS. The runtime is
 then the same on every distribution, and `gui_forms_abi` can carry it
 (Alpine's own `libc++abi.a` is not position independent). The
-distribution's clang 23 (apt.llvm.org's `clang-23`; Alpine's `clang`,
+clang 23 that builds it (on Ubuntu the pinned release archive,
+template_harness `harness/linux_llvm.py`; Alpine's `clang`,
 `compiler-rt`) is only the bootstrap compiler. On Linux
 `cmake/llvm.cmake` refuses to configure without the archives, compiles
 against the runtime's headers, links the archives with `-nostdlib++` (they

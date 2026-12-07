@@ -412,7 +412,7 @@ progress-based, in four layers (`HANG_WATCHDOG_INVESTIGATION_2026-11-29.md`).
 | ID | Claim | Mechanism | Where | Scope | Status |
 |---|---|---|---|---|---|
 | TC-1 | GUI.Forms builds with the pinned LLVM 23.1.7 release compiler, verified before each build. | `compiler_identity.py` step "Identify and verify LLVM release compiler" | template_harness `harness/compiler_identity.py`; gui_forms `native-platform.yml` job `build` | GUI.Forms, four platforms | **CI** |
-| TC-2 | STXlib builds with the same compiler. | none: STXlib's jobs install the newest 23.1.x (apt.llvm.org, Alpine, MSYS2) and only warn when it is not 23.1.7 (stxlib `ci.yml` header) | stxlib | STXlib | **GAP** |
+| TC-2 | STXlib builds with the same compiler. | none: STXlib's jobs install the newest 23.1.x (apt.llvm.org, Alpine, MSYS2; GUI.Forms' own Linux jobs use the sha256-pinned release archive, template_harness `harness/linux_llvm.py`) and only warn when it is not 23.1.7 (stxlib `ci.yml` header) | stxlib | STXlib | **GAP** |
 | TC-3 | Every GUI.Forms platform links with lld of the pinned LLVM. | `-fuse-ld=lld --ld-path=<pinned>` | gui_forms `cmake/llvm.cmake:93`, `cmake/llvm-windows-msvc-own.cmake:120` | GUI.Forms | **CI** |
 | TC-4 | The SDK carries plain machine code: link-time optimisation is off by default and on only for high-integrity and final release links (owner, 2026-11-29: "lets pin lld"). | `GUI_FORMS_LTO` default OFF; `cmake/HighIntegrity.cmake` sets it ON | gui_forms `CMakeLists.txt:256-264` | GUI.Forms SDK | **CI** |
 | TC-5 | The Windows build reads only STXlib's own C++ runtime and the system DLLs. | `own_runtime.py evidence` | gui_forms `native-platform.yml` step "Prove the Windows build read only the own runtime" | Windows x64 | **CI** |

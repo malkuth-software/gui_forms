@@ -28,7 +28,10 @@ target_include_directories(gui_forms_d15_rewrite SYSTEM PRIVATE
     ${CLANG_INCLUDE_DIRS}
 )
 target_compile_definitions(gui_forms_d15_rewrite PRIVATE ${LLVM_DEFINITIONS})
-target_link_libraries(gui_forms_d15_rewrite PRIVATE clang-cpp LLVM)
+# LLVM's own Linux release archive (the pinned LLVM on Linux, template_harness
+# harness/linux_llvm.py) has no shared libLLVM: its libclang-cpp carries the
+# LLVM it uses, so the tool links libclang-cpp alone there.
+target_link_libraries(gui_forms_d15_rewrite PRIVATE clang-cpp $<TARGET_NAME_IF_EXISTS:LLVM>)
 if(NOT LLVM_ENABLE_RTTI)
     target_compile_options(gui_forms_d15_rewrite PRIVATE -fno-rtti)
 endif()

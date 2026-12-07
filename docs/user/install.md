@@ -47,10 +47,14 @@ macOS
   ```
 
 Linux (Ubuntu 24.04)
-: Add the `llvm-toolchain-noble-23` repository from apt.llvm.org, then
-  install `clang-23 lld-23 libc++-23-dev libc++abi-23-dev libunwind-23-dev cmake ninja-build ccache
-  generate-ninja pkg-config libx11-dev libxext-dev libxrandr-dev
-  libxcursor-dev libxfixes-dev libatk1.0-dev libatk-bridge2.0-dev`. Put
+: Install `cmake ninja-build ccache generate-ninja pkg-config libx11-dev
+  libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libatk1.0-dev
+  libatk-bridge2.0-dev zstd`, then LLVM's own 23.1.7 release archive with
+  `python3 template_harness/harness/linux_llvm.py install`: it fetches the
+  archive `harness/toolchain.lock` pins by SHA-256, unpacks what a build
+  reads under `.toolchain/` and names it `/usr/lib/llvm-23` (with `clang-23`,
+  `lld-23`, `clang-tidy-23` in `/usr/local/bin`). apt.llvm.org serves only
+  snapshots of the release branch, so its packages cannot match the pin. Put
   `/usr/lib/llvm-23/bin` first on `PATH`. GUI.Forms builds against LLVM's
   libc++ 23 and libc++abi on Linux, as on macOS and Windows, never the
   distribution's libstdc++, and the C++ runtime is the harness's own, not

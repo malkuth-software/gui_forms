@@ -308,7 +308,7 @@ Windows, `ld64.lld` on macOS (the patched build template_harness pins,
 which the SDK's toolchain file downloads once from its public release and
 checks by SHA-256, with the `pinned_lld/` files installed beside it) and
 `ld.lld` on Linux
-(apt.llvm.org's `lld-23`, Alpine's `lld23`). The toolchain file names it by
+(the pinned LLVM release archive's, Alpine's `lld23`). The toolchain file names it by
 path and refuses to configure a project whose links would run any other
 linker, so configure your application with the same toolchain file as the
 SDK and do not choose a linker of your own (`-fuse-ld`, `--ld-path` or

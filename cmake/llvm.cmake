@@ -20,7 +20,7 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # would run any other linker.
 #
 # On Linux, ld.lld is looked for beside clang, also through clang's symbolic
-# link (apt.llvm.org's lld-23 in /usr/lib/llvm-23/bin, Alpine's lld23 in
+# link (the pinned release archive's ld.lld in /usr/lib/llvm-23/bin, Alpine's lld23 in
 # /usr/lib/llvm23/bin); GUI_FORMS_LLD (cache or environment) names another,
 # whose release must be clang's, and so does the harness's HARNESS_LLD in the
 # environment when GUI_FORMS_LLD is not given (the harness's toolchain file
@@ -120,7 +120,7 @@ if(NOT GUI_FORMS_LLD)
                  NO_CACHE)
     if(NOT _gf_lld_found)
         message(FATAL_ERROR "No ${_gf_lld_name} beside ${_gf_clang}: GUI.Forms links with lld from the compiler's "
-                            "LLVM release (Debian and Ubuntu: lld-23 from apt.llvm.org; Alpine: lld23), or set "
+                            "LLVM release (Linux: ld.lld in the release archive template_harness linux_llvm.py installs; Alpine: lld23), or set "
                             "GUI_FORMS_LLD to it")
     endif()
     get_filename_component(GUI_FORMS_LLD "${_gf_lld_found}" ABSOLUTE)

@@ -7,7 +7,7 @@
 # its own programs with it (gui_forms_compile_with_localizable_plugin), and
 # installs it for the package's consumers (cmake/GUIFormsConfig.cmake.in).
 # On Linux that keeps the plugin on the distribution's libstdc++, which the
-# compiler it loads into links (apt.llvm.org's clang-23), while the toolkit
+# compiler it loads into links (the pinned LLVM release archive's clang), while the toolkit
 # itself builds against libc++ 23 (cmake/llvm.cmake).
 #
 # The plugin needs only LLVM 23's and Clang 23's headers under
