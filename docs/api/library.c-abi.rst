@@ -388,6 +388,16 @@ Types
      -  
    * - :cpp:class:`gf_segment_header <gf_segment_header>`
      -  
+   * - :cpp:class:`gf_settings_diagnostic <gf_settings_diagnostic>`
+     -  
+   * - :cpp:class:`gf_settings_item <gf_settings_item>`
+     -  
+   * - :cpp:class:`gf_settings_key <gf_settings_key>`
+     -  
+   * - :cpp:class:`gf_settings_plan <gf_settings_plan>`
+     -  
+   * - :cpp:class:`gf_settings_table <gf_settings_table>`
+     - ic: gf_abi::settings: generated from include/gui_forms/c/gf_abi_settings.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
    * - :cpp:class:`gf_shadow_frame <gf_shadow_frame>`
      -  
    * - :cpp:class:`gf_shadow_stack_info <gf_shadow_stack_info>`
@@ -436,6 +446,8 @@ Types
      -  
    * - :cpp:class:`gf_window_band_report <gf_window_band_report>`
      -  
+   * - :cpp:class:`gf_window_placement <gf_window_placement>`
+     -  
    * - :cpp:class:`gf_window_shaping <gf_window_shaping>`
      -  
    * - :cpp:class:`gf_windows_paint_endpoint_table <gf_windows_paint_endpoint_table>`
@@ -464,6 +476,8 @@ Types
      - gf_runtime_table, negotiated as GF_TABLE_RUNTIME.
    * - :cpp:class:`SchemaTable <gui_forms::abi::SchemaTable>`
      - gf_schema_table, negotiated as GF_TABLE_SCHEMA.
+   * - :cpp:class:`SettingsTable <gui_forms::abi::SettingsTable>`
+     - gf_settings_table, negotiated as GF_TABLE_SETTINGS.
    * - :cpp:class:`SubscriptionReference <gui_forms::abi::SubscriptionReference>`
      - One subscription, disconnected (events.disconnect) when the owner goes or resets.
    * - :cpp:class:`SubsurfacesTable <gui_forms::abi::SubsurfacesTable>`
@@ -5864,6 +5878,257 @@ Types
 
 .. cpp:namespace:: 0
 
+.. cpp:struct:: gf_settings_diagnostic
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: gf_settings_issue issue
+
+   .. cpp:member:: uint64_t line
+
+   .. cpp:member:: gf_utf8_view key
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_settings_item
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: gf_settings_item_kind kind
+
+   .. cpp:member:: gf_utf8_view name
+
+   .. cpp:member:: uint64_t maximum
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_settings_key
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: gf_settings_value_type type
+
+   .. cpp:member:: gf_utf8_view key
+
+   .. cpp:member:: uint32_t boolean_default
+
+   .. cpp:member:: uint32_t reserved
+
+   .. cpp:member:: int64_t integer_minimum
+
+   .. cpp:member:: int64_t integer_maximum
+
+   .. cpp:member:: int64_t integer_default
+
+   .. cpp:member:: double real_minimum
+
+   .. cpp:member:: double real_maximum
+
+   .. cpp:member:: double real_default
+
+   .. cpp:member:: uint64_t maximum_bytes
+
+   .. cpp:member:: uint64_t maximum_items
+
+   .. cpp:member:: gf_utf8_view text_default
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_settings_plan
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: uint32_t preferences_version
+
+   .. cpp:member:: gf_utf8_view identity
+
+   .. cpp:member:: gf_utf8_view roaming_directory
+
+   .. cpp:member:: gf_utf8_view local_directory
+
+   .. cpp:member:: const gf_settings_item* items
+
+   .. cpp:member:: uint64_t item_count
+
+   .. cpp:member:: const gf_settings_key* keys
+
+   .. cpp:member:: uint64_t key_count
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_settings_table
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   ic: gf_abi::settings: generated from include/gui_forms/c/gf_abi_settings.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+
+
+   .. rubric:: Methods
+
+   .. cpp:member:: gf_status (*open)(const gf_settings_plan* plan, gf_object* settings)
+
+      ic: Requires not_null(plan) and not_null(settings), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails ic: invalid_argument (GF_STATUS_INVALID_ARGUMENT for a malformed plan, identity, name or key, a repeated name or ic: key, or a bound or default out of range.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED when another ic: process held the files past two seconds.), unchanged. Returns gf_object, owned by the caller.
+
+   .. cpp:member:: gf_status (*boolean)(gf_object settings, gf_utf8_view key, uint32_t* value)
+
+      ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+
+   .. cpp:member:: gf_status (*set_boolean)(gf_object settings, gf_utf8_view key, uint32_t value)
+
+      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+
+   .. cpp:member:: gf_status (*integer)(gf_object settings, gf_utf8_view key, int64_t* value)
+
+      ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+
+   .. cpp:member:: gf_status (*set_integer)(gf_object settings, gf_utf8_view key, int64_t value)
+
+      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+
+   .. cpp:member:: gf_status (*real)(gf_object settings, gf_utf8_view key, double* value)
+
+      ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+
+   .. cpp:member:: gf_status (*set_real)(gf_object settings, gf_utf8_view key, double value)
+
+      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+
+   .. cpp:member:: gf_status (*text)(gf_object settings, gf_utf8_view key, char* buffer, uint64_t capacity, uint64_t* required)
+
+      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did ic: not declare, or one of another type.), unchanged.
+
+   .. cpp:member:: gf_status (*set_text)(gf_object settings, gf_utf8_view key, gf_utf8_view value)
+
+      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+
+   .. cpp:member:: gf_status (*item_count)(gf_object settings, gf_utf8_view key, uint64_t* count)
+
+      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+
+   .. cpp:member:: gf_status (*item_at)(gf_object settings, gf_utf8_view key, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
+
+      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND past the list.), ic: unchanged.
+
+   .. cpp:member:: gf_status (*set_items)(gf_object settings, gf_utf8_view key, const gf_utf8_view* items, uint64_t count)
+
+      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; ic: not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+
+   .. cpp:member:: gf_status (*reset)(gf_object settings, gf_utf8_view key)
+
+      ic: Fails not_found (code: the plan declared no key of that name), unchanged.
+
+   .. cpp:member:: gf_status (*window_placement)(gf_object settings, gf_utf8_view name, gf_window_placement* placement, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
+
+      ic: Fails buffer_too_small (code: the text buffer is smaller than the monitor id), unchanged; invalid_argument ic: (code: an output record of at least the 1.8 size, a text size output, and a buffer unless its capacity is ic: zero are needed), unchanged; not_found (GF_STATUS_NOT_FOUND when none is kept.), unchanged.
+
+   .. cpp:member:: gf_status (*set_window_placement)(gf_object settings, gf_utf8_view name, const gf_window_placement* placement)
+
+      ic: Fails invalid_argument (Keeps placement (a positive, finite rectangle).), unchanged; not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+
+   .. cpp:member:: gf_status (*keep_grid_layout)(gf_object settings, gf_utf8_view name, gf_object grid)
+
+      ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), ic: unchanged; wrong_handle_kind (code: the object is not a data grid), unchanged.
+
+   .. cpp:member:: gf_status (*restore_grid_layout)(gf_object settings, gf_utf8_view name, gf_object grid, uint32_t* restored)
+
+      ic: Requires not_null(restored), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged; ic: wrong_handle_kind (code: the object is not a data grid), unchanged.
+
+   .. cpp:member:: gf_status (*keep_dock_layout)(gf_object settings, gf_utf8_view name, gf_object workspace)
+
+      ic: Fails invalid_argument (Keeps a dock workspace's layout (at most 512 KiB of XML).), unchanged; not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged; ic: wrong_handle_kind (code: the object is not a dock workspace), unchanged.
+
+   .. cpp:member:: gf_status (*restore_dock_layout)(gf_object settings, gf_utf8_view name, gf_object workspace, uint32_t* restored)
+
+      ic: Requires not_null(restored), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged; ic: wrong_handle_kind (code: the object is not a dock workspace), unchanged.
+
+   .. cpp:member:: gf_status (*recent_file_count)(gf_object settings, gf_utf8_view name, uint64_t* count)
+
+      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+
+   .. cpp:member:: gf_status (*recent_file_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
+
+      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did ic: not declare, or one of another kind. code: the index is past the list), unchanged.
+
+   .. cpp:member:: gf_status (*add_recent_file)(gf_object settings, gf_utf8_view name, gf_utf8_view path)
+
+      ic: Fails invalid_argument (code: an empty path or one past 4096 bytes), unchanged; not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+
+   .. cpp:member:: gf_status (*remove_recent_file)(gf_object settings, gf_utf8_view name, gf_utf8_view path)
+
+      ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), ic: unchanged.
+
+   .. cpp:member:: gf_status (*clear_recent_files)(gf_object settings, gf_utf8_view name)
+
+      ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), ic: unchanged.
+
+   .. cpp:member:: gf_status (*bookmark_count)(gf_object settings, gf_utf8_view name, uint64_t* count)
+
+      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+
+   .. cpp:member:: gf_status (*bookmark_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
+
+      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did ic: not declare, or one of another kind. code: the index is past the bookmarks), unchanged.
+
+   .. cpp:member:: gf_status (*set_bookmarks)(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count)
+
+      ic: Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded ic: (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item ic: the plan did not declare, or one of another kind.), unchanged.
+
+   .. cpp:member:: gf_status (*save)(gf_object settings)
+
+      ic: Fails invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded ic: (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.
+
+   .. cpp:member:: gf_status (*reload_if_changed)(gf_object settings, uint32_t* adopted)
+
+      ic: Requires not_null(adopted), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+
+   .. cpp:member:: gf_status (*finish)(gf_object settings)
+
+      ic: Fails invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded ic: (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.
+
+   .. cpp:member:: gf_status (*conflict_count)(gf_object settings, uint64_t* count)
+
+      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+
+   .. cpp:member:: gf_status (*resolve_conflicts)(gf_object settings, gf_settings_resolution resolution)
+
+      ic: Fails invalid_argument (code: a resolution is KEEP_THEIRS or USE_MINE), unchanged; invalid_state ic: (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED ic: when another process held a file past two seconds.), unchanged.
+
+   .. cpp:member:: gf_status (*conflict_copy_count)(gf_object settings, uint64_t* count)
+
+      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+
+   .. cpp:member:: gf_status (*adopt_conflict_copies)(gf_object settings)
+
+   .. cpp:member:: gf_status (*discard_conflict_copies)(gf_object settings)
+
+   .. cpp:member:: gf_status (*diagnostic_count)(gf_object settings, uint64_t* count)
+
+      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+
+   .. cpp:member:: gf_status (*diagnostic_at)(gf_object settings, uint64_t index, gf_settings_diagnostic* diagnostic, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
+
+      ic: Fails buffer_too_small (code: the text buffer is smaller than the key), unchanged; invalid_argument (code: an ic: output record of at least the 1.8 size, a text size output, and a buffer unless its capacity is zero are ic: needed), unchanged; not_found (GF_STATUS_NOT_FOUND past the count.), unchanged.
+
+   .. cpp:member:: gf_status (*follow_activation)(gf_object settings, gf_object window)
+
+      ic: Fails disposed (code: the window has been disposed or has closed), unchanged; wrong_handle_kind (code: the ic: object is not a window), unchanged.
+
+   .. cpp:member:: gf_status (*stop_following)(gf_object settings)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: uint32_t abi_minor
+
+.. cpp:namespace:: 0
+
 .. cpp:struct:: gf_shadow_frame
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
@@ -6398,6 +6663,26 @@ Types
    .. cpp:member:: uint64_t flash_changes
 
    .. cpp:member:: uint64_t cycle_frames
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_window_placement
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: gf_window_placement_state state
+
+   .. cpp:member:: double x
+
+   .. cpp:member:: double y
+
+   .. cpp:member:: double width
+
+   .. cpp:member:: double height
+
+   .. cpp:member:: gf_utf8_view monitor_id
 
 .. cpp:namespace:: 0
 
@@ -7189,6 +7474,113 @@ Types
    .. cpp:function:: gf_status composite_event_at(uint64_t composite, uint64_t event, gf_schema_interaction* record) const noexcept
 
    .. cpp:function:: gf_status composite_command_at(uint64_t composite, uint64_t command, gf_utf8_view* name) const noexcept
+
+.. cpp:namespace:: gui_forms::abi
+
+.. cpp:class:: SettingsTable
+
+   ``#include <gui_forms/c/gf_abi.hpp>`` (:src:`source <include/gui_forms/c/gf_abi.hpp>`)
+
+   gf_settings_table, negotiated as GF_TABLE_SETTINGS.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: SettingsTable() noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const gf_settings_table& c_table() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static gf_status negotiate(SettingsTable& output) noexcept
+
+      Negotiates the table at the header's version into output; a refusal leaves output serving nothing.
+
+   .. cpp:function:: static SettingsTable adopt(const gf_settings_table& adopted_table) noexcept
+
+      A table the caller negotiated through gf_abi_get_table.
+
+   .. cpp:function:: gf_status open(const gf_settings_plan* plan, gf_object* settings) const noexcept
+
+   .. cpp:function:: gf_status boolean(gf_object settings, gf_utf8_view key, uint32_t* value) const noexcept
+
+   .. cpp:function:: gf_status integer(gf_object settings, gf_utf8_view key, int64_t* value) const noexcept
+
+   .. cpp:function:: gf_status real(gf_object settings, gf_utf8_view key, double* value) const noexcept
+
+   .. cpp:function:: gf_status text(gf_object settings, gf_utf8_view key, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+   .. cpp:function:: gf_status item_count(gf_object settings, gf_utf8_view key, uint64_t* count) const noexcept
+
+   .. cpp:function:: gf_status item_at(gf_object settings, gf_utf8_view key, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+   .. cpp:function:: gf_status reset(gf_object settings, gf_utf8_view key) const noexcept
+
+   .. cpp:function:: gf_status window_placement(gf_object settings, gf_utf8_view name, gf_window_placement* placement, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+   .. cpp:function:: gf_status keep_grid_layout(gf_object settings, gf_utf8_view name, gf_object grid) const noexcept
+
+   .. cpp:function:: gf_status restore_grid_layout(gf_object settings, gf_utf8_view name, gf_object grid, uint32_t* restored) const noexcept
+
+   .. cpp:function:: gf_status keep_dock_layout(gf_object settings, gf_utf8_view name, gf_object workspace) const noexcept
+
+   .. cpp:function:: gf_status restore_dock_layout(gf_object settings, gf_utf8_view name, gf_object workspace, uint32_t* restored) const noexcept
+
+   .. cpp:function:: gf_status recent_file_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept
+
+   .. cpp:function:: gf_status recent_file_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+   .. cpp:function:: gf_status add_recent_file(gf_object settings, gf_utf8_view name, gf_utf8_view path) const noexcept
+
+   .. cpp:function:: gf_status remove_recent_file(gf_object settings, gf_utf8_view name, gf_utf8_view path) const noexcept
+
+   .. cpp:function:: gf_status clear_recent_files(gf_object settings, gf_utf8_view name) const noexcept
+
+   .. cpp:function:: gf_status bookmark_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept
+
+   .. cpp:function:: gf_status bookmark_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+   .. cpp:function:: gf_status save(gf_object settings) const noexcept
+
+   .. cpp:function:: gf_status reload_if_changed(gf_object settings, uint32_t* adopted) const noexcept
+
+   .. cpp:function:: gf_status finish(gf_object settings) const noexcept
+
+   .. cpp:function:: gf_status conflict_count(gf_object settings, uint64_t* count) const noexcept
+
+   .. cpp:function:: gf_status resolve_conflicts(gf_object settings, gf_settings_resolution resolution) const noexcept
+
+   .. cpp:function:: gf_status conflict_copy_count(gf_object settings, uint64_t* count) const noexcept
+
+   .. cpp:function:: gf_status adopt_conflict_copies(gf_object settings) const noexcept
+
+   .. cpp:function:: gf_status discard_conflict_copies(gf_object settings) const noexcept
+
+   .. cpp:function:: gf_status diagnostic_count(gf_object settings, uint64_t* count) const noexcept
+
+   .. cpp:function:: gf_status diagnostic_at(gf_object settings, uint64_t index, gf_settings_diagnostic* diagnostic, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+   .. cpp:function:: gf_status follow_activation(gf_object settings, gf_object window) const noexcept
+
+   .. cpp:function:: gf_status stop_following(gf_object settings) const noexcept
+
+   .. cpp:function:: gf_status set_boolean(gf_object settings, gf_utf8_view key, uint32_t value) const noexcept
+
+   .. cpp:function:: gf_status set_integer(gf_object settings, gf_utf8_view key, int64_t value) const noexcept
+
+   .. cpp:function:: gf_status set_real(gf_object settings, gf_utf8_view key, double value) const noexcept
+
+   .. cpp:function:: gf_status set_text(gf_object settings, gf_utf8_view key, gf_utf8_view value) const noexcept
+
+   .. cpp:function:: gf_status set_items(gf_object settings, gf_utf8_view key, const gf_utf8_view* items, uint64_t count) const noexcept
+
+   .. cpp:function:: gf_status set_window_placement(gf_object settings, gf_utf8_view name, const gf_window_placement* placement) const noexcept
+
+   .. cpp:function:: gf_status set_bookmarks(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count) const noexcept
 
 .. cpp:namespace:: gui_forms::abi
 

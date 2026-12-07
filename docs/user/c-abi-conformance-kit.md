@@ -59,6 +59,12 @@ Without a display the kit checks, on created windows and controls:
   activation and header style properties, and its events;
 - the docking table (`GF_TABLE_DOCKING`, since 1.2) and the help table
   (`GF_TABLE_HELP`, since 1.2);
+- the settings table (`GF_TABLE_SETTINGS`, since 1.8), in folders under
+  the working directory: a plan with every item kind and value type, each
+  value call and its refusals, window placement, grid and dock layouts,
+  recent files and bookmarks, save and reopen, and two settings objects
+  over the same files (a conflict and its resolution, reload, a conflict
+  copy);
 - the class tables (`GF_TABLE_CLASSES`, since 1.3): for each raiser, that
   the entry runs once per raise before the subscribers, that code after
   `base` runs after them, that an entry which skips `base` suppresses them,

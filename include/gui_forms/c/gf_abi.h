@@ -106,11 +106,12 @@ extern "C" {
  * only; and a public state query per stateful handle kind that had
  * none (IC study decision 7): windows.lifecycle (gf_window_lifecycle) and
  * runtime.splashscreen_state (gf_splashscreen_state), additions only;
- * and the automation table's reply_cancelled, appended. The
+ * and the automation table's reply_cancelled, appended; 1.8 adds the
+ * settings store (GF_TABLE_SETTINGS and its records), additions only. The
  * behavioural constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 7u
+#define GF_ABI_MINOR 8u
 
 /* gf_status: the result of every call. Zero is success; failures are
  * positive and the list only grows. */
@@ -172,6 +173,8 @@ typedef uint32_t gf_table_id;
 #define GF_TABLE_LIST_VIEW 26u
 /* Since 1.6: the marks a program sets for the library's MCP automation. */
 #define GF_TABLE_AUTOMATION 27u
+/* Since 1.8: a program's settings between runs. */
+#define GF_TABLE_SETTINGS 28u
 /* Platform extension tables have ids from 0x100. A library has one only on
  * its platform, and reports it as a host capability; elsewhere
  * gf_abi_get_table gives GF_STATUS_NOT_FOUND. */
@@ -6970,6 +6973,313 @@ typedef struct gf_automation_table {
      * GF_STATUS_STALE_HANDLE for a token not live. */
     gf_status (GF_CALL* reply_cancelled)(void* reply, uint32_t* cancelled);
 } gf_automation_table;
+
+/*
+ * GF_TABLE_SETTINGS (since 1.8): a program's settings between runs, over the
+ * C++ gui_forms::Settings (gui_forms/controls/settings.hpp) and
+ * stxlib::settings, which say where the files live, what they hold and how
+ * several running copies of one program share them. A settings object is
+ * a component made by open and released with objects.release (releasing
+ * does not save: call finish first). Every function runs on the UI thread.
+ *
+ * Names and keys are UTF-8. An item's name (gf_settings_item) is 1 to 40
+ * bytes of a-z, 0-9, '_' and '-'; a program key (gf_settings_key) follows
+ * stxlib::settings' key rule and may not begin with "ribbon." or
+ * "bookmarks.". A name or key the plan did not declare, or a value call of
+ * the wrong type, gives GF_STATUS_NOT_FOUND. A value outside its declared
+ * range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing. Values
+ * are this copy's view until reload_if_changed; save writes changes, and a
+ * change another copy made first to the same key is never overwritten:
+ * conflict_count counts those, resolve_conflicts settles them.
+ *
+ * Text outputs follow the ABI's buffer rule: required receives the size,
+ * a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.
+ */
+
+typedef uint32_t gf_settings_item_kind;
+#define GF_SETTINGS_ITEM_WINDOW 0u
+#define GF_SETTINGS_ITEM_GRID 1u
+#define GF_SETTINGS_ITEM_DOCK_LAYOUT 2u
+#define GF_SETTINGS_ITEM_RECENT_FILES 3u
+#define GF_SETTINGS_ITEM_BOOKMARKS 4u
+
+typedef uint32_t gf_settings_value_type;
+#define GF_SETTINGS_VALUE_BOOLEAN 0u
+#define GF_SETTINGS_VALUE_INTEGER 1u
+#define GF_SETTINGS_VALUE_REAL 2u
+#define GF_SETTINGS_VALUE_TEXT 3u
+#define GF_SETTINGS_VALUE_TEXT_LIST 4u
+
+/* resolve_conflicts: adopt the other copy's values, or write this copy's. */
+typedef uint32_t gf_settings_resolution;
+#define GF_SETTINGS_KEEP_THEIRS 0u
+#define GF_SETTINGS_USE_MINE 1u
+
+/* gf_window_placement.state. */
+typedef uint32_t gf_window_placement_state;
+#define GF_WINDOW_PLACEMENT_NORMAL 0u
+#define GF_WINDOW_PLACEMENT_MAXIMIZED 1u
+#define GF_WINDOW_PLACEMENT_FULL_SCREEN 2u
+
+/* gf_settings_diagnostic.issue: stxlib::settings::Issue's numbers. */
+typedef uint32_t gf_settings_issue;
+
+#define GF_SETTINGS_MAXIMUM_RECENT_FILES 64u
+
+/* An item the program keeps: maximum is a recent list's length (1 to
+ * GF_SETTINGS_MAXIMUM_RECENT_FILES) and zero for the other kinds. */
+typedef struct gf_settings_item {
+    uint32_t struct_size;
+    gf_settings_item_kind kind;
+    gf_utf8_view name;
+    uint64_t maximum;
+} gf_settings_item;
+
+/* A program key in the roaming preferences file, with its default and
+ * bounds: boolean_default for a boolean; the integer_ fields for an
+ * integer; the real_ fields (finite) for a real; maximum_bytes and
+ * text_default for a text; maximum_bytes (each) and maximum_items for a
+ * text list. Fields a type does not read are zero. */
+typedef struct gf_settings_key {
+    uint32_t struct_size;
+    gf_settings_value_type type;
+    gf_utf8_view key;
+    uint32_t boolean_default;
+    uint32_t reserved;
+    int64_t integer_minimum;
+    int64_t integer_maximum;
+    int64_t integer_default;
+    double real_minimum;
+    double real_maximum;
+    double real_default;
+    uint64_t maximum_bytes;
+    uint64_t maximum_items;
+    gf_utf8_view text_default;
+} gf_settings_key;
+
+/* What open opens: the program's identity ("app.<vendor>.<name>"), the
+ * version of its keys (at least 1), its items and keys (arrays of count
+ * records, null when the count is zero), and two directories that replace
+ * the user's roaming and local configuration folders when both are given
+ * (tests, imports); both empty for the user's folders. */
+typedef struct gf_settings_plan {
+    uint32_t struct_size;
+    uint32_t preferences_version;
+    gf_utf8_view identity;
+    gf_utf8_view roaming_directory;
+    gf_utf8_view local_directory;
+    const gf_settings_item* items;
+    uint64_t item_count;
+    const gf_settings_key* keys;
+    uint64_t key_count;
+} gf_settings_plan;
+
+/* A window's placement (gui_forms::WindowPlacement): its client rectangle
+ * while normal, how it was shown and the monitor it was on. As an output
+ * record its monitor id points into the caller's text buffer. */
+typedef struct gf_window_placement {
+    uint32_t struct_size;
+    gf_window_placement_state state;
+    double x;
+    double y;
+    double width;
+    double height;
+    gf_utf8_view monitor_id;
+} gf_window_placement;
+
+/* One diagnostic of the files read (an output record): its issue, its line
+ * (0 when not a line's) and its key (empty when not a key's), which points
+ * into the caller's text buffer. */
+typedef struct gf_settings_diagnostic {
+    uint32_t struct_size;
+    gf_settings_issue issue;
+    uint64_t line;
+    gf_utf8_view key;
+} gf_settings_diagnostic;
+
+// ic: gf_abi::settings: generated from include/gui_forms/c/gf_abi_settings.ic.toml by tools/ic_declarations.py; edit
+// ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by
+// ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed
+// ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
+// ic: GF_STATUS_STALE_HANDLE, unchanged.
+typedef struct gf_settings_table {
+    uint32_t struct_size;
+    uint32_t abi_minor;
+    /* Opens the plan's three files (Settings::open, or open_in with both
+     * directories) and gives a settings object. GF_STATUS_INVALID_ARGUMENT
+     * for a malformed plan, identity, name or key, a repeated name or key,
+     * or a bound or default out of range; GF_STATUS_LIMIT_EXCEEDED when
+     * another process held the files past two seconds. A damaged or newer
+     * file is not a failure (diagnostic_count). */
+    // ic: Requires not_null(plan) and not_null(settings), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails
+    // ic: invalid_argument (GF_STATUS_INVALID_ARGUMENT for a malformed plan, identity, name or key, a repeated name or
+    // ic: key, or a bound or default out of range.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED when another
+    // ic: process held the files past two seconds.), unchanged. Returns gf_object, owned by the caller.
+    gf_status (GF_CALL* open)(const gf_settings_plan* plan, gf_object* settings);
+    /* The program keys' values, by type. */
+    // ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+    gf_status (GF_CALL* boolean)(gf_object settings, gf_utf8_view key, uint32_t* value);
+    // ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing
+    // ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another
+    // ic: type.), unchanged.
+    gf_status (GF_CALL* set_boolean)(gf_object settings, gf_utf8_view key, uint32_t value);
+    // ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+    gf_status (GF_CALL* integer)(gf_object settings, gf_utf8_view key, int64_t* value);
+    // ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing
+    // ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another
+    // ic: type.), unchanged.
+    gf_status (GF_CALL* set_integer)(gf_object settings, gf_utf8_view key, int64_t value);
+    // ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+    gf_status (GF_CALL* real)(gf_object settings, gf_utf8_view key, double* value);
+    // ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing
+    // ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another
+    // ic: type.), unchanged.
+    gf_status (GF_CALL* set_real)(gf_object settings, gf_utf8_view key, double value);
+    // ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer
+    // ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output,
+    // ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did
+    // ic: not declare, or one of another type.), unchanged.
+    gf_status (GF_CALL* text)(gf_object settings, gf_utf8_view key, char* buffer, uint64_t capacity,
+                              uint64_t* required);
+    // ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing
+    // ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another
+    // ic: type.), unchanged.
+    gf_status (GF_CALL* set_text)(gf_object settings, gf_utf8_view key, gf_utf8_view value);
+    // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+    gf_status (GF_CALL* item_count)(gf_object settings, gf_utf8_view key, uint64_t* count);
+    /* GF_STATUS_NOT_FOUND past the list. */
+    // ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer
+    // ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output,
+    // ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND past the list.),
+    // ic: unchanged.
+    gf_status (GF_CALL* item_at)(gf_object settings, gf_utf8_view key, uint64_t index, char* buffer,
+                                 uint64_t capacity, uint64_t* required);
+    /* Replaces a text list with count items (null when count is zero). */
+    // ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing
+    // ic: nothing.), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged;
+    // ic: not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+    gf_status (GF_CALL* set_items)(gf_object settings, gf_utf8_view key, const gf_utf8_view* items,
+                                   uint64_t count);
+    /* Back to the key's default. */
+    // ic: Fails not_found (code: the plan declared no key of that name), unchanged.
+    gf_status (GF_CALL* reset)(gf_object settings, gf_utf8_view key);
+    /* The window's kept placement into placement, an output record of at
+     * least the 1.8 size, its monitor id copied into text_buffer.
+     * GF_STATUS_NOT_FOUND when none is kept. */
+    // ic: Fails buffer_too_small (code: the text buffer is smaller than the monitor id), unchanged; invalid_argument
+    // ic: (code: an output record of at least the 1.8 size, a text size output, and a buffer unless its capacity is
+    // ic: zero are needed), unchanged; not_found (GF_STATUS_NOT_FOUND when none is kept.), unchanged.
+    gf_status (GF_CALL* window_placement)(gf_object settings, gf_utf8_view name, gf_window_placement* placement,
+                                          char* text_buffer, uint64_t text_capacity, uint64_t* text_required);
+    /* Keeps placement (a positive, finite rectangle). */
+    // ic: Fails invalid_argument (Keeps placement (a positive, finite rectangle).), unchanged; not_found
+    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+    gf_status (GF_CALL* set_window_placement)(gf_object settings, gf_utf8_view name,
+                                              const gf_window_placement* placement);
+    /* Keeps a data grid's column widths, order, visibility and sort. */
+    // ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.),
+    // ic: unchanged; wrong_handle_kind (code: the object is not a data grid), unchanged.
+    gf_status (GF_CALL* keep_grid_layout)(gf_object settings, gf_utf8_view name, gf_object grid);
+    /* Applies the kept grid layout; restored receives 1, or 0 when none is
+     * kept or it does not read. */
+    // ic: Requires not_null(restored), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged;
+    // ic: wrong_handle_kind (code: the object is not a data grid), unchanged.
+    gf_status (GF_CALL* restore_grid_layout)(gf_object settings, gf_utf8_view name, gf_object grid,
+                                             uint32_t* restored);
+    /* Keeps a dock workspace's layout (at most 512 KiB of XML). */
+    // ic: Fails invalid_argument (Keeps a dock workspace's layout (at most 512 KiB of XML).), unchanged; not_found
+    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged;
+    // ic: wrong_handle_kind (code: the object is not a dock workspace), unchanged.
+    gf_status (GF_CALL* keep_dock_layout)(gf_object settings, gf_utf8_view name, gf_object workspace);
+    /* Loads the kept dock layout; restored receives 1 when it is now the
+     * layout, 0 when none is kept or the workspace kept its own. */
+    // ic: Requires not_null(restored), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged;
+    // ic: wrong_handle_kind (code: the object is not a dock workspace), unchanged.
+    gf_status (GF_CALL* restore_dock_layout)(gf_object settings, gf_utf8_view name, gf_object workspace,
+                                             uint32_t* restored);
+    /* A recent list, most recent first. add puts path first, removing an
+     * earlier entry for the same file and the oldest past the maximum. */
+    // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+    gf_status (GF_CALL* recent_file_count)(gf_object settings, gf_utf8_view name, uint64_t* count);
+    // ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer
+    // ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output,
+    // ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did
+    // ic: not declare, or one of another kind. code: the index is past the list), unchanged.
+    gf_status (GF_CALL* recent_file_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer,
+                                        uint64_t capacity, uint64_t* required);
+    // ic: Fails invalid_argument (code: an empty path or one past 4096 bytes), unchanged; not_found
+    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+    gf_status (GF_CALL* add_recent_file)(gf_object settings, gf_utf8_view name, gf_utf8_view path);
+    // ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.),
+    // ic: unchanged.
+    gf_status (GF_CALL* remove_recent_file)(gf_object settings, gf_utf8_view name, gf_utf8_view path);
+    // ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.),
+    // ic: unchanged.
+    gf_status (GF_CALL* clear_recent_files)(gf_object settings, gf_utf8_view name);
+    /* Help bookmarks: stable ids. */
+    // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
+    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+    gf_status (GF_CALL* bookmark_count)(gf_object settings, gf_utf8_view name, uint64_t* count);
+    // ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer
+    // ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output,
+    // ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did
+    // ic: not declare, or one of another kind. code: the index is past the bookmarks), unchanged.
+    gf_status (GF_CALL* bookmark_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer,
+                                     uint64_t capacity, uint64_t* required);
+    // ic: Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded
+    // ic: (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item
+    // ic: the plan did not declare, or one of another kind.), unchanged.
+    gf_status (GF_CALL* set_bookmarks)(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids,
+                                       uint64_t count);
+    /* Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another
+     * process held a file past two seconds, GF_STATUS_INVALID_STATE for a
+     * newer program's file. Changes stay for the next save. */
+    // ic: Fails invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded
+    // ic: (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.
+    gf_status (GF_CALL* save)(gf_object settings);
+    /* Adopts what another copy saved for keys this copy has not changed;
+     * adopted receives 1 when any was. */
+    // ic: Requires not_null(adopted), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* reload_if_changed)(gf_object settings, uint32_t* adopted);
+    /* The last save of a run: unsettled changes go to conflict copies. */
+    // ic: Fails invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded
+    // ic: (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.
+    gf_status (GF_CALL* finish)(gf_object settings);
+    // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* conflict_count)(gf_object settings, uint64_t* count);
+    // ic: Fails invalid_argument (code: a resolution is KEEP_THEIRS or USE_MINE), unchanged; invalid_state
+    // ic: (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED
+    // ic: when another process held a file past two seconds.), unchanged.
+    gf_status (GF_CALL* resolve_conflicts)(gf_object settings, gf_settings_resolution resolution);
+    /* Conflict copies earlier runs left, to adopt as changes or discard. */
+    // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* conflict_copy_count)(gf_object settings, uint64_t* count);
+    gf_status (GF_CALL* adopt_conflict_copies)(gf_object settings);
+    gf_status (GF_CALL* discard_conflict_copies)(gf_object settings);
+    // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* diagnostic_count)(gf_object settings, uint64_t* count);
+    /* Diagnostic index into diagnostic, an output record of at least the
+     * 1.8 size, its key copied into text_buffer. GF_STATUS_NOT_FOUND past
+     * the count. */
+    // ic: Fails buffer_too_small (code: the text buffer is smaller than the key), unchanged; invalid_argument (code: an
+    // ic: output record of at least the 1.8 size, a text size output, and a buffer unless its capacity is zero are
+    // ic: needed), unchanged; not_found (GF_STATUS_NOT_FOUND past the count.), unchanged.
+    gf_status (GF_CALL* diagnostic_at)(gf_object settings, uint64_t index, gf_settings_diagnostic* diagnostic,
+                                       char* text_buffer, uint64_t text_capacity, uint64_t* text_required);
+    /* Reloads (reload_if_changed) whenever window becomes active, until
+     * stop_following, another follow_activation or the release. */
+    // ic: Fails disposed (code: the window has been disposed or has closed), unchanged; wrong_handle_kind (code: the
+    // ic: object is not a window), unchanged.
+    gf_status (GF_CALL* follow_activation)(gf_object settings, gf_object window);
+    gf_status (GF_CALL* stop_following)(gf_object settings);
+} gf_settings_table;
 
 /*
  * GF_TABLE_WINDOWS_PAINT_ENDPOINT (Windows only; host capability

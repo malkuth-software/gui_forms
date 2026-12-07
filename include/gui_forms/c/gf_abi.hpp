@@ -4148,6 +4148,367 @@ private:
     gf_automation_table table_;
 };
 
+// gf_settings_table, negotiated as GF_TABLE_SETTINGS.
+class SettingsTable {
+public:
+    SettingsTable() noexcept : table_{} {}
+
+    // Negotiates the table at the header's version into output; a refusal
+    // leaves output serving nothing.
+    [[nodiscard]] static gf_status negotiate(SettingsTable& output) noexcept {
+        gf_settings_table negotiated_table{};
+        const gf_status negotiated = gf_abi_get_table(GF_TABLE_SETTINGS, GF_ABI_MAJOR, GF_ABI_MINOR,
+                                                      &negotiated_table, sizeof(negotiated_table));
+        if (negotiated != GF_STATUS_OK) {
+            output = SettingsTable{};
+            return negotiated;
+        }
+        output.table_ = negotiated_table;
+        return GF_STATUS_OK;
+    }
+
+    // A table the caller negotiated through gf_abi_get_table.
+    [[nodiscard]] static SettingsTable adopt(const gf_settings_table& adopted_table) noexcept {
+        SettingsTable adopted;
+        adopted.table_ = adopted_table;
+        return adopted;
+    }
+
+    [[nodiscard]] const gf_settings_table& c_table() const noexcept { return table_; }
+
+    [[nodiscard]] gf_status open(const gf_settings_plan* plan, gf_object* settings) const noexcept {
+        if (table_.struct_size < 16u || table_.open == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.open(plan, settings);
+        return called;
+    }
+
+    [[nodiscard]] gf_status boolean(gf_object settings, gf_utf8_view key, uint32_t* value) const noexcept {
+        if (table_.struct_size < 24u || table_.boolean == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.boolean(settings, key, value);
+        return called;
+    }
+
+    [[nodiscard]] gf_status set_boolean(gf_object settings, gf_utf8_view key, uint32_t value) const noexcept {
+        if (table_.struct_size < 32u || table_.set_boolean == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_boolean(settings, key, value);
+        return called;
+    }
+
+    [[nodiscard]] gf_status integer(gf_object settings, gf_utf8_view key, int64_t* value) const noexcept {
+        if (table_.struct_size < 40u || table_.integer == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.integer(settings, key, value);
+        return called;
+    }
+
+    [[nodiscard]] gf_status set_integer(gf_object settings, gf_utf8_view key, int64_t value) const noexcept {
+        if (table_.struct_size < 48u || table_.set_integer == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_integer(settings, key, value);
+        return called;
+    }
+
+    [[nodiscard]] gf_status real(gf_object settings, gf_utf8_view key, double* value) const noexcept {
+        if (table_.struct_size < 56u || table_.real == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.real(settings, key, value);
+        return called;
+    }
+
+    [[nodiscard]] gf_status set_real(gf_object settings, gf_utf8_view key, double value) const noexcept {
+        if (table_.struct_size < 64u || table_.set_real == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_real(settings, key, value);
+        return called;
+    }
+
+    [[nodiscard]] gf_status text(gf_object settings, gf_utf8_view key, char* buffer, uint64_t capacity,
+                                 uint64_t* required) const noexcept {
+        if (table_.struct_size < 72u || table_.text == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.text(settings, key, buffer, capacity, required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status set_text(gf_object settings, gf_utf8_view key, gf_utf8_view value) const noexcept {
+        if (table_.struct_size < 80u || table_.set_text == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_text(settings, key, value);
+        return called;
+    }
+
+    [[nodiscard]] gf_status item_count(gf_object settings, gf_utf8_view key, uint64_t* count) const noexcept {
+        if (table_.struct_size < 88u || table_.item_count == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.item_count(settings, key, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status item_at(gf_object settings, gf_utf8_view key, uint64_t index, char* buffer,
+                                    uint64_t capacity, uint64_t* required) const noexcept {
+        if (table_.struct_size < 96u || table_.item_at == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.item_at(settings, key, index, buffer, capacity, required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status set_items(gf_object settings, gf_utf8_view key, const gf_utf8_view* items,
+                                      uint64_t count) const noexcept {
+        if (table_.struct_size < 104u || table_.set_items == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_items(settings, key, items, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status reset(gf_object settings, gf_utf8_view key) const noexcept {
+        if (table_.struct_size < 112u || table_.reset == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.reset(settings, key);
+        return called;
+    }
+
+    [[nodiscard]] gf_status window_placement(gf_object settings, gf_utf8_view name, gf_window_placement* placement,
+                                             char* text_buffer, uint64_t text_capacity,
+                                             uint64_t* text_required) const noexcept {
+        if (table_.struct_size < 120u || table_.window_placement == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.window_placement(settings, name, placement, text_buffer, text_capacity,
+                                                         text_required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status set_window_placement(gf_object settings, gf_utf8_view name,
+                                                 const gf_window_placement* placement) const noexcept {
+        if (table_.struct_size < 128u || table_.set_window_placement == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_window_placement(settings, name, placement);
+        return called;
+    }
+
+    [[nodiscard]] gf_status keep_grid_layout(gf_object settings, gf_utf8_view name, gf_object grid) const noexcept {
+        if (table_.struct_size < 136u || table_.keep_grid_layout == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.keep_grid_layout(settings, name, grid);
+        return called;
+    }
+
+    [[nodiscard]] gf_status restore_grid_layout(gf_object settings, gf_utf8_view name, gf_object grid,
+                                                uint32_t* restored) const noexcept {
+        if (table_.struct_size < 144u || table_.restore_grid_layout == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.restore_grid_layout(settings, name, grid, restored);
+        return called;
+    }
+
+    [[nodiscard]] gf_status keep_dock_layout(gf_object settings, gf_utf8_view name,
+                                             gf_object workspace) const noexcept {
+        if (table_.struct_size < 152u || table_.keep_dock_layout == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.keep_dock_layout(settings, name, workspace);
+        return called;
+    }
+
+    [[nodiscard]] gf_status restore_dock_layout(gf_object settings, gf_utf8_view name, gf_object workspace,
+                                                uint32_t* restored) const noexcept {
+        if (table_.struct_size < 160u || table_.restore_dock_layout == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.restore_dock_layout(settings, name, workspace, restored);
+        return called;
+    }
+
+    [[nodiscard]] gf_status recent_file_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept {
+        if (table_.struct_size < 168u || table_.recent_file_count == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.recent_file_count(settings, name, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status recent_file_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer,
+                                           uint64_t capacity, uint64_t* required) const noexcept {
+        if (table_.struct_size < 176u || table_.recent_file_at == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.recent_file_at(settings, name, index, buffer, capacity, required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status add_recent_file(gf_object settings, gf_utf8_view name, gf_utf8_view path) const noexcept {
+        if (table_.struct_size < 184u || table_.add_recent_file == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.add_recent_file(settings, name, path);
+        return called;
+    }
+
+    [[nodiscard]] gf_status remove_recent_file(gf_object settings, gf_utf8_view name,
+                                               gf_utf8_view path) const noexcept {
+        if (table_.struct_size < 192u || table_.remove_recent_file == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.remove_recent_file(settings, name, path);
+        return called;
+    }
+
+    [[nodiscard]] gf_status clear_recent_files(gf_object settings, gf_utf8_view name) const noexcept {
+        if (table_.struct_size < 200u || table_.clear_recent_files == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.clear_recent_files(settings, name);
+        return called;
+    }
+
+    [[nodiscard]] gf_status bookmark_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept {
+        if (table_.struct_size < 208u || table_.bookmark_count == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.bookmark_count(settings, name, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status bookmark_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer,
+                                        uint64_t capacity, uint64_t* required) const noexcept {
+        if (table_.struct_size < 216u || table_.bookmark_at == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.bookmark_at(settings, name, index, buffer, capacity, required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status set_bookmarks(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids,
+                                          uint64_t count) const noexcept {
+        if (table_.struct_size < 224u || table_.set_bookmarks == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.set_bookmarks(settings, name, ids, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status save(gf_object settings) const noexcept {
+        if (table_.struct_size < 232u || table_.save == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.save(settings);
+        return called;
+    }
+
+    [[nodiscard]] gf_status reload_if_changed(gf_object settings, uint32_t* adopted) const noexcept {
+        if (table_.struct_size < 240u || table_.reload_if_changed == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.reload_if_changed(settings, adopted);
+        return called;
+    }
+
+    [[nodiscard]] gf_status finish(gf_object settings) const noexcept {
+        if (table_.struct_size < 248u || table_.finish == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.finish(settings);
+        return called;
+    }
+
+    [[nodiscard]] gf_status conflict_count(gf_object settings, uint64_t* count) const noexcept {
+        if (table_.struct_size < 256u || table_.conflict_count == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.conflict_count(settings, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status resolve_conflicts(gf_object settings, gf_settings_resolution resolution) const noexcept {
+        if (table_.struct_size < 264u || table_.resolve_conflicts == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.resolve_conflicts(settings, resolution);
+        return called;
+    }
+
+    [[nodiscard]] gf_status conflict_copy_count(gf_object settings, uint64_t* count) const noexcept {
+        if (table_.struct_size < 272u || table_.conflict_copy_count == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.conflict_copy_count(settings, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status adopt_conflict_copies(gf_object settings) const noexcept {
+        if (table_.struct_size < 280u || table_.adopt_conflict_copies == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.adopt_conflict_copies(settings);
+        return called;
+    }
+
+    [[nodiscard]] gf_status discard_conflict_copies(gf_object settings) const noexcept {
+        if (table_.struct_size < 288u || table_.discard_conflict_copies == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.discard_conflict_copies(settings);
+        return called;
+    }
+
+    [[nodiscard]] gf_status diagnostic_count(gf_object settings, uint64_t* count) const noexcept {
+        if (table_.struct_size < 296u || table_.diagnostic_count == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.diagnostic_count(settings, count);
+        return called;
+    }
+
+    [[nodiscard]] gf_status diagnostic_at(gf_object settings, uint64_t index, gf_settings_diagnostic* diagnostic,
+                                          char* text_buffer, uint64_t text_capacity,
+                                          uint64_t* text_required) const noexcept {
+        if (table_.struct_size < 304u || table_.diagnostic_at == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.diagnostic_at(settings, index, diagnostic, text_buffer, text_capacity,
+                                                      text_required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status follow_activation(gf_object settings, gf_object window) const noexcept {
+        if (table_.struct_size < 312u || table_.follow_activation == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.follow_activation(settings, window);
+        return called;
+    }
+
+    [[nodiscard]] gf_status stop_following(gf_object settings) const noexcept {
+        if (table_.struct_size < 320u || table_.stop_following == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.stop_following(settings);
+        return called;
+    }
+
+private:
+    gf_settings_table table_;
+};
+
 // gf_windows_paint_endpoint_table, negotiated as GF_TABLE_WINDOWS_PAINT_ENDPOINT.
 class WindowsPaintEndpointTable {
 public:

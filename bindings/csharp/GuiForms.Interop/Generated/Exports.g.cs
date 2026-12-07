@@ -278,6 +278,16 @@ public static unsafe partial class Exports
         }
     }
 
+    /// <summary>Negotiates gf_settings_table at the manifest's version; a refusal leaves it zeroed.</summary>
+    public static gf_status get_settings_table(out gf_settings_table table)
+    {
+        table = default;
+        fixed (gf_settings_table* storage = &table)
+        {
+            return gf_abi_get_table(Constants.GF_TABLE_SETTINGS, Constants.GF_ABI_MAJOR, Constants.GF_ABI_MINOR, storage, (ulong)sizeof(gf_settings_table));
+        }
+    }
+
     /// <summary>Negotiates gf_windows_paint_endpoint_table at the manifest's version; a refusal leaves it zeroed.</summary>
     public static gf_status get_windows_paint_endpoint_table(out gf_windows_paint_endpoint_table table)
     {
