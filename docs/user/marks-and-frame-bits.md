@@ -1,6 +1,9 @@
+(marks-and-frame-bits)=
 # GUI.Forms marks and frame bits
 
-Companion to [GUI.Forms window loop](the-window-loop.md).
+Companion to [GUI.Forms window loop](the-window-loop.md). This page is the
+home of `Dirty` and of the frame bits; [Update scopes and
+dirtiness](update-scopes-and-dirtiness.md) covers batching and flushes.
 
 ![What each kind of write owes a frame](diagrams/marks-and-bits.svg)
 
@@ -28,13 +31,19 @@ depends on it. Nothing walks a tree to find work.
 | `semantics`, `accessibility` | published semantic snapshot is retired |
 | `style` | what its parts are made of changed: classes, inline style, look, theme, fonts, back and fore colour. Always comes with `paint`. Only this clears kept resolutions |
 
-Named sets property writes use (`invalidation::`): `paint_only` (paint);
-`content` and `style_only` (style, paint); `bounds`, `text_content`,
-`visibility`, `visual_tree` (measure, arrange, paint, hit test, semantics,
-accessibility); `enabled` (paint, hit test, semantics, accessibility);
-`focus` (paint, semantics, accessibility); `focusability` (hit test,
-semantics, accessibility). Stock properties pick a narrowest correct set.
-A custom control states its own with `invalidate_declared(Dirty)`.
+`Dirty::layout` is `measure | arrange`. Named sets property writes use
+(`gui_forms/dirty.hpp`, `invalidation::`): `paint_only` (paint); `content`
+and `style_only` (style, paint); `resource_content` (measure, arrange,
+paint); `bounds`, `text_content`, `visibility`, `visual_tree` (measure,
+arrange, paint, hit test, semantics, accessibility); `enabled` (paint, hit
+test, semantics, accessibility); `focus` (paint, semantics,
+accessibility); `focusability` (hit test, semantics, accessibility);
+`conservative_subtree` (every kind). Stock properties pick a narrowest
+correct set. A custom control states its own with
+`invalidate_declared(Dirty)`. There is no text or resource kind: shaping
+happens in measure, and an image that changes under the same id is caught
+by the revision each drawing command records
+([Painting and damage](painting-and-damage.md#the-frame)).
 
 A paint mark for a state or a value leaves kept resolutions alone: states
 are keys into them.

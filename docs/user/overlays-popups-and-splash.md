@@ -11,11 +11,14 @@ made:
 | **Popup** | its own undecorated native window, owned by the window that opens it, with per-pixel alpha and a shadow GUI.Forms paints | a decision: it says hello, you answer it, it goes away | a `TaskDialog` or `FontDialog` panel, menus, drop-down lists and pickers |
 | **Splash** | a headless, lightweight window with no chrome and no input of its own, kept warm so that showing it is cheap | nothing | tooltips; the splashscreen while a program starts |
 
-The content is the same in each case. A menu's rows, a tooltip's bubble and
-a dialog's panel are retained controls in their owner's tree, styled by the
-owner's theme. Only the presentation differs: composited into the owner, or
-handed to a Popup or Splash window. That is why the overlay is also every
-Popup's and Splash's fallback, and not a second implementation.
+The content is the same in each case: a menu's rows, a tooltip's bubble or a
+dialog's panel is a control subtree the owner makes and keeps, styled by the
+owner's theme. Only where it is attached differs: as a separate root of the
+owner's window (an overlay), or as the content of a Popup or Splash window,
+whose small `Window` model of its own shares the owner's theme, resources
+and keyboard keys. That is why the overlay is also every Popup's and
+Splash's fallback, and not a second implementation. Every other kind of
+surface is listed in [GUI.Forms surfaces](surfaces.md).
 
 ## Overlays
 
@@ -105,11 +108,14 @@ gf::NativePopupToken show_details(gf::Window& window, const gf::Control::Ptr& an
 
 ## Splash
 
-A Splash forces no decision. It has no surface root, layout pass or theme
-state of its own: the owner measures and paints the content, and the Splash
-window only presents it. Its kinds are the menu, the tooltip and the
-splashscreen; tooltips and the splashscreen are Splash windows, and menus
-use the warm Popup windows above.
+A Splash forces no decision and takes no input. A Splash window is warm:
+opened hidden once and kept for its owner's life, so showing it opens no
+host window and attaches nothing new. Tooltips and the splashscreen are
+Splash windows; menus use the warm Popup windows above. A tooltip's bubble
+is measured and recorded by its owner's tooltip presenter on the owner's
+thread, where the theme and the text engine live, and painted ahead into a
+raster on the run's Splash baker, one warm worker thread; the Splash window
+shows that raster, and paints live only when a bake has not finished.
 
 ### Tooltips
 

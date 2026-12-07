@@ -178,8 +178,10 @@ C ABI and C#
 
 Library and build
 : STXlib, pinned with the stx packages in `stx.lock`, supplies the row
-  height index and owned types at the boundaries; public signatures move
-  from `std::optional` to `stxlib::Optional` and the other STXlib types.
+  height index and owned types at the boundaries. Public signatures keep
+  their standard types, which the membrane reflects rather than replaces;
+  public records hold `stxlib::Optional`, except the 13 value types whose
+  copy can throw ([The membrane](../user/membrane-string.md)).
   Control headers are flat, the shared libraries export exactly what
   `GUI_FORMS_API` marks, and `import gui_forms;` is a C++20 module. A
   program is one module: it links GUI.Forms statically, or loads only the C
@@ -453,6 +455,31 @@ Toolchain
   declarations have a settled source.
   [Compile anywhere](../building/compile-anywhere.md) says where each piece
   stands.
+
+Surfaces
+: One surface type with two modes: sub-surface and content surface become
+  one concept, a surface holding either a GUI.Forms control tree or foreign
+  pixels, in process or out, each mode keeping its own input rule (a
+  control tree: forward everything, return what is unhandled; foreign
+  content: GUI.Forms first, unhandled physical events forwarded) and its
+  own stop rule. A sub-surface hosts no other. Sub-surfaces present live
+  surfaces and are the preferred place for a text editor or a very large
+  table; a large rows view lives on its own surface by default. A control
+  tree on a surface gets a watchdog, stale state and abandonment for a
+  hung tree, and host text ranges and menus that leave it. Tooltips and
+  splashes share one persistent thread; a popup stays on the thread of the
+  window that called it; detached docked panes get a second persistent
+  thread, made only when a program uses detachable docking. Today's types
+  and their rules are in [GUI.Forms surfaces](../user/surfaces.md).
+
+Pacing
+: Before the LTS, a hidden display-paced producer stops painting. After
+  it, display pacing becomes the default for live surfaces, with inventory
+  pacing for buffers received from a producer that wants the smoothest
+  rate, after a study showing it causes neither congestion nor
+  immediate-mode behaviour. Today inventory pacing is the default and
+  display pacing an option
+  ([GUI.Forms live surfaces and pacing](../user/live-surfaces.md#pacing)).
 
 Windows Forms controls
 : The slow-click label edit and the remaining ListView and TabControl

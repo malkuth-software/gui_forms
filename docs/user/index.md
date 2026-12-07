@@ -23,10 +23,8 @@ code-statistics
 :maxdepth: 1
 
 retained-tree
-update-scopes-and-dirtiness
 layout
 retained-layout
-painting-and-damage
 animation-and-live-content
 debugging
 text-engine
@@ -44,10 +42,32 @@ rules
 data-binding
 controls
 custom-controls
-overlays-popups-and-splash
 themes
 theme-language
 svg
+```
+
+```{toctree}
+:caption: How GUI.Forms works
+:maxdepth: 1
+
+how-gui-forms-works
+the-window-loop
+time-threads-and-first-frame
+order-of-events-in-a-window
+focus-key-and-press-order
+marks-and-frame-bits
+update-scopes-and-dirtiness
+painting-and-damage
+generation
+generation-frame-and-kernels
+surfaces
+live-surfaces
+sub-surfaces
+content-surfaces
+overlays-popups-and-splash
+threading
+layer-order
 ```
 
 ```{toctree}
@@ -69,13 +89,11 @@ converting-an-app
 :caption: Advanced usage
 :maxdepth: 1
 
-threading
 lifecycle
 hosts-and-capabilities
 mcp-tools
 talk-to-a-program
 presentation
-content-surfaces
 factory-bundle
 app-fonts
 window-band

@@ -9,7 +9,9 @@ same on every host. STXlib is MIT licensed and its own repository is
 [malkuth-software/stxlib](https://github.com/malkuth-software/stxlib).
 
 This page lists what GUI.Forms takes from STXlib, with a link to each
-module's page in STXlib's documentation.
+module's page in STXlib's documentation. How the membrane treats the
+standard types in GUI.Forms' public signatures (it reflects them; it does
+not replace them) is stated once, in [The membrane](membrane-string.md).
 
 | GUI.Forms uses | For | STXlib page |
 |---|---|---|
@@ -27,7 +29,7 @@ module's page in STXlib's documentation.
 | Files and paths | reading and writing files with the same results on every host | [Files and paths][files] |
 | The I/O layer and the MCP server | the attach channel, hosted programs and talking to a running program ([Talk to a running program](talk-to-a-program.md)) | [I/O][io], [Platform services][platform] |
 | Gates, shadow frames and trampolines | the boundary every failure crosses as a record ([When something goes wrong](reliability-errors.md)) | [The boundary][boundary] |
-| `Optional`, `OperationResult` and the owned vocabulary | values and results at the C++ surface ([Optional values and gui_forms::String](membrane-string.md)) | [Owned vocabulary][vocabulary] |
+| `Optional`, `OperationResult` and the owned vocabulary | values and results at the C++ surface ([The membrane](membrane-string.md)) | [Owned vocabulary][vocabulary] |
 
 On Windows, STXlib also provides the C runtime, the startup code, and the
 C library and Windows API headers that GUI.Forms builds against, so no

@@ -123,10 +123,14 @@ live with the control.
 - **The control** marks what a write changed and, in describe, writes its
   specification. It reads its look from the resolved product
   (`gui_forms::product`), never from the theme.
-- **The surface root** runs the frame as one sequence (`prepare_frame`):
-  the settle, the resolve engine, layout and the kept draw order, the
-  describe engine, the present engine and collect. The host's
-  `take_damage` runs it; `paint` runs it again and then draws. Each engine
+- **The surface root and the window.** The surface root keeps the tree,
+  its marks and its bits. The window runs the frame as one sequence
+  (`detail::FrameSequence`, `src/core/window/frame/`), which a
+  sub-surface's `SubSurface` runs too: the settle, the resolve engine,
+  layout and the kept draw order, the describe and present engines (the
+  backplane plane first, then the window's backplane image, then the
+  rest), the plan, and collect. The host's `take_damage` runs it; `paint`
+  runs it again and then draws. Each engine
   walks a bitset of its segment by index, so no tree is walked to find the
   work. The describe engine records each chunk from its specification and
   paints the parts through the theme's engine
@@ -145,9 +149,8 @@ live with the control.
 | A control's record: published facts, specification (parts slot), display chunk, presenter slot | the control's tracker record | the settle (facts), the describe and present engines (specification, chunk) | the engines, the draw, inspection |
 | The kept draw order: per paint plane a hot row array (kind, box grown out a pixel, skip) and a cold array (frame, visual bounds, clip, outsets, reach, slot) | the surface root | its build after layout (whole, or one subtree rewritten in place) | the draw's scan (hot rows only until an entry is drawn), collect, the cover search |
 | The frame batch: items, the chunks they hold, effects, rectangles | the surface root, reused frame to frame | the draw's scan | the host painter during `draw_frame` |
-| A chunk's commands and its state chain table | the chunk | its recording | replay, extent, equality, the plan, the executor |
+| A chunk's commands and its state chain table | the chunk | its recording | replay, extent, equality, the plan |
 | Kept products (memos) in a command's `RetainedDrawCache` | the command | the painter's `prepare_commands` only | the painter's draws, through a const pointer |
-| The executor's plan and workspace (`FrameScratch`) | the Skia raster | the plan pass | the draw pass; the workspace alone is mutable while drawing |
 | `stx_skia`'s prepared objects (clip, shader, stroke, blur, image) | their caller | their prepare functions, which make every object and the only resource-cache lookups | the kernels, const |
 
 **Which code may run when.**
@@ -165,26 +168,26 @@ live with the control.
 **One clip model.** A command's clip is its state chain's `clip_rect`
 rectangles, in recorded order, plus the shaped clips of the scopes it lies
 in. The draw item's `clip` bounds a chunk in window coordinates. The Skia
-raster's executor resolves each command's clip once, into a device
+raster resolves each command's clip once, into a device
 rectangle or a prepared clip built from the same clip calls the canvas
 would receive, in their order; its integer compositor reads the same clip
 for text, part rasters and group images.
 
 **Kernels beneath.** `stx_skia`'s drawing kernels
-(`stx_skia/draw_kernels.hpp`, on the stx branch this line builds against)
-each take the target pixels, a device map (scale and translation), a clip
+(`stx_skia/draw_kernels.hpp`) each take the target pixels, a device map (scale and translation), a clip
 (a device rectangle or a prepared clip) and plain arguments, run the
 canvas's quick reject and the same draw core and blitters the canvas would,
 and hold no state of their own. Several threads may run them on one target
-when their clips are disjoint device rectangles. In this tree the kept
-products use the header's prepared objects (shaders, blurs); no frame
-executor draws through the kernels yet.
+when their clips are disjoint device rectangles. Kept products use the
+header's prepared objects (shaders, blurs); Generate draws through the
+blit and generator kernels (below).
 
 **The window's plan and hidden items.** Beside the kept draw order the
 window keeps its plan (`detail::FramePlan`, `src/core/display/frame_plan/`):
 per paint plane a flat list of plan items, one per paint item of each
-entry's paint list, or one legacy item for an entry whose list is empty,
-placed in device pixels on a grid of 64-pixel cells. The draw order's
+entry's paint list (none for an empty list, and one item that draws
+nothing for a control holding no chunk, so the draw's hole check reaches
+it), placed in device pixels on a grid of 64-pixel cells. The draw order's
 triggers (a whole rebuild, a subtree rewritten, a chunk changed) mark the
 entries placed again; the settle then links each group's ends, fills the
 grid and computes each item's level (items of one level reach no common
@@ -193,29 +196,28 @@ an item whose box lies inside the covers of a later item in the same
 innermost group is hidden. A frame that does not take the transaction
 gathers: it reads only the plan's grid cells under the paint's rectangles,
 skips and counts the hidden items, and hands the rest to the painter as
-paint items (`FrameBatchItemKind::paint_item`). Group effects and legacy
-items stay on the window's thread, in batch order. Overlays, captures at
-another scale and live-surface roots keep the draw order's walk; glass
-replays the backplane subtree without the hidden marks. The counts are in
+paint items (`FrameBatchItemKind::paint_item`). Group effects stay on the
+window's thread, in batch order. A picture that draws a live surface is
+kept whole and drawn where the batch reaches it, from the surface's newest
+frame; glass replays the backplane subtree without the hidden marks. The counts are in
 `FrameDrawCounts` and on the diagnostics card.
 
 **Generate on the CPU raster.** The Skia raster's `draw_frame` draws a
 batch's paint items with `stx_skia`'s blit and generator kernels
-(`src/render/frame/frame_generate.cpp`): solid fills, part rasters at one
-raster pixel per device pixel, kept coverage and filled rounded rectangles,
-level by level. A level of at least 256K device pixels runs on the thread
+(`src/render/frame/frame_generate.cpp`), level by level. One table
+(`src/render/frame/frame_routes.hpp`) sends each of its fifteen route
+kinds to a kernel; a painter draws what a kernel declines for a given
+item (`frame_kernel_takes`) and every group effect. A level of at least 256K device pixels runs on the thread
 pool, one scratch per worker; a store or copy item of more than 128K pixels
 is cut into bands of rows. Everything else goes through the default.
 
 **The reference adapter.** The raster's ordinary calls through the default
-`draw_frame` are the exact reference. A frame goes to it when any of these
-holds: a live surface on the root; the blend study counts the frame;
-presenting is immediate; a prepared-text transaction is in force; the
-raster is not at its frame base state; the surface is larger than 8191
-pixels on a side; a device map is not a scale and translation; a command is
-of a kind the executor does not implement, or lacks its kept product; a
-composite lies under a scaling transform. The list is one function
-(`frame_executor_eligible`); a frame is never split between the two.
+`draw_frame` are the exact reference: the painter route of an item, and the
+whole frame when it takes the transaction (recorded frame-wide, then
+replayed), which only the blend study does
+(`SurfaceRoot::frame_takes_transaction`). A live surface is one item of
+the batch either way. [GUI.Forms Generation](../user/generation.md)
+describes Gather and Generate for users.
 
 **Test switches.**
 

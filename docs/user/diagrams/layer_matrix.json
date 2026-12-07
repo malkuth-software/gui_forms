@@ -1,0 +1,627 @@
+{
+ "areas": [
+  "core/presentation",
+  "core/theme",
+  "core/display",
+  "core/dispatcher",
+  "core/tracker",
+  "core/control",
+  "core/surface_root",
+  "core/window",
+  "core/resolver",
+  "controls",
+  "render"
+ ],
+ "cells": {
+  "core/tracker -> core/display": {
+   "names": 4,
+   "exempt": [],
+   "sample": [
+    "DisplayChunk",
+    "DisplayCommand",
+    "DisplayCommandList",
+    "PaintPlane"
+   ]
+  },
+  "core/surface_root -> core/control": {
+   "names": 18,
+   "exempt": [],
+   "sample": [
+    "ActiveBorder",
+    "ActiveBorderConditions",
+    "ActiveBorderMotion",
+    "ActiveBorderPose",
+    "AutoValidate",
+    "Control",
+    "ControlStyles",
+    "ControlTreeAccess"
+   ]
+  },
+  "core/surface_root -> core/dispatcher": {
+   "names": 12,
+   "exempt": [],
+   "sample": [
+    "DispatchDrainResult",
+    "DispatchOperation",
+    "DispatchOperationAccess",
+    "DispatchOperationState",
+    "DispatchOwner",
+    "DispatchPostQueue",
+    "DispatchWork",
+    "DispatcherHandleAccess"
+   ]
+  },
+  "core/surface_root -> core/tracker": {
+   "names": 15,
+   "exempt": [],
+   "sample": [
+    "DirtyKind",
+    "FrameBit",
+    "Link",
+    "Own",
+    "PendingTouch",
+    "PresenterRecords",
+    "SegmentOwner",
+    "ShownBit"
+   ]
+  },
+  "core/surface_root -> core/window": {
+   "names": 1,
+   "exempt": [
+    "Window"
+   ],
+   "sample": [
+    "Window"
+   ]
+  },
+  "core/surface_root -> core/display": {
+   "names": 36,
+   "exempt": [],
+   "sample": [
+    "CoveragePayload",
+    "DirectPaintTarget",
+    "DisplayChunk",
+    "DisplayCommand",
+    "DisplayCommandList",
+    "DisplayMarks",
+    "DisplayOperation",
+    "DisplaySnapshotResult"
+   ]
+  },
+  "core/surface_root -> core/presentation": {
+   "names": 27,
+   "exempt": [],
+   "sample": [
+    "BackdropChain",
+    "BackdropChainResolution",
+    "CaretSettings",
+    "ColourScheme",
+    "NativePopupRefusal",
+    "PaintLeaseSnapshot",
+    "PaintLeaseState",
+    "PaintReceipt"
+   ]
+  },
+  "core/surface_root -> controls": {
+   "names": 1,
+   "exempt": [
+    "RuleSet"
+   ],
+   "sample": [
+    "RuleSet"
+   ]
+  },
+  "core/surface_root -> core/theme": {
+   "names": 11,
+   "exempt": [],
+   "sample": [
+    "BandDeclaration",
+    "BandEffect",
+    "BasicControlStyle",
+    "ControlSurfaceState",
+    "ControlVisualContext",
+    "ControlVisualRecipe",
+    "ExpressionInputIndex",
+    "Theme"
+   ]
+  },
+  "core/theme -> core/presentation": {
+   "names": 4,
+   "exempt": [],
+   "sample": [
+    "BackdropChain",
+    "ColourScheme",
+    "ColourSchemeSet",
+    "SystemColourHints"
+   ]
+  },
+  "core/window -> core/surface_root": {
+   "names": 28,
+   "exempt": [],
+   "sample": [
+    "ControlCaptureOptions",
+    "ControlSnapshot",
+    "DrawEntry",
+    "DrawSegment",
+    "FrameDrawCounts",
+    "FramePhase",
+    "FramePhaseScope",
+    "FrameState"
+   ]
+  },
+  "core/window -> core/control": {
+   "names": 4,
+   "exempt": [],
+   "sample": [
+    "Control",
+    "ControlTreeAccess",
+    "StableId",
+    "SubtreeWalk"
+   ]
+  },
+  "core/window -> core/presentation": {
+   "names": 20,
+   "exempt": [],
+   "sample": [
+    "BackdropChain",
+    "ColourScheme",
+    "LiveSurfacePresentation",
+    "NativePopupRefusal",
+    "PaintReceipt",
+    "PresentationAvailability",
+    "PresentationDeclaration",
+    "PresentedArea"
+   ]
+  },
+  "core/window -> core/display": {
+   "names": 8,
+   "exempt": [],
+   "sample": [
+    "DisplayChunk",
+    "DisplayExtentLevel",
+    "FramePlan",
+    "FramePlanList",
+    "PaintPlane",
+    "PlacedCommand",
+    "PlanRange",
+    "RecordingPainter"
+   ]
+  },
+  "core/window -> core/theme": {
+   "names": 2,
+   "exempt": [],
+   "sample": [
+    "ControlSurfaceState",
+    "ControlVisualContext"
+   ]
+  },
+  "core/window -> core/tracker": {
+   "names": 2,
+   "exempt": [],
+   "sample": [
+    "FrameBit",
+    "SpecifiedParts"
+   ]
+  },
+  "core/control -> core/theme": {
+   "names": 22,
+   "exempt": [],
+   "sample": [
+    "BasicControlStyle",
+    "ControlSurfaceState",
+    "ControlVisualContext",
+    "ControlVisualRecipe",
+    "ControlVisualStatus",
+    "InlineStyleResult",
+    "MediaFacts",
+    "ResolvedControlRecipe"
+   ]
+  },
+  "core/control -> core/surface_root": {
+   "names": 4,
+   "exempt": [
+    "MouseRuleEvent",
+    "SurfaceMouseRuleAccess",
+    "SurfaceRoot",
+    "SurfaceTreeAccess"
+   ],
+   "sample": [
+    "MouseRuleEvent",
+    "SurfaceMouseRuleAccess",
+    "SurfaceRoot",
+    "SurfaceTreeAccess"
+   ],
+   "upward_names": [],
+   "upward_includes": 3
+  },
+  "core/control -> core/dispatcher": {
+   "names": 4,
+   "exempt": [],
+   "sample": [
+    "DispatchOperation",
+    "DispatchOperationAccess",
+    "DispatchOwner",
+    "DispatcherState"
+   ]
+  },
+  "core/control -> core/tracker": {
+   "names": 7,
+   "exempt": [],
+   "sample": [
+    "GrantedValues",
+    "Own",
+    "RecordStorage",
+    "SegmentOwner",
+    "StateOnlyMark",
+    "SurfaceFacts",
+    "TypeConstants"
+   ]
+  },
+  "core/control -> core/presentation": {
+   "names": 2,
+   "exempt": [],
+   "sample": [
+    "ColourScheme",
+    "PresentationSettings"
+   ]
+  },
+  "core/control -> core/window": {
+   "names": 1,
+   "exempt": [
+    "Window"
+   ],
+   "sample": [
+    "Window"
+   ]
+  },
+  "core/control -> core/display": {
+   "names": 3,
+   "exempt": [],
+   "sample": [
+    "DisplayChunk",
+    "DisplayChunkInfo",
+    "PaintPlane"
+   ]
+  },
+  "core/resolver -> core/control": {
+   "names": 2,
+   "exempt": [],
+   "sample": [
+    "Control",
+    "ControlTreeAccess"
+   ]
+  },
+  "core/resolver -> core/theme": {
+   "names": 30,
+   "exempt": [],
+   "sample": [
+    "AncestorBloom",
+    "AncestorFacts",
+    "BackdropDeclaration",
+    "BackdropStep",
+    "BackdropStepKind",
+    "BandDeclaration",
+    "BasicControlStyle",
+    "CascadeLevel"
+   ]
+  },
+  "core/resolver -> core/tracker": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "OwnedSlot"
+   ]
+  },
+  "core/resolver -> core/surface_root": {
+   "names": 2,
+   "exempt": [],
+   "sample": [
+    "SurfaceRoot",
+    "SurfaceTreeAccess"
+   ]
+  },
+  "core/resolver -> core/window": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "Window"
+   ]
+  },
+  "core/resolver -> core/presentation": {
+   "names": 2,
+   "exempt": [],
+   "sample": [
+    "BackdropChain",
+    "BackdropOperation"
+   ]
+  },
+  "render -> core/window": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "Window"
+   ]
+  },
+  "render -> core/presentation": {
+   "names": 2,
+   "exempt": [],
+   "sample": [
+    "PaintReceipt",
+    "PresentationOverrides"
+   ]
+  },
+  "render -> core/surface_root": {
+   "names": 4,
+   "exempt": [],
+   "sample": [
+    "ControlCaptureOptions",
+    "SurfaceRoot",
+    "WindowCapture",
+    "WindowCaptureOptions"
+   ]
+  },
+  "render -> core/control": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "Control"
+   ]
+  },
+  "render -> core/display": {
+   "names": 32,
+   "exempt": [],
+   "sample": [
+    "ClipShapeCoverage",
+    "ClipShapePayload",
+    "CoverageMask",
+    "CoveragePayload",
+    "DisplaySnapshot",
+    "GlyphsPayload",
+    "GradientPayload",
+    "GradientRamp"
+   ]
+  },
+  "controls -> core/theme": {
+   "names": 61,
+   "exempt": [],
+   "sample": [
+    "BasicControlStyle",
+    "CandySeed",
+    "CanvasFlowStyle",
+    "ColourPosition",
+    "ContrastVerdict",
+    "ControlPartMetrics",
+    "ControlStateRecipes",
+    "ControlStripePattern"
+   ]
+  },
+  "controls -> core/control": {
+   "names": 19,
+   "exempt": [],
+   "sample": [
+    "AnchorStyles",
+    "AutoSizeMode",
+    "AutoValidate",
+    "ContentItemKey",
+    "ContentRegion",
+    "Control",
+    "ControlProviderAccess",
+    "ControlStyles"
+   ]
+  },
+  "controls -> core/surface_root": {
+   "names": 39,
+   "exempt": [],
+   "sample": [
+    "AcceleratorOptions",
+    "AcceleratorToken",
+    "ControlAvailabilityChange",
+    "ControlCaptureOptions",
+    "ControlLookup",
+    "ControlSnapshot",
+    "FocusScopeCloseReason",
+    "FocusScopeId"
+   ]
+  },
+  "controls -> core/presentation": {
+   "names": 8,
+   "exempt": [],
+   "sample": [
+    "ColourScheme",
+    "PresentationOverrides",
+    "PresentationSettings",
+    "SystemColourHints",
+    "WindowBandAppearance",
+    "WindowBandOptions",
+    "WindowBandSnapshot",
+    "WindowBandState"
+   ]
+  },
+  "controls -> core/display": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "PaintPlane"
+   ]
+  },
+  "controls -> core/window": {
+   "names": 13,
+   "exempt": [],
+   "sample": [
+    "DialogSurface",
+    "MdiChildActivation",
+    "MdiLayout",
+    "NativePopupFallback",
+    "NativePopupOptions",
+    "NativePopupSurface",
+    "NativePopupToken",
+    "PopupLift"
+   ]
+  },
+  "controls -> core/dispatcher": {
+   "names": 5,
+   "exempt": [],
+   "sample": [
+    "DispatchCancelledError",
+    "DispatchOperation",
+    "DispatchOperationState",
+    "DispatcherSnapshot",
+    "WindowDispatcher"
+   ]
+  },
+  "core/tracker -> core/theme": {
+   "names": 3,
+   "exempt": [],
+   "sample": [
+    "ControlVisualStatus",
+    "MediaFacts",
+    "Theme"
+   ]
+  },
+  "core/tracker -> core/presentation": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "PresentationSettings"
+   ]
+  },
+  "core/theme -> core/control": {
+   "names": 1,
+   "exempt": [
+    "Control"
+   ],
+   "sample": [
+    "Control"
+   ]
+  },
+  "core/theme -> core/window": {
+   "names": 1,
+   "exempt": [
+    "Window"
+   ],
+   "sample": [
+    "Window"
+   ]
+  }
+ },
+ "exceptions": [
+  {
+   "id": "E1",
+   "from": "core/control",
+   "to": "core/surface_root",
+   "names": [
+    "MouseRuleEvent",
+    "SurfaceMouseRuleAccess",
+    "SurfaceRoot",
+    "SurfaceTreeAccess",
+    "WindowOverrides"
+   ],
+   "include": "",
+   "reason": "A control tree and its root are mutual by design (ledger B8); the name list is frozen (decision D1)"
+  },
+  {
+   "id": "E2",
+   "from": "core/surface_root",
+   "to": "core/window",
+   "names": [
+    "Window"
+   ],
+   "include": "",
+   "reason": "The presenting window's back link: observes, never owns (decision D2)"
+  },
+  {
+   "id": "E2",
+   "from": "core/control",
+   "to": "core/window",
+   "names": [
+    "Window"
+   ],
+   "include": "",
+   "reason": "Control's window() and attached_window(): a control naming its window is a real relation (decision D2)"
+  },
+  {
+   "id": "E3",
+   "from": "core/surface_root",
+   "to": "controls",
+   "names": [
+    "RuleSet"
+   ],
+   "include": "",
+   "reason": "A designed seam: the core never names RuleSet's members (surface_root.hpp)"
+  },
+  {
+   "id": "E3",
+   "from": "core/window",
+   "to": "controls",
+   "names": [
+    "RuleSet"
+   ],
+   "include": "",
+   "reason": "The window's rule set, through the same seam as SurfaceRoot's"
+  },
+  {
+   "id": "E4",
+   "from": "core/*",
+   "to": "render",
+   "names": [
+    "OffscreenRasterAccess",
+    "Parts"
+   ],
+   "include": "",
+   "reason": "The renderer-backed offscreen raster's private parts (pimpl): named, never called"
+  },
+  {
+   "id": "E7",
+   "from": "core/theme",
+   "to": "core/control",
+   "names": [
+    "Control"
+   ],
+   "include": "",
+   "reason": "core/theme names Control in public declarations whose definitions are in core/control (src/core/control/theme_calls) or core/resolver (Theme's members, item_content_text); consumers call them there"
+  },
+  {
+   "id": "E7",
+   "from": "core/theme",
+   "to": "core/window",
+   "names": [
+    "Window"
+   ],
+   "include": "",
+   "reason": "Theme's window_backdrop_chain and window_band declare a Window; defined in core/resolver"
+  },
+  {
+   "id": "E7",
+   "from": "core/theme",
+   "to": "core/surface_root",
+   "names": [
+    "SurfaceRoot"
+   ],
+   "include": "",
+   "reason": "The theme area names no surface root at all: checked as E7's other rows"
+  },
+  {
+   "id": "E6",
+   "from": "threading",
+   "to": "core/*",
+   "names": [],
+   "include": "src/core/threading/start_thread.hpp -> src/core/failure/fail_fast.hpp",
+   "reason": "Header-only fail-fast used by the thread start"
+  },
+  {
+   "id": "E6b",
+   "from": "threading",
+   "to": "core/*",
+   "names": [],
+   "include": "src/core/threading/worker.cpp -> src/core/failure/fail_fast.hpp",
+   "reason": "Header-only fail-fast used by the worker pool (step 11), as E6"
+  }
+ ],
+ "files": 2223,
+ "upward": {
+  "core/control -> core/surface_root": {
+   "names": [],
+   "includes": 3
+  }
+ }
+}

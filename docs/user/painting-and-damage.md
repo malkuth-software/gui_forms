@@ -10,10 +10,13 @@ move (an animated control, a sub-surface or your own pixels), start with
 ## The frame
 
 A write records a mark on its control and decides nothing. The frame turns
-the marks recorded since the last frame into pixels, in one fixed sequence.
-The host starts it: `take_damage` runs the sequence up to collect and
-returns the region to repaint; `paint` runs it again for the marks that
-arrived since, then draws.
+the marks recorded since the last frame into pixels, in one fixed sequence,
+written once for every surface root that presents (`detail::FrameSequence`,
+`src/core/window/frame/`): a `Window` and a sub-surface's `SubSurface` both
+run it. The host starts it: `take_damage` runs the sequence up to collect
+and returns the region to repaint; `paint` runs it again for the marks that
+arrived since, then draws. Where the host calls in, and when, is
+[GUI.Forms window loop](the-window-loop.md).
 
 1. **Settle.** Each control marked since the last frame is settled once,
    from its final state. A paint mark owes the control its description. A
@@ -32,7 +35,10 @@ arrived since, then draws.
    routines once, in slot order, in its own coordinates over its whole
    bounds. They write its specification, and its display chunk is recorded
    from the specification at once. The painter then prepares the chunk's
-   kept products (`Painter::prepare_commands`).
+   kept products (`Painter::prepare_commands`). Controls in the backplane
+   plane are described and presented first and the window's backplane image
+   is made from them; only then is anything that reads it (glass, a
+   reflection) described or presented, so it shows this frame's backplane.
 5. **Present.** Each control owing a presentation has its chunk recorded
    again from its specification. No routine runs.
 6. **Collect.** Each control described or presented puts on the repaint
@@ -230,7 +236,9 @@ strokes, paths, rounded rectangles, images by `ImageId`, text runs by font
 role, clips and transforms. The `Painter` is implemented by the private
 Skia-based CPU adapter on every host; the Windows host only presents its
 frames, from DIB sections. No Skia type is visible to a control, and the renderer can be
-replaced without touching one.
+replaced without touching one. How the CPU raster turns a batch into
+pixels (the window plan, Gather and Generate, the kernels) is
+[GUI.Forms Generation](generation.md).
 
 Layout gives controls unsnapped logical boxes, identical at every display
 scale. The painters snap at paint time: a filled rectangle, a stroked
@@ -367,160 +375,13 @@ Host contracts for the schedule wake:
   window's posted work and requires the tick with no other input, and
   requires a paint deadline set from `on_paint` to repaint by itself.
 
-## Live surfaces
+## Live surfaces and sub-surfaces
 
-A live surface (`LiveSurfaceDescription`, `LiveSurfaceFrame`) lets a producer (an audio visualizer, a video decoder, a
-game board) write pixels directly into a pooled frame and have the window
-composite it. Frames are premultiplied BGRA8, the format of every raster; the surface can promise
-`opaque`, which lets the presenter copy instead of blend and skip painting
-what lies beneath. On macOS a live-only redraw can omit retained painting
-entirely when the existing raster is valid and opaque clips cover every
-damaged device pixel. Presents copy that format to the screen as it is.
-
-## Sub-surfaces
-
-A `SubSurfaceHost` puts a control subtree on a thread of its own. The host
-hands its `SubSurfaceContent` to a `SubSurfaceThread`, which builds the tree
-there in a `SubSurface` (a surface root like the window, with its own dirty
-structure, layout, paint and dispatcher) and publishes each paint into a
-live surface the window composes over the host's region. The window's tree
-sees only the host: the sub-surface's paints never damage it.
-
-The sub-surface is sized in device pixels (the region's size times the
-window scale, rounded outward), so the window copies its frames and never
-scales them. It produces nothing before the first size, and each change of
-device size or scale opens a new content epoch: the host sends a new
-`SubSurfaceConfiguration`, asks the window to pair the region with a frame of
-that epoch, and schedules a present itself. Configurations coalesce (the
-newest wins). Work for the sub-surface is posted through
-`SubSurfaceHost::dispatcher`; its controls see no `Window`. When the host
-leaves its window the thread is stopped and joined, and the tree is released
-on its own thread.
-
-A sub-surface shows the window's environment: the application theme, the
-presentation settings (with reduced motion) and a layered user theme. Its
-themed parts, motion values and ambient effects run on its own thread, and
-ambient frames tick on the display time its pacer names. An effect reading
-the backdrop samples the sub-surface's own backplane, never the window's.
-
-### Pacing producers
-
-A producer is paced by its surface's buffers (inventory pacing, the
-default) or by the display (display pacing); [Choose a pacing](animation-and-live-content.md#choose-a-pacing)
-says which to use. Under inventory pacing it renders whenever a buffer is
-free, and the window's refresh takes the newest frame and gives the older
-buffers back. Under display pacing it paces itself with a
-`LiveSurfacePacer`, never with a sleep loop.
-After each present tick the window's host reports, per surface, the
-generation it showed and the display timing of the tick
-(`LiveSurface::notify_presented`, a `LiveDisplayTiming`). The pacer lets a
-producer render its next frame once its last one was shown (or, if it
-published nothing, once a tick passed), and names the display time that
-frame will be shown for. If the window shows nothing for one and a half
-refreshes (a busy UI thread) the pacer releases the frame anyway and counts
-the refreshes missed, so a stalled window never stops a producer. A
-sub-surface under display pacing paces every frame this way; the Windows
-host reports the compositor's vertical blank, or its 60 Hz cadence without
-one. Under either pacing the pacer's display time is the time a producer's
-motion ticks on; under inventory pacing it is one refresh later, since a
-frame started now is shown at the refresh after next.
-
-### Sub-surface input
-
-A `SubSurfaceHost` is a tab stop. The pointer events that reach it and the
-key and text events it receives while focused are forwarded, in order and
-with growing sequence numbers, to the sub-surface's thread, which
-dispatches them to its own tree; pointer positions arrive in the
-sub-surface's coordinates. The window's accelerator pre-filter runs before
-anything is forwarded. A key the sub-surface leaves unhandled comes back to
-the window asynchronously and continues there as though the host had not
-handled it: bubble from the host's parent, accelerators, dialog keys, and
-Tab. The sub-surface's own Tab traversal does not wrap, so Tab at its last
-stop comes back and moves focus past the host; Tab onto the host enters at
-the first stop, Shift+Tab at the last, and a click or programmatic focus
-restores the control focused before. The sub-surface is active only while
-the host has focus in an active window. `SubSurfaceStatistics` counts the
-inputs received and dispatched and the keys returned.
-
-A secondary or middle press on the host holds the window's pointer capture
-until its release, as the window already does for the primary button, so a
-drag that leaves the region still reaches the sub-surface. For an input
-method, `SurfaceRoot::text_input_caret` gives the caret box in window
-coordinates: the focused control's `Control::text_input_caret`, or a narrow
-box at its left edge. A sub-surface publishes its own caret at the end of
-each turn and the host reports it at its offset, so the input method never
-waits on the sub-surface's thread.
-
-### Requests: tooltips beyond a control
-
-A control that wants something shown beyond itself asks its root:
-`SurfaceRoot::request_tool_tip(owner, ToolTipRequest, answer)` carries the
-content as data (text, an optional semantic description, an anchor in the
-root's coordinates, a duration) and returns an ID; the answers
-(`SurfaceRequestOutcome`: shown, declined, closed, revoked or stale) are
-posted to the `SurfaceRequestAnswer` target through the root's dispatcher,
-and `withdraw_tool_tip_request` takes the request back. One request is
-current per root; a newer one replaces it. The control never needs to know
-which kind of root it lives in: a window's tooltip presenter shows the
-request at once, as `show_tool_tip` does, and a sub-surface forwards it to
-its parent, which decides.
-
-Alerts take the same path. `SurfaceRoot::raise_alert(owner, AlertRequest,
-answer)` carries a message, a caption, the buttons, an icon and the default
-button, and returns at once; a window shows its alerts one at a time, in the
-order raised, through the host's message dialog, and a sub-surface forwards
-each to its parent, which raises it on the host. The one answer is closed
-with the chosen button (`SurfaceRequestOutcome::choice`), declined when
-there is no host or the host refuses, or revoked when `withdraw_alert` took
-it back, or its owner left the root, before it showed.
-
-### Sub-surface tooltips
-
-A sub-surface borrows its region from its parent and never shows anything
-beyond it itself: no tooltip bubble and no native popup (native popups are
-opened from a window). Instead it asks its parent. When the thing under the
-pointer, under keyboard focus, or named by `SurfaceRoot::show_tool_tip` or
-`request_tool_tip` changes, the sub-surface's thread posts a
-`SubSurfaceRequest` (the text, the thing's semantic description, and its
-anchor in the sub-surface's coordinates) and revokes its request for the
-previous thing; it does no timing of its own. The host receives the request
-on the window's thread. It drops a request measured in an older content
-epoch, or made before the pointer or focus left the host, as stale (the
-sub-surface asks again once it has the new configuration); declines one
-whose origin the window's tooltip switches turn off; and otherwise offers it
-to the window's tooltip presenter as one of its tooltip parts
-(`Control::tool_tip_items`), anchored at the host's origin. The presenter
-applies its delays, reshow, auto-pop and placement as for any other tooltip;
-a program request shows at once. The answer goes back asynchronously to the
-sub-surface's thread, and an answer to `request_tool_tip` on to its target
-there. The host
-revokes the pointer's requests when the pointer leaves it and the keyboard's
-when its focus leaves, and drops every request when its thread stops.
-`SubSurfaceHost::request_statistics` and `SubSurfaceStatistics` count both
-sides.
-
-Overlays opened with `SurfaceRoot::open_overlay` inside a sub-surface stay
-within its region.
-
-### Sub-surface accessibility
-
-Assistive technology sees one tree per window. At the end of each turn in
-which its tree's semantic generation moved, a sub-surface publishes an
-immutable `SemanticSnapshot` and tells the host through the window's
-dispatcher; the host publishes that snapshot's nodes as its own virtual
-children, so the Windows, macOS and Linux adapters read them from the
-window's snapshot like any other node and never call into the sub-surface's
-thread. Each node is translated into the window: its stable identity is
-prefixed with the host's (`<host>.<node>`), its bounds move by the host's
-position, its runtime identity is derived from the host and the node's own
-runtime identity (so a replaced control, or a restarted sub-surface, gives
-new nodes), and it is focused only while the sub-surface has keyboard
-focus. An action on one of those nodes is posted to the sub-surface's thread
-with the node's own runtime identity and performed or refused there
-(`SubSurfaceStatistics` counts the snapshots and the actions); a focus
-action also focuses the host. Editable text inside a sub-surface publishes
-its value and selection but no text layout, so hosts offer no text ranges
-there.
+A live surface's newest frame is one item of the frame batch (above). Its
+buffers, pacing and per-tick placement are on
+[GUI.Forms live surfaces and pacing](live-surfaces.md). A sub-surface runs
+the same frame sequence on its own thread and publishes into a live surface
+([GUI.Forms sub-surfaces](sub-surfaces.md)).
 
 ## Capturing a window
 

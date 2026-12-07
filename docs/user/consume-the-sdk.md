@@ -191,14 +191,14 @@ repository is a consumer of this shape.
 
 A program may link its own HarfBuzz and FreeType beside
 `GUIForms::Application`, for content it lays out and renders itself (see
-[Content surfaces](content-surfaces.md)). GUI.Forms contains neither: since
-2026-11-16 it reads fonts, shapes and lays out text with STXlib (its font
+[Content surfaces](content-surfaces.md)). GUI.Forms contains neither: it
+reads fonts, shapes and lays out text with STXlib (its font
 tables, shaper and text layout, inside the stx package), so no `hb_` or
 `FT_` symbol comes from GUI.Forms and nothing of yours can collide with it.
 
 ## Runtime files to ship
 
-A program is one module (owner decision, 2026-11-15): it holds exactly one
+A program is one module: it holds exactly one
 copy of any routine and ships no GUI.Forms library beside it.
 
 | Consumer | Links | Ships |
@@ -293,7 +293,9 @@ includes in the shield's two headers:
 
 `gf_shield_begin.h` saves and removes your macros for every name GUI.Forms'
 headers use, and `gf_shield_end.h` restores them exactly. Nested and repeated
-includes are handled: only the outermost begin and end act.
+includes are handled: only the outermost begin and end act. The standard
+types in GUI.Forms' signatures stay standard types on both sides of the
+shield ([The membrane](membrane-string.md)).
 
 The two shield headers are generated when the SDK is built, from the headers
 it installs, and installed with them; installing fails if they are out of
