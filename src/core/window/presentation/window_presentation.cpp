@@ -221,6 +221,15 @@ bool Window::queue_live_surface_presentation(
     return true;
 }
 
+std::vector<std::pair<Control::Ptr, std::shared_ptr<LiveSurface>>> Window::live_surface_registrations() const {
+    std::vector<std::pair<Control::Ptr, std::shared_ptr<LiveSurface>>> registrations;
+    registrations.reserve(live_surface_registrations_.size());
+    for (const std::pair<const std::uint64_t, LiveSurfaceRegistration>& entry : live_surface_registrations_) {
+        registrations.emplace_back(entry.second.control.lock(), entry.second.surface);
+    }
+    return registrations;
+}
+
 bool Window::withdraw_live_surface_presentation(const Control::Ptr& control,
                                                 const std::shared_ptr<LiveSurface>& surface) noexcept {
     if (!check_access() || !control || !surface) return false;

@@ -475,11 +475,15 @@ void SurfaceRoot::apply_occlusion() {
     if (!occluded) {
         // A resting UI timer (the caret blink) restarts its cadence: a
         // deadline that passed while hidden moves to one interval from now,
-        // so it is neither polled late nor run as a burst.
+        // so it is neither polled late nor run as a burst; a display-paced
+        // one (a live-surface ticker) to its grid's next point.
         const FrameTime shown = FrameClock::now();
         for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_requests_) {
             const bool resting = (*request).connected() && (*request).rests_while_occluded;
-            if (resting && (*request).deadline < shown) (*request).deadline = shown + (*request).interval;
+            if (!resting || (*request).deadline >= shown) continue;
+            (*request).deadline = (*request).paced_to_display
+                ? next_on_grid(display_timing_.presentation_phase, (*request).interval, shown)
+                : shown + (*request).interval;
         }
         // Ambient effects stopped while hidden resume with their parts'
         // next paint (E7).
