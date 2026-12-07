@@ -645,6 +645,7 @@ add_library(gui_forms_core STATIC
     src/core/application/workspace_transaction.cpp
     src/core/animation/animation_timeline/animation_timeline.cpp
     src/core/animation/animation_timer/animation_timer.cpp
+    src/core/animation/live_surface_ticker/live_surface_ticker.cpp
     src/core/binding/collection_cell/collection_cell.cpp
     src/core/binding/property_type/property_type.cpp
     src/core/binding/value/binding_value.cpp

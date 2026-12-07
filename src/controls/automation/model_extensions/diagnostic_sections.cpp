@@ -7,6 +7,8 @@
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/theme/theme_rules/cascade_facts.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/live_surface/surface/live_surface.hpp"
+#include "gui_forms/live_surface/types/live_surface_types.hpp"
 #include "gui_forms/metrics/types/metrics_types.hpp"
 #include "gui_forms/surface_material/material_fill_layer/material_fill_layer.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -15,6 +17,7 @@
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "gui_forms/window/window.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -22,6 +25,8 @@
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace gui_forms::automation {
 
@@ -211,6 +216,24 @@ void frame_section(void* context, const InspectRequest& request, std::string& te
             count_text(figures.scheduler_wakes) + " ticks " + count_text(figures.ui_timer_ticks) + "; present " +
             count_text(figures.frames_presented) + " worst " +
             number_text(static_cast<double>(figures.worst_present_duration_nanoseconds) / 1'000'000.0) + " ms\n";
+    // Each live surface: the frames its producer published (drew), those
+    // retired unseen, the presents that showed one, and those granted and
+    // waiting for the window now. Published minus skipped is what reached
+    // the screen; a producer paced to the display keeps skipped at zero.
+    std::vector<std::string> live_lines;
+    for (const std::pair<Control::Ptr, std::shared_ptr<LiveSurface>>& registration :
+         window.live_surface_registrations()) {
+        if (!registration.second) continue;
+        const LiveSurfaceSnapshot snapshot = (*registration.second).snapshot();
+        const LivePresentationRecord record = (*registration.second).presentation_record();
+        const std::string name =
+            registration.first ? std::string((*registration.first).stable_id().value()) : std::string("(released)");
+        live_lines.push_back("live: " + name + "; published " + count_text(snapshot.publishes) + " skipped " +
+                             count_text(snapshot.skipped_frames) + " presents " + count_text(record.presents) +
+                             " waiting " + count_text(snapshot.granted_frames) + "\n");
+    }
+    std::sort(live_lines.begin(), live_lines.end());
+    for (const std::string& line : live_lines) text += line;
     const FrameDrawCounts drawn = window.frame_draw_counts();
     std::string route = "walk";
     if (drawn.through_plan) route = "planned";
@@ -334,7 +357,8 @@ std::size_t register_diagnostic_sections(ToolRegistry& tools) {
     }
     if (tools.add_inspect_section("frame",
                                   "the frame meter, the last frame's route (planned or transaction) and draw counts, "
-                                  "the engines' counts and the part raster cache",
+                                  "the engines' counts, the part raster cache and each live surface's frames "
+                                  "published, skipped and presented",
                                   &string_section<&frame_section>, context) == ToolRegistration::added) {
         added = added + 1U;
     }

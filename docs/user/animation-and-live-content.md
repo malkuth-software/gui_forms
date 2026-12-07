@@ -13,6 +13,7 @@ machinery underneath; this page is the how-to.
 | Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
 | A region that changes continuously, or work that should not load the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
 | Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` | Your producer thread |
+| Pixels your code draws on the window's thread, frame by frame: a game view, a meter, a live plot | A `LiveSurface` and a `LiveSurfaceTicker` | The window's UI thread |
 
 All three follow the same rule: change what changed, damage only that, and
 let the window decide when to paint. Nothing redraws every frame by itself,
@@ -217,6 +218,74 @@ When your code produces the pixels itself, use a `LiveSurface`
 [Pacing producers](painting-and-damage.md#pacing-producers) explains the
 pacer's reports.
 
+## A LiveSurfaceTicker for pixels you draw on the UI thread
+
+A program that draws its own frames on the window's thread (a game's view, a
+meter, a live plot) owns a `LiveSurface` and a `LiveSurfaceTicker`
+(`<gui_forms/animation.hpp>`). This is GUI.Forms' one concession to
+immediate mode: the program draws a whole frame per tick. The ticker bounds
+it, so the program draws only frames the window will show, and only while
+the content moves.
+
+Four parts, each with one job:
+
+- **The producer** is your code: it writes the frame's pixels in the
+  ticker's `tick` handler and publishes them (`try_acquire_write`,
+  `publish(damage)`), as a raw `LiveSurface` producer does.
+- **The surface** is the `LiveSurface`, sized to the control in device
+  pixels. Size it in the layout pass (`on_layout`, or `arrange`) when the
+  size or the window's scale changes, never per tick.
+- **The control that places it** registers it once with
+  `Window::queue_live_surface_presentation(control, surface)` and draws it
+  in `on_paint` with `Painter::draw_live_surface`. The window then shows
+  each new frame at its next refresh without painting the control, laying
+  anything out or describing anything.
+- **The ticker** is the clock. Make it in the control once the control is
+  owned by a shared pointer (`LiveSurfaceTicker(control, interval)`),
+  subscribe to `tick`, and give it the surface with `set_surface`. It:
+  - ticks on whole refreshes of the window's display, never more than once
+    a refresh; an interval rounds to the nearest whole number of refreshes,
+    so 33 ms on a 60 Hz display is every second refresh;
+  - holds a refresh back while the surface's last frame still waits for the
+    window, so no frame is drawn to be replaced unseen
+    (`LiveSurfaceSnapshot::skipped_frames` stays at zero);
+  - names, in each `LiveTick`, the display time the frame is shown at and
+    the display time since the previous tick. Step motion by
+    `LiveTick::elapsed`, or evaluate it at `LiveTick::display_time`, never
+    by counting ticks; held refreshes are inside `elapsed`, so the content
+    keeps its speed.
+
+**Resting.** The ticker neither ticks nor holds a wake while the window is
+occluded or minimised (it resumes on the grid when shown), while the
+control is hidden (call `note_painted()` at the start of the control's
+`on_paint`; the next paint starts it again), or after `stop()`. A producer
+whose content stops moving calls `stop()` and calls `start()` (or
+`start_at(deadline)`, for motion due later) on the next change. An inactive
+window can tick slower with `set_interval`. `counts()` reports the ticks
+given, the refreshes held back and the rests, beside the surface's own
+`snapshot()` and `presentation_record()`.
+
+```cpp
+// In the control, once it is in its window:
+ticker_ = std::make_unique<gf::LiveSurfaceTicker>(*this, std::chrono::milliseconds(16));
+gf::on((*ticker_).tick(), *this, &View::tick);
+(*ticker_).start();
+
+void View::tick(const gf::LiveTick& live_tick) {
+    (*ticker_).set_surface(surface_);
+    model_.advance(live_tick.elapsed);           // motion by display time
+    gf::LiveSurfaceWriteLease lease = (*surface_).try_acquire_write();
+    if (!lease) return;                          // every buffer is ahead
+    draw(model_, lease);                         // the program's own pixels
+    static_cast<void>(lease.publish(changed));
+    if (model_.at_rest()) (*ticker_).stop();     // rest until the next change
+}
+```
+
+`AnimationTimer` stays the clock for a retained control that animates
+through its own paint; a producer on its own thread paces with
+`LiveSurfacePacer`; `Timer` is for work that draws nothing.
+
 ## Worked examples
 
 - Pocket Reference's speed mockups, in
@@ -227,6 +296,11 @@ pacer's reports.
   stage that steps on `SurfaceRoot::schedule_ui_timer`, and toolbar
   commands posted through the host's dispatcher. `tile_sweep.cpp` damages
   one span per row and reports its counts back through atomics.
+- Pocket Reference's frame meter, `pocket_reference/src/mockups/frame_meter.hpp`
+  and `frame_meter.cpp` in the devkit: the smallest complete
+  `LiveSurfaceTicker` pattern. `MeterBar` sizes and places the surface; the
+  meter's tick steps the marker by display time and draws the bar's pixels;
+  pausing stops the ticker. PlaySuite's games use the same clock.
 - The devkit's `programs/labs/vsync_lab.cpp`: a raw
   `LiveSurface` with a producer thread paced by `LiveSurfacePacer`.
 - The Gallery's live surfaces page, {src}`src/controls/gallery/pages/live-surfaces.cpp`:
