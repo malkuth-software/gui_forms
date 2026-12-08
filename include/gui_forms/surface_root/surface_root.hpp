@@ -2321,6 +2321,11 @@ protected:
     void gather_veil_surfaces(detail::ModelSignState& sign);
     void damage_veil(const detail::ModelSignState& sign);
     [[nodiscard]] Rect paint_damage_bounds_of(const Control& control) const;
+    // Where `control` was last painted: its arranged bounds grown by the
+    // outsets of its last paint (and the effects above), never by its
+    // current look, which would be resolved outside a settle. A subtree
+    // leaving the tree or its frame is damaged by it (add_subtree_damage).
+    [[nodiscard]] Rect last_painted_bounds_of(const Control& control) const;
     // The window rectangle `control`'s current recording leaves opaque
     // whatever lies beneath (DisplayChunk::opaque_cover), or none: no
     // current recording at the control's scale, paint owed, or a seamed

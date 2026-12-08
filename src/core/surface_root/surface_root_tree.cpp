@@ -5195,7 +5195,7 @@ void SurfaceRoot::add_subtree_damage(const Control::Ptr& control) {
     // presenting (a control disposed from a host painter's callback), where
     // no control code may run (stage C, 2.3).
     const DamageCauseScope cause(*this, InvalidationCause::control, control.get(), "add_subtree_damage");
-    const Rect covered = paint_damage_bounds_of(*control);
+    const Rect covered = last_painted_bounds_of(*control);
     add_damage_all_planes(covered);
     const ScaleFrame placed = children_frame_at(*control, local_frame_of(*control));
     add_descendant_damage(*control, placed, covered, effect_reach_above(*control));
@@ -5214,10 +5214,10 @@ void SurfaceRoot::add_descendant_damage(const Control& parent, const ScaleFrame&
         if (!child) continue;
         const Control& current = *child;
         const Rect placed = frame_to_outer(parent_frame, detail::ControlTreeAccess::arranged_bounds_(current));
-        const Insets shown_outsets = outsets_at_scale(detail::ControlTreeAccess::effective_visual_outsets(current), parent_frame.scale);
+        // Where it was painted, by its last paint's outsets: its current
+        // look is not resolved here (last_painted_bounds_of).
         const Insets painted_outsets = outsets_at_scale(detail::ControlTreeAccess::root_last_painted_visual_outsets(current), parent_frame.scale);
-        const Rect united =
-            Rect::united(visual_bounds_at(placed, shown_outsets), visual_bounds_at(placed, painted_outsets));
+        const Rect united = visual_bounds_at(placed, painted_outsets);
         // Spread by the effects above and at the child, as
         // paint_damage_bounds_of spreads a damage.
         const double reach = parent_reach + own_effect_reach(current) * std::max(parent_frame.scale, 1.0);
@@ -8373,6 +8373,22 @@ Rect SurfaceRoot::paint_damage_bounds_of(const Control& control) const {
     const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
     if (!(reach > 0.0) || united.empty()) return united;
     const Rect result{united.x - reach, united.y - reach, united.width + 2.0 * reach, united.height + 2.0 * reach};
+    return result;
+}
+
+Rect SurfaceRoot::last_painted_bounds_of(const Control& control) const {
+    if (!detail::ControlTreeAccess::type_constants(control).paints_content) return Rect{};
+    if (detail::ControlTreeAccess::arranged_bounds_(control).empty()) return Rect{};
+    for (const Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr; ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
+        if (detail::ControlTreeAccess::arranged_bounds_(*ancestor).empty()) return Rect{};
+    }
+    const ScaleFrame parent_frame = parent_frame_of(control);
+    const Rect placed = frame_to_outer(parent_frame, detail::ControlTreeAccess::arranged_bounds_(control));
+    const Insets painted_outsets = outsets_at_scale(detail::ControlTreeAccess::root_last_painted_visual_outsets(control), parent_frame.scale);
+    const Rect painted = visual_bounds_at(placed, painted_outsets);
+    const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
+    if (!(reach > 0.0) || painted.empty()) return painted;
+    const Rect result{painted.x - reach, painted.y - reach, painted.width + 2.0 * reach, painted.height + 2.0 * reach};
     return result;
 }
 
