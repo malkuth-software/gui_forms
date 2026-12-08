@@ -607,7 +607,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                     const std::vector<Rect> exposed =
                         opaque ? Window::subtract_rectangle(beneath, *opaque) : std::vector<Rect>{beneath};
                     for (const Rect& piece : exposed) {
-                        add_damage_all_planes(piece);
+                        add_live_surface_damage(piece, control.get());
                         damaged = true;
                     }
                 }
@@ -617,12 +617,32 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             }
             // An unchanged generation is presented again only when its
             // placement changed; a static overlay does not keep it ticking.
+            // Only the covers above it moved (a capsule opening over a game):
+            // the frame is copied where it changed, as at the same placement,
+            // and whole only where a cover it had left (the new covers are
+            // painted by their controls), never the whole surface again.
+            const bool covers_moved = !same_placement && registration.placed &&
+                                      registration.placed_destination == destination &&
+                                      registration.placed_clip == clip;
             if (include_unchanged || !same_generation || !same_placement) {
-                const bool damage_limited = same_placement && !include_unchanged;
-                for (const Rect& visible_clip : clips) {
-                    result.push_back(LiveSurfacePresentation{
-                        (*control).runtime_id(), registration.surface,
-                        destination, visible_clip, damage_limited, !content_behind});
+                const bool damage_limited = (same_placement || covers_moved) && !include_unchanged;
+                if (include_unchanged || !same_generation || !covers_moved) {
+                    for (const Rect& visible_clip : clips) {
+                        result.push_back(LiveSurfacePresentation{
+                            (*control).runtime_id(), registration.surface,
+                            destination, visible_clip, damage_limited, !content_behind});
+                    }
+                }
+                if (covers_moved && !include_unchanged) {
+                    for (const Rect& left : registration.placed_overlays) {
+                        for (const Rect& visible_clip : clips) {
+                            const Rect uncovered = Rect::intersection(left, visible_clip);
+                            if (uncovered.empty()) continue;
+                            result.push_back(LiveSurfacePresentation{
+                                (*control).runtime_id(), registration.surface,
+                                destination, uncovered, false, !content_behind});
+                        }
+                    }
                 }
                 if (content_behind && !clips.empty()) {
                     owned_metrics().record_live_unpaired_presentation();

@@ -4799,6 +4799,11 @@ void SurfaceRoot::fill_overlay_counters() {
     (*invalidation_overlay_).set_counters(std::span<const std::string_view>(views.data(), views.size()));
 }
 
+void SurfaceRoot::add_live_surface_damage(const Rect damage, const Control* const source) {
+    const DamageCauseScope cause(*this, InvalidationCause::live_surface, source, "live_surface_cover_share");
+    add_damage_all_planes(damage);
+}
+
 void SurfaceRoot::add_damage_all_planes(Rect damage) {
     for (std::size_t index = 0; index < paint_plane_count; ++index) {
         add_damage(damage, static_cast<PaintPlane>(index));
@@ -5310,7 +5315,10 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
     if (has_dirty(owed.requested, Dirty::layout)) {
         note_suspended_layout_request(control);
     }
-    if (owed.marks_layout_ancestors) {
+    // An arrange alone keeps the control's size: the pass places it from
+    // its slot (arrange_dirty_recursive) and no ancestor lays out again. A
+    // measure may change its size, which its layout ancestors take.
+    if (owed.marks_layout_ancestors && has_dirty(owed.requested, Dirty::measure)) {
         mark_layout_ancestors(control);
     }
     if (owed.requested != Dirty::none) {

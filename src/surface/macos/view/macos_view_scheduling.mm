@@ -297,7 +297,11 @@ void perform_first_show_on_main(void* context) {
                 const GFRect changed = gui_forms::detail::live_damage_in_window(
                     folded, update.destination, latest.width(), latest.height(), scale);
                 const GFRect narrowed = GFRect::intersection(update.clip, changed);
-                if (!narrowed.empty()) request = narrowed;
+                // A fragment the frame's change does not reach (a strip beside
+                // a control over the surface) keeps its pixels: no draw is
+                // asked for it, so nothing over it is drawn again per frame.
+                if (narrowed.empty()) continue;
+                request = narrowed;
             }
         }
         const GFRect aligned = gui_forms::detail::align_damage_outward(request, scale);

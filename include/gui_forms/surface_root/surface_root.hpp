@@ -2270,6 +2270,11 @@ protected:
     // rejection, off the root's thread.
     void require_root_thread(std::string_view operation);
     void add_damage_all_planes(Rect damage);
+    // A live surface's new frame damaging the share of a cover above it
+    // (Window::take_live_surface_presentations): add_damage_all_planes,
+    // with the live surface cause and `source` (the live control) named in
+    // the invalidation overlay and trace.
+    void add_live_surface_damage(Rect damage, const Control* source);
     void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent);
     [[nodiscard]] bool eligible(const Control::Ptr& control) const noexcept;
     // Resolves the band against its declaration and appearance, the
