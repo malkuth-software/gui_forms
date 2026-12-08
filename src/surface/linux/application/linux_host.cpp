@@ -2414,8 +2414,9 @@ bool NativeWindow::gather_live_frames() {
     live_frame_sources.push_back(source);
     live_regions.push_back(Rect{});
     const Rect changed = changed_regions[source];
+    const bool framed = static_cast<bool>(live_frames[source]);
     const Rect region = update.damage_limited && regions_usable
-        ? Rect::intersection(update.clip, changed) : (changed.empty() ? Rect{} : update.clip);
+        ? (framed ? update.copy_region(changed) : Rect{}) : (changed.empty() ? Rect{} : update.clip);
     if (region.empty()) continue;
 #if defined(GUI_FORMS_PREPARED_TEXT)
     // The prepared raster publishes only retained paint transactions.

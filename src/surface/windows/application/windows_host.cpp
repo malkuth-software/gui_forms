@@ -3999,7 +3999,7 @@ private:
             if (regions_usable && update.damage_limited && frame.opaque()) {
                 const Rect changed = gui_forms::detail::live_damage_in_window(
                     frame.damage(), update.destination, frame.width(), frame.height(), scale_);
-                region = Rect::intersection(update.clip, changed);
+                region = update.copy_region(changed);
             }
             if (region.empty() || !frame_begun) continue;
             if (!raster_.compose_live_surface_frame(frame, update.destination, region)) {

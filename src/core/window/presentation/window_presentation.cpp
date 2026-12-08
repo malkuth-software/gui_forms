@@ -371,6 +371,17 @@ void Window::collect_overlay_attachment_cover(const Control& control, const Rect
     }
 }
 
+Rect LiveSurfacePresentation::copy_region(const Rect changed) const noexcept {
+    Rect region = changed;
+    if (region.empty()) {
+        region = uncovered;
+    } else if (!uncovered.empty()) {
+        region = Rect::united(region, uncovered);
+    }
+    const Rect result = Rect::intersection(clip, region);
+    return result;
+}
+
 std::vector<Rect> Window::subtract_rectangle(Rect source, Rect cover) {
     std::vector<Rect> fragments;
     const Rect overlap = Rect::intersection(source, cover);
@@ -626,23 +637,23 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                                       registration.placed_clip == clip;
             if (include_unchanged || !same_generation || !same_placement) {
                 const bool damage_limited = (same_placement || covers_moved) && !include_unchanged;
-                if (include_unchanged || !same_generation || !covers_moved) {
-                    for (const Rect& visible_clip : clips) {
-                        result.push_back(LiveSurfacePresentation{
-                            (*control).runtime_id(), registration.surface,
-                            destination, visible_clip, damage_limited, !content_behind});
-                    }
-                }
-                if (covers_moved && !include_unchanged) {
-                    for (const Rect& left : registration.placed_overlays) {
-                        for (const Rect& visible_clip : clips) {
-                            const Rect uncovered = Rect::intersection(left, visible_clip);
-                            if (uncovered.empty()) continue;
-                            result.push_back(LiveSurfacePresentation{
-                                (*control).runtime_id(), registration.surface,
-                                destination, uncovered, false, !content_behind});
+                // One offer per clip: the frame's region and, where covers
+                // moved, the share of the clip they left (uncovered).
+                for (const Rect& visible_clip : clips) {
+                    Rect uncovered{};
+                    if (covers_moved && !include_unchanged) {
+                        for (const Rect& left : registration.placed_overlays) {
+                            const Rect piece = Rect::intersection(left, visible_clip);
+                            if (piece.empty()) continue;
+                            uncovered = uncovered.empty() ? piece : Rect::united(uncovered, piece);
                         }
                     }
+                    // An unchanged frame whose covers moved is offered only
+                    // where a cover left.
+                    if (same_generation && covers_moved && !include_unchanged && uncovered.empty()) continue;
+                    result.push_back(LiveSurfacePresentation{
+                        (*control).runtime_id(), registration.surface,
+                        destination, visible_clip, damage_limited, !content_behind, uncovered});
                 }
                 if (content_behind && !clips.empty()) {
                     owned_metrics().record_live_unpaired_presentation();

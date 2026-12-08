@@ -315,7 +315,7 @@ using gui_forms::host::macos::MacPresentedFrame;
             // Outside the region the frame equals what this raster holds.
             const GFRect changed = gui_forms::detail::live_damage_in_window(
                 drawn.damage(), update.destination, drawn.width(), drawn.height(), scale);
-            region = GFRect::intersection(update.clip, changed);
+            region = update.copy_region(changed);
             narrowedAny = true;
             // The display link requested the folded damage it saw; a
             // publication that landed since, or a draw AppKit asked for on its
@@ -333,7 +333,7 @@ using gui_forms::host::macos::MacPresentedFrame;
                 for (std::size_t later = index; later < _pendingLivePresentations.size(); ++later) {
                     const LiveSurfacePresentation& fragment = _pendingLivePresentations[later];
                     if (fragment.surface != update.surface) continue;
-                    const GFRect share = GFRect::intersection(fragment.clip, changed);
+                    const GFRect share = fragment.copy_region(changed);
                     flushed = flushed && gui_forms::detail::live_region_flushed(share, flushRects);
                 }
                 if (!flushed) {
