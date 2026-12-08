@@ -19,8 +19,6 @@ on:
   # and every Sunday regardless (runner images and the Homebrew compiler can
   # change under an unchanged main); house-style decides, and every other
   # job follows its `run` output.
-  schedule:
-    - cron: '41 3 * * *'
   workflow_dispatch:
     inputs:
       force_validation:
