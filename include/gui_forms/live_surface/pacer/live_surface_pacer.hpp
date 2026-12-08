@@ -97,6 +97,16 @@ public:
     void idle() noexcept;
     void arm() noexcept;
     [[nodiscard]] bool is_idle() const noexcept { return idle_.load(std::memory_order_acquire); }
+    // The producer's own cadence: frames at least `interval` apart in
+    // display time, however fast the display refreshes (a scene drawn at
+    // 15 frames a second on a 60 or 120 Hz display), as a timer's
+    // deadlines were: the first refresh shown at or after each due time.
+    // Until then plan answers pending with the time to look again and
+    // wait_for_frame waits; nothing is committed meanwhile. Zero (the
+    // default) follows the display. A producer's motion still steps by the
+    // display time it is given.
+    void set_frame_interval(FrameInterval interval) noexcept;
+    [[nodiscard]] FrameInterval frame_interval() const noexcept { return frame_interval_; }
     // For a producer on its window's UI thread, which must not block in
     // wait_for_frame: posts `ready` to `dispatcher` after each report of a
     // frame shown (LiveSurface::notify_presented, on every route a frame
@@ -126,6 +136,10 @@ private:
     // When the current wait began (the first pending since the last frame).
     FrameTime waiting_since_{};
     bool waiting_{};
+    // set_frame_interval's cadence, and the display time of the last frame
+    // decided.
+    FrameInterval frame_interval_{};
+    FrameTime last_frame_time_{};
 };
 
 } // namespace gui_forms

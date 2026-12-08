@@ -5,6 +5,7 @@
 
 #include "../state/live_surface_state.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -195,6 +196,29 @@ LivePacingResult LiveSurfacePacer::plan_locked(FrameTime now, std::uint64_t publ
     } else {
         result.outcome = LivePacingOutcome::frame;
     }
+    // The producer's cadence: never sooner than its interval since the last
+    // frame, as a timer's deadline: the first refresh shown at or after the
+    // due time (less a grain for the refresh grid's rounding). Nothing is
+    // committed while waiting.
+    if (frame_interval_ > FrameInterval::zero() && decided_once_) {
+        const FrameTime due = last_frame_time_ + frame_interval_;
+        const FrameInterval grain =
+            std::min<FrameInterval>(period / 8, std::chrono::duration_cast<FrameInterval>(std::chrono::milliseconds(1)));
+        if (result.frame_time + grain < due) {
+            const bool timed =
+                record.timing.source != LiveTimingSource::none && record.timing.refresh_period > FrameInterval::zero();
+            // Look again half a refresh before the first refresh that may
+            // show it; without display timing frames are for the time they
+            // are made, so at the due time.
+            FrameTime wake = due - grain;
+            if (timed) wake = next_vblank(due - grain - FrameInterval{1}, record.timing, period) - period / 2;
+            result.outcome = LivePacingOutcome::pending;
+            result.wake_at = wake;
+            result.missed_frames = 0U;
+            return result;
+        }
+    }
+    last_frame_time_ = result.frame_time;
     published_at_frame_ = published;
     presents_at_frame_ = record.presents;
     decided_once_ = true;
@@ -242,6 +266,10 @@ LivePacingResult LiveSurfacePacer::wait_for_frame(const stxlib::StopToken& stop)
                 state.presented.wait_for(lock, &pacer_woken, &wait, stxlib::Duration::nanoseconds(nanoseconds)));
         }
     }
+}
+
+void LiveSurfacePacer::set_frame_interval(const FrameInterval interval) noexcept {
+    frame_interval_ = interval > FrameInterval::zero() ? interval : FrameInterval::zero();
 }
 
 void LiveSurfacePacer::idle() noexcept {
