@@ -2080,6 +2080,12 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
+   .. cpp:function:: void add_live_surface_damage(Rect damage, const Control* source)
+
+      *Protected.*
+
+      A live surface's new frame damaging the share of a cover above it (Window::take_live_surface_presentations): add_damage_all_planes, with the live surface cause and ``source`` (the live control) named in the invalidation overlay and trace.
+
    .. cpp:function:: void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent)
 
       *Protected.*
@@ -2149,6 +2155,12 @@ gui_forms::SurfaceRoot
    .. cpp:function:: Rect paint_damage_bounds_of(const Control& control) const
 
       *Protected.*
+
+   .. cpp:function:: Rect last_painted_bounds_of(const Control& control) const
+
+      *Protected.*
+
+      Where :cpp:func:`control <gui_forms::SurfaceRoot::control>` was last painted: its arranged bounds grown by the outsets of its last paint (and the effects above), never by its current look, which would be resolved outside a settle. A subtree leaving the tree or its frame is damaged by it (add_subtree_damage).
 
    .. cpp:function:: std::optional<Rect> opaque_cover_of(const Control& control) const
 
