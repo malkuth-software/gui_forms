@@ -277,6 +277,7 @@ NS_ASSUME_NONNULL_BEGIN
 // transparency); the compositor state is reported again.
 - (void)accessibilityDisplayOptionsChanged:(NSNotification*)notification;
 - (void)systemColoursChanged:(NSNotification*)notification;
+- (void)applicationActivityChanged:(NSNotification*)notification;
 - (void)reportCompositorState;
 // The view the native window shows: this view, or the backdrop container
 // holding it for a window declared non-opaque (make_macos_content_view).
@@ -298,6 +299,7 @@ NS_ASSUME_NONNULL_BEGIN
 // declared with it.
 - (void)answerAccessibilityDisplayOptionsChanged:(NSNotification*)notification;
 - (void)answerSystemColoursChanged:(NSNotification*)notification;
+- (void)answerApplicationActivityChanged:(NSNotification*)notification;
 - (void)answerViewDidChangeEffectiveAppearance;
 - (void)answerScreenParametersChanged:(NSNotification*)notification;
 - (void)answerViewDidMoveToWindow;
