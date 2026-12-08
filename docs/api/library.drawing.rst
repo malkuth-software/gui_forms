@@ -2560,6 +2560,12 @@ Types
 
    .. cpp:function:: bool is_idle() const noexcept
 
+   .. cpp:function:: FrameInterval frame_interval() const noexcept
+
+   .. cpp:function:: void set_frame_interval(FrameInterval interval) noexcept
+
+      The producer's own cadence: frames at least ``interval`` apart in display time, however fast the display refreshes (a scene drawn at 15 frames a second on a 60 or 120 Hz display), as a timer's deadlines were: the first refresh shown at or after each due time. Until then plan answers pending with the time to look again and wait_for_frame waits; nothing is committed meanwhile. Zero (the default) follows the display. A producer's motion still steps by the display time it is given.
+
 
    .. rubric:: Methods
 

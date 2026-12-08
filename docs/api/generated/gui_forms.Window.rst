@@ -802,7 +802,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 289 supported, 0 deferred, 13 excluded, 137 unclassified; 299 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 290 supported, 0 deferred, 13 excluded, 138 unclassified; 301 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1578,6 +1578,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
      - ``invalidation_overlay_setting``
      - unclassified (untested)
    * - property
+     - GUI.Forms-only
+     - ``invalidation_trace``
+     - supported
+   * - property
      - ``Control.InvokeRequired``
      - ``invoke_required``
      - supported
@@ -2137,6 +2141,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
      - GUI.Forms-only
      - ``invalidation_overlay_enabled``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``invalidation_traced``
+     - unclassified (untested)
    * - method
      - ``Control.Invoke``
      - ``invoke``

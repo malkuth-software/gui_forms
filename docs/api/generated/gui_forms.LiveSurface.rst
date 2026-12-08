@@ -263,7 +263,7 @@ gui_forms::LiveSurface
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 10 supported, 0 deferred, 0 excluded, 0 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 1 unclassified; 13 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -304,12 +304,24 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 10 s
      - supported
    * - method
      - GUI.Forms-only
+     - ``decline_presentation``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``notify_presented``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``pending_presentation_damage``
      - supported
    * - method
      - GUI.Forms-only
      - ``reconfigure``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``take_window_damage``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``try_acquire_write``

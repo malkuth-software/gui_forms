@@ -216801,6 +216801,42 @@
           "page": "gui-forms-livesurfacepacer-is-idle-bool-const-noexcept-ab5bfeba39.html"
         },
         {
+          "id": "gui_forms::LiveSurfacePacer::set_frame_interval|void (FrameInterval) noexcept",
+          "name": "set_frame_interval",
+          "type": "void (FrameInterval) noexcept",
+          "namespace": "gui_forms::LiveSurfacePacer",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [
+            {
+              "name": "interval",
+              "type": "FrameInterval",
+              "declaration": "FrameInterval interval"
+            }
+          ],
+          "declaration": "void set_frame_interval(FrameInterval interval) noexcept",
+          "comment": "",
+          "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
+          "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
+          "line": 108,
+          "page": "gui-forms-livesurfacepacer-set-frame-interval-void-frameinterval-noexcept-004369ff82.html"
+        },
+        {
+          "id": "gui_forms::LiveSurfacePacer::frame_interval|FrameInterval () const noexcept",
+          "name": "frame_interval",
+          "type": "FrameInterval () const noexcept",
+          "namespace": "gui_forms::LiveSurfacePacer",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "[[nodiscard]] FrameInterval frame_interval() const noexcept",
+          "comment": "",
+          "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
+          "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
+          "line": 109,
+          "page": "gui-forms-livesurfacepacer-frame-interval-frameinterval-const-noexcept-cdb05a9b40.html"
+        },
+        {
           "id": "gui_forms::LiveSurfacePacer::connect_ready|void (WindowDispatcher, std::function<void ()>)",
           "name": "connect_ready",
           "type": "void (WindowDispatcher, std::function<void ()>)",
@@ -216823,7 +216859,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 109,
+          "line": 119,
           "page": "gui-forms-livesurfacepacer-connect-ready-void-windowdispatcher-std-function-void-56600c767c.html"
         }
       ],
