@@ -36,14 +36,16 @@ enum class FramebufferCopy : std::uint8_t {
 // Copies `rows` rows of `width` pixels between `image` and `framebuffer`, as
 // they are. The caller has checked that both hold at least that many rows of
 // that many pixels; the two buffers never overlap.
+// `rows` rows of `image`, against the framebuffer's rows from `first_row` on.
 void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& framebuffer, std::uint32_t width,
-                           std::uint32_t rows, FramebufferCopy direction) noexcept {
+                           std::uint32_t rows, std::uint32_t first_row, FramebufferCopy direction) noexcept {
     const std::span<std::byte> pixels = framebuffer.pixels();
     const std::size_t framebuffer_row = framebuffer.row_bytes();
     const std::size_t row_length = static_cast<std::size_t>(width) * 4U;
     // The direction picks which buffer is written, and each buffer's row pitch.
     std::uint8_t* const raster_start = image.pixels.data();
-    std::uint8_t* const native_start = stxlib::byte_view<std::uint8_t>(pixels.data());
+    std::uint8_t* const native_start =
+        stxlib::byte_view<std::uint8_t>(pixels.data()) + static_cast<std::size_t>(first_row) * framebuffer_row;
     const bool into_framebuffer = direction == FramebufferCopy::into_framebuffer;
     std::uint8_t* const to_start = into_framebuffer ? native_start : raster_start;
     const std::uint8_t* const from_start = into_framebuffer ? raster_start : native_start;
@@ -217,7 +219,9 @@ bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {
         part.scale = region.scale;
         std::uint64_t band_skipped = 0U;
         bool band_replayed = false;
-        if (!paint_backplane_into(part, rows_view, band_skipped, band_replayed)) return false;
+        // Replayed through the framebuffer of the whole region, so that a
+        // band reuses it (a framebuffer of the band's extent is a new one).
+        if (!paint_backplane_into(part, region, rows_view, band_skipped, band_replayed)) return false;
         skipped = skipped + band_skipped;
         replayed = replayed && band_replayed;
     }
@@ -262,12 +266,12 @@ std::shared_ptr<PartRaster> SurfaceRoot::make_backplane_image(const BackplaneReg
                                                               bool& replayed) {
     std::shared_ptr<PartRaster> made = PartRaster::create(region.extent, region.scale);
     if (!made || theme_ == nullptr) return nullptr;
-    if (!paint_backplane_into(region, (*made).view(), skipped, replayed)) return nullptr;
+    if (!paint_backplane_into(region, region, (*made).view(), skipped, replayed)) return nullptr;
     return made;
 }
 
-bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const PartRasterView& image,
-                                       std::uint64_t& skipped, bool& replayed) {
+bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const BackplaneRegion& whole,
+                                       const PartRasterView& image, std::uint64_t& skipped, bool& replayed) {
     if (theme_ == nullptr) return false;
     const DeviceScale scale = region.scale;
     // The window's backplane base for its grant, as the presentation
@@ -289,25 +293,37 @@ bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const Part
     const double width = static_cast<double>(region.extent.width) / scale.value;
     const double height = static_cast<double>(region.extent.height) / scale.value;
     const Rect covered{region.origin.x / scale.value, region.origin.y / scale.value, width, height};
-    replayed = replay_backplane(covered, region, image);
+    replayed = replay_backplane(covered, region, whole, image);
     if (!replayed && root_) composite_backplane_subtree(root_, covered, region, image, skipped);
     metrics_.set_backplane_replay(replayed);
     return true;
 }
 
-bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, const PartRasterView& image) {
+bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, const BackplaneRegion& whole,
+                                   const PartRasterView& image) {
     if (framebuffer_painter_ == nullptr || !root_) return false;
     const DeviceExtent extent = region.extent;
-    if (extent.width == 0U || extent.height == 0U) return false;
+    const DeviceExtent full = whole.extent;
+    if (extent.width == 0U || extent.height == 0U || full.width != extent.width || full.height == 0U ||
+        region.scale.value != whole.scale.value || region.origin.x != whole.origin.x) {
+        return false;
+    }
+    // The region's rows within the whole region's: a band of whole rows.
+    const double offset = region.origin.y - whole.origin.y;
+    if (!(offset >= 0.0) || offset != std::floor(offset) ||
+        offset + static_cast<double>(extent.height) > static_cast<double>(full.height)) {
+        return false;
+    }
+    const std::uint32_t first_row = static_cast<std::uint32_t>(offset);
     const double scale = region.scale.value;
     // A quarter pixel short of the extent, so that the framebuffer's
     // rounding up to whole pixels gives the extent exactly whatever the
     // scale's binary error.
-    const Size logical{(static_cast<double>(extent.width) - 0.25) / scale,
-                       (static_cast<double>(extent.height) - 0.25) / scale};
+    const Size logical{(static_cast<double>(full.width) - 0.25) / scale,
+                       (static_cast<double>(full.height) - 0.25) / scale};
     PaintFramebuffer* framebuffer = backplane_framebuffer_.get();
     const bool reusable = framebuffer != nullptr && backplane_framebuffer_scale_ == scale &&
-                          (*framebuffer).width() == extent.width && (*framebuffer).height() == extent.height;
+                          (*framebuffer).width() == full.width && (*framebuffer).height() == full.height;
     if (!reusable) {
         backplane_framebuffer_.reset();
         backplane_framebuffer_scale_ = 0.0;
@@ -316,28 +332,32 @@ bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, 
         framebuffer = backplane_framebuffer_.get();
     }
     // Validated before anything is drawn: the exact extent, whole rows.
-    if (framebuffer == nullptr || (*framebuffer).width() != extent.width ||
-        (*framebuffer).height() != extent.height) {
+    if (framebuffer == nullptr || (*framebuffer).width() != full.width || (*framebuffer).height() != full.height) {
         return false;
     }
     const std::size_t row_length = static_cast<std::size_t>(extent.width) * 4U;
     const std::size_t rows = static_cast<std::size_t>(extent.height);
     const std::size_t framebuffer_row = (*framebuffer).row_bytes();
-    if (framebuffer_row < row_length || (*framebuffer).pixels().size() < framebuffer_row * rows ||
+    if (framebuffer_row < row_length ||
+        (*framebuffer).pixels().size() < framebuffer_row * static_cast<std::size_t>(full.height) ||
         image.row_bytes < row_length || image.pixels.size() < image.row_bytes * rows) {
         return false;
     }
-    // The base, then every backplane chunk over it at its place.
-    copy_framebuffer_rows(image, *framebuffer, extent.width, extent.height, FramebufferCopy::into_framebuffer);
-    if (!(*framebuffer).begin(image_resources(), Rect{0.0, 0.0, logical.width, logical.height})) return false;
+    // The base, then every backplane chunk over it at its place, in the
+    // region's rows of the framebuffer; the chunks are clipped to `covered`.
+    copy_framebuffer_rows(image, *framebuffer, extent.width, extent.height, first_row,
+                          FramebufferCopy::into_framebuffer);
+    const Rect band{0.0, offset / scale, logical.width, static_cast<double>(extent.height) / scale};
+    if (!(*framebuffer).begin(image_resources(), band)) return false;
     Painter& painter = (*framebuffer).painter();
     painter.save();
-    painter.translate(Point{-covered.x, -covered.y});
+    painter.translate(Point{-whole.origin.x / scale, -whole.origin.y / scale});
     replay_backplane_subtree(root_, covered, painter);
     painter.restore();
     (*framebuffer).end();
     keep_offscreen_live_frames(*framebuffer);
-    copy_framebuffer_rows(image, *framebuffer, extent.width, extent.height, FramebufferCopy::from_framebuffer);
+    copy_framebuffer_rows(image, *framebuffer, extent.width, extent.height, first_row,
+                          FramebufferCopy::from_framebuffer);
     return true;
 }
 
