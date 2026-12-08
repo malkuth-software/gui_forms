@@ -739,7 +739,7 @@ jobs:
       # This platform's record for gui-forms-sdk-manifest.json (tools/sdk_manifest.py):
       # the compiler and compile environment that built the installed SDK, whose
       # GalleryModel, Lab and DemoControls components gui_forms_devkit's programs
-      # link. native.yml's devkit-dispatch joins the four records once every
+      # link. native.yml's devkit-dispatch joins the five records once every
       # platform passed. A pull request installs no SDK and records none.
       - name: Record the installed SDK for the devkit's manifest
         if: steps.promotion.outputs.reused != 'true' && github.event_name != 'pull_request'
@@ -843,11 +843,11 @@ jobs:
           path: .ci/tree-receipt/receipt.json
           include-hidden-files: true
           retention-days: 30
-      # windows-arm64 runs on no push until it is green (native.yml, D7), so
-      # its test cache is published from the schedule (main) and from a
-      # dispatch on main or a checkpoint branch: the release test-cache-<C>
-      # then gains its windows-arm64 asset beside the others, which
-      # gui_forms_tests' windows-arm64 leg fetches.
+      # windows-arm64 also publishes its test cache from the schedule (main)
+      # and from a dispatch on main or a checkpoint branch, as it did before
+      # it ran on pushes (native.yml, D7): the release test-cache-<C> gains
+      # its windows-arm64 asset beside the others, which gui_forms_tests'
+      # windows-arm64 leg fetches.
       - name: Publish the test cache for this commit
         if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true' && (github.event_name == 'push' || (inputs.platform == 'windows-arm64' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')))
         shell: bash

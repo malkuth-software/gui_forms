@@ -34,11 +34,10 @@ import subprocess
 import sys
 from typing import Any
 
-# The platforms every manifest must carry, and windows-arm64 (owner, 2026-12-05, the windows-arm64
-# study): recorded and carried when its record is given, required once its jobs are green and run on
-# every push to main (then it moves into REQUIRED_PLATFORMS).
-REQUIRED_PLATFORMS: tuple[str, ...] = ('linux-x64', 'linux-arm64', 'macos-arm64', 'windows-x64')
-PLATFORMS: tuple[str, ...] = REQUIRED_PLATFORMS + ('windows-arm64',)
+# The platforms every manifest must carry. windows-arm64 (owner, 2026-12-05, the windows-arm64
+# study) is required since its native job runs on every push to main (native.yml, D7).
+REQUIRED_PLATFORMS: tuple[str, ...] = ('linux-x64', 'linux-arm64', 'macos-arm64', 'windows-x64', 'windows-arm64')
+PLATFORMS: tuple[str, ...] = REQUIRED_PLATFORMS
 SCHEMA: int = 1
 MANIFEST_NAME: str = 'gui-forms-sdk-manifest.json'
 # The compile environment a cache hit depends on; the devkit's build guard

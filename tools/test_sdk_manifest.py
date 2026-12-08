@@ -85,15 +85,12 @@ class AssembleTests(unittest.TestCase):
         with self.assertRaisesRegex(sdk_manifest.ManifestError, 'windows-x64'):
             sdk_manifest.assemble('1.0.4', REVISION, records)
 
-    def test_windows_arm64_is_carried_when_recorded_and_not_yet_required(self) -> None:
-        # windows-arm64 (owner, 2026-12-05): optional until its jobs run on every push to main.
+    def test_windows_arm64_is_required(self) -> None:
+        # windows-arm64 runs on every push to main (native.yml, D7), so a manifest without it is refused.
         records: dict[str, dict[str, object]] = self.records()
         del records['windows-arm64']
-        manifest: dict[str, object] = sdk_manifest.assemble('1.0.4', REVISION, records)
-        platforms: object = manifest['platforms']
-        assert isinstance(platforms, dict)
-        self.assertEqual(sorted(platforms), sorted(sdk_manifest.REQUIRED_PLATFORMS))
-        self.assertIn('windows-arm64', sdk_manifest.assemble('1.0.4', REVISION, self.records())['platforms'])
+        with self.assertRaisesRegex(sdk_manifest.ManifestError, 'windows-arm64'):
+            sdk_manifest.assemble('1.0.4', REVISION, records)
 
     def test_a_record_of_another_revision_is_refused(self) -> None:
         records: dict[str, dict[str, object]] = self.records()

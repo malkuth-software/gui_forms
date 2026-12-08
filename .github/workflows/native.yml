@@ -1171,11 +1171,14 @@ jobs:
 
   # windows-arm64 (owner, 2026-12-05, the windows-arm64 study; work/refactor
   # DECISIONS.md): aarch64-pc-windows-msvc on STXlib's own runtime, shipped
-  # as separate windows-arm64 packages. D7: these two jobs run on checkpoint
-  # pull requests (head checkpoint/*), on the daily schedule and by hand
-  # until they are green, then on every pull request. Until then no job
-  # needs them (publish, devkit-dispatch and the deployment jobs wait for
-  # the four other platforms only), so a red new target blocks nothing.
+  # as separate windows-arm64 packages. D7 ("no push until it is green") is
+  # met (2026-12-07: RAVEN and the dispatches green): the native job runs on
+  # checkpoint pull requests (head checkpoint/*), on the daily schedule, by
+  # hand and on every push to main, where it publishes its build-<sha>
+  # assets like the other four, and publish and devkit-dispatch wait for it.
+  # The cross job stays on checkpoint pull requests, the schedule and
+  # dispatches: it waits for native-windows-x64 and would lengthen main's run
+  # past the 30-minute budget, and the native job is the gate.
   #
   # The native job (stage (b)): the same native-platform.yml as every other
   # platform, on GitHub's windows-11-arm runner, the test gate. The harness
@@ -1186,7 +1189,7 @@ jobs:
   native-windows-arm64:
     name: native (windows-11-arm, windows-arm64, bash)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/'))
+    if: needs.house-style.outputs.due != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: windows-11-arm
@@ -1765,13 +1768,15 @@ jobs:
       actions: read
 
   # On main, the tested release, once every platform's deployment build has
-  # passed: a release needs all four.
+  # passed and windows-arm64's native job too (it has no deployment build
+  # yet; release.yml builds the four others): a release needs all five.
   publish:
-    needs: [deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
+    needs: [deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, native-windows-arm64]
     if: >-
       !cancelled()
       && needs.deployment-macos-arm64.result == 'success' && needs.deployment-linux-x64.result == 'success'
       && needs.deployment-linux-arm64.result == 'success' && needs.deployment-windows-x64.result == 'success'
+      && needs.native-windows-arm64.result == 'success'
       && needs.deployment-linux-x64.outputs.publish == 'true'
     uses: ./.github/workflows/publish-release.yml
     with:
@@ -1791,13 +1796,14 @@ jobs:
   # DEVKIT_DISPATCH_APP_KEY); without them the job says so and passes, since
   # gui_forms never waits on the devkit.
   devkit-dispatch:
-    needs: [changes, native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64]
+    needs: [changes, native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64]
     if: >-
       !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
       && needs.changes.outputs.docs_only != 'true'
       && needs.native-macos-arm64.result == 'success' && needs.native-linux-x64.result == 'success'
       && needs.source-gates-linux-x64.result != 'failure' && needs.publish-linux-x64.result != 'failure'
       && needs.native-linux-arm64.result == 'success' && needs.native-windows-x64.result == 'success'
+      && needs.native-windows-arm64.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1876,7 +1882,7 @@ jobs:
   # entry; skipping the prune as well keeps every family's previous entries
   # until a green push, so no failure can end with fewer good caches.
   cache-prune:
-    needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
+    needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -1899,7 +1905,7 @@ jobs:
   # Runs after failed jobs too, since those save as well (the check efficiency
   # audit's fix 2). Main's caches are on another ref and never touched here.
   cache-prune-pull-request:
-    needs: [native-macos-arm64, native-linux-x64, native-linux-arm64, native-windows-x64]
+    needs: [native-macos-arm64, native-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
