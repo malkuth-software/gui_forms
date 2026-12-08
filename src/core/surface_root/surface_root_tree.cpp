@@ -3615,7 +3615,9 @@ void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
     // their place, so their damage and ancestor marks land where they were.
     settle_dirty();
     const Rect old_bounds = absolute_bounds_of(*control);
-    add_subtree_damage(control);
+    // A live detach damages where the subtree was; a window being destroyed
+    // presents nothing again (release_tree).
+    if (!releasing_tree_) add_subtree_damage(control);
     unregister_subtree(control);
     ControlList controls;
     detail::FramePhaseScope notifying(frame_phases_, detail::FramePhase::lifecycle_notification);

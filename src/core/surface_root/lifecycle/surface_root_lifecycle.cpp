@@ -73,6 +73,7 @@ void SurfaceRoot::release_tree() noexcept {
     // Detaching the tree on its own thread is the controls' notifications,
     // each behind its gate: a throw past them here is a defect, stopped at
     // the gate.
+    releasing_tree_ = true;
     if (root_) detail::call_failing_fast("surface_root.release_tree", &SurfaceRoot::detach_subtree, *this, root_);
     shutdown_dispatcher();
 }

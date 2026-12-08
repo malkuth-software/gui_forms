@@ -4397,6 +4397,10 @@ private:
     // The invalidation trace's newest lines, oldest first, kept only while
     // the trace is on (invalidation_trace).
     std::vector<std::string> invalidation_trace_{};
+    // While release_tree detaches the tree for the window's destruction:
+    // nothing will be presented again, so the detach places no damage
+    // (whose bounds would resolve the controls' looks outside any settle).
+    bool releasing_tree_{};
     const Control* scroll_translating_{};
     Point scroll_translation_{};
     // The control the layout pass is arranging (its arrange and on_layout),
