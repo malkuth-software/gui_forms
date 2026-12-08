@@ -283,7 +283,7 @@
       "capability": "DateTimePickerStyle",
       "value": "BasicControlStyle",
       "initial": null,
-      "comment": "The field's colours; a view, since the theme's colours apply until it is written. A write's text colour then inks the value.",
+      "comment": "The field's colors; a view, since the theme's colors apply until it is written. A write's text color then inks the value.",
       "getter": "style",
       "setter": "set_style",
       "clear": null,

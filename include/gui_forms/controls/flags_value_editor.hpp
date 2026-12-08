@@ -43,7 +43,7 @@ public:
                             std::string_view action_value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -116,7 +116,7 @@ private:
     // its rows show, the lease (with the revocation subscription and the
     // focus scope), the list's and layer's subscriptions, and the picker
     // Popup's closing subscription while the list is lifted. Opening while
-    // open_drop_down begins the scope (A-gf-controls-08-F3); dropped_down
+    // open_drop_down begins the scope; dropped_down
     // reads open.
     struct DropDownOpening final {
         std::shared_ptr<Panel> layer{};

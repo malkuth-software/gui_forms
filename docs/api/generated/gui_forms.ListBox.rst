@@ -371,11 +371,11 @@ gui_forms::ListBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -557,7 +557,7 @@ gui_forms::ListBox
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:member:: constexpr std::size_t list_box_property_count
 
@@ -565,7 +565,7 @@ gui_forms::ListBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 supported, 17 deferred, 10 excluded, 13 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListBox``. Members declared here and by the counterpart: 24 supported, 17 deferred, 10 excluded, 9 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -583,7 +583,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ColumnWidth``
      - none
@@ -611,7 +611,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``ItemHeight``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Items``
      - ``items``
@@ -623,7 +623,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``PreferredHeight``
      - none
@@ -655,7 +655,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 suppo
    * - property
      - ``TopIndex``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseCustomTabOffsets``
      - none

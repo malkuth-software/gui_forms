@@ -23,7 +23,7 @@ namespace gui_forms {
 namespace {
 
 double finite_amount(double amount) {
-    if (!std::isfinite(amount)) throw std::invalid_argument("a colour filter's amount must be finite");
+    if (!std::isfinite(amount)) throw std::invalid_argument("a color filter's amount must be finite");
     return amount;
 }
 
@@ -264,7 +264,7 @@ MaterialColourTable MaterialColourTable::transfer(const MaterialTransferFunction
                                                   const MaterialTransferFunction& alpha) {
     const std::array<const MaterialTransferFunction*, channels> functions{&red, &green, &blue, &alpha};
     for (const MaterialTransferFunction* function : functions) {
-        if (!valid_transfer_function(*function)) throw std::invalid_argument("an invalid colour transfer function");
+        if (!valid_transfer_function(*function)) throw std::invalid_argument("an invalid color transfer function");
     }
     MaterialColourTable table{};
     for (std::size_t channel = 0U; channel < channels; ++channel) {

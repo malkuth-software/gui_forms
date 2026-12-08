@@ -383,7 +383,7 @@ bool answer_model_question(const HostDialogRequest& request, HostDialogResult& r
         result.payload = answer;
     } else if (std::holds_alternative<HostColorDialogRequest>(request.payload)) {
         asked.path_dialog = true;
-        asked.title = "a colour dialog";
+        asked.title = "a color dialog";
         result.payload = HostColorDialogResult{};
     } else {
         asked.path_dialog = true;

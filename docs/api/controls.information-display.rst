@@ -111,7 +111,7 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`Badge::Parts <gui_forms::Badge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`BadgeCapabilities <gui_forms::BadgeCapabilities>`
      - Every Badge capability, in the order the declaring class takes them.
    * - :cpp:class:`BadgeCountCapability <gui_forms::BadgeCountCapability>`
@@ -123,7 +123,7 @@ Related types
    * - :cpp:class:`BadgeShowZeroCapability <gui_forms::BadgeShowZeroCapability>`
      - Whether a zero count still shows its chip; off by default.
    * - :cpp:class:`EmptyState::Parts <gui_forms::EmptyState::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`EmptyStateCapabilities <gui_forms::EmptyStateCapabilities>`
      - Every EmptyState capability, in the order the declaring class takes them.
    * - :cpp:class:`EmptyStateDescriptionCapability <gui_forms::EmptyStateDescriptionCapability>`
@@ -149,7 +149,7 @@ Related types
    * - :cpp:class:`HelpBook::LinkParts <gui_forms::HelpBook::LinkParts>`
      - The part of one link item of a :cpp:class:`HelpBook <gui_forms::HelpBook>` page (its second item system): ``link_text``, the link's text extent, drawn ``hot`` under the pointer and ``pressed`` while pressed.
    * - :cpp:class:`HelpBook::Parts <gui_forms::HelpBook::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`HelpBook::TopicParts <gui_forms::HelpBook::TopicParts>`
      - One topic item: a collapsible section's bar and expander, or one link's text.
    * - :cpp:class:`HelpBookCompileOptions <gui_forms::HelpBookCompileOptions>`
@@ -195,7 +195,7 @@ Related types
    * - :cpp:class:`HelpLinkHover <gui_forms::HelpLinkHover>`
      - The pointer moved onto a link, or off every link.
    * - :cpp:class:`HelpLinkTarget <gui_forms::HelpLinkTarget>`
-     - What a link destination is in a help body (study section 4): a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
+     - What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
    * - :cpp:class:`HelpLocaleReadResult <gui_forms::HelpLocaleReadResult>`
      - The result of ``read_help_locale``: ``error``, :cpp:enumerator:`HelpLocaleError::none <gui_forms::HelpLocaleError::none>` when the file was read; ``xml_error`` and ``position`` when the XML reader refused it; ``language``, the ``xml:lang`` tag as written; ``records``, the help fields the file gives; and ``rejections``, the fields rejected one by one.
    * - :cpp:class:`HelpPageBlock <gui_forms::HelpPageBlock>`
@@ -253,11 +253,11 @@ Related types
    * - :cpp:class:`HelpTopicRecord <gui_forms::HelpTopicRecord>`
      - A stand-alone topic as constant data: a HelpTopic's fields, held as views of text that lives for the whole run (string literals).
    * - :cpp:class:`IndicatorLamp::Parts <gui_forms::IndicatorLamp::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`IndicatorLampCapabilities <gui_forms::IndicatorLampCapabilities>`
      - Every IndicatorLamp capability, in the order the declaring class takes them.
    * - :cpp:class:`IndicatorLampLampColorCapability <gui_forms::IndicatorLampLampColorCapability>`
-     - The colour the lens lights in while on, as sRGB, or empty for the theme's.
+     - The color the lens lights in while on, as sRGB, or empty for the theme's.
    * - :cpp:class:`IndicatorLampLampSparkleCapability <gui_forms::IndicatorLampLampSparkleCapability>`
      - Whether the lit jewel sparkles as a string of Christmas lights does (engine_light::lamp_sparkle_glints): now and then a small glint swells and fades in one of the crown's facets, slow and seeded by the stable id so every run repeats, well under three flashes a second, and none under reduced motion.
    * - :cpp:class:`IndicatorLampLampStyleCapability <gui_forms::IndicatorLampLampStyleCapability>`
@@ -265,11 +265,11 @@ Related types
    * - :cpp:class:`IndicatorLampLightPlanesCapability <gui_forms::IndicatorLampLightPlanesCapability>`
      - The baked light planes the lens is composited from, by name: a bake in the windows' light-plane directory (ApplicationResources::set_light_plane_directory), 1 to 64 lower-case letters, digits and '_', or empty for the theme's lens (std::invalid_argument otherwise).
    * - :cpp:class:`IndicatorLampStateChoiceCapability <gui_forms::IndicatorLampStateChoiceCapability>`
-     - Whether the lamp is off, on, showing an error, or failing (fault: lit in the error colour, flickering and stuttering as a failing lamp does, steady under reduced motion).
+     - Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion).
    * - :cpp:class:`IndicatorLampTextCapability <gui_forms::IndicatorLampTextCapability>`
      - The legend beside the lens, which also names the lamp to assistive technology; empty for a lens alone.
    * - :cpp:class:`InfoBanner::Parts <gui_forms::InfoBanner::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`InfoBannerCapabilities <gui_forms::InfoBannerCapabilities>`
      - Every InfoBanner capability, in the order the declaring class takes them.
    * - :cpp:class:`InfoBannerClosableCapability <gui_forms::InfoBannerClosableCapability>`
@@ -281,7 +281,7 @@ Related types
    * - :cpp:class:`InfoBannerTitleCapability <gui_forms::InfoBannerTitleCapability>`
      - The banner's title, drawn in a heavier weight before the message; it names the banner to assistive technology.
    * - :cpp:class:`Label::Parts <gui_forms::Label::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's.
+     - The parts it publishes, as dot members (see Control::Parts); its states are Control's.
    * - :cpp:class:`LabelAlignmentCapability <gui_forms::LabelAlignmentCapability>`
      - Horizontal placement of the text: start, center or end.
    * - :cpp:class:`LabelCapabilities <gui_forms::LabelCapabilities>`
@@ -303,29 +303,29 @@ Related types
    * - :cpp:class:`LabelVerticalAlignmentCapability <gui_forms::LabelVerticalAlignmentCapability>`
      - Vertical placement of the text: start, center or end.
    * - :cpp:class:`LcdGauge::Parts <gui_forms::LcdGauge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`LcdGaugeBacklightCapability <gui_forms::LcdGaugeBacklightCapability>`
      - How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second).
    * - :cpp:class:`LcdGaugeCapabilities <gui_forms::LcdGaugeCapabilities>`
      - Every LcdGauge capability, in the order the declaring class takes them.
    * - :cpp:class:`LcdGaugeLampColorCapability <gui_forms::LcdGaugeLampColorCapability>`
-     - The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+     - The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
    * - :cpp:class:`LcdLampTiming <gui_forms::LcdLampTiming>`
      - The lamp's motion, in seconds, as the theme sets it (the lcd_film primitive's blink_period, flash_rate, timed_hold and timed_fade).
    * - :cpp:class:`LcdPane::Parts <gui_forms::LcdPane::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`LcdPaneBacklightCapability <gui_forms::LcdPaneBacklightCapability>`
      - How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second).
    * - :cpp:class:`LcdPaneCapabilities <gui_forms::LcdPaneCapabilities>`
      - Every LcdPane capability, in the order the declaring class takes them.
    * - :cpp:class:`LcdPaneLampColorCapability <gui_forms::LcdPaneLampColorCapability>`
-     - The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+     - The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
    * - :cpp:class:`LcdPaneTextCapability <gui_forms::LcdPaneTextCapability>`
      - The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off.
    * - :cpp:class:`LinearGauge::Parts <gui_forms::LinearGauge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`PictureBox::Parts <gui_forms::PictureBox::Parts>`
-     - Stage T1 anatomy, as dot members: Panel's parts and the image.
+     - The parts it publishes, as dot members: Panel's parts and the image.
    * - :cpp:class:`PictureBoxCapabilities <gui_forms::PictureBoxCapabilities>`
      - Every PictureBox capability, in the order the declaring class takes them.
    * - :cpp:class:`PictureBoxImageCapability <gui_forms::PictureBoxImageCapability>`
@@ -335,7 +335,7 @@ Related types
    * - :cpp:class:`PictureBoxSizeModePropertyCapability <gui_forms::PictureBoxSizeModePropertyCapability>`
      - How the image is placed and scaled (SizeMode): normal, stretch_image, auto_size, center_image or zoom.
    * - :cpp:class:`PieChart::Parts <gui_forms::PieChart::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`PieChart::Slice <gui_forms::PieChart::Slice>`
      - One slice of a :cpp:class:`PieChart <gui_forms::PieChart>`, as ``realized_slices()`` returns every slice in the order given: ``index``; ``stable_id``, the slice's own; and its ``parts`` and ``states``.
    * - :cpp:class:`PieChart::SliceParts <gui_forms::PieChart::SliceParts>`
@@ -349,7 +349,7 @@ Related types
    * - :cpp:class:`PieChartLabelStyleCapability <gui_forms::PieChartLabelStyleCapability>`
      - Where each slice's share is written (Windows Forms' PieLabelStyle).
    * - :cpp:class:`PieChartLegendVisibleCapability <gui_forms::PieChartLegendVisibleCapability>`
-     - Whether the legend beside the pie lists the slices with their colours.
+     - Whether the legend beside the pie lists the slices with their colors.
    * - :cpp:class:`PieChartStartAngleCapability <gui_forms::PieChartStartAngleCapability>`
      - Where the first slice starts, in degrees clockwise from the top (Windows Forms' PieStartAngle), from 0 to below 360; outside throws std::invalid_argument.
    * - :cpp:class:`PieSlice <gui_forms::PieSlice>`
@@ -359,13 +359,13 @@ Related types
    * - :cpp:class:`PieSliceSelection <gui_forms::PieSliceSelection>`
      - A change of the selected slice, after it happened: each ID, or none.
    * - :cpp:class:`Plot3DView::Parts <gui_forms::Plot3DView::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`Plot3DView::States <gui_forms::Plot3DView::States>`
      - :cpp:class:`Plot3DView <gui_forms::Plot3DView>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: :cpp:class:`Control <gui_forms::Control>`'s five (``normal``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``).
    * - :cpp:class:`Plot3DViewCapabilities <gui_forms::Plot3DViewCapabilities>`
      - Every Plot3DView capability, in the order the declaring class takes them.
    * - :cpp:class:`Plot3DViewLabelsAlongAxisCapability <gui_forms::Plot3DViewLabelsAlongAxisCapability>`
-     - Whether a steep axis's title is turned along it (screen-facing otherwise; owner decision 2026-11-13).
+     - Whether a steep axis's title is turned along it.
    * - :cpp:class:`Plot3DViewShowAxesCapability <gui_forms::Plot3DViewShowAxesCapability>`
      - Whether the axis lines, ticks, tick labels and axis titles are drawn.
    * - :cpp:class:`Plot3DViewShowGridCapability <gui_forms::Plot3DViewShowGridCapability>`
@@ -373,7 +373,7 @@ Related types
    * - :cpp:class:`Plot3DViewShowPanesCapability <gui_forms::Plot3DViewShowPanesCapability>`
      - Whether the three back panes of the box are filled.
    * - :cpp:class:`Plot3DViewWheelZoomCapability <gui_forms::Plot3DViewWheelZoomCapability>`
-     - Whether the wheel zooms about the pointer (owner decision 2026-11-13: on).
+     - Whether the wheel zooms about the pointer.
    * - :cpp:class:`PlotAnnotationItemCapabilities <gui_forms::PlotAnnotationItemCapabilities>`
      - Every PlotAnnotationItem capability, in the order the declaring class takes them.
    * - :cpp:class:`PlotAnnotationItemTextCapability <gui_forms::PlotAnnotationItemTextCapability>`
@@ -401,17 +401,17 @@ Related types
    * - :cpp:class:`PlotCustomExtent <gui_forms::PlotCustomExtent>`
      - The data rectangle a custom series covers, in its axes' units; either range invalid (PlotRange::valid) when it covers nothing.
    * - :cpp:class:`PlotCustomSeries <gui_forms::PlotCustomSeries>`
-     - A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme colour, and draws only its marks.
+     - A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme color, and draws only its marks.
    * - :cpp:class:`PlotHandle <gui_forms::PlotHandle>`
      - One handle, in the data coordinates of the plot's first axes: ``x`` and ``y`` for a point, ``x`` for a vertical line and ``y`` for a horizontal one (the other is kept and ignored).
    * - :cpp:class:`PlotHandleMove <gui_forms::PlotHandleMove>`
      - A handle's position during or after a drag (PlotView::handle_moved and handle_committed): ``end`` is DragEnd::none while dragging, the commit's end (dropped or free) in handle_committed, and the end that restored the handle (escaped, capture_lost and the rest) in the last handle_moved, whose position is then the position before the drag.
    * - :cpp:class:`PlotHeatmapSeries <gui_forms::PlotHeatmapSeries>`
-     - A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], coloured through a built-in colormap over ``domain`` (the finite values' extent unless set).
+     - A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], colored through a built-in colormap over ``domain`` (the finite values' extent unless set).
    * - :cpp:class:`PlotHistogramSeries <gui_forms::PlotHistogramSeries>`
-     - A histogram (P2): ``samples`` counted into ``bins`` fixed bins over their finite extent (or a set range), drawn as bars in the series colour.
+     - A histogram (P2): ``samples`` counted into ``bins`` fixed bins over their finite extent (or a set range), drawn as bars in the series color.
    * - :cpp:class:`PlotPalette <gui_forms::PlotPalette>`
-     - The colours PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots.
+     - The colors PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots.
    * - :cpp:class:`PlotPointPick <gui_forms::PlotPointPick>`
      - A point the pointer or the keyboard cursor picked (PlotView::point_picked).
    * - :cpp:class:`PlotQuery <gui_forms::PlotQuery>`
@@ -431,7 +431,7 @@ Related types
    * - :cpp:class:`PlotSeriesItemYAxisCapability <gui_forms::PlotSeriesItemYAxisCapability>`
      - The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first).
    * - :cpp:class:`PlotView::Parts <gui_forms::PlotView::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`PlotView::States <gui_forms::PlotView::States>`
      - :cpp:class:`PlotView <gui_forms::PlotView>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: :cpp:class:`Control <gui_forms::Control>`'s five (``normal``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``).
    * - :cpp:class:`PlotViewCapabilities <gui_forms::PlotViewCapabilities>`
@@ -449,7 +449,7 @@ Related types
    * - :cpp:class:`PlotViewTitleCapability <gui_forms::PlotViewTitleCapability>`
      - The words drawn above the plot, and its accessible name by default.
    * - :cpp:class:`ProgressBar::Parts <gui_forms::ProgressBar::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ProgressBar::States <gui_forms::ProgressBar::States>`
      - :cpp:class:`ProgressBar <gui_forms::ProgressBar>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``indeterminate``, ``enabled``, ``disabled`` and ``reduced_motion``.
    * - :cpp:class:`ProgressBarAnimationAppearance <gui_forms::ProgressBarAnimationAppearance>`
@@ -459,11 +459,11 @@ Related types
    * - :cpp:class:`ProgressBarAnimationPeriodCapability <gui_forms::ProgressBarAnimationPeriodCapability>`
      - The period of the indeterminate motion, at least 100 milliseconds (else std::invalid_argument).
    * - :cpp:class:`ProgressBarAppearanceCapability <gui_forms::ProgressBarAppearanceCapability>`
-     - The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+     - The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
    * - :cpp:class:`ProgressBarCapabilities <gui_forms::ProgressBarCapabilities>`
      - Every ProgressBar capability, in the order the declaring class takes them.
    * - :cpp:class:`ProgressBarEffectCapability <gui_forms::ProgressBarEffectCapability>`
-     - The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+     - The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
    * - :cpp:class:`ProgressBarEffectInputCapability <gui_forms::ProgressBarEffectInputCapability>`
      - The input the bar grants its effect: none, the pointer, or the pointer and keys.
    * - :cpp:class:`ProgressBarEffectSeedCapability <gui_forms::ProgressBarEffectSeedCapability>`
@@ -483,7 +483,7 @@ Related types
    * - :cpp:class:`ProgressPulse <gui_forms::ProgressPulse>`
      - A soft luminance band sweeping along the fill (ProgressBarVisualStyle:: pulse).
    * - :cpp:class:`ProgressRing::Parts <gui_forms::ProgressRing::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ProgressRingCapabilities <gui_forms::ProgressRingCapabilities>`
      - Every ProgressRing capability, in the order the declaring class takes them.
    * - :cpp:class:`ProgressRingIndeterminateCapability <gui_forms::ProgressRingIndeterminateCapability>`
@@ -497,11 +497,11 @@ Related types
    * - :cpp:class:`ProgressStripes <gui_forms::ProgressStripes>`
      - Marching diagonal stripes over the fill (ProgressBarVisualStyle:: marching_stripes and the moving-stripes overlay): filled bands clipped to the fill's inner shape, leaning back from the leading edge and travelling toward it, anchored to the track's start edge so a growing fill does not shift them.
    * - :cpp:class:`ProgressStripeView <gui_forms::ProgressStripeView>`
-     - The marching stripes' geometry and colours (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs.
+     - The marching stripes' geometry and colors (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs.
    * - :cpp:class:`ProgressWovenStripes <gui_forms::ProgressWovenStripes>`
      - Randomly woven stripes (owner amendment, 2026-11-02): setup chooses which stripes exist, where and in what order at random; run weaves each in as the fraction passes its threshold, and shimmers them.
    * - :cpp:class:`RadialGauge::Parts <gui_forms::RadialGauge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`RisingBody <gui_forms::RisingBody>`
      - One bubble rising in the fill, or one puff of steam rising above the bar.
    * - :cpp:class:`ScopeSweep <gui_forms::ScopeSweep>`
@@ -509,7 +509,7 @@ Related types
    * - :cpp:class:`SevenSegmentCell <gui_forms::SevenSegmentCell>`
      - One cell of a seven-segment reading: the lit segments, as bits from a (the top bar, bit 0) clockwise through f (the upper left, bit 5) to g (the middle bar, bit 6); whether its decimal point is lit; and whether it is a colon cell, which is half a digit wide and shows two dots instead.
    * - :cpp:class:`SevenSegmentDisplay::Parts <gui_forms::SevenSegmentDisplay::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SevenSegmentDisplayCapabilities <gui_forms::SevenSegmentDisplayCapabilities>`
      - Every SevenSegmentDisplay capability, in the order the declaring class takes them.
    * - :cpp:class:`SevenSegmentDisplayDigitCountCapability <gui_forms::SevenSegmentDisplayDigitCountCapability>`
@@ -519,7 +519,7 @@ Related types
    * - :cpp:class:`SevenSegmentDisplayTextCapability <gui_forms::SevenSegmentDisplayTextCapability>`
      - The reading the cells show, right-aligned: digits, the hexadecimal letters, the letters a seven-segment cell can form, '-', '_', '=', the degree sign and spaces; '.' and ',' light the previous cell's point and ':' is a colon cell.
    * - :cpp:class:`Sparkline::Parts <gui_forms::Sparkline::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`Sparkline::States <gui_forms::Sparkline::States>`
      - :cpp:class:`Sparkline <gui_forms::Sparkline>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``enabled`` and ``disabled``.
    * - :cpp:class:`SparklineCapabilities <gui_forms::SparklineCapabilities>`
@@ -533,19 +533,19 @@ Related types
    * - :cpp:class:`SparklineWorkspace <gui_forms::SparklineWorkspace>`
      - The storage paint_sparkline reuses from paint to paint: one per drawn sparkline (a grid cell keeps one per column, reused across rows).
    * - :cpp:class:`Spinner::Parts <gui_forms::Spinner::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SpinnerActiveCapability <gui_forms::SpinnerActiveCapability>`
      - Whether the spinner shows and turns; an inactive spinner draws nothing and reports no busy state.
    * - :cpp:class:`SpinnerCapabilities <gui_forms::SpinnerCapabilities>`
      - Every Spinner capability, in the order the declaring class takes them.
    * - :cpp:class:`StepIndicator::Parts <gui_forms::StepIndicator::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
+     - The parts it publishes, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
    * - :cpp:class:`StepIndicatorCapabilities <gui_forms::StepIndicatorCapabilities>`
      - Every StepIndicator capability, in the order the declaring class takes them.
    * - :cpp:class:`StepIndicatorCurrentStepCapability <gui_forms::StepIndicatorCurrentStepCapability>`
      - The step under way, counted from zero; the steps before it are complete.
    * - :cpp:class:`SweepScope::Parts <gui_forms::SweepScope::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SweepScope::States <gui_forms::SweepScope::States>`
      - :cpp:class:`SweepScope <gui_forms::SweepScope>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``enabled``, ``disabled`` and ``reduced_motion``.
    * - :cpp:class:`SweepScopeCapabilities <gui_forms::SweepScopeCapabilities>`
@@ -555,7 +555,7 @@ Related types
    * - :cpp:class:`SweepScopePeriodCapability <gui_forms::SweepScopePeriodCapability>`
      - How long the sweep takes to cross the trace once, from 0.1 to 60 seconds (std::out_of_range outside them); the table value is in seconds.
    * - :cpp:class:`TextBlock::Parts <gui_forms::TextBlock::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's.
+     - The parts it publishes, as dot members (see Control::Parts); its states are Control's.
    * - :cpp:class:`TextBlockCapabilities <gui_forms::TextBlockCapabilities>`
      - Every TextBlock capability, in the order the declaring class takes them.
    * - :cpp:class:`TextBlockFontCapability <gui_forms::TextBlockFontCapability>`
@@ -565,11 +565,11 @@ Related types
    * - :cpp:class:`TextBlockTextAlignCapability <gui_forms::TextBlockTextAlignCapability>`
      - CSS text-align; start and end follow the effective layout direction (std::invalid_argument outside the enumeration).
    * - :cpp:class:`Toast::Parts <gui_forms::Toast::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ToastContent <gui_forms::ToastContent>`
      - What a Toast says, fixed when it is made: its message, the text of its action button (empty for none), its severity and whether it shows a close mark.
    * - :cpp:class:`WovenStripe <gui_forms::WovenStripe>`
-     - One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which colour and the fraction at which it weaves in.
+     - One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which color and the fraction at which it weaves in.
 
 .. cpp:namespace:: gui_forms
 
@@ -577,13 +577,19 @@ Related types
 
    ``#include <gui_forms/controls/badge.hpp>`` (:src:`source <include/gui_forms/controls/badge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``chip`` is the drawn pill or dot and ``label`` the text inside it; both are absent while the badge is hidden, and ``label`` in dot mode.
+   The parts it publishes, as dot members (see Control::Parts). ``chip`` is the drawn pill or dot and ``label`` the text inside it; both are absent while the badge is hidden, and ``label`` in dot mode.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry chip
 
+      The ``chip`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -629,7 +635,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, BadgeCountCapability<Declaring>> count
 
-      Default: ``{0U}``.
+      The number the badge shows in count mode; zero hides the chip unless show_zero is set. Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -648,7 +654,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, BadgeMaximumCapability<Declaring>> maximum
 
-      Default: ``{99U}``.
+      The largest count shown as it is (99 by default); a larger count shows the maximum followed by "+". Zero throws std::invalid_argument. Default: ``{99U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -667,7 +673,7 @@ Related types
 
    .. cpp:member:: PropertyCell<BadgeMode, BadgeModeCapability<Declaring>> mode
 
-      Default: ``{BadgeMode::count}``.
+      Whether the badge shows a count chip or a dot without text. Default: ``{BadgeMode::count}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -686,23 +692,35 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, BadgeShowZeroCapability<Declaring>> show_zero
 
+      Whether a zero count still shows its chip; off by default.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: EmptyState::Parts final
 
    ``#include <gui_forms/controls/empty_state.hpp>`` (:src:`source <include/gui_forms/controls/empty_state.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``icon`` is the picture, ``caption`` the title, ``label`` the description and ``content`` the action's slot; each is absent while it has nothing to show.
+   The parts it publishes, as dot members (see Control::Parts). ``icon`` is the picture, ``caption`` the title, ``label`` the description and ``content`` the action's slot; each is absent while it has nothing to show.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry icon
+
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption
 
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -744,6 +762,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, EmptyStateDescriptionCapability<Declaring>> description
 
+      The line below the title that says why, or what to do next; it describes the control to assistive technology. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> EmptyStateImageCapability
@@ -761,6 +781,8 @@ Related types
 
    .. cpp:member:: PropertyCell<ImageId, EmptyStateImageCapability<Declaring>> image
 
+      The picture above the title, an ImageId into the window's ImageRegistry, drawn in a 48-unit square; none by default.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> EmptyStateTitleCapability
@@ -777,6 +799,8 @@ Related types
       Writes ``title``; ``(*control).title = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, EmptyStateTitleCapability<Declaring>> title
+
+      The heading that says what is empty, such as "No messages"; it names the control to assistive technology. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -830,7 +854,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, GaugeBaseDecimalPlacesCapability<Declaring>> decimal_places
 
-      Default: ``{0U}``.
+      Digits after the decimal point in the shown value, at most 6 (std::invalid_argument). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -849,6 +873,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, GaugeBaseHighAlarmCapability<Declaring>> high_alarm
 
+      The value above which the gauge is in alarm, or none. A present value that is not finite throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> GaugeBaseLowAlarmCapability
@@ -865,6 +891,8 @@ Related types
       Writes ``low_alarm``; ``(*control).low_alarm = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, GaugeBaseLowAlarmCapability<Declaring>> low_alarm
+
+      The value below which the gauge is in alarm, or none. A present value that is not finite throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -883,7 +911,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, GaugeBaseShowValueCapability<Declaring>> show_value
 
-      Default: ``{true}``.
+      Whether the value is shown as text beside the scale. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -902,7 +930,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, GaugeBaseTickFrequencyCapability<Declaring>> tick_frequency
 
-      Default: ``{10.0}``.
+      Distance in value units between scale marks; zero draws none. Negative or not finite throws std::invalid_argument. Default: ``{10.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -921,6 +949,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, GaugeBaseUnitsCapability<Declaring>> units
 
+      The unit shown after the value, such as "kPa"; empty for none. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HelpBook::LinkParts final
@@ -931,25 +961,39 @@ Related types
 
    .. cpp:member:: PartGeometry link_text
 
+      The ``link_text`` part of one realized link: its bounds, presence and states (PartGeometry).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HelpBook::Parts final
 
    ``#include <gui_forms/controls/help_book.hpp>`` (:src:`source <include/gui_forms/controls/help_book.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry paper
+
+      The ``paper`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry title
 
+      The ``title`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry rule
+
+      The ``rule`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry close
 
+      The ``close`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry body
+
+      The ``body`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry code_span
 
@@ -957,31 +1001,59 @@ Related types
 
    .. cpp:member:: PartGeometry code_block
 
+      The ``code_block`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry signature
+
+      The ``signature`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry signature_bar
 
+      The ``signature_bar`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry table_header
+
+      The ``table_header`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry table_cell
 
+      The ``table_cell`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry card
+
+      The ``card`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry find_match
 
+      The ``find_match`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry keyword
+
+      The ``keyword`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry type
 
+      The ``type`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry function
+
+      The ``function`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry string
 
+      The ``string`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry number
+
+      The ``number`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry comment
 
+      The ``comment`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry directive
+
+      The ``directive`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -993,7 +1065,11 @@ Related types
 
    .. cpp:member:: PartGeometry topic_bar
 
+      The ``topic_bar`` part of one realized topic: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry expander
+
+      The ``expander`` part of one realized topic: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1546,7 +1622,7 @@ Related types
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
 
-   What a link destination is in a help body (study section 4): a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
+   What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
 
    .. cpp:member:: HelpLinkKind kind
 
@@ -2182,15 +2258,23 @@ Related types
 
    ``#include <gui_forms/controls/indicator_lamp.hpp>`` (:src:`source <include/gui_forms/controls/indicator_lamp.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``bezel`` is the ring the lens sits in (absent for a pinpoint), ``lens`` the glass that lights (a pinpoint's dot), and ``label`` the legend, absent while the text is empty.
+   The parts it publishes, as dot members (see Control::Parts). ``bezel`` is the ring the lens sits in (absent for a pinpoint), ``lens`` the glass that lights (a pinpoint's dot), and ``label`` the legend, absent while the text is empty.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry bezel
+
+      The ``bezel`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry lens
 
+      The ``lens`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2205,7 +2289,7 @@ Related types
 
    .. cpp:member:: IndicatorLampState state
 
-      Whether the lamp is off, on, showing an error, or failing (fault: lit in the error colour, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
+      Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
 
    .. cpp:member:: std::string text
 
@@ -2217,7 +2301,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every colour), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored colour, so not in forced high contrast. An error always lights in the error colour (with a bake, lamp red).
+      The color the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every color), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored color, so not in forced high contrast. An error always lights in the error color (with a bake, lamp red).
 
    .. cpp:member:: IndicatorLampStyle lamp_style
 
@@ -2233,7 +2317,7 @@ Related types
 
    ``#include <gui_forms/controls/indicator_lamp_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/indicator_lamp_capabilities.hpp>`)
 
-   The colour the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every colour), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored colour, so not in forced high contrast. An error always lights in the error colour (with a bake, lamp red).
+   The color the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every color), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored color, so not in forced high contrast. An error always lights in the error color (with a bake, lamp red).
 
 
    .. rubric:: Methods
@@ -2243,6 +2327,8 @@ Related types
       Writes ``lamp_color``; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, IndicatorLampLampColorCapability<Declaring>> lamp_color
+
+      The color the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every color), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored color, so not in forced high contrast. An error always lights in the error color (with a bake, lamp red).
 
 .. cpp:namespace:: gui_forms
 
@@ -2261,6 +2347,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, IndicatorLampLampSparkleCapability<Declaring>> lamp_sparkle
 
+      Whether the lit jewel sparkles as a string of Christmas lights does (engine_light::lamp_sparkle_glints): now and then a small glint swells and fades in one of the crown's facets, slow and seeded by the stable id so every run repeats, well under three flashes a second, and none under reduced motion. Only a lens composited from a jewel's bake, or a pinpoint, sparkles, while it is on or showing an error; a failing lamp flickers instead.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> IndicatorLampLampStyleCapability
@@ -2278,7 +2366,7 @@ Related types
 
    .. cpp:member:: PropertyCell<IndicatorLampStyle, IndicatorLampLampStyleCapability<Declaring>> lamp_style
 
-      Default: ``{IndicatorLampStyle::lens}``.
+      How the lamp draws: a lens in a bezel, or a pinpoint, a tiny accent light for status (a dot 6 units across, no bezel, the legend close beside it), which never shows a bake (std::invalid_argument outside them). Never clickable either way. Default: ``{IndicatorLampStyle::lens}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2297,13 +2385,15 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, IndicatorLampLightPlanesCapability<Declaring>> light_planes
 
+      The baked light planes the lens is composited from, by name: a bake in the windows' light-plane directory (ApplicationResources::set_light_plane_directory), 1 to 64 lower-case letters, digits and '_', or empty for the theme's lens (std::invalid_argument otherwise). With the bake present the lens takes its aspect and whole look, its body included, and the bezel gives way; without it, and in forced high contrast, the theme's lens is drawn.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> IndicatorLampStateChoiceCapability
 
    ``#include <gui_forms/controls/indicator_lamp_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/indicator_lamp_capabilities.hpp>`)
 
-   Whether the lamp is off, on, showing an error, or failing (fault: lit in the error colour, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
+   Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
 
 
    .. rubric:: Methods
@@ -2314,7 +2404,7 @@ Related types
 
    .. cpp:member:: PropertyCell<IndicatorLampState, IndicatorLampStateChoiceCapability<Declaring>> state
 
-      Default: ``{IndicatorLampState::off}``.
+      Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion. Default: ``{IndicatorLampState::off}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2333,29 +2423,47 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, IndicatorLampTextCapability<Declaring>> text
 
+      The legend beside the lens, which also names the lamp to assistive technology; empty for a lens alone. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: InfoBanner::Parts final
 
    ``#include <gui_forms/controls/info_banner.hpp>`` (:src:`source <include/gui_forms/controls/info_banner.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``face`` is the notice surface, ``keyline`` the severity's rule along the start edge, ``icon`` the severity mark, ``caption`` the title, ``label`` the message, ``actuator`` the close mark (absent unless closable; hot and pressed as the pointer is) and ``content`` the action's slot (absent without an action). An empty title or message publishes no caption or label. The icon and the actuator take the glyph role, the role that draws a mark.
+   The parts it publishes, as dot members (see Control::Parts). ``face`` is the notice surface, ``keyline`` the severity's rule along the start edge, ``icon`` the severity mark, ``caption`` the title, ``label`` the message, ``actuator`` the close mark (absent unless closable; hot and pressed as the pointer is) and ``content`` the action's slot (absent without an action). An empty title or message publishes no caption or label. The icon and the actuator take the glyph role, the role that draws a mark.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry keyline
 
+      The ``keyline`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry icon
+
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption
 
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry actuator
 
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2370,7 +2478,7 @@ Related types
 
    .. cpp:member:: NoticeSeverity severity
 
-      How much the message matters: information, warning, success or error. It chooses the icon, the keyline's colour and the banner's one custom state.
+      How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state.
 
    .. cpp:member:: std::string title
 
@@ -2401,7 +2509,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, InfoBannerClosableCapability<Declaring>> closable
 
-      Default: ``{true}``.
+      Whether the banner shows a close actuator, takes focus and closes on Escape; on by default. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2420,13 +2528,15 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, InfoBannerMessageCapability<Declaring>> message
 
+      The banner's message, on the line below the title; it describes the banner to assistive technology. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> InfoBannerSeverityCapability
 
    ``#include <gui_forms/controls/info_banner_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/info_banner_capabilities.hpp>`)
 
-   How much the message matters: information, warning, success or error. It chooses the icon, the keyline's colour and the banner's one custom state.
+   How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state.
 
 
    .. rubric:: Methods
@@ -2437,7 +2547,7 @@ Related types
 
    .. cpp:member:: PropertyCell<NoticeSeverity, InfoBannerSeverityCapability<Declaring>> severity
 
-      Default: ``{NoticeSeverity::information}``.
+      How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state. Default: ``{NoticeSeverity::information}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2456,17 +2566,23 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, InfoBannerTitleCapability<Declaring>> title
 
+      The banner's title, drawn in a heavier weight before the message; it names the banner to assistive technology. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: Label::Parts final
 
    ``#include <gui_forms/controls/label.hpp>`` (:src:`source <include/gui_forms/controls/label.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's.
+   The parts it publishes, as dot members (see Control::Parts); its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2485,7 +2601,7 @@ Related types
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, LabelAlignmentCapability<Declaring>> alignment
 
-      Default: ``{HorizontalAlignment::start}``.
+      Horizontal placement of the text: start, center or end. Default: ``{HorizontalAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2555,6 +2671,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<FontSpec>, LabelFontCapability<Declaring>> font
 
+      The label's own font; empty takes the theme typography of text_style_role (resolved_font). Must be a valid font specification (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> LabelLineSpacingCapability
@@ -2572,7 +2690,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, LabelLineSpacingCapability<Declaring>> line_spacing
 
-      Default: ``{1.25}``.
+      The line height as a multiple of the font's; from 0.75 to 3.0 (std::invalid_argument). Default: ``{1.25}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2591,7 +2709,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, LabelMaximumLinesCapability<Declaring>> maximum_lines
 
-      Default: ``{0U}``.
+      The most lines measured and painted; zero keeps every line. Semantics keep the complete text. At most 4096 (std::out_of_range). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2610,7 +2728,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TextCaseTransform, LabelTextCaseTransformCapability<Declaring>> text_case_transform
 
-      Default: ``{TextCaseTransform::none}``.
+      How the shown text is cased: none, uppercase_ascii or lowercase_ascii; the text itself is unchanged. Default: ``{TextCaseTransform::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2629,7 +2747,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TextStyleRole, LabelTextStyleRoleCapability<Declaring>> text_style_role
 
-      Default: ``{TextStyleRole::body}``.
+      The theme typography role the label takes while it has no font of its own: body, control, caption, heading, title or monospace. Default: ``{TextStyleRole::body}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2648,7 +2766,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TextWrapping, LabelTextWrappingCapability<Declaring>> text_wrapping
 
-      Default: ``{TextWrapping::no_wrap}``.
+      Whether the text wraps at word boundaries: no_wrap or word. Default: ``{TextWrapping::no_wrap}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2667,7 +2785,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, LabelUseMnemonicCapability<Declaring>> use_mnemonic
 
-      Default: ``{true}``.
+      Whether an ampersand in the text marks the access key (UseMnemonic). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2686,7 +2804,7 @@ Related types
 
    .. cpp:member:: PropertyCell<VerticalAlignment, LabelVerticalAlignmentCapability<Declaring>> vertical_alignment
 
-      Default: ``{VerticalAlignment::center}``.
+      Vertical placement of the text: start, center or end. Default: ``{VerticalAlignment::center}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2694,17 +2812,27 @@ Related types
 
    ``#include <gui_forms/controls/lcd_gauge.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``face`` is the film, ``scale`` the arc's box, ``needle`` the hub's box and ``glass`` the glass over the whole.
+   The parts it publishes, as dot members (see Control::Parts). ``face`` is the film, ``scale`` the arc's box, ``needle`` the hub's box and ``glass`` the glass over the whole.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scale
 
+      The ``scale`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry needle
 
+      The ``needle`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry glass
+
+      The ``glass`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2723,7 +2851,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LcdBacklight, LcdGaugeBacklightCapability<Declaring>> backlight
 
-      Default: ``{LcdBacklight::off}``.
+      How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling. Default: ``{LcdBacklight::off}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2742,7 +2870,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2750,7 +2878,7 @@ Related types
 
    ``#include <gui_forms/controls/lcd_gauge_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge_capabilities.hpp>`)
 
-   The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+   The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 
    .. rubric:: Methods
@@ -2760,6 +2888,8 @@ Related types
       Writes ``lamp_color``; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdGaugeLampColorCapability<Declaring>> lamp_color
+
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2791,15 +2921,23 @@ Related types
 
    ``#include <gui_forms/controls/lcd_pane.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``backing`` is the film, ``dots`` the grid's active area and ``glass`` the pane's glass (all three the client area but ``dots``).
+   The parts it publishes, as dot members (see Control::Parts). ``backing`` is the film, ``dots`` the grid's active area and ``glass`` the pane's glass (all three the client area but ``dots``).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry backing
+
+      The ``backing`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry dots
 
+      The ``dots`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry glass
+
+      The ``glass`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2818,7 +2956,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LcdBacklight, LcdPaneBacklightCapability<Declaring>> backlight
 
-      Default: ``{LcdBacklight::off}``.
+      How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling. Default: ``{LcdBacklight::off}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2841,7 +2979,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2849,7 +2987,7 @@ Related types
 
    ``#include <gui_forms/controls/lcd_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane_capabilities.hpp>`)
 
-   The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+   The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 
    .. rubric:: Methods
@@ -2859,6 +2997,8 @@ Related types
       Writes ``lamp_color``; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdPaneLampColorCapability<Declaring>> lamp_color
+
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2877,25 +3017,39 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, LcdPaneTextCapability<Declaring>> text
 
+      The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off. It is the pane's value to assistive technology, and its name while the accessible name is empty. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: LinearGauge::Parts final
 
    ``#include <gui_forms/controls/linear_gauge.hpp>`` (:src:`source <include/gui_forms/controls/linear_gauge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``alarm_zone`` spans the alarm segments and is absent without alarm limits inside the range; ``caption`` is absent while show_value is clear.
+   The parts it publishes, as dot members (see Control::Parts). ``alarm_zone`` spans the alarm segments and is absent without alarm limits inside the range; ``caption`` is absent while show_value is clear.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry alarm_zone
 
+      The ``alarm_zone`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry trace
+
+      The ``trace`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry graticule
 
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2903,15 +3057,23 @@ Related types
 
    ``#include <gui_forms/controls/picture_box.hpp>`` (:src:`source <include/gui_forms/controls/picture_box.hpp>`)
 
-   Stage T1 anatomy, as dot members: Panel's parts and the image.
+   The parts it publishes, as dot members: Panel's parts and the image.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry image
+
+      The ``image`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2953,6 +3115,8 @@ Related types
 
    .. cpp:member:: PropertyCell<ImageId, PictureBoxImageCapability<Declaring>> image
 
+      The generational image resource shown (Image); an ImageId into the window's ImageRegistry. A change raises image_changed. clear_image() resets it.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> PictureBoxImageOpacityCapability
@@ -2970,7 +3134,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PictureBoxImageOpacityCapability<Declaring>> image_opacity
 
-      Default: ``{1.0}``.
+      The image's opacity from zero through one; anything else, or a value that is not finite, throws std::invalid_argument. Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2989,7 +3153,7 @@ Related types
 
    .. cpp:member:: PropertyCell<PictureBoxSizeMode, PictureBoxSizeModePropertyCapability<Declaring>> size_mode
 
-      Default: ``{PictureBoxSizeMode::normal}``.
+      How the image is placed and scaled (SizeMode): normal, stretch_image, auto_size, center_image or zoom. Default: ``{PictureBoxSizeMode::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2997,15 +3161,23 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry legend
 
+      The ``legend`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3019,9 +3191,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the slice's semantic node.
+
    .. cpp:member:: SliceParts parts
 
+      The slice's parts, as dot members.
+
    .. cpp:member:: SliceStates states
+
+      The slice's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -3029,15 +3207,23 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   The "slice" item system: one slice, its identity the slice's. ``slice`` bounds the slice's wedge (its centre angle's box, not the wedge itself: slice_at hit tests the wedge); ``slice_label`` its share's text; the legend entry is ``legend_swatch`` (a well framing the colour) and ``legend_label``.
+   The "slice" item system: one slice, its identity the slice's. ``slice`` bounds the slice's wedge (its center angle's box, not the wedge itself: slice_at hit tests the wedge); ``slice_label`` its share's text; the legend entry is ``legend_swatch`` (a well framing the color) and ``legend_label``.
 
    .. cpp:member:: PartGeometry slice
 
+      The ``slice`` part of one realized slice: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry slice_label
+
+      The ``slice_label`` part of one realized slice: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry legend_swatch
 
+      The ``legend_swatch`` part of one realized slice: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry legend_label
+
+      The ``legend_label`` part of one realized slice: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3049,11 +3235,19 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized slice is in the ``hot`` state.
+
    .. cpp:member:: bool selected
+
+      Whether one realized slice is in the ``selected`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether one realized slice is in the ``focus_visible`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized slice is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -3085,7 +3279,7 @@ Related types
 
    .. cpp:member:: bool legend_visible
 
-      Whether the legend beside the pie lists the slices with their colours.
+      Whether the legend beside the pie lists the slices with their colors.
 
    .. cpp:member:: FontSpec font
 
@@ -3108,7 +3302,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PieChartDoughnutRadiusCapability<Declaring>> doughnut_radius
 
-      Default: ``{0.0}``.
+      The hole's radius as a percentage of the pie's (Windows Forms' DoughnutRadius), from 0 (a pie) to maximum_doughnut_radius; outside throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3127,7 +3321,7 @@ Related types
 
    .. cpp:member:: PropertyCell<PieChartLabelStyle, PieChartLabelStyleCapability<Declaring>> label_style
 
-      Default: ``{PieChartLabelStyle::inside}``.
+      Where each slice's share is written (Windows Forms' PieLabelStyle). Default: ``{PieChartLabelStyle::inside}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3135,7 +3329,7 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart_capabilities.hpp>`)
 
-   Whether the legend beside the pie lists the slices with their colours.
+   Whether the legend beside the pie lists the slices with their colors.
 
 
    .. rubric:: Methods
@@ -3146,7 +3340,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, PieChartLegendVisibleCapability<Declaring>> legend_visible
 
-      Default: ``{true}``.
+      Whether the legend beside the pie lists the slices with their colors. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3165,7 +3359,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PieChartStartAngleCapability<Declaring>> start_angle
 
-      Default: ``{0.0}``.
+      Where the first slice starts, in degrees clockwise from the top (Windows Forms' PieStartAngle), from 0 to below 360; outside throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3173,7 +3367,7 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   One slice. ``stable_id`` is unique within the chart and names the slice in the published anatomy and semantics. ``value`` is finite and not negative; a zero slice is kept, listed in the legend and drawn as nothing. ``color``, when present, is drawn as given (it is data); otherwise the theme's series colour for the slice's position.
+   One slice. ``stable_id`` is unique within the chart and names the slice in the published anatomy and semantics. ``value`` is finite and not negative; a zero slice is kept, listed in the legend and drawn as nothing. ``color``, when present, is drawn as given (it is data); otherwise the theme's series color for the slice's position.
 
    .. cpp:member:: std::string stable_id
 
@@ -3211,23 +3405,39 @@ Related types
 
    ``#include <gui_forms/controls/plot3d_view.hpp>`` (:src:`source <include/gui_forms/controls/plot3d_view.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry picture
 
+      The ``picture`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry x_axis
+
+      The ``x_axis`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry y_axis
 
+      The ``y_axis`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry z_axis
+
+      The ``z_axis`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry readout
 
+      The ``readout`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3239,13 +3449,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -3272,11 +3492,11 @@ Related types
 
    .. cpp:member:: bool wheel_zoom
 
-      Whether the wheel zooms about the pointer (owner decision 2026-11-13: on).
+      Whether the wheel zooms about the pointer.
 
    .. cpp:member:: bool labels_along_axis
 
-      Whether a steep axis's title is turned along it (screen-facing otherwise; owner decision 2026-11-13).
+      Whether a steep axis's title is turned along it.
 
 .. cpp:namespace:: gui_forms
 
@@ -3284,7 +3504,7 @@ Related types
 
    ``#include <gui_forms/controls/plot3d_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/plot3d_view_capabilities.hpp>`)
 
-   Whether a steep axis's title is turned along it (screen-facing otherwise; owner decision 2026-11-13).
+   Whether a steep axis's title is turned along it.
 
 
    .. rubric:: Methods
@@ -3294,6 +3514,8 @@ Related types
       Writes ``labels_along_axis``; ``(*control).labels_along_axis = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewLabelsAlongAxisCapability<Declaring>> labels_along_axis
+
+      Whether a steep axis's title is turned along it.
 
 .. cpp:namespace:: gui_forms
 
@@ -3312,7 +3534,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewShowAxesCapability<Declaring>> show_axes
 
-      Default: ``{true}``.
+      Whether the axis lines, ticks, tick labels and axis titles are drawn. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3331,7 +3553,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewShowGridCapability<Declaring>> show_grid
 
-      Default: ``{true}``.
+      Whether the grid is drawn on the back panes at the ticks. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3350,7 +3572,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewShowPanesCapability<Declaring>> show_panes
 
-      Default: ``{true}``.
+      Whether the three back panes of the box are filled. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3358,7 +3580,7 @@ Related types
 
    ``#include <gui_forms/controls/plot3d_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/plot3d_view_capabilities.hpp>`)
 
-   Whether the wheel zooms about the pointer (owner decision 2026-11-13: on).
+   Whether the wheel zooms about the pointer.
 
 
    .. rubric:: Methods
@@ -3369,7 +3591,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewWheelZoomCapability<Declaring>> wheel_zoom
 
-      Default: ``{true}``.
+      Whether the wheel zooms about the pointer. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3411,6 +3633,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, PlotAnnotationItemTextCapability<Declaring>> text
 
+      The annotation's words.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> PlotAnnotationItemXCapability
@@ -3428,7 +3652,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PlotAnnotationItemXCapability<Declaring>> x
 
-      Default: ``{0.0}``.
+      The anchor's x in the first horizontal axis's units. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3447,7 +3671,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PlotAnnotationItemYCapability<Declaring>> y
 
-      Default: ``{0.0}``.
+      The anchor's y in the first vertical axis's units. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3466,7 +3690,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, PlotAxisItemAutoFitCapability<Declaring>> auto_fit
 
-      Default: ``{true}``.
+      Whether the axis fits the data when the series change, until a gesture moves the view. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3524,7 +3748,7 @@ Related types
 
    .. cpp:member:: PropertyCell<PlotAxisDirection, PlotAxisItemDirectionCapability<Declaring>> direction
 
-      Default: ``{PlotAxisDirection::horizontal}``.
+      Which way the axis runs: horizontal (an x axis) or vertical (a y axis). Default: ``{PlotAxisDirection::horizontal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3543,7 +3767,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PlotAxisItemFollowSpanCapability<Declaring>> follow_span
 
-      Default: ``{0.0}``.
+      A horizontal axis's following window: above zero the axis shows the newest x and this span before it (a live plot's tail); zero turns following off. Negative or not finite throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3562,6 +3786,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, PlotAxisItemLabelCapability<Declaring>> label
 
+      The axis title drawn beside its tick labels.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> PlotAxisItemMaximumCapability
@@ -3579,7 +3805,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PlotAxisItemMaximumCapability<Declaring>> maximum
 
-      Default: ``{1.0}``.
+      The largest value shown until a gesture or a fit moves the view; finite (std::invalid_argument otherwise). Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3598,7 +3824,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, PlotAxisItemMinimumCapability<Declaring>> minimum
 
-      Default: ``{0.0}``.
+      The smallest value shown until a gesture or a fit moves the view; finite (std::invalid_argument otherwise). Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3617,7 +3843,7 @@ Related types
 
    .. cpp:member:: PropertyCell<PlotAxisScale, PlotAxisItemScaleCapability<Declaring>> scale
 
-      Default: ``{PlotAxisScale::linear}``.
+      How the axis maps values: linear, log10, symlog, time (UTC seconds) or category. Default: ``{PlotAxisScale::linear}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3641,7 +3867,7 @@ Related types
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
 
-   A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme colour, and draws only its marks. While installed, the item's points and ``kind`` are not drawn. The plot calls it on its UI thread, during its layout, paint and input: extent when it fits, mark_capacity before it paints, paint when the series is visible, pick on a click or crosshair move. A live plot (``live``) draws no custom series: its frame runs on another thread. After its content changes, the owner calls PlotSeriesItem::custom_changed so that the plot fits and repaints.
+   A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme color, and draws only its marks. While installed, the item's points and ``kind`` are not drawn. The plot calls it on its UI thread, during its layout, paint and input: extent when it fits, mark_capacity before it paints, paint when the series is visible, pick on a click or crosshair move. A live plot (``live``) draws no custom series: its frame runs on another thread. After its content changes, the owner calls PlotSeriesItem::custom_changed so that the plot fits and repaints.
 
 
    .. rubric:: Extension points
@@ -3652,11 +3878,11 @@ Related types
 
    .. cpp:function:: virtual std::size_t mark_capacity() const noexcept
 
-      The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
+      The most points, rectangles or colors one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: virtual plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) = 0
 
-      Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+      Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
 
    .. cpp:function:: virtual plots::PickResult pick(Point device, const plots::PlotTransform& transform) const
 
@@ -3708,7 +3934,7 @@ Related types
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
 
-   A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], coloured through a built-in colormap over :cpp:func:`domain <gui_forms::PlotHeatmapSeries::domain>` (the finite values' extent unless set). Its extent is the area; a pick names the cell under the pointer (element row \* columns + column, y its value).
+   A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], colored through a built-in colormap over :cpp:func:`domain <gui_forms::PlotHeatmapSeries::domain>` (the finite values' extent unless set). Its extent is the area; a pick names the cell under the pointer (element row \* columns + column, y its value).
 
 
    .. rubric:: Properties
@@ -3725,7 +3951,7 @@ Related types
 
    .. cpp:function:: void set_domain(stxlib::Optional<plots::PlotRange> domain)
 
-      A fixed colour domain (valid), or none to follow the values.
+      A fixed color domain (valid), or none to follow the values.
 
    .. cpp:function:: std::size_t rows() const noexcept
 
@@ -3751,11 +3977,11 @@ Related types
 
    .. cpp:function:: std::size_t mark_capacity() const noexcept override
 
-      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
+      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colors one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
 
-      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
 
    .. cpp:function:: plots::PickResult pick(Point device, const plots::PlotTransform& transform) const override
 
@@ -3767,7 +3993,7 @@ Related types
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
 
-   A histogram (P2): ``samples`` counted into :cpp:func:`bins <gui_forms::PlotHistogramSeries::bins>` fixed bins over their finite extent (or a set range), drawn as bars in the series colour. Its extent is the bins' range by [0, the largest count]; a pick names the bin under the pointer (element its index, y its count).
+   A histogram (P2): ``samples`` counted into :cpp:func:`bins <gui_forms::PlotHistogramSeries::bins>` fixed bins over their finite extent (or a set range), drawn as bars in the series color. Its extent is the bins' range by [0, the largest count]; a pick names the bin under the pointer (element its index, y its count).
 
 
    .. rubric:: Properties
@@ -3804,11 +4030,11 @@ Related types
 
    .. cpp:function:: std::size_t mark_capacity() const noexcept override
 
-      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
+      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colors one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
 
-      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
 
    .. cpp:function:: plots::PickResult pick(Point device, const plots::PlotTransform& transform) const override
 
@@ -3824,11 +4050,11 @@ Related types
 
    ``#include <gui_forms/controls/plot_view_palette.hpp>`` (:src:`source <include/gui_forms/controls/plot_view_palette.hpp>`)
 
-   The colours PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots. The rules come from the editor recipe's border (its top edge, else its text), the selection from its focus ring.
+   The colors PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots. The rules come from the editor recipe's border (its top edge, else its text), the selection from its focus ring.
 
    .. cpp:member:: Color grid_major
 
-      The grid's major and minor lines (the rule colour at reduced alpha).
+      The grid's major and minor lines (the rule color at reduced alpha).
 
    .. cpp:member:: Color grid_minor
 
@@ -3934,6 +4160,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, PlotSeriesItemHiddenCapability<Declaring>> hidden
 
+      Whether the series is left out of the plot (its legend entry stays, dimmed); clicking the entry toggles it.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> PlotSeriesItemKindCapability
@@ -3951,7 +4179,7 @@ Related types
 
    .. cpp:member:: PropertyCell<PlotSeriesKind, PlotSeriesItemKindCapability<Declaring>> kind
 
-      Default: ``{PlotSeriesKind::line}``.
+      What the series draws: line, stairs, scatter, shaded, bars or stems. Default: ``{PlotSeriesKind::line}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3970,6 +4198,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, PlotSeriesItemLabelCapability<Declaring>> label
 
+      The series' name in the legend and to assistive technology.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> PlotSeriesItemSourceCapability
@@ -3986,6 +4216,8 @@ Related types
       Writes ``source``; ``(*control).source = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, PlotSeriesItemSourceCapability<Declaring>> source
+
+      A signal program declaration, ``signal(sine, frequency 2Hz, amplitude 1)`` (plots::parse_signal_source); empty for data written in C++. A declaration that does not parse throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -4004,7 +4236,7 @@ Related types
 
    .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemXAxisCapability<Declaring>> x_axis
 
-      Default: ``{0U}``.
+      The horizontal axis the series is drawn against, by position among the plot's horizontal axes (past the last: the first). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4023,7 +4255,7 @@ Related types
 
    .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemYAxisCapability<Declaring>> y_axis
 
-      Default: ``{0U}``.
+      The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4031,23 +4263,39 @@ Related types
 
    ``#include <gui_forms/controls/plot_view.hpp>`` (:src:`source <include/gui_forms/controls/plot_view.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry title
+
+      The ``title`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry plot
 
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry x_axis
+
+      The ``x_axis`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry y_axis
 
+      The ``y_axis`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry legend
+
+      The ``legend`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry crosshair
 
+      The ``crosshair`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4059,13 +4307,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4115,6 +4373,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, PlotViewCrosshairCapability<Declaring>> crosshair
 
+      Whether a crosshair follows the pointer over the plot, with its coordinates.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> PlotViewLiveCapability
@@ -4131,6 +4391,8 @@ Related types
       Writes ``live``; ``(*control).live = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, PlotViewLiveCapability<Declaring>> live
+
+      Whether the plot draws on its own sub-surface, paced by its frame pacer and fed by its series' ring channels (owner ruling 4a). Off draws on the window's thread.
 
 .. cpp:namespace:: gui_forms
 
@@ -4169,7 +4431,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, PlotViewShowGridCapability<Declaring>> show_grid
 
-      Default: ``{true}``.
+      Whether the major and minor grid lines are drawn. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4188,7 +4450,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, PlotViewShowLegendCapability<Declaring>> show_legend
 
-      Default: ``{true}``.
+      Whether the legend is drawn (when a series has a label). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4207,21 +4469,31 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, PlotViewTitleCapability<Declaring>> title
 
+      The words drawn above the plot, and its accessible name by default.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ProgressBar::Parts final
 
    ``#include <gui_forms/controls/progress_bar.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
+      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4233,13 +4505,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool indeterminate
+
+      Whether the control is in the ``indeterminate`` state.
 
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool reduced_motion
+
+      Whether the control is in the ``reduced_motion`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4298,7 +4580,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ProgressBarAnimationEnabledCapability<Declaring>> animation_enabled
 
-      Default: ``{true}``.
+      Whether the bar animates; turning it off resets the phase. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4317,7 +4599,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FrameInterval, ProgressBarAnimationPeriodCapability<Declaring>> animation_period
 
-      Default: ``{std::chrono::milliseconds(1400)}``.
+      The period of the indeterminate motion, at least 100 milliseconds (else std::invalid_argument). Default: ``{std::chrono::milliseconds(1400)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4325,7 +4607,7 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_capabilities.hpp>`)
 
-   The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+   The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
 
 
    .. rubric:: Methods
@@ -4336,7 +4618,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ProgressBarAnimationAppearance, ProgressBarAppearanceCapability<Declaring>> animation_appearance
 
-      Default: ``{ProgressBarAnimationAppearance{}}``.
+      The animation's colors and extents; each extent finite and within its range, else std::invalid_argument. Default: ``{ProgressBarAnimationAppearance{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4363,7 +4645,7 @@ Related types
 
    .. cpp:member:: ProgressBarAnimationAppearance animation_appearance
 
-      The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+      The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
 
    .. cpp:member:: bool animation_enabled
 
@@ -4375,7 +4657,7 @@ Related types
 
    .. cpp:member:: std::string effect
 
-      The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+      The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> effect_seed
 
@@ -4395,7 +4677,7 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_capabilities.hpp>`)
 
-   The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+   The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
 
 
    .. rubric:: Methods
@@ -4406,7 +4688,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, ProgressBarEffectCapability<Declaring>> effect
 
-      Default: ``{std::string{}}``.
+      The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's. Default: ``{std::string{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4425,7 +4707,7 @@ Related types
 
    .. cpp:member:: PropertyCell<EffectInputKind, ProgressBarEffectInputCapability<Declaring>> effect_input
 
-      Default: ``{EffectInputKind::none}``.
+      The input the bar grants its effect: none, the pointer, or the pointer and keys. The bar never takes focus, so a key grant delivers nothing. Default: ``{EffectInputKind::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4443,6 +4725,8 @@ Related types
       Writes ``effect_seed``; ``(*control).effect_seed = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<std::uint64_t>, ProgressBarEffectSeedCapability<Declaring>> effect_seed
+
+      The seed of the bar's effects; none derives it from the stable ID and the effect's name, so runs and checksums reproduce. A change restarts the effects.
 
 .. cpp:namespace:: gui_forms
 
@@ -4482,7 +4766,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ProgressBarOverlayStyle, ProgressBarOverlayStyleChoiceCapability<Declaring>> overlay_style
 
-      Default: ``{ProgressBarOverlayStyle::none}``.
+      The overlay drawn over the bar: none or moving stripes. A change restarts the animation phase and reselects the effects. Default: ``{ProgressBarOverlayStyle::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4501,7 +4785,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ProgressBarStripeWidthCapability<Declaring>> stripe_width
 
-      Default: ``{7.0}``.
+      The stripes' width, 2 to 32 pixels (else std::invalid_argument). Default: ``{7.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4520,7 +4804,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ProgressBarVisualStyle, ProgressBarVisualStyleChoiceCapability<Declaring>> visual_style
 
-      Default: ``{ProgressBarVisualStyle::continuous}``.
+      How the bar draws: blocks, continuous, marquee, pulse, marching stripes or laser etch. A change restarts the animation phase and reselects the effects. Default: ``{ProgressBarVisualStyle::continuous}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4603,19 +4887,31 @@ Related types
 
    ``#include <gui_forms/controls/progress_ring.hpp>`` (:src:`source <include/gui_forms/controls/progress_ring.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). Drawn as dots, ``track`` is the ring's square; ``fill`` the same square while determinate with a positive fraction, ``activity`` while indeterminate. Drawn as an arc, ``arc_track`` is the ring's square and ``value_arc`` the same square while determinate with a positive fraction or indeterminate; the dot parts are then absent.
+   The parts it publishes, as dot members (see Control::Parts). Drawn as dots, ``track`` is the ring's square; ``fill`` the same square while determinate with a positive fraction, ``activity`` while indeterminate. Drawn as an arc, ``arc_track`` is the ring's square and ``value_arc`` the same square while determinate with a positive fraction or indeterminate; the dot parts are then absent.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
+      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry arc_track
 
+      The ``arc_track`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry value_arc
+
+      The ``value_arc`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4661,7 +4957,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ProgressRingIndeterminateCapability<Declaring>> indeterminate
 
-      Default: ``{false}``.
+      Whether the ring shows activity without an amount: a turning arc instead of the value. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4680,7 +4976,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ProgressRingMaximumCapability<Declaring>> maximum
 
-      Default: ``{100.0}``.
+      The value of a full ring (100 by default). Not finite or not above zero throws std::invalid_argument. Default: ``{100.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4699,7 +4995,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ProgressRingStyle, ProgressRingStyleCapability<Declaring>> ring_style
 
-      Default: ``{ProgressRingStyle::theme}``.
+      How the ring is drawn: as the theme says (the default; every built-in theme draws dots), as forty dots, or as one continuous arc. Default: ``{ProgressRingStyle::theme}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4718,7 +5014,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ProgressRingValueCapability<Declaring>> value
 
-      Default: ``{0.0}``.
+      The progress, from 0 to maximum; a value outside that range is drawn clamped to it. Not finite throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4751,7 +5047,7 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_effects.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_effects.hpp>`)
 
-   The marching stripes' geometry and colours (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs. Lengths are logical units in bar space: along the fill direction and across it.
+   The marching stripes' geometry and colors (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs. Lengths are logical units in bar space: along the fill direction and across it.
 
    .. cpp:member:: double pitch
 
@@ -4759,7 +5055,7 @@ Related types
 
    .. cpp:member:: double band
 
-      The pale band's width, a minority of the pitch: the fill colour between the bands dominates. Default: ``{6.4}``.
+      The pale band's width, a minority of the pitch: the fill color between the bands dominates. Default: ``{6.4}``.
 
    .. cpp:member:: double slant
 
@@ -4781,7 +5077,7 @@ Related types
 
    .. cpp:member:: Color colour
 
-      The pale band's colour, and the opaque ground painted under the bands where the theme sets ``stripe-ground`` (alpha 0: the fill as painted shows between the bands).
+      The pale band's color, and the opaque ground painted under the bands where the theme sets ``stripe-ground`` (alpha 0: the fill as painted shows between the bands).
 
    .. cpp:member:: Color ground
 
@@ -4832,23 +5128,39 @@ Related types
 
    ``#include <gui_forms/controls/radial_gauge.hpp>`` (:src:`source <include/gui_forms/controls/radial_gauge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). The arcs and the needle publish the square their circle is inscribed in; ``alarm_arc`` is absent without alarm limits, ``value_arc`` at the minimum, and ``caption`` while show_value is clear.
+   The parts it publishes, as dot members (see Control::Parts). The arcs and the needle publish the square their circle is inscribed in; ``alarm_arc`` is absent without alarm limits, ``value_arc`` at the minimum, and ``caption`` while show_value is clear.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry track
 
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry alarm_arc
+
+      The ``alarm_arc`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry value_arc
 
+      The ``value_arc`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry graticule
+
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry needle
 
+      The ``needle`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4917,15 +5229,23 @@ Related types
 
    ``#include <gui_forms/controls/seven_segment_display.hpp>`` (:src:`source <include/gui_forms/controls/seven_segment_display.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``plot`` is the window, ``trace`` the box around the cells' lit bars and ``graticule`` the box around the cells (present while ghost_segments is set).
+   The parts it publishes, as dot members (see Control::Parts). ``plot`` is the window, ``trace`` the box around the cells' lit bars and ``graticule`` the box around the cells (present while ghost_segments is set).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry trace
 
+      The ``trace`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry graticule
+
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4967,7 +5287,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, SevenSegmentDisplayDigitCountCapability<Declaring>> digit_count
 
-      Default: ``{0U}``.
+      The digit cells shown, at most 64 (std::invalid_argument); zero shows as many as the text needs. A longer reading keeps its last digits (overflowed()). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4986,7 +5306,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SevenSegmentDisplayGhostSegmentsCapability<Declaring>> ghost_segments
 
-      Default: ``{true}``.
+      Whether the unlit segments are drawn faintly, as on a real display. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5005,21 +5325,31 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, SevenSegmentDisplayTextCapability<Declaring>> text
 
+      The reading the cells show, right-aligned: digits, the hexadecimal letters, the letters a seven-segment cell can form, '-', '_', '=', the degree sign and spaces; '.' and ',' light the previous cell's point and ':' is a colon cell. Other characters show as blank cells. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: Sparkline::Parts final
 
    ``#include <gui_forms/controls/sparkline.hpp>`` (:src:`source <include/gui_forms/controls/sparkline.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry series
 
+      The ``series`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry marker
+
+      The ``marker`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5031,9 +5361,15 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether the control is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5071,7 +5407,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, SparklineCapacityCapability<Declaring>> capacity
 
-      Default: ``{120U}``.
+      How many of the newest values the line keeps, 2 to 100000 (std::invalid_argument outside them); a smaller capacity drops the oldest. Default: ``{120U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5090,6 +5426,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SparklineFillCapability<Declaring>> fill
 
+      Whether the band under the line is shaded.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: SparklineStyle final
@@ -5100,7 +5438,7 @@ Related types
 
    .. cpp:member:: Color line
 
-      The line's colour; the band and the newest dot take it too.
+      The line's color; the band and the newest dot take it too.
 
    .. cpp:member:: double line_width
 
@@ -5136,11 +5474,15 @@ Related types
 
    ``#include <gui_forms/controls/spinner.hpp>`` (:src:`source <include/gui_forms/controls/spinner.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``activity`` is the ring's square, present while active.
+   The parts it publishes, as dot members (see Control::Parts). ``activity`` is the ring's square, present while active.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5159,7 +5501,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SpinnerActiveCapability<Declaring>> active
 
-      Default: ``{true}``.
+      Whether the spinner shows and turns; an inactive spinner draws nothing and reports no busy state. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5182,17 +5524,27 @@ Related types
 
    ``#include <gui_forms/controls/step_indicator.hpp>`` (:src:`source <include/gui_forms/controls/step_indicator.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
+   The parts it publishes, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry chip
+
+      The ``chip`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
+      The ``glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry divider
 
+      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5226,7 +5578,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, StepIndicatorCurrentStepCapability<Declaring>> current_step
 
-      Default: ``{0U}``.
+      The step under way, counted from zero; the steps before it are complete. Past the last step throws std::invalid_argument (zero is always accepted). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5234,19 +5586,31 @@ Related types
 
    ``#include <gui_forms/controls/sweep_scope.hpp>`` (:src:`source <include/gui_forms/controls/sweep_scope.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). The plot is the well the trace is drawn in; the graticule its ruled lines; the indicator the level's trace; the activity the band the sweep line crosses (the plot: its phase is the effect's state).
+   The parts it publishes, as dot members (see Control::Parts). The plot is the well the trace is drawn in; the graticule its ruled lines; the indicator the level's trace; the activity the band the sweep line crosses (the plot: its phase is the effect's state).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry plot
 
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry graticule
+
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry indicator
 
+      The ``indicator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5258,11 +5622,19 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool reduced_motion
+
+      Whether the control is in the ``reduced_motion`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5300,7 +5672,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, SweepScopeCaptionCapability<Declaring>> caption
 
-      Default: ``{std::string("LEVEL")}``.
+      The words drawn before the level's percentage. Default: ``{std::string("LEVEL")}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5319,7 +5691,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FrameInterval, SweepScopePeriodCapability<Declaring>> sweep_period
 
-      Default: ``{std::chrono::microseconds(1'234'568)}``.
+      How long the sweep takes to cross the trace once, from 0.1 to 60 seconds (std::out_of_range outside them); the table value is in seconds. Default: ``{std::chrono::microseconds(1'234'568)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5327,11 +5699,15 @@ Related types
 
    ``#include <gui_forms/controls/text_block.hpp>`` (:src:`source <include/gui_forms/controls/text_block.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's. ``text`` is the box the lines fill: the content box's width and the lines' height, absent with no text.
+   The parts it publishes, as dot members (see Control::Parts); its states are Control's. ``text`` is the box the lines fill: the content box's width and the lines' height, absent with no text.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry text
+
+      The ``text`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5377,6 +5753,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<FontSpec>, TextBlockFontCapability<Declaring>> font
 
+      The block's own font; empty takes the theme's field typography (resolved_font). Must be a valid font specification (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TextBlockLineHeightCapability
@@ -5393,6 +5771,8 @@ Related types
       Writes ``line_height``; ``(*control).line_height = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, TextBlockLineHeightCapability<Declaring>> line_height
+
+      CSS line-height as a length in logical pixels at text scale 1; empty is normal. A present value must be finite and positive (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -5411,7 +5791,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TextAlignment, TextBlockTextAlignCapability<Declaring>> text_align
 
-      Default: ``{TextAlignment::start}``.
+      CSS text-align; start and end follow the effective layout direction (std::invalid_argument outside the enumeration). Default: ``{TextAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5419,19 +5799,31 @@ Related types
 
    ``#include <gui_forms/controls/toast.hpp>`` (:src:`source <include/gui_forms/controls/toast.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``face`` is the notice surface, ``icon`` the severity mark, ``label`` the message, ``actuator`` the action button's slot (absent without one) and ``close`` the close mark (absent unless closable; hot and pressed as the pointer is). The icon and the close mark take the glyph role.
+   The parts it publishes, as dot members (see Control::Parts). ``face`` is the notice surface, ``icon`` the severity mark, ``label`` the message, ``actuator`` the action button's slot (absent without one) and ``close`` the close mark (absent unless closable; hot and pressed as the pointer is). The icon and the close mark take the glyph role.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry actuator
 
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry close
+
+      The ``close`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5459,7 +5851,7 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_effects.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_effects.hpp>`)
 
-   One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which colour and the fraction at which it weaves in.
+   One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which color and the fraction at which it weaves in.
 
    .. cpp:member:: double offset
 
@@ -6035,7 +6427,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr Color notice_severity_colour(NoticeSeverity severity) noexcept
 
-   A severity's colour, which InfoBanner's keyline and icon, Toast's icon and InstrumentRack's module keyline draw as an authored foreground over the notice's role, under the severity's custom state (``:state(warning)``). Mid-tone, so that each reads on a light face and a dark one; high contrast replaces it with the role's own colour. Provisional until T4's floor gives the status colours roles.
+   A severity's color, which InfoBanner's keyline and icon, Toast's icon and InstrumentRack's module keyline draw as an authored foreground over the notice's role, under the severity's custom state (``:state(warning)``). Mid-tone, so that each reads on a light face and a dark one; high contrast replaces it with the role's own color. Provisional until T4's floor gives the status colors roles.
 
 .. cpp:namespace:: gui_forms
 
@@ -6055,11 +6447,11 @@ Functions, constants and aliases
 
 .. cpp:function:: Color plot_series_color(const Control& owner, std::size_t position) noexcept
 
-   The opaque colour PlotView gives the series at ``position`` among its series items (the series cycle through the theme's accents). Reads only.
+   The opaque color PlotView gives the series at ``position`` among its series items (the series cycle through the theme's accents). Reads only.
 
 .. cpp:function:: Color plot_category_color(const Control& owner, std::uint64_t key) noexcept
 
-   The theme accent for the category ``key`` (plots::category_key of a name, or the application's own identity; the flame graph demonstrator's F7): plot_series_color at plots::category_position(key, 256), so a key keeps its colour in a theme and follows a theme change. Reads only.
+   The theme accent for the category ``key`` (plots::category_key of a name, or the application's own identity; the flame graph demonstrator's F7): plot_series_color at plots::category_position(key, 256), so a key keeps its color in a theme and follows a theme change. Reads only.
 
 .. cpp:namespace:: gui_forms
 

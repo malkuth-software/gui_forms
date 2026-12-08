@@ -1037,11 +1037,11 @@ StockSpecimenInstance make_property_list(const StockSpecimen&, StableId id) {
     PropertyGroupSpec appearance{};
     appearance.stable_id = "appearance";
     appearance.title = "APPEARANCE";
-    appearance.rows.push_back(PropertyRowSpec("appearance.theme", "Theme", "Portsmouth Light", "The colour theme",
+    appearance.rows.push_back(PropertyRowSpec("appearance.theme", "Theme", "Portsmouth Light", "The color theme",
                                               PropertyEditorKind::choice, themes));
     appearance.rows.push_back(PropertyRowSpec("appearance.scale", "Scale", "100 %"));
     appearance.rows.push_back(
-        PropertyRowSpec("appearance.accent", "Accent", "Harbour blue", "The accent colour", PropertyEditorKind::text));
+        PropertyRowSpec("appearance.accent", "Accent", "Harbour blue", "The accent color", PropertyEditorKind::text));
     PropertyGroupSpec behaviour{};
     behaviour.stable_id = "behaviour";
     behaviour.title = "BEHAVIOUR";
@@ -1248,7 +1248,7 @@ std::shared_ptr<Wizard> make_sample_wizard(const StableId& id, std::shared_ptr<W
     const std::shared_ptr<Wizard> wizard = make_control<Wizard>(id);
     first = make_wizard_step(child_id(id, ".account"), "Account", "Who is the theme for?");
     (*wizard).add_child(first);
-    (*wizard).add_child(make_wizard_step(child_id(id, ".details"), "Details", "Name the theme and its colours."));
+    (*wizard).add_child(make_wizard_step(child_id(id, ".details"), "Details", "Name the theme and its colors."));
     (*wizard).add_child(make_wizard_step(child_id(id, ".review"), "Review", "Check the choices, then finish."));
     return wizard;
 }

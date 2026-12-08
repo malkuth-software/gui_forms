@@ -184,7 +184,7 @@ public:
     bool show(const Control::Ptr& owner);
     // How show() presents the panel (DialogSurface; an overlay by default).
     // With native_popup the panel opens in a native popup window owned by
-    // the owner's window, centred over its client area, when the run can
+    // the owner's window, centered over its client area, when the run can
     // open one; the full-client layer stays in the owner's window. Takes
     // effect at the next show().
     [[nodiscard]] DialogSurface surface() const noexcept { return surface_; }
@@ -237,7 +237,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
-    // Stage T1 anatomy, as dot members. Its states are Control's.
+    // The parts it publishes, as dot members. Its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;

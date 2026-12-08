@@ -44,7 +44,7 @@ Related types
    * - :cpp:class:`AutoScrollPositionCapability <gui_forms::AutoScrollPositionCapability>`
      - The scrolled content's offset, negated as Windows Forms reports it (AutoScrollPosition); a write scrolls to the given position, clamped at zero.
    * - :cpp:class:`ScrollableControl::Parts <gui_forms::ScrollableControl::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ScrollableControl::States <gui_forms::ScrollableControl::States>`
      - The anatomy states of a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ScrollableControlCapabilities <gui_forms::ScrollableControlCapabilities>`
@@ -52,7 +52,7 @@ Related types
    * - :cpp:class:`ScrollAxisSnapshot <gui_forms::ScrollAxisSnapshot>`
      - ScrollAxisSnapshot exposes minimum, maximum, viewport, small/large change, value, effective maximum, and visibility for one axis.
    * - :cpp:class:`ScrollBar::Parts <gui_forms::ScrollBar::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ScrollBar::States <gui_forms::ScrollBar::States>`
      - The anatomy states of a :cpp:class:`ScrollBar <gui_forms::ScrollBar>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ScrollBarButtonExtentCapability <gui_forms::ScrollBarButtonExtentCapability>`
@@ -91,7 +91,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, AutoScrollCapability<Declaring>> auto_scroll
 
-      Default: ``{false}``.
+      Whether scroll bars appear when the content exceeds the client area (AutoScroll). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -110,6 +110,8 @@ Related types
 
    .. cpp:member:: PropertyCell<Size, AutoScrollMarginCapability<Declaring>> auto_scroll_margin
 
+      Logical space kept around the content when scrolling; nonnegative (AutoScrollMargin).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> AutoScrollMinSizeCapability
@@ -126,6 +128,8 @@ Related types
       Writes ``auto_scroll_min_size``; ``(*control).auto_scroll_min_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Size, AutoScrollMinSizeCapability<Declaring>> auto_scroll_min_size
+
+      Smallest logical content size scrolling allows for; nonnegative (AutoScrollMinSize).
 
 .. cpp:namespace:: gui_forms
 
@@ -154,31 +158,55 @@ Related types
 
    ``#include <gui_forms/controls/scrollable_control.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry viewport
+
+      The ``viewport`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_decrement_arrow
 
+      The ``horizontal_decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry horizontal_track
+
+      The ``horizontal_track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_thumb
 
+      The ``horizontal_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry horizontal_increment_arrow
+
+      The ``horizontal_increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vertical_decrement_arrow
 
+      The ``vertical_decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry vertical_track
+
+      The ``vertical_track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vertical_thumb
 
+      The ``vertical_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry vertical_increment_arrow
+
+      The ``vertical_increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_corner
 
+      The ``scroll_corner`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -190,17 +218,31 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -269,25 +311,39 @@ Related types
 
    ``#include <gui_forms/controls/scroll_bar.hpp>`` (:src:`source <include/gui_forms/controls/scroll_bar.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry decrement_arrow
+
+      The ``decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_arrow
 
+      The ``increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry decrement_glyph
 
-      The arrow marks, each centred in its button (empty when the button is too small to hold one).
+      The arrow marks, each centered in its button (empty when the button is too small to hold one).
 
    .. cpp:member:: PartGeometry increment_glyph
 
+      The ``increment_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
+      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -299,17 +355,31 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -328,7 +398,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ScrollBarButtonExtentCapability<Declaring>> button_extent
 
-      Default: ``{17.0}``.
+      The arrow buttons' extent along the axis, 8 to 64 pixels (else std::invalid_argument). Default: ``{17.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -374,7 +444,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FrameInterval, ScrollBarInitialRepeatDelayCapability<Declaring>> initial_repeat_delay
 
-      Default: ``{scroll_repeat_delay_default}``.
+      How long a held part waits before it repeats, 100ms to 2s (else std::invalid_argument); a press already repeating keeps its schedule. Default: ``{scroll_repeat_delay_default}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -393,7 +463,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ScrollBarMinimumThumbExtentCapability<Declaring>> minimum_thumb_extent
 
-      Default: ``{scroll_thumb_extent_default}``.
+      The thumb's least extent, 8 to 128 pixels (else std::invalid_argument). Default: ``{scroll_thumb_extent_default}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -412,7 +482,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FrameInterval, ScrollBarRepeatIntervalCapability<Declaring>> repeat_interval
 
-      Default: ``{scroll_repeat_interval_default}``.
+      The interval between a held part's repeats, 16ms to 500ms (else std::invalid_argument). Default: ``{scroll_repeat_interval_default}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -550,7 +620,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, WheelScrollsCapability<Declaring>> wheel_scrolls
 
-      Default: ``{true}``.
+      Whether a wheel turn over the control, or bubbling unhandled from a descendant, scrolls the control natively; false leaves the wheel to the consumer (a compatibility layer's OnMouseWheel). Default: ``{true}``.
 
 Enumerations
 ------------

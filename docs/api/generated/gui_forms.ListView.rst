@@ -888,11 +888,11 @@ gui_forms::ListView
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -996,7 +996,7 @@ gui_forms::ListView
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; otherwise it does nothing (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -1036,7 +1036,7 @@ gui_forms::ListView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supported, 25 deferred, 33 excluded, 23 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListView``. Members declared here and by the counterpart: 78 supported, 25 deferred, 33 excluded, 7 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1054,7 +1054,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``Activation``
      - ``activation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Alignment``
      - none
@@ -1078,7 +1078,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``CheckBoxes``
      - ``check_boxes``
-     - unclassified (untested)
+     - supported
    * - property
      - ``CheckedIndices``
      - ``item_checked``
@@ -1086,7 +1086,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``CheckedItems``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Columns``
      - ``columns``
@@ -1098,7 +1098,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``FullRowSelect``
      - ``full_row_select``
-     - unclassified (untested)
+     - supported
    * - property
      - ``GridLines``
      - none
@@ -1114,7 +1114,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``HeaderStyle``
      - ``header_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``HideSelection``
      - none
@@ -1122,7 +1122,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``HotTracking``
      - ``activation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``HoverSelection``
      - none
@@ -1138,7 +1138,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``LabelEdit``
      - ``label_edit``
-     - unclassified (untested)
+     - supported
    * - property
      - ``LabelWrap``
      - none
@@ -1146,7 +1146,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``LargeImageList``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ListViewItemSorter``
      - none
@@ -1154,11 +1154,11 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``MultiSelect``
      - ``multi_select``
-     - unclassified (untested)
+     - supported
    * - property
      - ``OwnerDraw``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Padding``
      - ``padding``
@@ -1182,7 +1182,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``ShowGroups``
      - ``show_groups``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ShowItemToolTips``
      - none
@@ -1190,7 +1190,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``SmallImageList``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Sorting``
      - ``sort_items``
@@ -1202,7 +1202,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``TileSize``
      - ``tile_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TopItem``
      - ``top_index``
@@ -1214,7 +1214,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - ``View``
      - ``view``
-     - unclassified (untested)
+     - supported
    * - property
      - ``VirtualListSize``
      - none
@@ -1490,11 +1490,11 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supp
    * - property
      - GUI.Forms-only
      - ``default_group_header``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Control.Font``
      - ``font``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``grouped``

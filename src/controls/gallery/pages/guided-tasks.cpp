@@ -100,7 +100,7 @@ GuidedTasksPage::GuidedTasksPage(const std::shared_ptr<Surface>& body) {
         AboutInfo{.product = "GUI.Forms Gallery",
                   .version = "2.5",
                   .description = "The control gallery of GUI.Forms, a retained, CPU-rendered user interface library.",
-                  .copyright = "Copyright the GUI.Forms authors. MIT licence.",
+                  .copyright = "Copyright the GUI.Forms authors. MIT license.",
                   .credits = "Portsmouth Rapids typeface, MIT. STXlib text. Skia CPU rendering."});
     on((*about_).closed(), *this, &GuidedTasksPage::on_about_closed);
 

@@ -678,7 +678,106 @@ def declarations() -> tuple[list[TypeRecord], list[EnumRecord], list[HeaderScope
                          if not re.search(r"\boperator\b", function.signature)]
             if functions or scope_declarations:
                 header_scopes.append(HeaderScope(relative, full, functions, scope_declarations))
+    describe_anatomy(types)
     return types, enums, header_scopes
+
+
+# A control's anatomy records: its own Parts and States, an item system's
+# <Item>Parts and <Item>States, and the item records that carry them. Each
+# field is one named part or state of the published anatomy, so a field or
+# record with no comment of its own takes the description its role gives.
+ANATOMY_RECORD = re.compile(r"([A-Z]\w*?)?(Parts|States)")
+ANATOMY_FIELD = re.compile(r"^(?:gui_forms::)?(PartGeometry|bool|[\w:]+::Parts|[\w:]+::States)\s+(\w+)\s*(?:\{\})?$")
+
+
+def spaced(name: str) -> str:
+    """``ColumnHeader`` as "column header"."""
+    return re.sub(r"(?<!^)(?=[A-Z])", " ", name).lower()
+
+
+def anatomy_field(record_kind: str, item: str, declaration: Declaration) -> str:
+    """The description an anatomy field's role gives it, or "" for a field of another shape."""
+    match = ANATOMY_FIELD.match(declaration.text.strip())
+    if match is None:
+        return ""
+    field_type, name = match.groups()
+    whose = f"one realized {item}" if item else "the control"
+    if record_kind == "Parts" and field_type == "PartGeometry":
+        return f"The `{name}` part of {whose}: its bounds, presence and states (PartGeometry)."
+    if record_kind == "Parts" and field_type.endswith("::Parts"):
+        base = field_type[:-len("::Parts")]
+        return f"The parts {whose} publishes as a `{base}` (see {base}::Parts)."
+    if record_kind == "States" and field_type == "bool":
+        return f"Whether {whose} is in the `{name}` state."
+    if record_kind == "States" and field_type.endswith("::States"):
+        base = field_type[:-len("::States")]
+        return f"The states {whose} publishes as a `{base}` (see {base}::States)."
+    return ""
+
+
+def describe_anatomy(types: list[TypeRecord]) -> None:
+    """Give anatomy records and their fields the description their role gives,
+    where the header has none; a header comment always wins."""
+    for record in types:
+        describe_capability(record)
+        if not record.owner:
+            continue
+        match = ANATOMY_RECORD.fullmatch(record.name)
+        if match is not None:
+            item = spaced(match.group(1) or "")
+            kind = match.group(2)
+            shaped = [anatomy_field(kind, item, field) for field in record.fields]
+            if not record.fields or not all(shaped):
+                continue
+            if not record.comment:
+                record.comment = (f"The {kind.lower()} of one realized {item}, as dot members." if item else
+                                  f"The {kind.lower()} it publishes, as dot members (see Control::{kind}).")
+            for field, text in zip(record.fields, shaped):
+                if not field.comment:
+                    field.comment = text
+            continue
+        # An item record: the realized item's parts and states beside its
+        # identity.
+        names = {declared_field_name(field.text): field for field in record.fields}
+        parts, states = names.get("parts"), names.get("states")
+        if parts is None or states is None:
+            continue
+        item = spaced(record.name)
+        if not parts.comment:
+            parts.comment = f"The {item}'s parts, as dot members."
+        if not states.comment:
+            states.comment = f"The {item}'s states, as dot members."
+        stable_id = names.get("stable_id")
+        if stable_id is not None and not stable_id.comment:
+            stable_id.comment = f"The stable ID of the {item}'s semantic node."
+
+
+# A generated property capability (tools/property_codemod.py): one
+# PropertyCell under the property's comment, and the static assign the cell
+# writes through.
+CAPABILITY_ASSIGN = ("Writes the property: the declaring control's `prepare_write` sees the incoming value "
+                     "first and may refuse it, the cell stores it, and `written` runs only when the value changed.")
+
+
+def describe_capability(record: TypeRecord) -> None:
+    """Give a property capability's cell its property's comment, and its assign the cell's rule."""
+    if not record.name.endswith("Capability") or not record.comment:
+        return
+    cells = [field for field in record.fields if field.text.lstrip().startswith("PropertyCell<")]
+    if len(cells) != 1:
+        return
+    if not cells[0].comment:
+        cells[0].comment = record.comment
+    for method in record.methods:
+        if method.name == "assign" and not method.comment:
+            method.comment = CAPABILITY_ASSIGN
+
+
+def declared_field_name(text: str) -> str:
+    """The name a data member declares (``std::string stable_id`` gives ``stable_id``)."""
+    head = re.split(r"\s*(?:\{|=)", text.strip(), maxsplit=1)[0]
+    match = re.search(r"(\w+)\s*$", head)
+    return match.group(1) if match else ""
 
 
 def is_public(header: str, namespace: str) -> bool:

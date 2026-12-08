@@ -69,7 +69,7 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`CheckBox::Parts <gui_forms::CheckBox::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`CheckBox::States <gui_forms::CheckBox::States>`
      - :cpp:class:`CheckBox <gui_forms::CheckBox>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`CheckBoxAppearanceStyleCapability <gui_forms::CheckBoxAppearanceStyleCapability>`
@@ -95,21 +95,21 @@ Related types
    * - :cpp:class:`ColorPickerCapabilities <gui_forms::ColorPickerCapabilities>`
      - Every ColorPicker capability, in the order the declaring class takes them.
    * - :cpp:class:`ColorPickerHsv <gui_forms::ColorPickerHsv>`
-     - A colour in hue, saturation and brightness (HSV): hue in degrees [0, 360), saturation and brightness in [0, 1].
+     - A color in hue, saturation and brightness (HSV): hue in degrees [0, 360), saturation and brightness in [0, 1].
    * - :cpp:class:`ColorPickerValueCapability <gui_forms::ColorPickerValueCapability>`
-     - The picked colour; a change raises value_changed.
+     - The picked color; a change raises value_changed.
    * - :cpp:class:`ColorValueEditor::Parts <gui_forms::ColorValueEditor::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`ColorValueEditor::States <gui_forms::ColorValueEditor::States>`
      - :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`ColorValueEditorCapabilities <gui_forms::ColorValueEditorCapabilities>`
      - Every ColorValueEditor capability, in the order the declaring class takes them.
    * - :cpp:class:`ColorValueEditorSwatchWidthCapability <gui_forms::ColorValueEditorSwatchWidthCapability>`
-     - The width of the colour swatch before the text, 12 to 96 (std::invalid_argument otherwise).
+     - The width of the color swatch before the text, 12 to 96 (std::invalid_argument otherwise).
    * - :cpp:class:`ColorValueEditorValueCapability <gui_forms::ColorValueEditorValueCapability>`
-     - The edited colour; a view, since committing the text moves it and an equal write still restores the text and the normal status.
+     - The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status.
    * - :cpp:class:`Dial::Parts <gui_forms::Dial::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`DialCapabilities <gui_forms::DialCapabilities>`
      - Every Dial capability, in the order the declaring class takes them.
    * - :cpp:class:`DialShowArcCapability <gui_forms::DialShowArcCapability>`
@@ -117,7 +117,7 @@ Related types
    * - :cpp:class:`DialTickFrequencyCapability <gui_forms::DialTickFrequencyCapability>`
      - Distance in value units between scale marks; zero draws none.
    * - :cpp:class:`DomainUpDown::Parts <gui_forms::DomainUpDown::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`DomainUpDown::States <gui_forms::DomainUpDown::States>`
      - :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`DomainUpDownButtonWidthCapability <gui_forms::DomainUpDownButtonWidthCapability>`
@@ -135,7 +135,7 @@ Related types
    * - :cpp:class:`DomainUpDownWrapCapability <gui_forms::DomainUpDownWrapCapability>`
      - Stepping past either end continues at the other while wrap is on (Wrap).
    * - :cpp:class:`FlagsValueEditor::Parts <gui_forms::FlagsValueEditor::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`FlagsValueEditor::States <gui_forms::FlagsValueEditor::States>`
      - :cpp:class:`FlagsValueEditor <gui_forms::FlagsValueEditor>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`FlagsValueEditorCapabilities <gui_forms::FlagsValueEditorCapabilities>`
@@ -161,7 +161,7 @@ Related types
    * - :cpp:class:`InstrumentModuleToggle <gui_forms::InstrumentModuleToggle>`
      - InstrumentModuleToggle carries stable module identity and the committed enabled state.
    * - :cpp:class:`NumericUpDown::Parts <gui_forms::NumericUpDown::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`NumericUpDown::States <gui_forms::NumericUpDown::States>`
      - :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`NumericUpDownButtonWidthCapability <gui_forms::NumericUpDownButtonWidthCapability>`
@@ -219,7 +219,7 @@ Related types
    * - :cpp:class:`PropertyList::ItemStates <gui_forms::PropertyList::ItemStates>`
      - The states of one realized :cpp:class:`PropertyList <gui_forms::PropertyList>` entry, one ``bool`` each: ``open``, ``closed``, ``invalid``, ``read_only``, ``disabled``, and ``group_header`` for a group header.
    * - :cpp:class:`PropertyList::Parts <gui_forms::PropertyList::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`PropertyListCapabilities <gui_forms::PropertyListCapabilities>`
      - Every PropertyList capability, in the order the declaring class takes them.
    * - :cpp:class:`PropertyListFontCapability <gui_forms::PropertyListFontCapability>`
@@ -245,7 +245,7 @@ Related types
    * - :cpp:class:`PropertyValueConverterRegistry <gui_forms::PropertyValueConverterRegistry>`
      - PropertyValueConverterRegistry is an instance-owned deterministic service map from canonical names and BindingValueKind defaults to validated format/parse pairs.
    * - :cpp:class:`RadioButton::Parts <gui_forms::RadioButton::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`RadioButton::States <gui_forms::RadioButton::States>`
      - :cpp:class:`RadioButton <gui_forms::RadioButton>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`RadioButtonAutoCheckCapability <gui_forms::RadioButtonAutoCheckCapability>`
@@ -259,9 +259,9 @@ Related types
    * - :cpp:class:`RadioButtonIndicatorStyleCapability <gui_forms::RadioButtonIndicatorStyleCapability>`
      - How the choice mark draws: classic, modern, toggle, or lamp, an indicator lamp lit while the option is chosen, the row taking the click (std::invalid_argument outside them).
    * - :cpp:class:`RadioButtonLampColorCapability <gui_forms::RadioButtonLampColorCapability>`
-     - The colour the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green.
+     - The color the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green.
    * - :cpp:class:`RangeControl::Parts <gui_forms::RangeControl::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`RangeControl::States <gui_forms::RangeControl::States>`
      - :cpp:class:`RangeControl <gui_forms::RangeControl>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: :cpp:class:`Control <gui_forms::Control>`'s five (``normal``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``).
    * - :cpp:class:`RangeControlCapabilities <gui_forms::RangeControlCapabilities>`
@@ -281,9 +281,9 @@ Related types
    * - :cpp:class:`RangeScrollEvent <gui_forms::RangeScrollEvent>`
      - RangeScrollEvent is the typed transition payload shared by interactive range controls.
    * - :cpp:class:`ScrubGlow <gui_forms::ScrubGlow>`
-     - The scrub glow: an edge inside the field in the frame's primary colour and a faint tint in its secondary, both at an opacity that follows the transition (smoothed).
+     - The scrub glow: an edge inside the field in the frame's primary color and a faint tint in its secondary, both at an opacity that follows the transition (smoothed).
    * - :cpp:class:`ToggleSwitch::Parts <gui_forms::ToggleSwitch::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ToggleSwitchCapabilities <gui_forms::ToggleSwitchCapabilities>`
      - Every ToggleSwitch capability, in the order the declaring class takes them.
    * - :cpp:class:`ToggleSwitchCheckedCapability <gui_forms::ToggleSwitchCheckedCapability>`
@@ -293,7 +293,7 @@ Related types
    * - :cpp:class:`ToggleSwitchOnTextCapability <gui_forms::ToggleSwitchOnTextCapability>`
      - The state text shown after the label while the switch is on, such as "On"; empty for none.
    * - :cpp:class:`TrackBar::Parts <gui_forms::TrackBar::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`TrackBar::States <gui_forms::TrackBar::States>`
      - :cpp:class:`TrackBar <gui_forms::TrackBar>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`TrackBarCapabilities <gui_forms::TrackBarCapabilities>`
@@ -321,7 +321,7 @@ Related types
    * - :cpp:class:`ValueBarDefaultValueCapability <gui_forms::ValueBarDefaultValueCapability>`
      - The value Backspace resets to, clamped into the hard range when applied.
    * - :cpp:class:`ValueBarLabelCapability <gui_forms::ValueBarLabelCapability>`
-     - The name shown at the bar's start, its value at the end (Blender's "Samples 64"); empty centres the value.
+     - The name shown at the bar's start, its value at the end (Blender's "Samples 64"); empty centers the value.
    * - :cpp:class:`ValueBarPrecisionCapability <gui_forms::ValueBarPrecisionCapability>`
      - The decimals the value shows, 0 to maximum_value_bar_precision (12); outside throws std::invalid_argument.
    * - :cpp:class:`ValueBarPresentationCapability <gui_forms::ValueBarPresentationCapability>`
@@ -343,21 +343,35 @@ Related types
 
    ``#include <gui_forms/controls/check_box.hpp>`` (:src:`source <include/gui_forms/controls/check_box.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry indicator
+
+      The ``indicator`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -369,25 +383,47 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool checked
+
+      Whether the control is in the ``checked`` state.
 
    .. cpp:member:: bool indeterminate
 
+      Whether the control is in the ``indeterminate`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool open
 
+      Whether the control is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether the control is in the ``closed`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -406,7 +442,7 @@ Related types
 
    .. cpp:member:: PropertyCell<CheckBoxAppearance, CheckBoxAppearanceStyleCapability<Declaring>> appearance
 
-      Default: ``{CheckBoxAppearance::normal}``.
+      Normal or button (Appearance): only the visual projection changes. Outside the enumeration throws std::invalid_argument. Default: ``{CheckBoxAppearance::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -425,7 +461,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, CheckBoxAutoCheckCapability<Declaring>> auto_check
 
-      Default: ``{true}``.
+      Whether activation advances the check state (AutoCheck). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -521,7 +557,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ChoiceIndicatorStyle, CheckBoxIndicatorStyleCapability<Declaring>> indicator_style
 
-      Default: ``{ChoiceIndicatorStyle::classic}``.
+      How the check mark draws: classic, modern or toggle (std::invalid_argument outside them; lamp too, as lamps form a radio choice, never a check box). Default: ``{ChoiceIndicatorStyle::classic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -540,7 +576,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, CheckBoxThreeStateCapability<Declaring>> three_state
 
-      Default: ``{false}``.
+      Whether the box also takes the indeterminate state (ThreeState); clearing it turns an indeterminate box checked. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -552,21 +588,39 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry field
+
+      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field_thumb
 
+      The ``field_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry hue_track
+
+      The ``hue_track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry hue_thumb
 
+      The ``hue_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry alpha_track
+
+      The ``alpha_track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry alpha_thumb
 
+      The ``alpha_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry swatch
 
+      The ``swatch`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -578,17 +632,31 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -607,7 +675,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ColorPickerAlphaEnabledCapability<Declaring>> alpha_enabled
 
-      Default: ``{true}``.
+      Whether the alpha track is shown and the alpha can be picked; hiding it leaves the value's alpha as it is. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -622,7 +690,7 @@ Related types
 
    .. cpp:member:: Color value
 
-      The picked colour; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the colour is grey).
+      The picked color; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the color is gray).
 
    .. cpp:member:: bool alpha_enabled
 
@@ -634,7 +702,7 @@ Related types
 
    ``#include <gui_forms/controls/color_picker.hpp>`` (:src:`source <include/gui_forms/controls/color_picker.hpp>`)
 
-   A colour in hue, saturation and brightness (HSV): hue in degrees [0, 360), saturation and brightness in [0, 1].
+   A color in hue, saturation and brightness (HSV): hue in degrees [0, 360), saturation and brightness in [0, 1].
 
    .. cpp:member:: double hue
 
@@ -648,7 +716,7 @@ Related types
 
    ``#include <gui_forms/controls/color_picker_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/color_picker_capabilities.hpp>`)
 
-   The picked colour; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the colour is grey).
+   The picked color; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the color is gray).
 
 
    .. rubric:: Methods
@@ -659,7 +727,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Color, ColorPickerValueCapability<Declaring>> value
 
-      Default: ``{Color::rgba(255, 255, 255)}``.
+      The picked color; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the color is gray). Default: ``{Color::rgba(255, 255, 255)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -667,13 +735,19 @@ Related types
 
    ``#include <gui_forms/controls/color_value_editor.hpp>`` (:src:`source <include/gui_forms/controls/color_value_editor.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry swatch
 
+      The ``swatch`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry field
+
+      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -685,21 +759,39 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool invalid
 
+      Whether the control is in the ``invalid`` state.
+
    .. cpp:member:: bool pending
+
+      Whether the control is in the ``pending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -714,11 +806,11 @@ Related types
 
    .. cpp:member:: Color value
 
-      The edited colour; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
+      The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
 
    .. cpp:member:: double swatch_width
 
-      The width of the colour swatch before the text, 12 to 96 (std::invalid_argument otherwise).
+      The width of the color swatch before the text, 12 to 96 (std::invalid_argument otherwise).
 
 .. cpp:namespace:: gui_forms
 
@@ -726,7 +818,7 @@ Related types
 
    ``#include <gui_forms/controls/color_value_editor_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/color_value_editor_capabilities.hpp>`)
 
-   The width of the colour swatch before the text, 12 to 96 (std::invalid_argument otherwise).
+   The width of the color swatch before the text, 12 to 96 (std::invalid_argument otherwise).
 
 
    .. rubric:: Methods
@@ -737,7 +829,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ColorValueEditorSwatchWidthCapability<Declaring>> swatch_width
 
-      Default: ``{30.0}``.
+      The width of the color swatch before the text, 12 to 96 (std::invalid_argument otherwise). Default: ``{30.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -745,7 +837,7 @@ Related types
 
    ``#include <gui_forms/controls/color_value_editor_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/color_value_editor_capabilities.hpp>`)
 
-   The edited colour; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
+   The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
 
 
    .. rubric:: Methods
@@ -766,21 +858,35 @@ Related types
 
    ``#include <gui_forms/controls/dial.hpp>`` (:src:`source <include/gui_forms/controls/dial.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). The arcs publish the square their circle is inscribed in, the needle the square inside the knob it turns in; ``value_arc`` is absent without show_arc or at the minimum.
+   The parts it publishes, as dot members (see Control::Parts). The arcs publish the square their circle is inscribed in, the needle the square inside the knob it turns in; ``value_arc`` is absent without show_arc or at the minimum.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry value_arc
 
+      The ``value_arc`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry graticule
+
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
+      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry needle
 
+      The ``needle`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -818,7 +924,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DialShowArcCapability<Declaring>> show_arc
 
-      Default: ``{true}``.
+      Whether the scale lights the arc from the minimum to the value. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -837,7 +943,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DialTickFrequencyCapability<Declaring>> tick_frequency
 
-      Default: ``{10.0}``.
+      Distance in value units between scale marks; zero draws none. Negative or not finite throws std::invalid_argument. Default: ``{10.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -845,23 +951,39 @@ Related types
 
    ``#include <gui_forms/controls/domain_up_down.hpp>`` (:src:`source <include/gui_forms/controls/domain_up_down.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry field
+
+      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry up_arrow
 
+      The ``up_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry down_arrow
+
+      The ``down_arrow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry up_glyph
 
+      The ``up_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry down_glyph
+
+      The ``down_glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -873,23 +995,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether the control is in the ``read_only`` state.
 
    .. cpp:member:: bool invalid
 
+      Whether the control is in the ``invalid`` state.
+
    .. cpp:member:: bool pending
+
+      Whether the control is in the ``pending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -908,7 +1050,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DomainUpDownButtonWidthCapability<Declaring>> button_width
 
-      Default: ``{18.0}``.
+      The width of the arrow buttons, 12 to 64 (std::out_of_range otherwise). Default: ``{18.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -962,6 +1104,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DomainUpDownReadOnlyCapability<Declaring>> read_only
 
+      Whether typing is refused (ReadOnly): a typed character then selects the next item that starts with it. A change clears the editor's undo history.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> DomainUpDownSelectedIndexCapability
@@ -999,6 +1143,8 @@ Related types
       Writes ``sorted``; ``(*control).sorted = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, DomainUpDownSortedCapability<Declaring>> sorted
+
+      Whether the items are kept sorted (Sorted): ASCII case folded, then byte order. Turning it on sorts them and re-matches the selection.
 
 .. cpp:namespace:: gui_forms
 
@@ -1038,27 +1184,43 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DomainUpDownWrapCapability<Declaring>> wrap
 
+      Stepping past either end continues at the other while wrap is on (Wrap).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: FlagsValueEditor::Parts final
 
    ``#include <gui_forms/controls/flags_value_editor.hpp>`` (:src:`source <include/gui_forms/controls/flags_value_editor.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry divider
 
+      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry drop_down
 
+      The ``drop_down`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry disclosure
+
+      The ``disclosure`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1070,25 +1232,47 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool open
+
+      Whether the control is in the ``open`` state.
 
    .. cpp:member:: bool closed
 
+      Whether the control is in the ``closed`` state.
+
    .. cpp:member:: bool invalid
 
+      Whether the control is in the ``invalid`` state.
+
    .. cpp:member:: bool pending
+
+      Whether the control is in the ``pending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1176,7 +1360,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, FlagsValueEditorOverlayWidthCapability<Declaring>> overlay_width
 
-      Default: ``{240.0}``.
+      The width of the list of flags, 80 to 1024 (std::invalid_argument otherwise); a change reopens an open list. Default: ``{240.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1317,23 +1501,39 @@ Related types
 
    ``#include <gui_forms/controls/numeric_up_down.hpp>`` (:src:`source <include/gui_forms/controls/numeric_up_down.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry field
+
+      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_arrow
 
+      The ``increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry decrement_arrow
+
+      The ``decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_glyph
 
+      The ``increment_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry decrement_glyph
+
+      The ``decrement_glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1345,21 +1545,39 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool invalid
 
+      Whether the control is in the ``invalid`` state.
+
    .. cpp:member:: bool pending
+
+      Whether the control is in the ``pending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1378,7 +1596,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, NumericUpDownButtonWidthCapability<Declaring>> button_width
 
-      Default: ``{18.0}``.
+      The width of the arrow buttons, 12 to 64 (std::out_of_range otherwise). Default: ``{18.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1448,6 +1666,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint8_t, NumericUpDownDecimalPlacesCapability<Declaring>> decimal_places
 
+      How many decimal places the editor shows (DecimalPlaces), at most 12 (std::invalid_argument). Any decimal places turn hexadecimal off.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> NumericUpDownHexadecimalCapability
@@ -1464,6 +1684,8 @@ Related types
       Writes ``hexadecimal``; ``(*control).hexadecimal = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, NumericUpDownHexadecimalCapability<Declaring>> hexadecimal
+
+      Whether the editor shows the value in hexadecimal (Hexadecimal); turning it on sets decimal_places to zero.
 
 .. cpp:namespace:: gui_forms
 
@@ -1482,7 +1704,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, NumericUpDownIncrementCapability<Declaring>> increment
 
-      Default: ``{1.0}``.
+      How far one step moves the value (Increment); it must be finite and positive, or std::invalid_argument is thrown. Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1501,7 +1723,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, NumericUpDownMaximumCapability<Declaring>> maximum
 
-      Default: ``{100.0}``.
+      The highest value (Maximum). A maximum below minimum lowers minimum to it, and value is clamped into the range (raising value_changed), in that order. A value that is not finite throws std::invalid_argument. Default: ``{100.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1520,7 +1742,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, NumericUpDownMinimumCapability<Declaring>> minimum
 
-      Default: ``{0.0}``.
+      The lowest value (Minimum). A minimum above maximum raises maximum to it, and value is clamped into the range (raising value_changed), in that order. A value that is not finite throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1539,7 +1761,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, NumericUpDownScrubCapability<Declaring>> scrub
 
-      Default: ``{false}``.
+      Whether a press and sideways drag on the unfocused field scrubs the value (the shared scrub gesture, value bar study 3.2), a click still focusing the field with its text selected. Off by default: the field then edits as a TextBox does. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1558,7 +1780,7 @@ Related types
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, NumericUpDownTextAlignmentCapability<Declaring>> text_alignment
 
-      Default: ``{HorizontalAlignment::start}``.
+      Where the editor's text sits (TextAlign): start, center or end. Default: ``{HorizontalAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1577,7 +1799,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, NumericUpDownThousandsSeparatorCapability<Declaring>> thousands_separator
 
-      Default: ``{false}``.
+      Whether the editor groups the integer digits in threes with the locale's group separator (ThousandsSeparator); typed group separators are accepted either way. No effect in hexadecimal. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1596,7 +1818,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, NumericUpDownValueCapability<Declaring>> value
 
-      Default: ``{0.0}``.
+      The current value (Value), within minimum and maximum; anything else, or a value that is not finite, throws std::out_of_range. A change shows it in the editor and raises value_changed. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1869,9 +2091,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1883,21 +2111,39 @@ Related types
 
    .. cpp:member:: PartGeometry group_header
 
+      The ``group_header`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_expander
+
+      The ``group_expander`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_title
 
+      The ``group_title`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry property_row
+
+      The ``property_row`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry property_name
 
+      The ``property_name`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry property_value
+
+      The ``property_value`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry row_expander
 
+      The ``row_expander`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry validation
 
+      The ``validation`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_divider
+
+      The ``row_divider`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1909,15 +2155,27 @@ Related types
 
    .. cpp:member:: bool open
 
+      Whether one realized item is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether one realized item is in the ``closed`` state.
 
    .. cpp:member:: bool invalid
 
+      Whether one realized item is in the ``invalid`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether one realized item is in the ``read_only`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether one realized item is in the ``disabled`` state.
+
    .. cpp:member:: bool group_header
+
+      Whether one realized item is in the ``group_header`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1925,11 +2183,15 @@ Related types
 
    ``#include <gui_forms/controls/property_list.hpp>`` (:src:`source <include/gui_forms/controls/property_list.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2246,19 +2508,31 @@ Related types
 
    ``#include <gui_forms/controls/radio_button.hpp>`` (:src:`source <include/gui_forms/controls/radio_button.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry indicator
 
+      The ``indicator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry icon
+
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2270,23 +2544,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool checked
+
+      Whether the control is in the ``checked`` state.
 
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether the control is in the ``disabled`` state.
 
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
    .. cpp:member:: bool open
 
+      Whether the control is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether the control is in the ``closed`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2305,7 +2599,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, RadioButtonAutoCheckCapability<Declaring>> auto_check
 
-      Default: ``{true}``.
+      Whether activation checks the button (AutoCheck). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2336,7 +2630,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green. The jewel's bake is achromatic, so one bake serves every colour: the colour tints the jewel's glass when dark and drives its lamp when lit. Read only by the lamp look (ChoiceIndicatorStyle::lamp), and not in forced high contrast.
+      The color the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green. The jewel's bake is achromatic, so one bake serves every color: the color tints the jewel's glass when dark and drives its lamp when lit. Read only by the lamp look (ChoiceIndicatorStyle::lamp), and not in forced high contrast.
 
 .. cpp:namespace:: gui_forms
 
@@ -2376,6 +2670,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, RadioButtonGroupNameCapability<Declaring>> group_name
 
+      The exclusion group among the parent's radio buttons (GroupName); empty is the parent's own group. A checked button that joins a group clears that group's checked sibling.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> RadioButtonIndicatorStyleCapability
@@ -2393,7 +2689,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ChoiceIndicatorStyle, RadioButtonIndicatorStyleCapability<Declaring>> indicator_style
 
-      Default: ``{ChoiceIndicatorStyle::classic}``.
+      How the choice mark draws: classic, modern, toggle, or lamp, an indicator lamp lit while the option is chosen, the row taking the click (std::invalid_argument outside them). Default: ``{ChoiceIndicatorStyle::classic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2401,7 +2697,7 @@ Related types
 
    ``#include <gui_forms/controls/radio_button_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/radio_button_capabilities.hpp>`)
 
-   The colour the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green. The jewel's bake is achromatic, so one bake serves every colour: the colour tints the jewel's glass when dark and drives its lamp when lit. Read only by the lamp look (ChoiceIndicatorStyle::lamp), and not in forced high contrast.
+   The color the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green. The jewel's bake is achromatic, so one bake serves every color: the color tints the jewel's glass when dark and drives its lamp when lit. Read only by the lamp look (ChoiceIndicatorStyle::lamp), and not in forced high contrast.
 
 
    .. rubric:: Methods
@@ -2412,17 +2708,23 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, RadioButtonLampColorCapability<Declaring>> lamp_color
 
+      The color the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green. The jewel's bake is achromatic, so one bake serves every color: the color tints the jewel's glass when dark and drives its lamp when lit. Read only by the lamp look (ChoiceIndicatorStyle::lamp), and not in forced high contrast.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: RangeControl::Parts final
 
    ``#include <gui_forms/controls/range_control.hpp>`` (:src:`source <include/gui_forms/controls/range_control.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2434,13 +2736,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2494,7 +2806,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, RangeControlLargeChangeCapability<Declaring>> large_change
 
-      Default: ``{10.0}``.
+      How far a track click or Page Up/Down moves the value (LargeChange); positive and finite, else std::invalid_argument. Default: ``{10.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2555,7 +2867,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Orientation, RangeControlOrientationCapability<Declaring>> orientation
 
-      Default: ``{Orientation::horizontal}``.
+      Horizontal or vertical (Orientation). Default: ``{Orientation::horizontal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2574,7 +2886,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, RangeControlSmallChangeCapability<Declaring>> small_change
 
-      Default: ``{1.0}``.
+      How far an arrow key or button moves the value (SmallChange); positive and finite, else std::invalid_argument. Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2619,7 +2931,7 @@ Related types
 
    ``#include <gui_forms/controls/numeric_up_down_effects.hpp>`` (:src:`source <include/gui_forms/controls/numeric_up_down_effects.hpp>`)
 
-   The scrub glow: an edge inside the field in the frame's primary colour and a faint tint in its secondary, both at an opacity that follows the transition (smoothed). Nothing at transition 0. It keeps no state.
+   The scrub glow: an edge inside the field in the frame's primary color and a faint tint in its secondary, both at an opacity that follows the transition (smoothed). Nothing at transition 0. It keeps no state.
 
 
    .. rubric:: Methods
@@ -2640,19 +2952,31 @@ Related types
 
    ``#include <gui_forms/controls/toggle_switch.hpp>`` (:src:`source <include/gui_forms/controls/toggle_switch.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``track`` is the rounded ground, ``thumb`` the knob at its start (off) or end (on), ``label`` the text, ``state`` the state text (absent when empty) and ``focus`` the cue around the whole control.
+   The parts it publishes, as dot members (see Control::Parts). ``track`` is the rounded ground, ``thumb`` the knob at its start (off) or end (on), ``label`` the text, ``state`` the state text (absent when empty) and ``focus`` the cue around the whole control.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
+      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry state
 
+      The ``state`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2694,6 +3018,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ToggleSwitchCheckedCapability<Declaring>> checked
 
+      Whether the switch is on; a change raises checked_changed. Activation (a click, Space, the press action) turns it over before clicked is raised.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ToggleSwitchOffTextCapability
@@ -2710,6 +3036,8 @@ Related types
       Writes ``off_text``; ``(*control).off_text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, ToggleSwitchOffTextCapability<Declaring>> off_text
+
+      The state text shown after the label while the switch is off, such as "Off"; empty for none. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2728,25 +3056,39 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, ToggleSwitchOnTextCapability<Declaring>> on_text
 
+      The state text shown after the label while the switch is on, such as "On"; empty for none. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: TrackBar::Parts final
 
    ``#include <gui_forms/controls/track_bar.hpp>`` (:src:`source <include/gui_forms/controls/track_bar.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
+      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry ticks
+
+      The ``ticks`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
+      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2758,17 +3100,31 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2814,7 +3170,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TrackBarShowTicksCapability<Declaring>> show_ticks
 
-      Default: ``{true}``.
+      Whether the tick marks draw. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2833,7 +3189,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, TrackBarThumbExtentCapability<Declaring>> thumb_extent
 
-      Default: ``{0.0}``.
+      The thumb's side in pixels; 0 (the default) takes the visual style's (14 classic, 12 filled, 8 compact). Finite and between 0 and 64, else std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2852,7 +3208,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, TrackBarTickFrequencyCapability<Declaring>> tick_frequency
 
-      Default: ``{10.0}``.
+      Distance in value units between tick marks; positive and finite, else std::invalid_argument. Default: ``{10.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2871,7 +3227,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TrackBarVisualStyle, TrackBarVisualStyleChoiceCapability<Declaring>> visual_style
 
-      Default: ``{TrackBarVisualStyle::classic}``.
+      How the rail and thumb draw: classic ticks, a filled rail or a compact rail. Default: ``{TrackBarVisualStyle::classic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2915,27 +3271,51 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
+      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry value
 
+      The ``value`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry decrement_arrow
+
+      The ``decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_arrow
 
+      The ``increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry decrement_glyph
+
+      The ``decrement_glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_glyph
 
+      The ``increment_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry overrange
+
+      The ``overrange`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry validation
 
+      The ``validation`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2947,21 +3327,39 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
+
+      Whether the control is in the ``captured`` state.
 
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether the control is in the ``disabled`` state.
 
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool invalid
+
+      Whether the control is in the ``invalid`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -3004,7 +3402,7 @@ Related types
 
    .. cpp:member:: std::string label
 
-      The name shown at the bar's start, its value at the end (Blender's "Samples 64"); empty centres the value.
+      The name shown at the bar's start, its value at the end (Blender's "Samples 64"); empty centers the value.
 
    .. cpp:member:: stxlib::Optional<double> scrub_rate
 
@@ -3043,7 +3441,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ValueBarDefaultValueCapability<Declaring>> default_value
 
-      Default: ``{0.0}``.
+      The value Backspace resets to, clamped into the hard range when applied. Non-finite throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3051,7 +3449,7 @@ Related types
 
    ``#include <gui_forms/controls/value_bar_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/value_bar_capabilities.hpp>`)
 
-   The name shown at the bar's start, its value at the end (Blender's "Samples 64"); empty centres the value.
+   The name shown at the bar's start, its value at the end (Blender's "Samples 64"); empty centers the value.
 
 
    .. rubric:: Methods
@@ -3061,6 +3459,8 @@ Related types
       Writes ``label``; ``(*control).label = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, ValueBarLabelCapability<Declaring>> label
+
+      The name shown at the bar's start, its value at the end (Blender's "Samples 64"); empty centers the value.
 
 .. cpp:namespace:: gui_forms
 
@@ -3079,7 +3479,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::int32_t, ValueBarPrecisionCapability<Declaring>> precision
 
-      Default: ``{3}``.
+      The decimals the value shows, 0 to maximum_value_bar_precision (12); outside throws std::invalid_argument. Default: ``{3}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3098,7 +3498,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ValueBarStyle, ValueBarPresentationCapability<Declaring>> presentation
 
-      Default: ``{ValueBarStyle::fill}``.
+      The fill style (a slider: the value's proportion of the soft range as a fill under the text) or the field style (a number field: step arrows at both ends while hovered). Default: ``{ValueBarStyle::fill}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3117,6 +3517,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarScrubRateCapability<Declaring>> scrub_rate
 
+      Value units per logical unit of scrub travel, or none for the soft range over the bar's width. Not positive and finite throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ValueBarSnapStepCapability
@@ -3133,6 +3535,8 @@ Related types
       Writes ``snap_step``; ``(*control).snap_step = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarSnapStepCapability<Declaring>> snap_step
+
+      Ctrl's snapping grid while scrubbing, from the soft minimum, or none for the small change. Not positive and finite throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -3151,6 +3555,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarSoftMaximumCapability<Declaring>> soft_maximum
 
+      The high end of the scrub and fill range, or none for the hard maximum; held within the hard range when used. Non-finite throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ValueBarSoftMinimumCapability
@@ -3167,6 +3573,8 @@ Related types
       Writes ``soft_minimum``; ``(*control).soft_minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarSoftMinimumCapability<Declaring>> soft_minimum
+
+      The low end of the scrub and fill range, or none for the hard minimum; held within the hard range when used. Non-finite throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -3185,7 +3593,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ValueUnit, ValueBarUnitCapability<Declaring>> unit
 
-      Default: ``{ValueUnit::none}``.
+      The unit the value is shown and typed in (ValueUnit); the value is held in the unit's base. Default: ``{ValueUnit::none}``.
 
 Enumerations
 ------------

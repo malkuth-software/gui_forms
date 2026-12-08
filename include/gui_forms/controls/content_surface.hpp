@@ -181,7 +181,7 @@ public:
     // part) and the caption (a caption part), both in the interrupted state
     // so that the theme styles them (the default and familiar sheets darken
     // the frame and write the caption in white; high contrast covers it in
-    // its plate and text colours).
+    // its plate and text colors).
     void on_paint(Painter& painter, Rect local_damage) override;
     // Forwards text (an input method's composition included) to hosted
     // content when nothing handled it (the class comment).
@@ -192,7 +192,7 @@ public:
     // terminating.
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
 
-    // Stage T1 anatomy, as dot members. `content` is the composed frame,
+    // The parts it publishes, as dot members. `content` is the composed frame,
     // present while there is a surface; `veil` covers the region and
     // `caption` holds the status caption while the status is stale,
     // abandoned or failed, which is the `interrupted` state.

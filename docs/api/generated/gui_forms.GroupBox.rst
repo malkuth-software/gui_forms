@@ -220,7 +220,7 @@ gui_forms::GroupBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
@@ -255,7 +255,7 @@ gui_forms::GroupBox
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:function:: virtual void on_font_changed()
 
@@ -270,7 +270,7 @@ gui_forms::GroupBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 supported, 0 deferred, 3 excluded, 18 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``GroupBox``. Members declared here and by the counterpart: 6 supported, 0 deferred, 3 excluded, 16 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -288,7 +288,7 @@ Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``AutoSizeMode``
      - ``auto_size_mode``
-     - unclassified (untested)
+     - supported
    * - property
      - ``FlatStyle``
      - none
@@ -360,7 +360,7 @@ Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``Control.Font``
      - ``font``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Control.Text``
      - ``text``

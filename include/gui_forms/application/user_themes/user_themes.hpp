@@ -47,7 +47,7 @@ inline constexpr std::string_view built_in_theme_name = "built-in";
 enum class UserThemeOrigin : std::uint8_t { beside_program, per_user };
 
 // One theme found: compiled, or refused with its diagnostics (a list shows
-// it greyed out).
+// it grayed out).
 struct GUI_FORMS_API UserThemeCandidate final {
     std::string name{};
     UserThemeOrigin origin{UserThemeOrigin::beside_program};
@@ -165,7 +165,7 @@ enum class ThemeRequestKind : std::uint8_t {
     named,
     // A sheet by its path.
     sheet,
-    // A theme package by its directory (runtime themes, owner 2026-11-29):
+    // A theme package by its directory:
     // a folder holding theme.json and the files it names, compiled as the
     // program's theme, as the built-in themes that are packages are built.
     package,

@@ -45,7 +45,7 @@ struct GUI_FORMS_API DockPanelCreation final {
 // A layout saved under a name (stage DK phase D7, owner decision DK-34,
 // I6-1: Visual Studio's Window Layouts): the name the program shows and the
 // layout's XML as DockLayout::write_xml wrote it. The program keeps and
-// saves the list itself (decision DK-33: the framework never saves).
+// saves the list itself.
 struct GUI_FORMS_API DockNamedLayout final {
     std::string name{};
     std::string xml{};
@@ -108,7 +108,7 @@ enum class DockActivationCause : std::uint8_t {
     fallback,
 };
 
-// The two activation tracks (owner decision DK-29; docking study 5.6): the
+// The two activation tracks: the
 // active panel is the panel that has, or last had, keyboard focus, tool or
 // document; the active document is the document panel last active. A tool
 // panel's activation changes only the first.
@@ -121,7 +121,7 @@ struct GUI_FORMS_API DockActivationChange final {
     DockActivationCause cause{DockActivationCause::programmatic};
 };
 
-// The docking workspace (owner decisions DK-3, DK-29, DK-34): a component
+// The docking workspace: a component
 // owning the DockLayout, the panel registrations with their factories, the
 // content each created panel holds, and the activation tracks with their
 // most-recently-active histories. A DockSite realizes the main site in a
@@ -168,13 +168,15 @@ struct GUI_FORMS_API DockActivationChange final {
 // a floating window into another window appears before its old window
 // closes. A floating window holding a document is a floating document
 // window (it stays visible while the application is inactive); any other is
-// a floating tool window, which hides then (HostWindowFloating, W0b); the
+// a floating tool window, which hides then unless
+// set_floats_shown_while_inactive or the site's own setting keeps it shown
+// (HostWindowFloating); the
 // kind is chosen when the window opens. Its client area is the site's frame,
 // moved if needed so its caption is reachable in a work area
 // (place_on_monitor, decision 34); its title is the first stack's selected
 // panel's. A move or resize of a floating window, by the user or the host,
 // is written to the layout as set_floating_frame (a user edit, allowed
-// under the docking lock) with the monitor its centre is on; a frame the
+// under the docking lock) with the monitor its center is on; a frame the
 // program sets is requested from the window. The close button of a floating
 // window hides its tool panels and closes its documents (one user
 // transaction, after the close request returns), which closes the window;
@@ -243,10 +245,10 @@ public:
     // its flyout; off, a press opens it.
     void set_auto_hide_opens_on_hover(bool opens);
     [[nodiscard]] bool auto_hide_opens_on_hover() const noexcept { return auto_hide_opens_on_hover_; }
-    // The colour the sites paint their document area with in place of the
+    // The color the sites paint their document area with in place of the
     // theme's well (DockPanel Suite's DockBackColor); none: the theme's.
     void set_area_background(stxlib::Optional<Color> colour);
-    // A plain colour is refused: pass stxlib::Optional<Color>::of(colour).
+    // A plain color is refused: pass stxlib::Optional<Color>::of(color).
     void set_area_background(Color colour) = delete;
     [[nodiscard]] stxlib::Optional<Color> area_background() const noexcept { return area_background_; }
     // The registered title, or the identity for a panel without one.
@@ -263,7 +265,7 @@ public:
     // tool panel keeps its placeholder, a closed document leaves.
     DockTransactionResult close_panel(const DockPanelId& panel, DockEditOrigin origin = DockEditOrigin::user);
 
-    // -- closing documents at the user's request (phase D6) --
+    // -- closing documents at the user's request --
     // The user's close of one panel. A document is asked about first
     // (document_closing) and closes once allowed; a tool panel closes at
     // once (close_panel), with no event. Refused for a panel that is not
@@ -291,14 +293,14 @@ public:
     // request made from inside it is busy.
     [[nodiscard]] Event<DockDocumentClosing&>& document_closing() noexcept { return document_closing_; }
 
-    // -- saving and restoring layouts (phase D7) --
-    // The layout as XML, on the program's request (decision DK-33); the
+    // -- saving and restoring layouts --
+    // The layout as XML, on the program's request; the
     // workspace never saves on its own.
     [[nodiscard]] DockLayoutWriteResult save_layout() const;
     // Replaces the layout with a saved one, on live windows: floating sites
     // the saved layout holds open their windows and those it drops close,
     // in one window transaction; only the panels then shown selected are
-    // created (decision DK-34, I7-1); a saved panel not registered yet
+    // created; a saved panel not registered yet
     // stays a placeholder until it registers and is shown. With no monitors
     // in `options`, the attached run's monitors are used. A close request
     // waiting for answer_close ends, closing nothing. An unreadable or
@@ -359,7 +361,7 @@ public:
     // registered, or floating in a site no DockSite is bound for.
     bool activate_panel(const DockPanelId& panel, DockActivationCause cause = DockActivationCause::programmatic);
 
-    // -- floating windows (phase D4) --
+    // -- floating windows --
     // Binds the run's main window (`main_window`, whose ApplicationWindow::
     // stable_id is `main_stable_id`, the owner the floating windows name)
     // and opens a floating window for every floating site of the layout. A
@@ -387,7 +389,7 @@ public:
     // docking lock and the limit of dock_maximum_floating_sites, DK-6).
     [[nodiscard]] bool can_float(const DockSubject& subject) const;
     // Floats `subject` into a new floating site whose client area is
-    // `frame` (desktop logical units), recording the monitor its centre is
+    // `frame` (desktop logical units), recording the monitor its center is
     // on; the window opens with the transaction. Refused, changing nothing,
     // as the layout refuses, or with placement_not_allowed while
     // can_float is false.
@@ -395,7 +397,7 @@ public:
                                         DockEditOrigin origin = DockEditOrigin::user);
     // The edit that docks `subject` back (a floating panel or stack, or any
     // panel): into the stack its panel was docked in last, else beside the
-    // neighbour remembered there, else a document into the document area
+    // neighbor remembered there, else a document into the document area
     // and a tool panel along its default edge; the first the layout accepts
     // as an edit of `origin`. For a stack, its selected panel's memory
     // decides. None when no such edit is accepted.

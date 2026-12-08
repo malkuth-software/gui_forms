@@ -51,7 +51,7 @@ enum class CalloutCloseReason : std::uint8_t {
 // Theme (design language: the beak role, row 2.5, owner option (a)):
 // `face` is the card (tool_tip family), with the overlay `shadow` beneath
 // and the `beak` on the side towards the target, pointing at the target's
-// centre (kept clear of the card's rounded corners); `glyph` the close
+// center (kept clear of the card's rounded corners); `glyph` the close
 // mark; the title and text are Label children and the action a Button.
 // The callout's bounds hold the card and the beak; presses beside the beak
 // pass through. To assistive technology it is a non-modal dialog named by its
@@ -96,7 +96,7 @@ public:
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;
@@ -158,7 +158,7 @@ private:
     void on_press_outside();
     // Called by the layer as it places the callout: whether the callout
     // lies above its target (so the beak points down), and the target's
-    // centre across the callout, in its coordinates.
+    // center across the callout, in its coordinates.
     void place_beak(bool pointing_down, double target_centre);
     friend class Layer;
 
@@ -174,7 +174,7 @@ private:
     Rows rows_{};
     bool hot_close_{false};
     bool pressed_close_{false};
-    // The beak's side and its centre across the callout (place_beak).
+    // The beak's side and its center across the callout (place_beak).
     bool beak_down_{false};
     double beak_centre_{0.0};
     Event<CalloutCloseReason> closed_;

@@ -17,7 +17,7 @@ namespace detail {
 class NativePopupRecord;
 }
 
-// Native popups (owner, 2026-11-04): a popup is its own undecorated native
+// Native popups: a popup is its own undecorated native
 // window, owned by the window that opens it, with per-pixel alpha, so it
 // may extend past its owner's edges. GUI.Forms paints its shadow inside
 // that alpha surface. Overlays (menus, drop-downs and tooltips composited
@@ -42,7 +42,7 @@ enum class NativePopupSurface : std::uint8_t {
 };
 
 struct GUI_FORMS_API NativePopupOptions final {
-    // Declared per popup; there is no global rule (owner, 2026-11-04).
+    // Declared per popup; there is no global rule.
     HostPopupFocus focus{HostPopupFocus::passive};
     // The popup window's backdrop chain (Window::set_backdrop_chain): a blur
     // is the system material granted to the popup window, and GUI.Forms
@@ -53,7 +53,7 @@ struct GUI_FORMS_API NativePopupOptions final {
 
 // How an owned dialog (TaskDialog, FontDialog) presents its panel. The
 // modal layer that blocks the rest of the owner's window stays in that
-// window either way (owner, 2026-11-04: scrims stay in-surface).
+// window either way.
 enum class DialogSurface : std::uint8_t {
     // The panel is an overlay in the owner's window.
     overlay,

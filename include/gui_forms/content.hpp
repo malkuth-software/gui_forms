@@ -1,6 +1,6 @@
 #pragma once
 
-// The content boundary (owner decisions 2026-11-13): surfaces whose pixels a
+// The content boundary: surfaces whose pixels a
 // consumer renders on its own execution context, the sink it publishes
 // through, the missed-frame watchdog, the values every hand-over is
 // validated against, the content editing mode (ContentTextEditor) and hosted

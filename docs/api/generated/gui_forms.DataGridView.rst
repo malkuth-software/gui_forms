@@ -189,7 +189,7 @@ gui_forms::DataGridView
          What starts an edit (EditMode).
 
       **cells_on_sub_surface** : ``bool``
-         Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+         Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
 
       **allow_user_to_add_rows** : ``bool``, default ``true``
          Whether an unbound or bound grid shows the new row after the last row.
@@ -271,7 +271,7 @@ gui_forms::DataGridView
          window requests, IDs requested, position queries and mode switches.
 
       **new_row_index** : ``stxlib::Optional<DataGridViewRowPosition>``, read-only
-         -- adding and deleting rows (owner decision B1-2) ------------------ With allow_user_to_add_rows (a capability, on by default) unbound and bound grids show a new row after the last row (Windows Forms' new row); virtual grids do not. A bound grid shows it while its source allows new records; a read-only grid or one without columns never does. The new row has a generated ID and empty values; when it becomes current, default_values_needed gives it its first values. The first value the user commits to it (an edit, a toggle or a choice) makes it a row of the grid's, or a record of the source's, with the same ID: user_added_row is raised, and a new row appears after it. Until the current cell leaves it, the added row can be discarded with cancel_row_edit (Escape when no cell is in edit). The new row's position, while it is shown.
+         -- adding and deleting rows ------------------ With allow_user_to_add_rows (a capability, on by default) unbound and bound grids show a new row after the last row (Windows Forms' new row); virtual grids do not. A bound grid shows it while its source allows new records; a read-only grid or one without columns never does. The new row has a generated ID and empty values; when it becomes current, default_values_needed gives it its first values. The first value the user commits to it (an edit, a toggle or a choice) makes it a row of the grid's, or a record of the source's, with the same ID: user_added_row is raised, and a new row appears after it. Until the current cell leaves it, the added row can be discarded with cancel_row_edit (Escape when no cell is in edit). The new row's position, while it is shown.
 
       **inherited_row_header_style** : ``DataGridViewCellStyle``, read-only
          The style row headers draw with: the row headers', then the grid's.
@@ -512,7 +512,7 @@ gui_forms::DataGridView
          ``source``), the row count and this pass's reported changes.
 
       **data_error** : ``Event<DataGridViewDataErrorEvent&>``
-         Raised when a value does not reach its cell (owner decision B1-1).
+         Raised when a value does not reach its cell.
 
       **cell_validated** : ``Event<const DataGridViewCellEvent&>``
          Raised after an edit's value is validated and stored, before cell_end_edit.
@@ -1286,7 +1286,7 @@ gui_forms::DataGridView
 
    .. cpp:member:: bool cells_on_sub_surface
 
-      Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+      Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
 
    .. cpp:member:: bool allow_user_to_add_rows
 
@@ -1396,7 +1396,7 @@ gui_forms::DataGridView
 
    .. cpp:function:: stxlib::Optional<DataGridViewRowPosition> new_row_index() const noexcept
 
-      -- adding and deleting rows (owner decision B1-2) ------------------ With allow_user_to_add_rows (a capability, on by default) unbound and bound grids show a new row after the last row (Windows Forms' new row); virtual grids do not. A bound grid shows it while its source allows new records; a read-only grid or one without columns never does. The new row has a generated ID and empty values; when it becomes current, default_values_needed gives it its first values. The first value the user commits to it (an edit, a toggle or a choice) makes it a row of the grid's, or a record of the source's, with the same ID: user_added_row is raised, and a new row appears after it. Until the current cell leaves it, the added row can be discarded with cancel_row_edit (Escape when no cell is in edit). The new row's position, while it is shown.
+      -- adding and deleting rows ------------------ With allow_user_to_add_rows (a capability, on by default) unbound and bound grids show a new row after the last row (Windows Forms' new row); virtual grids do not. A bound grid shows it while its source allows new records; a read-only grid or one without columns never does. The new row has a generated ID and empty values; when it becomes current, default_values_needed gives it its first values. The first value the user commits to it (an edit, a toggle or a choice) makes it a row of the grid's, or a record of the source's, with the same ID: user_added_row is raised, and a new row appears after it. Until the current cell leaves it, the added row can be discarded with cancel_row_edit (Escape when no cell is in edit). The new row's position, while it is shown.
 
    .. cpp:function:: DataGridViewCellStyle inherited_row_header_style() const
 
@@ -1707,7 +1707,7 @@ gui_forms::DataGridView
 
    .. cpp:function:: Event<DataGridViewDataErrorEvent&>& data_error() noexcept
 
-      Raised when a value does not reach its cell (owner decision B1-1).
+      Raised when a value does not reach its cell.
 
    .. cpp:function:: Event<const DataGridViewCellEvent&>& cell_validated() noexcept
 
@@ -2298,7 +2298,7 @@ gui_forms::DataGridView
 
    .. cpp:function:: void gather_content_regions() override
 
-      The cell region (property-capabilities study, decision 10): a value stored into one cell damages that cell alone, at its geometry after the next layout; a scroll redraws the whole grid and folds it.
+      The cell region: a value stored into one cell damages that cell alone, at its geometry after the next layout; a scroll redraws the whole grid and folds it.
 
    .. cpp:function:: Dirty fold_content_regions() noexcept override
 
@@ -2394,7 +2394,7 @@ gui_forms::DataGridView
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -2402,7 +2402,7 @@ gui_forms::DataGridView
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -2625,7 +2625,7 @@ gui_forms::DataGridView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179 supported, 63 deferred, 139 excluded, 71 unclassified; 71 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216 supported, 63 deferred, 139 excluded, 34 unclassified; 71 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -2659,55 +2659,55 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``AllowUserToAddRows``
      - ``allow_user_to_add_rows``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AllowUserToDeleteRows``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AllowUserToOrderColumns``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AllowUserToResizeColumns``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AllowUserToResizeRows``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AlternatingRowsDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoGenerateColumns``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoSizeColumnsMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoSizeRowsMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``BackgroundColor``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CellBorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ClipboardCopyMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnCount``
      - ``columns``
@@ -2715,23 +2715,23 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``ColumnHeadersBorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersHeight``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersHeightSizeMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ColumnHeadersVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Columns``
      - ``columns``
@@ -2755,11 +2755,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``DataSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``EditingControl``
      - ``editing_control``
@@ -2771,11 +2771,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``EditMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``EnableHeadersVisualStyles``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FirstDisplayedCell``
      - ``first_displayed_row``
@@ -2795,7 +2795,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``GridColor``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``HorizontalScrollBar``
      - ``horizontal_scroll_bar``
@@ -2819,7 +2819,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``MultiSelect``
      - ``multi_select``
-     - unclassified (untested)
+     - supported
    * - property
      - ``NewRowIndex``
      - ``new_row_index``
@@ -2827,11 +2827,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ReadOnly``
      - ``read_only``
-     - unclassified (untested)
+     - supported
    * - property
      - ``RowCount``
      - ``row_count``
@@ -2839,19 +2839,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``RowHeadersBorderStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersWidth``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowHeadersWidthSizeMode``
      - none
@@ -2863,11 +2863,11 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``RowsDefaultCellStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RowTemplate``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ScrollBars``
      - none
@@ -2891,19 +2891,19 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``ShowCellErrors``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowCellToolTips``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowEditingIcon``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowRowErrors``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SortedColumn``
      - ``sorted_column``
@@ -2915,7 +2915,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 179
    * - property
      - ``StandardTab``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``this[]``
      - ``cell_value``

@@ -175,7 +175,7 @@ bool ApplicationResources::show_theme_in_windows() {
 }
 
 void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
-    require_access("automatic colour scheme");
+    require_access("automatic color scheme");
     if (automatic_colour_scheme_ == automatic) return;
     automatic_colour_scheme_ = automatic;
     // A handler of a window's change may create or destroy windows, and the

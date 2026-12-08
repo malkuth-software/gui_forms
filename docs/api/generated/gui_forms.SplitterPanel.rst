@@ -120,7 +120,7 @@ gui_forms::SplitterPanel
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
@@ -130,7 +130,7 @@ gui_forms::SplitterPanel
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 supported, 1 deferred, 6 excluded, 12 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 9 supported, 1 deferred, 6 excluded, 7 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -148,7 +148,7 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - property
      - ``Anchor``
      - ``anchor``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoSize``
      - ``auto_size``
@@ -160,11 +160,11 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - property
      - ``Dock``
      - ``dock``
-     - unclassified (untested)
+     - supported
    * - property
      - ``DockPadding``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Height``
      - ``height``
@@ -180,11 +180,11 @@ Counterpart: ``SplitterPanel``. Members declared here and by the counterpart: 4 
    * - property
      - ``MinimumSize``
      - ``minimum_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Name``
      - ``name``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Parent``
      - ``parent``

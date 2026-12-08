@@ -291,7 +291,7 @@ gui_forms::CheckedListBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
 
@@ -358,7 +358,7 @@ gui_forms::CheckedListBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 13 supported, 6 deferred, 5 excluded, 3 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 15 supported, 6 deferred, 5 excluded, 1 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -384,7 +384,7 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
    * - property
      - ``CheckOnClick``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DataSource``
      - none
@@ -400,7 +400,7 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ThreeDCheckBoxes``
      - none

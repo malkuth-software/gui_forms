@@ -280,7 +280,7 @@ void check_recede(const RelationDeclaration& relation, const SchemeFaces& faces,
         const std::size_t behind = ground_index(relation.terms[index - 1U].layer);
         const std::size_t front = ground_index(relation.terms[index].layer);
         std::string subject(sheet_depth_layer_name(relation.terms[index - 1U].layer));
-        subject.append(" greyer than ");
+        subject.append(" grayer than ");
         subject.append(sheet_depth_layer_name(relation.terms[index].layer));
         ThemeRelationRow row = row_of(relation, faces.dark, subject);
         row.known = faces.ground_sampled[behind] && faces.ground_sampled[front];
@@ -544,7 +544,7 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
     for (const bool dark : schemes) {
         if (dark && !reading.has_dark) continue;
         text.append(dark ? "dark\n" : "light\n");
-        text.append("layer     family          colour   L(Y^.55)  step    chroma  ink      contrast\n");
+        text.append("layer     family          color   L(Y^.55)  step    chroma  ink      contrast\n");
         for (const ThemeDepthLayerRow& row : reading.layers) {
             if (row.dark != dark) continue;
             append_padded(text, sheet_depth_layer_name(row.layer), 10U);
@@ -606,7 +606,7 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
         text.append(sheet_depth_layer_name(tag.layer));
         text.push_back('\n');
     }
-    text.append("\nreserved colours\n");
+    text.append("\nreserved colors\n");
     if (reading.reserved.empty()) text.append("  (none)\n");
     for (const SheetReservedColour& reserved : reading.reserved) {
         text.append("  ");

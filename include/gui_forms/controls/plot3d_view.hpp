@@ -6,7 +6,7 @@
 // grid and ticks), drawn on the CPU by stx_raster3d into one part raster,
 // with its tick labels, axis titles and the hovered point's readout as
 // themed text over it. The picture is kept: it is rendered again only when
-// the view, the size, the scale, the items or the theme's colours change,
+// the view, the size, the scale, the items or the theme's colors change,
 // once at one sample per pixel while a gesture moves it and again with
 // 2 x 2 samples when the gesture ends.
 //
@@ -117,7 +117,7 @@ public:
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
 
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry plot;
@@ -168,7 +168,7 @@ private:
     // (`titles` and `aspect` as given); the picture is stale when they
     // changed.
     void apply_options(const std::array<std::string, 3>& titles, const std::array<double, 3>& aspect);
-    // The scene's colours from the theme.
+    // The scene's colors from the theme.
     void sync_colors(AnatomyStateSet states);
     // Renders the picture into the kept raster (a new one while a recording
     // still holds the old one); false, the old picture kept, when it could

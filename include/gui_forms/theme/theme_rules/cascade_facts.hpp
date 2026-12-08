@@ -11,7 +11,7 @@
 
 namespace gui_forms {
 
-// The cascade (T2 plan, phase E4): which primitive draws a part, and with
+// The cascade: which primitive draws a part, and with
 // which parameters. Theme data is rules; each rule has a selector, a cascade
 // level and declarations. T3 fills the rules by parsing theme documents and
 // FD fills the inline styles; until then they are C++ data (tests).
@@ -28,8 +28,8 @@ namespace gui_forms {
 // inline style's above all. So an important declaration wins whichever side
 // it is on, and where neither or both are important the inline style wins
 // (the owner's rule E1). Forced high contrast sits between them: under it,
-// only the `important_inline_style` declarations that are not colours
-// stand, and every colour is the high-contrast pass's.
+// only the `important_inline_style` declarations that are not colors
+// stand, and every color is the high-contrast pass's.
 //
 // The user levels (T3 user themes, notes:planning/stages/T3-theme-language/
 // USER_THEMES.md section 4) hold a user theme layered under the program's:

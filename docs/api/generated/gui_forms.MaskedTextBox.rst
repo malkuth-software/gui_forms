@@ -431,7 +431,7 @@ gui_forms::MaskedTextBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -489,7 +489,7 @@ gui_forms::MaskedTextBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 22 supported, 9 deferred, 11 excluded, 11 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 29 supported, 9 deferred, 11 excluded, 4 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -547,7 +547,7 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 22
    * - property
      - ``IsOverwriteMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Lines``
      - none
@@ -555,7 +555,7 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 22
    * - property
      - ``Mask``
      - ``mask``
-     - unclassified (untested)
+     - supported
    * - property
      - ``MaskCompleted``
      - ``mask_completed``
@@ -579,15 +579,15 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 22
    * - property
      - ``ReadOnly``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RejectInputOnFirstFailure``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ResetOnPrompt``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ResetOnSpace``
      - none
@@ -595,7 +595,7 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 22
    * - property
      - ``SkipLiterals``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TextAlign``
      - none
@@ -603,7 +603,7 @@ Counterpart: ``MaskedTextBox``. Members declared here and by the counterpart: 22
    * - property
      - ``TextMaskFormat``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseSystemPasswordChar``
      - none

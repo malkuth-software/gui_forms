@@ -42,7 +42,7 @@ struct GUI_FORMS_API PageInvocation final {
 enum class PageCloseCause : std::uint8_t { pointer, middle_button, keyboard, semantic };
 
 // A request to close a closable page. The strip never removes a page itself:
-// whoever owns the set decides (owner decision DK-38). A handler that acts on
+// whoever owns the set decides. A handler that acts on
 // the request, or refuses it (a document that asks to save and is
 // cancelled), sets `handled`. A PageView whose close policy is
 // `remove_when_unhandled` removes the page after the handlers when none set
@@ -63,7 +63,7 @@ struct GUI_FORMS_API PagePinRequest final {
 };
 
 // How far a press on a tab must move, along either axis and in logical
-// units, before it becomes a drag (owner decision DK-26).
+// units, before it becomes a drag.
 inline constexpr double page_drag_threshold = 4.0;
 
 // A press on a tab moved past the drag threshold (owner decision DK-39,
@@ -108,7 +108,7 @@ struct GUI_FORMS_API PageDoubleClick final {
 // strips and by any application strip. Its tabs are the set's pages, in the
 // set's order, laid out as the `page` item system and painted through the
 // by-role paint path with the `menu_item` family until stage T4 draws the
-// tab stack and the notched document tab (owner decisions DK-40, DK-42). The
+// tab stack and the notched document tab. The
 // strip shows and changes the set's selection; it keeps no page state of its
 // own beyond hover, press, keyboard position, scroll and frozen widths.
 //
@@ -130,7 +130,7 @@ struct GUI_FORMS_API PageDoubleClick final {
 // scroll buttons and the wheel move it out of view, until the next of those.
 // The list overlay is the existing ContextMenu.
 //
-// Document features (owner decision DK-38, interview P16 to P26): a close
+// Document features: a close
 // button on closable tabs (see PageCloseButtons) with a plate while hot; a
 // middle click released over the tab it pressed closes it; Ctrl+F4 (Cmd+W on
 // macOS) closes the selected closable page (Delete does not); every close is a
@@ -151,7 +151,7 @@ struct GUI_FORMS_API PageDoubleClick final {
 // and Enter under manual activation) and Escape ending a drag are the
 // strip's own.
 //
-// Dragging (owner decision DK-39): a press on a tab that moves past
+// Dragging: a press on a tab that moves past
 // `page_drag_threshold` raises `page_drag_started`. A claimed drag belongs to
 // its claimant. Otherwise, while reordering is enabled, the dragged tab
 // follows the pointer within its group's visible run and the tabs it passes
@@ -275,7 +275,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         // The band behind the tabs.
@@ -320,7 +320,7 @@ public:
         bool focus_visible{};
         // The tab is being dragged in a live reorder.
         bool captured{};
-        // The admitted custom states (DK-35, DK-40): the page is in the
+        // The admitted custom states: the page is in the
         // pinned group; its content has unsaved changes.
         bool pinned{};
         bool modified{};
@@ -354,7 +354,7 @@ protected:
     void on_key_down(KeyEventArgs& arguments) override;
 
     // The stable identity of the tab_panel node a page's tab controls, or
-    // empty (owner decision DK-40). A strip alone shows no panels; PageView's
+    // empty. A strip alone shows no panels; PageView's
     // strip names the panel of a page that has content.
     [[nodiscard]] virtual std::string page_panel_identity(const PageId& page) const;
     // Called by `request_close` after the handlers when none set `handled`.

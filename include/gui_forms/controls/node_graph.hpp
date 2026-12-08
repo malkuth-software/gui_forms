@@ -46,8 +46,8 @@
 // document save wrote, load then save reproduces it byte for byte.
 //
 // Nothing here recurses: graphs are runtime-shaped data, and every walk is a
-// loop over the slot arrays. Socket-type conversion and frames arrive with
-// the rest of phase N0.
+// loop over the slot arrays. The graph has no socket-type conversion and no
+// frames.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/scene/world_geometry/world_geometry.hpp"
@@ -114,7 +114,7 @@ enum class PortLamp : std::uint8_t { off, on, error };
 // A port: its name (shown and announced), direction, edge, its position
 // along a fixed edge as a fraction from the edge's start (left to right,
 // top to bottom; ignored for an automatic port), its lamp and its socket
-// type (the consumer's number; type conversion arrives with N0's tables).
+// type (the consumer's number; the graph converts no types).
 // An input takes one link; an output any number.
 struct GUI_FORMS_API PortRecord final {
     std::string name{};
@@ -454,7 +454,7 @@ public:
     //   (lowercase hex) for every other byte below 0x20 and for 0x7F. Bytes
     //   from 0x80 are written as they are (UTF-8 is not checked).
     //
-    // What load also accepts (all normalised by the next save): spaces and
+    // What load also accepts (all normalized by the next save): spaces and
     // tabs anywhere between tokens and at line starts and ends; blank lines;
     // comments, from "#" outside a text to the end of its line (a whole line
     // or after a statement); CRLF line ends; no line end after "end;";
@@ -608,7 +608,7 @@ private:
     // The newest generation issued to any node (and link) record. Each new
     // record takes the one after it, so a generation is never handed out
     // twice; undo never lowers it, so a record made after an undone one never
-    // takes the undone record's identity (A-gf-controls-07-F1). Scalars, not
+    // takes the undone record's identity. Scalars, not
     // a list per slot, so a slot an undo popped needs no entry.
     std::uint32_t node_generation_issued_{};
     std::uint32_t link_generation_issued_{};

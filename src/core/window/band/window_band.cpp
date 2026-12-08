@@ -200,7 +200,7 @@ void Window::set_corner_preference(WindowCornerPreference preference) {
 }
 
 void Window::set_system_border_colour(stxlib::Optional<Color> colour) {
-    require_root_thread("system border colour");
+    require_root_thread("system border color");
     system_border_colour_ = colour;
     if (owned_host_services() != nullptr) static_cast<void>((*owned_host_services()).apply_system_border_colour(colour));
 }

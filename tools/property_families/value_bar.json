@@ -255,7 +255,7 @@
       "capability": "ValueBarLabel",
       "value": "std::string",
       "initial": null,
-      "comment": "The name shown at the bar's start, its value at the end (Blender's \"Samples  64\"); empty centres the value.",
+      "comment": "The name shown at the bar's start, its value at the end (Blender's \"Samples  64\"); empty centers the value.",
       "getter": null,
       "setter": null,
       "clear": null,
@@ -266,7 +266,7 @@
       "table": {
         "kind": "text",
         "category": "Appearance",
-        "description": "Name shown at the bar's start; empty centres the value.",
+        "description": "Name shown at the bar's start; empty centers the value.",
         "default": "BindingValue{std::string{}}",
         "effects": "Dirty::paint | Dirty::semantics",
         "subtree": false,

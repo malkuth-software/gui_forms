@@ -8,7 +8,7 @@
 
 namespace gui_forms {
 
-// Desktop logical coordinates (stage DK decision 7).
+// Desktop logical coordinates.
 //
 // Window frames, the pointer's desktop position and the work areas the
 // windowing seam publishes are in one desktop space: origin at the top left
@@ -23,7 +23,7 @@ namespace gui_forms {
 // With scales of at least 1, every logical monitor lies inside its device
 // rectangle, so monitors that do not overlap on the device desktop do not
 // overlap in logical units. A monitor scaled above 1 leaves a gap towards a
-// neighbour on its right or below; a point in a gap, or outside every
+// neighbor on its right or below; a point in a gap, or outside every
 // monitor, maps through the nearest monitor. With one scale everywhere and
 // the primary monitor at the origin the mapping is a plain division. A host
 // whose desktop is already logical (macOS points) uses its monitors as they

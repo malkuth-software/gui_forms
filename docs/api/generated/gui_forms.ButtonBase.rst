@@ -550,7 +550,7 @@ gui_forms::ButtonBase
 
    .. cpp:function:: Insets visual_outsets() const noexcept override
 
-      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override: the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: bool clicks_primary_button_only() const noexcept override
 
@@ -582,7 +582,7 @@ gui_forms::ButtonBase
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -762,13 +762,13 @@ gui_forms::ButtonBase
 
       *Protected.*
 
-      The face, cues and content of a themed push-style button whose face is the whole control, at the rectangles and in the states its part declaration gives (declare_themed_drawn, called with the same arguments). With a style override, ``authored`` (by default the override's face and text) colours the face and the enabled text.
+      The face, cues and content of a themed push-style button whose face is the whole control, at the rectangles and in the states its part declaration gives (declare_themed_drawn, called with the same arguments). With a style override, ``authored`` (by default the override's face and text) colors the face and the enabled text.
 
    .. cpp:function:: void paint_flat_button(Painter& painter, Rect bounds, double border_width) const
 
       *Protected.*
 
-      A flat button (WinForms FlatStyle.Flat): the style override's face (else none: the parent shows), a light veil while hot or pressed, a border ``border_width`` logical pixels wide in the override's text colour (else the theme's border; none at 0), the focus cue and the content. No raised face and no default ring.
+      A flat button (WinForms FlatStyle.Flat): the style override's face (else none: the parent shows), a light veil while hot or pressed, a border ``border_width`` logical pixels wide in the override's text color (else the theme's border; none at 0), the focus cue and the content. No raised face and no default ring.
 
    .. cpp:function:: const ControlVisualRecipe& resolve_visual_recipe(ControlVisualRole role, ControlVisualContext context) const noexcept
 
@@ -862,7 +862,7 @@ gui_forms::ButtonBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 supported, 4 deferred, 9 excluded, 21 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 36 supported, 4 deferred, 9 excluded, 4 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -892,11 +892,11 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``FlatAppearance``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FlatStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Image``
      - ``image``
@@ -904,7 +904,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``ImageAlign``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ImageIndex``
      - ``image_index``
@@ -924,15 +924,15 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``IsDefault``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TextAlign``
      - ``text_alignment``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TextImageRelation``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseCompatibleTextRendering``
      - none
@@ -940,7 +940,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``UseMnemonic``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseVisualStyleBackColor``
      - none
@@ -996,7 +996,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - GUI.Forms-only
      - ``content_padding``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``focus_cue_visible``
@@ -1004,15 +1004,15 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - GUI.Forms-only
      - ``focused_visual``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Control.Font``
      - ``font``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``has_style_override``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``hovered_visual``
@@ -1032,7 +1032,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - GUI.Forms-only
      - ``visual_recipes_override``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``clicked``
@@ -1048,19 +1048,19 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - method
      - GUI.Forms-only
      - ``button_base_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``clear_image``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``clear_style``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``clear_visual_recipes``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``face_layer``
@@ -1084,4 +1084,4 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - method
      - GUI.Forms-only
      - ``unbind_command``
-     - unclassified (untested)
+     - supported

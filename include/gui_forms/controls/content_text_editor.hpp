@@ -75,7 +75,7 @@ class TextEditingEngine;
 // has no frame for a host to show, and its own paint draws no fill, so a
 // consumer that draws the text itself, under the editor (an ancestor's
 // paint), shows through. Only the selection highlight and the caret are
-// drawn over it while draws_selection() is true, and a back colour or an
+// drawn over it while draws_selection() is true, and a back color or an
 // authored surface if the program sets one.
 //
 // Measuring outside paint: layout_requested is raised outside paint. A
@@ -203,7 +203,7 @@ public:
     // its value and the selection; multiline when multiline() is.
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
 
-    // Stage T1 anatomy, as dot members: the panel's scrollable parts, then
+    // The parts it publishes, as dot members: the panel's scrollable parts, then
     // `content` (the consumer's frame), `caret` (the bar while it shows) and
     // `selection` (the union of the highlight's boxes); the focus rectangle is
     // the scrollable base's `focus` part.
@@ -280,7 +280,7 @@ private:
     // The caret at `offset` from the current layout, or none.
     [[nodiscard]] stxlib::Optional<Rect> caret_at(Utf8Offset offset) const;
     // The caret's x at `offset` on line `line` of the current layout: a
-    // caret stop's centre, else the edge of the line's cluster at `offset`
+    // caret stop's center, else the edge of the line's cluster at `offset`
     // (a fraction of the cluster's width inside one), else the line's left.
     [[nodiscard]] double boundary_x_on_line(std::size_t line, Utf8Offset offset) const;
     // The offset nearest `x` on line `line` of the current layout.

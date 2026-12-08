@@ -48,7 +48,7 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(
         std::size_t item) const override;
-    // Stage T1 item records: ListBox's row parts and states plus the check.
+    // Item records: ListBox's row parts and states plus the check.
     struct GUI_FORMS_API ItemParts final {
         PartGeometry row;
         PartGeometry label;
@@ -56,6 +56,7 @@ public:
         PartGeometry check_well;
         PartGeometry check;
     };
+    // The states of one realized item, as dot members.
     struct GUI_FORMS_API ItemStates final {
         bool selected{};
         bool hot{};
@@ -63,6 +64,8 @@ public:
         bool checked{};
         bool indeterminate{};
     };
+    // One realized item, a value record, not a control: its index, its semantic
+    // node's stable ID, its parts and its states.
     struct GUI_FORMS_API Item final {
         std::size_t index{};
         std::string stable_id;

@@ -115,7 +115,7 @@ public:
     // at the 1st, 2nd, 4th, 8th... refusal, prints one diagnostic line
     // naming both controls' stable identities.
     void record_layout_arrange_refusal(std::string_view arranged, std::string_view arranging) noexcept;
-    // An overflow record made (stage VA; MetricsSnapshot::overflow_*): counts
+    // An overflow record made: counts
     // it under the answer the owner gives, and under overflow_unanswered
     // when that answer is not carried out.
     void record_overflow(OverflowAnswer answer, bool answered) noexcept;
@@ -161,7 +161,7 @@ public:
     void record_live_unpaired_presentation() noexcept;
     void set_renderer(std::string_view name, bool cpu_only);
     // Whether the window's renderer replayed its last backplane image
-    // whole (stage T5, C6; owner decision T5-Q13).
+    // whole.
     void set_backplane_replay(bool replayed) noexcept;
 
 private:

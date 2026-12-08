@@ -48,7 +48,7 @@ inline constexpr std::uint32_t maximum_menu_show_milliseconds = 10000U;
 // GUI.Forms recognizes no gestures: controls compare a press's movement
 // against the drag rectangle in their MouseMove and start a drag
 // themselves.
-// - drag_width, drag_height: the rectangle, centred on the press, the
+// - drag_width, drag_height: the rectangle, centered on the press, the
 //   pointer must leave before a drag starts (SystemInformation.DragSize;
 //   Windows SM_CXDRAG/SM_CYDRAG, X11 XSettings Net/DndDragThreshold; macOS
 //   offers none, so its host leaves the default).

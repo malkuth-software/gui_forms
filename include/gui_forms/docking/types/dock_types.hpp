@@ -18,7 +18,7 @@ namespace gui_forms {
 // Identities. A panel ID is the application's stable string for a panel
 // (for example "tools.properties" or "doc:file:///a.txt"); it is what a saved
 // layout records and what a factory is asked to build. A dock group ID names
-// a set of panels that may share a stack (DK decision 21); the empty string
+// a set of panels that may share a stack; the empty string
 // is the default group. Node and site IDs are numbers the layout assigns; they
 // are saved with the layout and stay stable across edits and restores. Zero
 // means "none".
@@ -143,12 +143,12 @@ struct GUI_FORMS_API DockDefaultPlacement final {
 struct GUI_FORMS_API DockPanelDescriptor final {
     DockPanelId id{};
     DockPanelKind kind{DockPanelKind::tool};
-    // A tool panel that may also stand in a document stack (DK decision 20).
+    // A tool panel that may also stand in a document stack.
     bool dock_as_document{false};
     DockGroupId group{};
     DockAllowedPlacements allowed{};
     // When the window is too small, tool panels collapse to auto-hide in
-    // increasing collapse_priority (DK decision 23); the layout model only
+    // increasing collapse_priority; the layout model only
     // records it.
     std::int32_t collapse_priority{0};
     // The panel's smallest content size, in logical units; the split solver
@@ -178,7 +178,7 @@ struct GUI_FORMS_API DockSiteRestrictions final {
     std::vector<DockGroupId> admitted_groups{};
 };
 
-// Remembered placements (DK decision 22). Each is written when a panel
+// Remembered placements. Each is written when a panel
 // leaves that kind of place, and read by show() to put it back.
 struct GUI_FORMS_API DockDockedMemory final {
     // The stack the panel was in, and its index there.
@@ -337,7 +337,7 @@ struct GUI_FORMS_API DockFloatingSite final {
 // A tool stack pinned out to an edge of the main site (auto-hide). The stack
 // keeps its node ID while it is out, so unpinning returns the same stack.
 // Pinning out and unpinning are inverse edits: unpinning beside the same
-// neighbour recreates the split the stack stood in with its old identity and
+// neighbor recreates the split the stack stood in with its old identity and
 // ratio, and neither edit writes the panels' remembered places, so a pin
 // followed by an unpin leaves the layout exactly as it was.
 struct GUI_FORMS_API DockAutoHideEntry final {
@@ -450,7 +450,7 @@ struct GUI_FORMS_API DockLayoutState final {
     // The application's own layout version, saved with the layout.
     std::uint32_t application_version{0};
     // Fields of a newer format this framework does not know, kept from a
-    // restore and written back (DK decision 48), one entry per element that
+    // restore and written back, one entry per element that
     // had any, in file order. An edit that removes an element drops its
     // entry (DockTransactionResult::diagnostics).
     std::vector<DockUnknownFields> unknown_fields{};
@@ -470,7 +470,7 @@ struct GUI_FORMS_API DockLayoutState final {
     }
 };
 
-// The most floating sites a layout holds (DK decision 6).
+// The most floating sites a layout holds.
 inline constexpr std::size_t dock_maximum_floating_sites = 32;
 // The deepest a site's node tree may nest, its root at level one; the main
 // site counts through its document area into the document tree. Every
@@ -525,7 +525,7 @@ enum class DockEditKind : std::uint8_t {
     select,
     set_ratio,
     set_floating_frame,
-    // The frames presentation (DK decisions 60 to 63).
+    // The frames presentation.
     set_document_presentation,
     set_frame_bounds,
     set_frame_state,
@@ -567,12 +567,12 @@ struct GUI_FORMS_API DockEdit final {
                                             std::uint32_t index = dock_append_index);
     [[nodiscard]] static DockEdit dock_beside(DockSubject subject, DockNodeId target,
                                               DockSide side, double ratio = 0.5);
-    // Against the main site's outer edge: a global target (DK decision 25).
+    // Against the main site's outer edge: a global target.
     [[nodiscard]] static DockEdit dock_at_edge(DockSubject subject, DockSide side,
                                                double ratio = 0.25);
     [[nodiscard]] static DockEdit float_subject(DockSubject subject, Rect frame,
                                                 std::string monitor_id);
-    // Pins a root-level item out to edge (DK decision 28): a stack, or a
+    // Pins a root-level item out to edge: a stack, or a
     // panel standing alone in its stack.
     [[nodiscard]] static DockEdit auto_hide(DockSubject subject, DockSide edge,
                                             double extent = 240.0);
@@ -587,7 +587,7 @@ struct GUI_FORMS_API DockEdit final {
     [[nodiscard]] static DockEdit set_ratio(DockNodeId split, double ratio);
     [[nodiscard]] static DockEdit set_floating_frame(DockSiteId site, Rect frame,
                                                      std::string monitor_id);
-    // The frames presentation (DK decisions 60 to 63). The frame edits name
+    // The frames presentation. The frame edits name
     // a document docked in the main site's document area (not_placed when
     // it is in no stack, not_in_main_site when it is elsewhere); they are
     // accepted in either presentation, so a program may place frames before
@@ -678,7 +678,7 @@ struct GUI_FORMS_API DockLayoutChange final {
     // True for the change published by a restore.
     bool restored{false};
     // True when every edit was set_floating_frame: a floating window moved
-    // or resized and no site's tree changed (phase D4), so realizing
+    // or resized and no site's tree changed, so realizing
     // controls need not rebuild.
     bool frames_only{false};
 };
@@ -693,7 +693,7 @@ struct GUI_FORMS_API DockArrangedNode final {
 
 // A panel in a stack, as the realizing controls need it: lazy creation
 // builds only panels that are selected in a docked or floating stack, and
-// the rest on first show (DK decision 34).
+// the rest on first show.
 struct GUI_FORMS_API DockVisiblePanel final {
     DockPanelId panel{};
     DockNodeId stack{};

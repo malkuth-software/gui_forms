@@ -38,7 +38,7 @@ enum class HostCapability : std::uint64_t {
     notification_area_messages = 1ULL << 21U,
     // A native menu shown from a tray icon (show_tray_menu).
     notification_area_menus = 1ULL << 22U,
-    // Application-scope windowing (HostWindowing, stage DK decisions 6 and 7).
+    // Application-scope windowing.
     // Each is reported separately so a host that can do one and not another
     // says so. Additive flags; no protocol version change.
     // Owned windows opened and destroyed while the application runs.
@@ -65,7 +65,7 @@ enum class HostCapability : std::uint64_t {
     // (HostCompositorEvent after the first report).
     compositor_notifications = 1ULL << 30U,
     // The host's high-contrast and reduced-transparency settings reported
-    // and fed to each window's PresentationSettings (owner decision T5-Q7).
+    // and fed to each window's PresentationSettings.
     presentation_preferences = 1ULL << 31U,
     // Transient surfaces (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part
     // S): Splash windows (tooltips, the splashscreen) and Popup windows
@@ -125,7 +125,7 @@ enum class HostCapability : std::uint64_t {
     // (ShellExecuteW), macOS (NSWorkspace) and X11 (xdg-open, found when
     // the address is opened). Additive flag; no protocol version change.
     open_url = 1ULL << 42U,
-    // The presentation shim (owner, 2026-11-16; docs/user/presentation.md),
+    // The presentation shim,
     // reserved in fold order before the C ABI seal. Each is reported only
     // where the adapter implements it. Additive flags; no protocol version
     // change.
@@ -142,13 +142,13 @@ enum class HostCapability : std::uint64_t {
     // the band it exposed is copied.
     host_scroll = 1ULL << 44U,
     // reference_presentation: the host is GUI.Forms' own window manager
-    // (src/host/surface/), whose presentation is the reference behaviour
+    // (src/host/surface/), whose presentation is the reference behavior
     // the platform paths' traces are compared against.
     reference_presentation = 1ULL << 45U,
     // Bits 46 to 48 are reserved, never reported and never reassigned: they
     // held the GPU-backed buffer routes (CAMetalLayer drawables, X11 DRI3
     // pixmaps, Wayland linux-dmabuf), withdrawn before the C ABI seal
-    // because GUI.Forms has no GPU surfaces (owner, 2026-11-16).
+    // because GUI.Forms has no GPU surfaces.
     // Desktop notifications through the platform's notification service
     // (HostServices::show_desktop_notification): UNUserNotificationCenter
     // in a macOS application bundle, toast notifications on Windows for a
@@ -158,7 +158,7 @@ enum class HostCapability : std::uint64_t {
     // protocol version change.
     desktop_notifications = 1ULL << 49U,
     // safe_insets: the host reports the edges of the client area it or the
-    // device hides (HostSafeInsetsEvent; stage VA): a notch or rounded
+    // device hides: a notch or rounded
     // corners in full screen on macOS, the part of the canvas the browser
     // does not show on the web. Host protocol version 16. The next flag is
     // 1ULL << 51U.

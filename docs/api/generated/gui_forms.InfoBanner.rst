@@ -224,7 +224,7 @@ gui_forms::InfoBanner
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -296,7 +296,7 @@ gui_forms::InfoBanner
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 3 supported, 0 deferred, 0 excluded, 5 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 0 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -314,19 +314,19 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 3 su
    * - property
      - GUI.Forms-only
      - ``closable``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``message``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``severity``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``title``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``closed``
@@ -338,4 +338,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 3 su
    * - method
      - GUI.Forms-only
      - ``info_banner_property_entries``
-     - unclassified (untested)
+     - supported

@@ -240,7 +240,7 @@ struct DataGridViewEnableHeadersVisualStylesCapability {
     }
 };
 
-// The authored colour of the grid lines; empty takes the theme's (GridColor).
+// The authored color of the grid lines; empty takes the theme's (GridColor).
 template <typename Declaring>
 struct DataGridViewGridColorCapability {
     PropertyCell<stxlib::Optional<Color>, DataGridViewGridColorCapability<Declaring>> grid_color{};
@@ -253,7 +253,7 @@ struct DataGridViewGridColorCapability {
     }
 };
 
-// The authored colour behind the cells; empty takes the theme's (BackgroundColor).
+// The authored color behind the cells; empty takes the theme's (BackgroundColor).
 template <typename Declaring>
 struct DataGridViewBackgroundColorCapability {
     PropertyCell<stxlib::Optional<Color>, DataGridViewBackgroundColorCapability<Declaring>> background_color{};
@@ -526,7 +526,7 @@ struct DataGridViewEditModeCapability {
     }
 };
 
-// Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+// Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
 template <typename Declaring>
 struct DataGridViewCellsOnSubSurfaceCapability {
     PropertyCell<bool, DataGridViewCellsOnSubSurfaceCapability<Declaring>> cells_on_sub_surface{false};

@@ -271,7 +271,7 @@ gui_forms::CheckBox
 
    .. cpp:function:: Insets visual_outsets() const noexcept override
 
-      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override: the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: void on_activate() override
 
@@ -286,7 +286,7 @@ gui_forms::CheckBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -312,7 +312,7 @@ gui_forms::CheckBox
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:function:: virtual void on_checked_changed()
 
@@ -335,7 +335,7 @@ gui_forms::CheckBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 supported, 2 deferred, 0 excluded, 12 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``CheckBox``. Members declared here and by the counterpart: 11 supported, 2 deferred, 0 excluded, 5 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -353,11 +353,11 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``Appearance``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCheck``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CheckAlign``
      - none
@@ -369,11 +369,11 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``CheckState``
      - ``check_state``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ThreeState``
      - ``three_state``
-     - unclassified (untested)
+     - supported
    * - event
      - ``AppearanceChanged``
      - none
@@ -409,12 +409,12 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - GUI.Forms-only
      - ``indicator_style``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``check_box_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``unbind``
-     - unclassified (untested)
+     - supported

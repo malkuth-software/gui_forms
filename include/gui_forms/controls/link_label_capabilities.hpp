@@ -23,7 +23,7 @@ namespace gui_forms {
 // on_<property>_changed() where Windows Forms has OnXChanged). A read is
 // `(*control).x.read()`.
 
-// Whether the link paints in its visited colour (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.
+// Whether the link paints in its visited color (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.
 template <typename Declaring>
 struct LinkLabelVisitedCapability {
     PropertyCell<bool, LinkLabelVisitedCapability<Declaring>> visited{};

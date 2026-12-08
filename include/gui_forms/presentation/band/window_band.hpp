@@ -17,7 +17,7 @@
 // Reservation is static: declaring the band reserves its width on each
 // side (one width on every side, or one per edge), the root is measured against the client size less the band (and
 // the chrome insets) and arranged inside it, and nothing the band then
-// does (lighting, flashing, a colour change) touches layout; each repaints
+// does (lighting, flashing, a color change) touches layout; each repaints
 // the four strips only. Undeclaring it, a theme or high-contrast change of
 // its width, a scale change that snaps it to another width, and entering
 // or leaving full screen with WindowBandFullScreen::hides are the changes
@@ -33,10 +33,10 @@
 // (WindowCornerReport).
 //
 // The theme gives the band's look from the `window` rule: `band-width`
-// (a length), `band-color` (the rest colour), `band-lit-color` (the lit
-// colour, else the window's focus-ring colour) and `band-effect` (`none` or
+// (a length), `band-color` (the rest color), `band-lit-color` (the lit
+// color, else the window's focus-ring color) and `band-effect` (`none` or
 // `flash`: a theme's band flashes while lit). Under high contrast the band
-// draws the high-contrast palette's focus-ring colour, solid, at least the
+// draws the high-contrast palette's focus-ring color, solid, at least the
 // palette's focus width wide, and never flashes.
 namespace gui_forms {
 
@@ -87,24 +87,24 @@ inline constexpr double maximum_band_width = 32.0;
 
 // What the band shows (Window::set_band_appearance; owner, answer 1: an
 // appearance configuration, settable dynamically). `rest` draws the rest
-// colour (transparent unless the theme or the application gives one, so a
+// color (transparent unless the theme or the application gives one, so a
 // resting band shows the window's base: reserved space only); `lit` draws
-// the lit colour; `flashing` alternates the two at most
+// the lit color; `flashing` alternates the two at most
 // maximum_band_flash_transitions times a second, and rests lit under
 // reduced motion, with ambient motion off, or while the window is occluded.
-// `cycling` blends between the rest and lit colours along a cosine,
+// `cycling` blends between the rest and lit colors along a cosine,
 // starting lit, repainting the strips at band_cycling_frames_per_second,
 // and rests lit under the same conditions.
 // `sweeping` moves along the band's outline (the automation's in-use sign,
-// MCP round 1): the band draws its rest colour, and over it a glint of the
-// lit colour (band_glint_fraction of the outline, fading behind) runs one
+// MCP round 1): the band draws its rest color, and over it a glint of the
+// lit color (band_glint_fraction of the outline, fading behind) runs one
 // lap a cycle, repainting at band_cycling_frames_per_second. Under reduced
 // motion, with ambient motion off, or while the window is occluded, the
-// glint is replaced by a tint change: the whole band draws its rest colour
-// moved band_still_tint of the way to the lit colour. A pixel changes at
+// glint is replaced by a tint change: the whole band draws its rest color
+// moved band_still_tint of the way to the lit color. A pixel changes at
 // most twice a cycle, so the flash limiter's frequency bounds it too. It
 // needs one width on every edge and no texture; a band without either
-// draws its lit colour.
+// draws its lit color.
 enum class WindowBandState : std::uint8_t {
     rest,
     lit,
@@ -114,13 +114,13 @@ enum class WindowBandState : std::uint8_t {
 };
 
 // A sweeping band's glint, as a share of the outline's length, and how far
-// a still sweeping band's tint moves from the rest colour to the lit one.
+// a still sweeping band's tint moves from the rest color to the lit one.
 inline constexpr double band_glint_fraction = 0.22;
 inline constexpr double band_still_tint = 0.35;
 
-// The flash limiter (study section 5, WCAG 2.3.1): at most this many
+// The flash limiter: at most this many
 // luminance transitions a second, whatever the theme or the application
-// asks: a flashing band changes colour once every half second.
+// asks: a flashing band changes color once every half second.
 inline constexpr std::uint32_t maximum_band_flash_transitions = 2U;
 // The same limit in cycles a second (one cycle is two transitions), for
 // flashing and cycling alike: a higher `frequency` is lowered to it.
@@ -129,10 +129,10 @@ inline constexpr double maximum_band_frequency = 1.0;
 // its transitions.
 inline constexpr double band_cycling_frames_per_second = 30.0;
 
-// Which theme colour the band lights in when the application gives no lit
-// colour (owner approval of 2026-11-13: "colour or role"). `theme` is the
-// theme's `band-lit-color`, else the window's focus-ring colour; the others
-// are the theme's basic colours of those names.
+// Which theme color the band lights in when the application gives no lit
+// color (owner approval of 2026-11-13: "color or role"). `theme` is the
+// theme's `band-lit-color`, else the window's focus-ring color; the others
+// are the theme's basic colors of those names.
 enum class WindowBandColourRole : std::uint8_t {
     theme,
     focus,
@@ -148,12 +148,12 @@ enum class WindowBandTextureSource : std::uint8_t {
     finish,
 };
 
-// A texture under the band's colour (owner answer 6: textures are the
+// A texture under the band's color (owner answer 6: textures are the
 // window band's alone). Each strip is its own surface (the top and bottom
 // strips run the full width, the side strips lie between them), so a bake
 // stays the size of a strip, never the window's; it is drawn beneath the
-// band's colour: a resting band with the default transparent rest
-// colour shows the texture alone, and a lit colour composites over it.
+// band's color: a resting band with the default transparent rest
+// color shows the texture alone, and a lit color composites over it.
 // `procedural` reads `procedural` (tile from minimum_procedural_tile to
 // maximum_procedural_tile, strength in [0, 1]); `finish` reads `finish`,
 // any kind but the glint (whose cost the bake budget refuses over a
@@ -172,12 +172,12 @@ struct GUI_FORMS_API WindowBandTexture final {
 
 struct GUI_FORMS_API WindowBandAppearance final {
     WindowBandState state{WindowBandState::rest};
-    // The application's colours, each replacing the theme's while set.
+    // The application's colors, each replacing the theme's while set.
     // Ignored under high contrast, where the band takes the high-contrast
     // palette.
     stxlib::Optional<Color> rest_colour{};
     stxlib::Optional<Color> lit_colour{};
-    // The theme colour the band lights in while lit_colour is empty.
+    // The theme color the band lights in while lit_colour is empty.
     WindowBandColourRole lit_role{WindowBandColourRole::theme};
     // Cycles a second of a flash or a cycle, lowered to
     // maximum_band_frequency; 0, or anything below
@@ -205,7 +205,7 @@ struct GUI_FORMS_API WindowBandAppearance final {
 
 // `width` logical units snapped to whole device pixels at `scale`: the
 // nearest whole number of device pixels, at least one, back in logical
-// units (study section 2.2), so content inside the band keeps landing on
+// units, so content inside the band keeps landing on
 // the device grid. 0 for a width that is not positive and finite or a scale
 // that is not.
 [[nodiscard]] GUI_FORMS_API double snapped_band_width(double width, double scale) noexcept;
@@ -286,7 +286,7 @@ struct GUI_FORMS_API WindowCornerShapes final {
 
 // A window's band as it stands (Window::band_snapshot): whether it is
 // declared and reserved, the reserved widths (snapped, logical units), the
-// colours the strips draw now, and the corners it follows.
+// colors the strips draw now, and the corners it follows.
 struct GUI_FORMS_API WindowBandSnapshot final {
     bool declared{};
     // Declared, not hidden by full screen, and wider than 0 on some edge.
@@ -296,7 +296,7 @@ struct GUI_FORMS_API WindowBandSnapshot final {
     Insets edges{};
     WindowBandOptions options{};
     WindowBandAppearance appearance{};
-    // The colour the strips draw now (the flash phase included).
+    // The color the strips draw now (the flash phase included).
     Color drawn{Color::rgba(0, 0, 0, 0)};
     // Whether a flash is running now (not stilled).
     bool flashing{};
@@ -332,7 +332,7 @@ struct GUI_FORMS_API WindowBandSnapshot final {
 // - `state_reported`: the host reports full screen and the changes that
 //   may reshape corners (HostCapability::window_state_reports); without it
 //   a band declared to hide in full screen never hides.
-// - `native_border`: the host can draw the band's colour itself outside the
+// - `native_border`: the host can draw the band's color itself outside the
 //   client area. No host can yet; the Windows 11 contract is written for
 //   its host (docs/user/window-band.md).
 struct GUI_FORMS_API WindowShapingReport final {

@@ -38,9 +38,9 @@ enum class DataGridViewColumnKind : std::uint8_t {
 };
 
 // How an image cell places its image (Windows Forms'
-// DataGridViewImageCellLayout): at its own size, centred and cut at the
+// DataGridViewImageCellLayout): at its own size, centered and cut at the
 // cell's edges; stretched to the cell; or as large as fits with its shape
-// kept, centred.
+// kept, centered.
 enum class DataGridViewImageLayout : std::uint8_t { normal, stretch, zoom };
 
 // How a combo box cell shows its choice (Windows Forms'
@@ -51,7 +51,7 @@ enum class DataGridViewComboBoxDisplayStyle : std::uint8_t { combo_box, drop_dow
 
 // Where a cell's content sits in the cell (Windows Forms'
 // DataGridViewContentAlignment): at the top, middle or bottom, and at the
-// start, centre or end across, mirrored with the layout direction. Windows
+// start, center or end across, mirrored with the layout direction. Windows
 // Forms' NotSet is an empty optional in DataGridViewCellStyle.
 enum class DataGridViewContentAlignment : std::uint8_t {
     top_start,
@@ -108,13 +108,13 @@ enum class DataGridViewHeaderBorderStyle : std::uint8_t { single, raised, sunken
 // and text typed in such a cell converts as the number it shows
 // ("1,234.50"). `null_value` is shown for an empty
 // value, and typed text equal to it stores `data_source_null_value` (an
-// empty value when that is not set). The colours are authored colours
-// (owner decision T4-1): over the theme's ordinary colours, under its
+// empty value when that is not set). The colors are authored colors
+// (owner decision T4-1): over the theme's ordinary colors, under its
 // important ones, and not in high contrast. `back_color` fills the cell,
 // `fore_color` draws the text of a text, combo box or button cell (a link
-// keeps its link colours, a check box its theme's), and the selection
-// colours stand in for both while the cell is selected; an unset selection
-// colour leaves the theme's selection look. A disabled grid stays greyed.
+// keeps its link colors, a check box its theme's), and the selection
+// colors stand in for both while the cell is selected; an unset selection
+// color leaves the theme's selection look. A disabled grid stays grayed.
 struct GUI_FORMS_API DataGridViewCellStyle final {
     stxlib::Optional<FontSpec> font{};
     stxlib::Optional<DataGridViewContentAlignment> alignment{};

@@ -30,7 +30,7 @@ private:
     double value_{};
 };
 
-// What a measure query asks of one axis (stage L, PLAN section 3.1).
+// What a measure query asks of one axis.
 enum class AvailableExtentKind : std::uint8_t {
     // Lay out to exactly this extent: a final or stretched size.
     definite,
@@ -145,7 +145,7 @@ enum class RightToLeft : std::uint8_t {
     }
 }
 
-// `bounds` mirrored about the vertical centre line of `frame`, both in the
+// `bounds` mirrored about the vertical center line of `frame`, both in the
 // same coordinates: how a directional control places a part laid out left
 // to right when it resolves right to left (Control::
 // effective_layout_direction). Mirroring twice gives `bounds` back.

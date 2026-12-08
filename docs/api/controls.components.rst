@@ -279,7 +279,7 @@ Related types
 
    ``#include <gui_forms/controls/dock_workspace.hpp>`` (:src:`source <include/gui_forms/controls/dock_workspace.hpp>`)
 
-   What the program registers for one panel: the layout's descriptor, the title its caption and tab show, and the factory that builds its content. The factory is a named delegate: its object must outlive the workspace's use of it (remove the panel or destroy the workspace first). A layout saved under a name (stage DK phase D7, owner decision DK-34, I6-1: Visual Studio's Window Layouts): the name the program shows and the layout's XML as DockLayout::write_xml wrote it. The program keeps and saves the list itself (decision DK-33: the framework never saves).
+   What the program registers for one panel: the layout's descriptor, the title its caption and tab show, and the factory that builds its content. The factory is a named delegate: its object must outlive the workspace's use of it (remove the panel or destroy the workspace first). A layout saved under a name (stage DK phase D7, owner decision DK-34, I6-1: Visual Studio's Window Layouts): the name the program shows and the layout's XML as DockLayout::write_xml wrote it. The program keeps and saves the list itself.
 
    .. cpp:member:: std::string name
 
@@ -359,7 +359,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DockClosePrompt, DockWorkspaceClosePromptCapability<Declaring>> close_prompt
 
-      Default: ``{DockClosePrompt::each}``.
+      How the program is asked before documents close at the user's request: one closing event per document (each, the default) or one for all (combined). Default: ``{DockClosePrompt::each}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -378,7 +378,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DockFlyoutOpening, DockWorkspaceFlyoutOpeningCapability<Declaring>> flyout_opening
 
-      Default: ``{DockFlyoutOpening::hover_or_click}``.
+      The workspace setting for opening an auto-hidden panel's flyout from its side tab; hover_or_click by default. Default: ``{DockFlyoutOpening::hover_or_click}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -421,7 +421,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, ErrorProviderBlinkRateCapability<Declaring>> blink_rate
 
-      Default: ``{std::chrono::milliseconds(250)}``.
+      The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise). Default: ``{std::chrono::milliseconds(250)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -440,7 +440,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ErrorBlinkStyle, ErrorProviderBlinkStyleCapability<Declaring>> blink_style
 
-      Default: ``{ErrorBlinkStyle::blink_if_different_error}``.
+      When an icon blinks (see ErrorBlinkStyle). An unknown style throws std::invalid_argument. Default: ``{ErrorBlinkStyle::blink_if_different_error}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -516,6 +516,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, ErrorProviderDataMemberCapability<Declaring>> data_member
 
+      The member of the data source whose errors the provider shows, canonicalized; empty for the source's own. A name that is not valid UTF-8 throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ErrorProviderDataSourceCapability
@@ -554,6 +556,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<ImageId>, ErrorProviderIconCapability<Declaring>> icon
 
+      The icon image, or none for the stock glyph. An image that is not live in the provider's window throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ErrorProviderIconSizeCapability
@@ -571,7 +575,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ErrorProviderIconSizeCapability<Declaring>> icon_size
 
-      Default: ``{16.0}``.
+      The icon's side in logical units, 8 to 64. A size outside that, or not finite, throws std::invalid_argument. Default: ``{16.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -589,6 +593,8 @@ Related types
       Writes ``right_to_left``; ``(*control).right_to_left = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ErrorProviderRightToLeftCapability<Declaring>> right_to_left
+
+      Whether icon alignments are mirrored. A change raises right_to_left_changed.
 
 .. cpp:namespace:: gui_forms
 
@@ -775,6 +781,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, HelpProviderHelpNamespaceCapability<Declaring>> help_namespace
 
+      The help file or URL the provider's keyword and navigator requests name (Windows Forms' HelpNamespace). Text that is not valid UTF-8 throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HelpProviderSnapshot final
@@ -930,6 +938,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ContextMenu>, NotifyIconContextMenuCapability<Declaring>> context_menu
 
+      The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. UI thread only (std::logic_error).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> NotifyIconIconCapability
@@ -1032,7 +1042,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogCheckFileExistsCapability<Declaring>> check_file_exists
 
-      Default: ``{true}``.
+      Whether the host accepts only files that exist (Windows Forms' CheckFileExists; on by default). Off, a typed name of a file that does not exist is accepted where the host can (the X11 dialog, Windows); macOS's open panel always requires an existing file. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1051,7 +1061,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogCheckPathExistsCapability<Declaring>> check_path_exists
 
-      Default: ``{true}``.
+      Whether the host accepts only names in a folder that exists (Windows Forms' CheckPathExists; on by default). macOS's open panel always requires one. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1091,6 +1101,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogFilterCapability<Declaring>> filter
 
+      The filter in Windows Forms' syntax, as set; filters() holds the host filters it parsed into. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> OpenFileDialogFilterIndexCapability
@@ -1107,6 +1119,8 @@ Related types
       Writes ``filter_index``; ``(*control).filter_index = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<std::size_t, OpenFileDialogFilterIndexCapability<Declaring>> filter_index
+
+      The filter the dialog starts with, an index into filters() (Windows Forms' FilterIndex, which counts from one; this counts from zero). After the user accepts it is the filter they had selected, where the host tells; an index past the filters starts the dialog on the first.
 
 .. cpp:namespace:: gui_forms
 
@@ -1125,6 +1139,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogInitialDirectoryCapability<Declaring>> initial_directory
 
+      The directory the dialog starts in; empty lets the host choose. Valid UTF-8 without NUL (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> OpenFileDialogMultiselectCapability
@@ -1142,6 +1158,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogMultiselectCapability<Declaring>> multiselect
 
+      Whether the user may choose more than one file (Windows Forms' Multiselect).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> OpenFileDialogTitleCapability
@@ -1158,6 +1176,8 @@ Related types
       Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogTitleCapability<Declaring>> title
+
+      The dialog's title; empty gives the host's own. Valid UTF-8 without NUL (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -1203,6 +1223,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ToastNotificationSilentCapability<Declaring>> silent
 
+      Whether the platform is asked not to play its notification sound. Read by the next show. UI thread only (std::logic_error).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ToastNotificationTitleCapability
@@ -1219,6 +1241,8 @@ Related types
       Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The notification's title, at most 255 bytes of UTF-8 without NUL (``std::invalid_argument`` otherwise). UI thread only (``std::logic_error``).
 
    .. cpp:member:: PropertyCell<std::string, ToastNotificationTitleCapability<Declaring>> title
+
+      The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. UI thread only (std::logic_error).
 
 .. cpp:namespace:: gui_forms
 
@@ -1237,7 +1261,7 @@ Related types
 
    .. cpp:member:: PropertyCell<HostDesktopNotificationUrgency, ToastNotificationUrgencyCapability<Declaring>> urgency
 
-      Default: ``{HostDesktopNotificationUrgency::normal}``.
+      How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. UI thread only (std::logic_error). Default: ``{HostDesktopNotificationUrgency::normal}``.
 
 Enumerations
 ------------

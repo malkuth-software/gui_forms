@@ -170,7 +170,7 @@ struct GUI_FORMS_API BindingFilter final {
 // comes first; numbers (signed, unsigned and floating) compare by value
 // across their kinds; text compares by code point ignoring case (the owner's
 // ruling, 2026-11-10); false before true; values of different families
-// order by kind; other kinds (geometry, colours, fonts, images, objects,
+// order by kind; other kinds (geometry, colors, fonts, images, objects,
 // collections) are equal to every value of their kind.
 [[nodiscard]] GUI_FORMS_API std::int32_t compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept;
 

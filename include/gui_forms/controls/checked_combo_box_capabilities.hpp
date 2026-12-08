@@ -37,7 +37,7 @@ struct CheckedComboBoxSeparatorCapability {
     }
 };
 
-// The hint the field shows while nothing is checked, such as "Any colour". Invalid UTF-8 throws std::invalid_argument.
+// The hint the field shows while nothing is checked, such as "Any color". Invalid UTF-8 throws std::invalid_argument.
 template <typename Declaring>
 struct CheckedComboBoxPlaceholderTextCapability {
     GUI_FORMS_LOCALIZABLE(placeholder) PropertyCell<std::string, CheckedComboBoxPlaceholderTextCapability<Declaring>> placeholder_text{};

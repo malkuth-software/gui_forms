@@ -125,7 +125,7 @@ struct CursorCapability {
     }
 };
 
-// The own background colour; empty takes the parent's.
+// The own background color; empty takes the parent's.
 template <typename Declaring>
 struct BackColorCapability {
     PropertyCell<stxlib::Optional<Color>, BackColorCapability<Declaring>> back_color{};
@@ -138,7 +138,7 @@ struct BackColorCapability {
     }
 };
 
-// The own text colour; empty takes the parent's.
+// The own text color; empty takes the parent's.
 template <typename Declaring>
 struct ForeColorCapability {
     PropertyCell<stxlib::Optional<Color>, ForeColorCapability<Declaring>> fore_color{};
@@ -177,7 +177,7 @@ struct MaximumSizeCapability {
     }
 };
 
-// What this control does when its content, after layout, does not fit its viewport (stage VA): clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
+// What this control does when its content, after layout, does not fit its viewport: clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
 template <typename Declaring>
 struct ViewportFitCapability {
     PropertyCell<ViewportFit, ViewportFitCapability<Declaring>> viewport_fit{ViewportFit{OverflowAnswer::clip}};
@@ -190,7 +190,7 @@ struct ViewportFitCapability {
     }
 };
 
-// The extent this control's content is designed at (stage VA); 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
+// The extent this control's content is designed at; 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
 template <typename Declaring>
 struct DesignSizeCapability {
     PropertyCell<Size, DesignSizeCapability<Declaring>> design_size{Size{}};

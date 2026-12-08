@@ -13,7 +13,7 @@ class Window;
 // MessageBox and window alerts use the set): information-circle,
 // exclamation-triangle, x-circle or question-mark-circle, solid, 32 logical
 // units square, baked at `window`'s scale in its root control's theme: the
-// panel recipe's glyph colour, in its invalid state for an error and its
+// panel recipe's glyph color, in its invalid state for an error and its
 // pending state for a warning or a question, so dark schemes and high
 // contrast follow. The pixels are HostImage's premultiplied BGRA, top row
 // first. Empty for HostMessageIcon::none, a value outside the enumeration, a

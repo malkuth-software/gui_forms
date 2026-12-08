@@ -276,11 +276,11 @@ gui_forms::PieChart
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -360,7 +360,7 @@ gui_forms::PieChart
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; otherwise it does nothing (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:member:: constexpr std::size_t maximum_slices
 
@@ -376,7 +376,7 @@ gui_forms::PieChart
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 10 supported, 0 deferred, 0 excluded, 6 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 14 supported, 0 deferred, 0 excluded, 2 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -390,15 +390,15 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 10 s
    * - property
      - GUI.Forms-only
      - ``doughnut_radius``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``label_style``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``legend_visible``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``realized_slices``
@@ -414,7 +414,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 10 s
    * - property
      - GUI.Forms-only
      - ``start_angle``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``total``

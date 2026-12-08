@@ -55,7 +55,7 @@ Related types
    * - :cpp:class:`ButtonTextBox::ButtonStates <gui_forms::ButtonTextBox::ButtonStates>`
      - One edit button's states in a :cpp:class:`ButtonTextBox <gui_forms::ButtonTextBox>`: ``hot``, ``pressed`` and ``disabled``.
    * - :cpp:class:`ButtonTextBox::Parts <gui_forms::ButtonTextBox::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ButtonTextBox::RealizedButton <gui_forms::ButtonTextBox::RealizedButton>`
      - One visible edit button as ``ButtonTextBox::realized_buttons`` reports it, leading buttons first: its ``index``, its ``stable_id`` (the button's own), the geometry of its ``button``, ``button_glyph`` and ``button_label`` parts, and its states.
    * - :cpp:class:`ButtonTextBoxCapabilities <gui_forms::ButtonTextBoxCapabilities>`
@@ -77,7 +77,7 @@ Related types
    * - :cpp:class:`MaskEditResult <gui_forms::MaskEditResult>`
      - What an edit did.
    * - :cpp:class:`MaskedTextBox::Parts <gui_forms::MaskedTextBox::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`MaskedTextBox::States <gui_forms::MaskedTextBox::States>`
      - The states a :cpp:class:`MaskedTextBox <gui_forms::MaskedTextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``), ``read_only`` while ``read_only`` holds, and ``invalid`` or ``pending`` while ``Control::visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
    * - :cpp:class:`MaskedTextBoxAllowPromptAsInputCapability <gui_forms::MaskedTextBoxAllowPromptAsInputCapability>`
@@ -119,7 +119,7 @@ Related types
    * - :cpp:class:`RichTextBox::ItemStates <gui_forms::RichTextBox::ItemStates>`
      - One control-bar button's states: ``hot``, ``pressed``, ``checked`` (its format holds for the selection), ``indeterminate`` (its format holds for part of the selection), ``disabled`` (the box is read-only or disabled) and ``open`` (the heading button while its menu is open).
    * - :cpp:class:`RichTextBox::Parts <gui_forms::RichTextBox::Parts>`
-     - Stage T1 anatomy, as dot members: TextBox's parts and the bar.
+     - The parts it publishes, as dot members: TextBox's parts and the bar.
    * - :cpp:class:`RichTextBox::States <gui_forms::RichTextBox::States>`
      - The states a :cpp:class:`RichTextBox <gui_forms::RichTextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``) and ``read_only``, ``invalid`` and ``pending``.
    * - :cpp:class:`RichTextBoxAcceptsTabCapability <gui_forms::RichTextBoxAcceptsTabCapability>`
@@ -137,7 +137,7 @@ Related types
    * - :cpp:class:`RichTextFormat <gui_forms::RichTextFormat>`
      - The markdown formatting at a RichTextBox's selection, as its control bar shows it.
    * - :cpp:class:`SearchField::Parts <gui_forms::SearchField::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SearchFieldBusyCapability <gui_forms::SearchFieldBusyCapability>`
      - Whether a search is running; the field shows an activity strip along its bottom and is busy to assistive technology.
    * - :cpp:class:`SearchFieldCapabilities <gui_forms::SearchFieldCapabilities>`
@@ -151,7 +151,7 @@ Related types
    * - :cpp:class:`StyledTextRun <gui_forms::StyledTextRun>`
      - One run of uniformly styled text, as composition gives it: the fields every covering decoration set, the later layer's (and within a layer the later decoration's) standing.
    * - :cpp:class:`TextBox::Parts <gui_forms::TextBox::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`TextBox::States <gui_forms::TextBox::States>`
      - The states a :cpp:class:`TextBox <gui_forms::TextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``), ``read_only`` while the box is read-only, and ``invalid`` or ``pending`` while ``Control::visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
    * - :cpp:class:`TextBoxAcceptsEnterCapability <gui_forms::TextBoxAcceptsEnterCapability>`
@@ -195,7 +195,7 @@ Related types
    * - :cpp:class:`TextDecoration <gui_forms::TextDecoration>`
      - One decoration: a byte range of the text (UTF-8 offsets; a bound inside a grapheme cluster applies from that cluster's next boundary) and its look.
    * - :cpp:class:`TextDecorationChange <gui_forms::TextDecorationChange>`
-     - What a change to the decorations touched: the byte range whose look changed, whether any look changed at all, and whether a font changed (the text must be laid out again) or only colours, lines and grounds (the range's rows repaint).
+     - What a change to the decorations touched: the byte range whose look changed, whether any look changed at all, and whether a font changed (the text must be laid out again) or only colors, lines and grounds (the range's rows repaint).
    * - :cpp:class:`TextDecorationLayer <gui_forms::TextDecorationLayer>`
      - A producer's layer.
    * - :cpp:class:`TextDecorations <gui_forms::TextDecorations>`
@@ -217,7 +217,7 @@ Related types
    * - :cpp:class:`TokenBox::ItemStates <gui_forms::TokenBox::ItemStates>`
      - One token's states: ``selected``, ``hot`` and ``focus_visible``.
    * - :cpp:class:`TokenBox::Parts <gui_forms::TokenBox::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`TokenBox::States <gui_forms::TokenBox::States>`
      - The states a :cpp:class:`TokenBox <gui_forms::TokenBox>` publishes, read with ``states()``: ``normal``, ``enabled``, ``disabled``, ``focused`` and ``focus_visible``, as every control publishes them.
    * - :cpp:class:`TokenBoxAutoCompleteCustomSourceCapability <gui_forms::TokenBoxAutoCompleteCustomSourceCapability>`
@@ -241,9 +241,15 @@ Related types
 
    .. cpp:member:: PartGeometry button
 
+      The ``button`` part of one realized button: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry button_glyph
 
+      The ``button_glyph`` part of one realized button: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry button_label
+
+      The ``button_label`` part of one realized button: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -255,9 +261,15 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized button is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
 
+      Whether one realized button is in the ``pressed`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized button is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -265,15 +277,23 @@ Related types
 
    ``#include <gui_forms/controls/button_text_box.hpp>`` (:src:`source <include/gui_forms/controls/button_text_box.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``well`` is the field's ground, ``content`` the inner editor's slot and ``focus`` the cue shown while the editor has the keyboard focus.
+   The parts it publishes, as dot members (see Control::Parts). ``well`` is the field's ground, ``content`` the inner editor's slot and ``focus`` the cue shown while the editor has the keyboard focus.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -287,9 +307,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the realized button's semantic node.
+
    .. cpp:member:: ButtonParts parts
 
+      The realized button's parts, as dot members.
+
    .. cpp:member:: ButtonStates states
+
+      The realized button's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -394,7 +420,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, DelimitersCapability<Declaring>> delimiters
 
-      Default: ``{std::string{",;"}}``.
+      The characters that end an entry when typed or pasted, default ",;". Only ASCII punctuation and the space are admitted; anything else throws std::invalid_argument. Empty: only Enter ends an entry. Default: ``{std::string{",;"}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -491,15 +517,23 @@ Related types
 
    ``#include <gui_forms/controls/masked_text_box.hpp>`` (:src:`source <include/gui_forms/controls/masked_text_box.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry field
+
+      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -511,23 +545,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether the control is in the ``read_only`` state.
 
    .. cpp:member:: bool invalid
 
+      Whether the control is in the ``invalid`` state.
+
    .. cpp:member:: bool pending
+
+      Whether the control is in the ``pending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -693,6 +747,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, MaskedTextBoxOverwriteModeCapability<Declaring>> overwrite_mode
 
+      Typing overwrites the character at the caret instead of inserting before it (IsOverwriteMode). The Insert key toggles it. A change raises overwrite_mode_changed.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> MaskedTextBoxPromptCharacterCapability
@@ -731,6 +787,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, MaskedTextBoxReadOnlyCapability<Declaring>> read_only
 
+      Whether the user may select and copy the text but not change it (ReadOnly); the editor follows.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> MaskedTextBoxRejectInputOnFirstFailureCapability
@@ -747,6 +805,8 @@ Related types
       Runs the write ``(*control).reject_input_on_first_failure = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, MaskedTextBoxRejectInputOnFirstFailureCapability<Declaring>> reject_input_on_first_failure
+
+      With it off (the default), a paste keeps the characters the mask takes and reports each one it drops; with it on, one refused character refuses the whole paste (RejectInputOnFirstFailure).
 
 .. cpp:namespace:: gui_forms
 
@@ -849,7 +909,7 @@ Related types
 
    .. cpp:member:: PropertyCell<MaskTextFormat, MaskedTextBoxTextMaskFormatCapability<Declaring>> text_mask_format
 
-      Default: ``{MaskTextFormat::include_literals}``.
+      What text includes (TextMaskFormat): literals, prompts, both or neither. A change raises text_changed when text changes; an unknown format throws std::invalid_argument. Default: ``{MaskTextFormat::include_literals}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -899,13 +959,19 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: RichTextBarButton button
 
       Default: ``{RichTextBarButton::bold}``.
 
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -917,9 +983,15 @@ Related types
 
    .. cpp:member:: PartGeometry button
 
+      The ``button`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry button_label
 
+      The ``button_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry button_glyph
+
+      The ``button_glyph`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -931,9 +1003,15 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
 
+      Whether one realized item is in the ``pressed`` state.
+
    .. cpp:member:: bool checked
+
+      Whether one realized item is in the ``checked`` state.
 
    .. cpp:member:: bool indeterminate
 
@@ -941,7 +1019,11 @@ Related types
 
    .. cpp:member:: bool disabled
 
+      Whether one realized item is in the ``disabled`` state.
+
    .. cpp:member:: bool open
+
+      Whether one realized item is in the ``open`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -949,23 +1031,39 @@ Related types
 
    ``#include <gui_forms/controls/rich_text_box.hpp>`` (:src:`source <include/gui_forms/controls/rich_text_box.hpp>`)
 
-   Stage T1 anatomy, as dot members: TextBox's parts and the bar.
+   The parts it publishes, as dot members: TextBox's parts and the bar.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry bar
 
+      The ``bar`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caret
 
+      The ``caret`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry selection
+
+      The ``selection`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -977,23 +1075,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether the control is in the ``read_only`` state.
 
    .. cpp:member:: bool invalid
 
+      Whether the control is in the ``invalid`` state.
+
    .. cpp:member:: bool pending
+
+      Whether the control is in the ``pending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1011,6 +1129,8 @@ Related types
       Runs the write ``(*control).accepts_tab = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, RichTextBoxAcceptsTabCapability<Declaring>> accepts_tab
+
+      Whether Tab inserts a tab (AcceptsTab); off (the default), Tab moves the focus.
 
 .. cpp:namespace:: gui_forms
 
@@ -1069,7 +1189,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, RichTextBoxControlBarVisibleCapability<Declaring>> control_bar_visible
 
-      Default: ``{true}``.
+      Whether the control bar is shown (the default). Its keys work without it. A change closes the heading menu. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1130,7 +1250,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, RichTextBoxWordWrapCapability<Declaring>> word_wrap
 
-      Default: ``{true}``.
+      Lines wrap at the box's width (WordWrap, the default); without wrapping a line is one row and the box scrolls horizontally. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1176,21 +1296,35 @@ Related types
 
    ``#include <gui_forms/controls/search_field.hpp>`` (:src:`source <include/gui_forms/controls/search_field.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``well`` is the field's ground, ``icon`` the search mark, ``content`` the inner editor's slot, ``actuator`` the clear mark (absent while the field is empty; hot and pressed as the pointer is), ``activity`` the busy strip (absent unless busy) and ``focus`` the cue shown while the editor has the keyboard focus.
+   The parts it publishes, as dot members (see Control::Parts). ``well`` is the field's ground, ``icon`` the search mark, ``content`` the inner editor's slot, ``actuator`` the clear mark (absent while the field is empty; hot and pressed as the pointer is), ``activity`` the busy strip (absent unless busy) and ``focus`` the cue shown while the editor has the keyboard focus.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry actuator
 
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
 
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1208,6 +1342,8 @@ Related types
       Runs the write ``(*control).busy = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, SearchFieldBusyCapability<Declaring>> busy
+
+      Whether a search is running; the field shows an activity strip along its bottom and is busy to assistive technology. The application sets and clears it.
 
 .. cpp:namespace:: gui_forms
 
@@ -1274,7 +1410,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, SearchFieldSearchDelayCapability<Declaring>> search_delay
 
-      Default: ``{std::chrono::milliseconds(300)}``.
+      How long typing must pause before search_requested is raised, 300 ms by default; zero raises it at each change. Negative or over 10 s throws std::invalid_argument. A change applies to the next edit. Default: ``{std::chrono::milliseconds(300)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1315,21 +1451,35 @@ Related types
 
    ``#include <gui_forms/controls/text_box.hpp>`` (:src:`source <include/gui_forms/controls/text_box.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caret
 
+      The ``caret`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry selection
+
+      The ``selection`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1341,23 +1491,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether the control is in the ``read_only`` state.
 
    .. cpp:member:: bool invalid
 
+      Whether the control is in the ``invalid`` state.
+
    .. cpp:member:: bool pending
+
+      Whether the control is in the ``pending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1376,6 +1546,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TextBoxAcceptsEnterCapability<Declaring>> accepts_enter
 
+      In a single-line box Enter is the box's own only while it has something to accept: an open suggestion list or appended completion, or an input-method composition; otherwise Enter goes on to the containers and the window's accept button. A box that is an edit session (a search field, an in-place editor) opts in with accepts_enter: plain Enter with nothing else to accept then raises committed() and stops there. Off by default. A multi-line box always takes Enter to insert newline_sequence.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TextBoxAcceptsEscapeCapability
@@ -1392,6 +1564,8 @@ Related types
       Runs the write ``(*control).accepts_escape = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, TextBoxAcceptsEscapeCapability<Declaring>> accepts_escape
+
+      Escape is the box's own only while it has something to cancel: an open suggestion list or appended completion, an input-method composition or a selection drag; otherwise Escape goes on to the containers, menus and the window's cancel button. A box that is an edit session opts in with accepts_escape: plain Escape with nothing else to cancel then raises cancelled() and stops there. Off by default.
 
 .. cpp:namespace:: gui_forms
 
@@ -1410,6 +1584,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TextBoxAcceptsTabCapability<Declaring>> accepts_tab
 
+      Whether Tab inserts a tab in a multiline box (AcceptsTab) instead of moving the focus.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TextBoxAutoCompleteCaseSensitiveCapability
@@ -1426,6 +1602,8 @@ Related types
       Runs the write ``(*control).auto_complete_case_sensitive = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, TextBoxAutoCompleteCaseSensitiveCapability<Declaring>> auto_complete_case_sensitive
+
+      Whether completion matches ASCII case exactly; off by default.
 
 .. cpp:namespace:: gui_forms
 
@@ -1444,7 +1622,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::shared_ptr<AutoCompleteStringCollection>, TextBoxAutoCompleteCustomSourceCapability<Declaring>> auto_complete_custom_source
 
-      Default: ``{gui_forms::detail::make_library_shared<AutoCompleteStringCollection>()}``.
+      The candidates for AutoCompleteSource::custom_source (AutoCompleteCustomSource). Never null: a new box owns an empty collection. Assigning one shares it (see AutoCompleteStringCollection); null throws std::invalid_argument. Default: ``{gui_forms::detail::make_library_shared<AutoCompleteStringCollection>()}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1463,7 +1641,7 @@ Related types
 
    .. cpp:member:: PropertyCell<AutoCompleteMode, TextBoxAutoCompleteModeCapability<Declaring>> auto_complete_mode
 
-      Default: ``{AutoCompleteMode::none}``.
+      How completions are offered (AutoCompleteMode): none, suggest (a list under the box), append (the rest of the first match, selected) or both. Auto-complete acts only in a single-line, unmasked, writable box with no edit filter; otherwise the settings are kept and do nothing. Matching is by prefix, ignoring ASCII case unless auto_complete_case_sensitive. Default: ``{AutoCompleteMode::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1482,7 +1660,7 @@ Related types
 
    .. cpp:member:: PropertyCell<AutoCompleteSource, TextBoxAutoCompleteSourceCapability<Declaring>> auto_complete_source
 
-      Default: ``{AutoCompleteSource::none}``.
+      Where completion candidates come from (AutoCompleteSource). list_items throws std::invalid_argument: a TextBox has no list (an editable ComboBox offers its items through its own setting). Default: ``{AutoCompleteSource::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1506,7 +1684,7 @@ Related types
 
    .. cpp:member:: std::string placeholder_text
 
-      The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light grey while the field has focus. Throws std::invalid_argument for invalid UTF-8.
+      The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light gray while the field has focus. Throws std::invalid_argument for invalid UTF-8.
 
    .. cpp:member:: bool read_only
 
@@ -1610,6 +1788,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TextBoxMultilineCapability<Declaring>> multiline
 
+      Opt-in plain-text document editing (Multiline). Stored line endings are preserved; Enter inserts newline_sequence, and Tab is separately opt-in (accepts_tab). Turning it on throws std::invalid_argument for a password box or a text multiline editing refuses.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TextBoxNewlineSequenceCapability
@@ -1627,7 +1807,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, TextBoxNewlineSequenceCapability<Declaring>> newline_sequence
 
-      Default: ``{std::string{"\n"}}``.
+      What Enter inserts in a multiline box: LF (the default), CR or CRLF; anything else throws std::invalid_argument. Default: ``{std::string{"\n"}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1646,13 +1826,15 @@ Related types
 
    .. cpp:member:: PropertyCell<char32_t, TextBoxPasswordCharacterCapability<Declaring>> password_character
 
+      The character shown for each character of the text (PasswordChar); U'\0' for none. Throws std::invalid_argument in a multiline box or for anything but one printable Unicode scalar.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TextBoxPlaceholderTextCapability
 
    ``#include <gui_forms/controls/text_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/text_box_capabilities.hpp>`)
 
-   The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light grey while the field has focus. Throws std::invalid_argument for invalid UTF-8.
+   The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light gray while the field has focus. Throws std::invalid_argument for invalid UTF-8.
 
 
    .. rubric:: Methods
@@ -1662,6 +1844,8 @@ Related types
       Runs the write ``(*control).placeholder_text = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Invalid UTF-8 throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, TextBoxPlaceholderTextCapability<Declaring>> placeholder_text
+
+      The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light gray while the field has focus. Throws std::invalid_argument for invalid UTF-8.
 
 .. cpp:namespace:: gui_forms
 
@@ -1701,7 +1885,7 @@ Related types
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, TextBoxTextAlignmentCapability<Declaring>> text_alignment
 
-      Default: ``{HorizontalAlignment::start}``.
+      Where a single-line box's text sits when it is narrower than the box (TextAlign): start, center or end; a multiline box keeps its text at the near edge. Default: ``{HorizontalAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1741,6 +1925,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TextBoxUseSystemPasswordCharacterCapability<Declaring>> use_system_password_character
 
+      Whether the text is masked with the system's password character (UseSystemPasswordChar). Throws std::invalid_argument when turned on in a multiline box.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TextBoxWordWrapCapability
@@ -1757,6 +1943,8 @@ Related types
       Runs the write ``(*control).word_wrap = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, TextBoxWordWrapCapability<Declaring>> word_wrap
+
+      Whether a multiline box wraps its lines at the box's width (WordWrap); a wrapped document overflows only vertically.
 
 .. cpp:namespace:: gui_forms
 
@@ -1792,7 +1980,7 @@ Related types
 
    ``#include <gui_forms/controls/text_decorations.hpp>`` (:src:`source <include/gui_forms/controls/text_decorations.hpp>`)
 
-   What a change to the decorations touched: the byte range whose look changed, whether any look changed at all, and whether a font changed (the text must be laid out again) or only colours, lines and grounds (the range's rows repaint).
+   What a change to the decorations touched: the byte range whose look changed, whether any look changed at all, and whether a font changed (the text must be laid out again) or only colors, lines and grounds (the range's rows repaint).
 
    .. cpp:member:: Utf8Range range
 
@@ -1878,7 +2066,7 @@ Related types
 
    ``#include <gui_forms/controls/text_decorations.hpp>`` (:src:`source <include/gui_forms/controls/text_decorations.hpp>`)
 
-   The look one decoration gives its text. Each field left unset leaves that aspect as the layers under it (or the box itself) draw it. - ink: a theme ink; foreground: an authored colour, which stands over the ink except in high contrast, where the theme's colours stand (T4-1). - weight (1 to 1000) and italic change the font, so they change where glyphs fall: the box measures decorated text in its own font, and the caret, hit testing and the accessibility layout follow. - underline_color: the underline's colour; unset, or in high contrast, the text's ink. - background: a flat ground under the text, drawn under the selection band and left out in high contrast.
+   The look one decoration gives its text. Each field left unset leaves that aspect as the layers under it (or the box itself) draw it. - ink: a theme ink; foreground: an authored color, which stands over the ink except in high contrast, where the theme's colors stand (T4-1). - weight (1 to 1000) and italic change the font, so they change where glyphs fall: the box measures decorated text in its own font, and the caret, hit testing and the accessibility layout follow. - underline_color: the underline's color; unset, or in high contrast, the text's ink. - background: a flat ground under the text, drawn under the selection band and left out in high contrast.
 
 
    .. rubric:: Properties
@@ -2005,9 +2193,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -2019,11 +2213,19 @@ Related types
 
    .. cpp:member:: PartGeometry token_face
 
+      The ``token_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry token_label
+
+      The ``token_label`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry token_close
 
+      The ``token_close`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry token_focus
+
+      The ``token_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2035,9 +2237,15 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized item is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2045,15 +2253,23 @@ Related types
 
    ``#include <gui_forms/controls/token_box.hpp>`` (:src:`source <include/gui_forms/controls/token_box.hpp>`)
 
-   Stage T1 anatomy, as dot members. Tokens are an item system.
+   The parts it publishes, as dot members. Tokens are an item system.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field
 
+      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2065,13 +2281,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 

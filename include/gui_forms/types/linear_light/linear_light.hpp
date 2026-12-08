@@ -14,7 +14,7 @@ namespace gui_forms {
 // notes:build-notes/BLENDING_RULE.md, section 3). Every gradient GUI.Forms
 // makes, in the theme materials and the material kernel, in Painter's
 // gradient fills and the Skia executor's brushes, in GUI.Drawing's brush
-// blends and in the tritone colour table, decodes its two neighbouring
+// blends and in the tritone color table, decodes its two neighboring
 // stops from sRGB to linear light, interpolates them premultiplied there,
 // and encodes the result back to an sRGB byte. Alpha is not gamma-encoded:
 // it interpolates as it is. The one exception is a theme gradient written
@@ -26,7 +26,7 @@ namespace gui_forms {
 // written by tools/linear_light_tables.py from the exact sRGB curve), so no
 // host libm is called and every host and CPU gives the same bytes, whatever
 // the build's floating-point contraction (GUI_FORMS_REFERENCE_ARITHMETIC).
-// The colour functions are inline, so GUI.Drawing's core library, which
+// The color functions are inline, so GUI.Drawing's core library, which
 // links no GUI.Forms library, uses them as Core does.
 
 // Linear light in 16-bit fixed point: 0 black, 65535 full intensity. A
@@ -38,8 +38,8 @@ struct GUI_FORMS_API LinearLightLevel final {
     }
 };
 
-// The interpolation weight of the second colour, in 1/65536: 0 the first
-// colour, linear_light_weight_one the second.
+// The interpolation weight of the second color, in 1/65536: 0 the first
+// color, linear_light_weight_one the second.
 inline constexpr std::uint32_t linear_light_weight_one = 65536U;
 
 // An sRGB byte's linear light (the table's entry, exact to half a step).
@@ -74,7 +74,7 @@ inline constexpr std::uint32_t linear_light_weight_one = 65536U;
 
 namespace detail {
 
-// One colour channel of interpolate_linear_light: `keep` and `weight` the
+// One color channel of interpolate_linear_light: `keep` and `weight` the
 // two stops' weights (summing to 65536) and alpha_sum = from_alpha × keep +
 // to_alpha × weight, not zero. The premultiplied linear sum is at most
 // 65535 × 255 × 65536, below 2^41.
@@ -95,11 +95,11 @@ namespace detail {
 
 } // namespace detail
 
-// The colour `weight` of the way from `from` to `to` (straight alpha in,
+// The color `weight` of the way from `from` to `to` (straight alpha in,
 // straight alpha out), interpolated premultiplied in linear light: a stop
-// fading to transparent fades the other stop's colour, never towards black.
+// fading to transparent fades the other stop's color, never towards black.
 // A weight of 0 is `from` and one of linear_light_weight_one or more `to`,
-// exactly; equal colours give that colour. A result whose alpha is zero is
+// exactly; equal colors give that color. A result whose alpha is zero is
 // transparent black. Alpha is rounded to the nearest byte, halves up.
 [[nodiscard]] constexpr Color interpolate_linear_light(Color from, Color to, std::uint32_t weight) noexcept {
     if (weight == 0U) return from;
@@ -124,7 +124,7 @@ namespace detail {
 
 namespace detail {
 
-// One colour channel of interpolate_srgb: as linear_light_channel, on the
+// One color channel of interpolate_srgb: as linear_light_channel, on the
 // sRGB bytes themselves. The premultiplied sum is at most 255 × 255 × 65536,
 // below 2^32.
 [[nodiscard]] constexpr std::uint8_t srgb_channel(std::uint8_t from, std::uint8_t from_alpha, std::uint8_t to,
@@ -163,8 +163,8 @@ namespace detail {
     return mixed;
 }
 
-// The colour `weight` of the way from `from` to `to` in `space`: the
-// engine's mixing of a gradient's two neighbouring stops.
+// The color `weight` of the way from `from` to `to` in `space`: the
+// engine's mixing of a gradient's two neighboring stops.
 [[nodiscard]] constexpr Color interpolate_gradient(Color from, Color to, std::uint32_t weight,
                                                    GradientInterpolation space) noexcept {
     if (space == GradientInterpolation::srgb) return interpolate_srgb(from, to, weight);

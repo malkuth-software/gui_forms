@@ -228,7 +228,7 @@ gui_forms::Painter
 
    .. cpp:function:: virtual void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule, const std::shared_ptr<const detail::ClipShapeCoverage>& coverage, double picture_scale)
 
-      clip_path with the clip's coverage already made: a paint list's shaped clip, rasterised when the list was written (detail::ClipShapeCoverage, in the device space of a picture at ``picture_scale`` whose origin is the painter's current origin). A painter may clip by that coverage rather than rasterise the path again, where its device pixels follow the picture's one for one, placing it on the nearest whole device pixel as a part raster is placed. The default is clip_path(path, rule).
+      clip_path with the clip's coverage already made: a paint list's shaped clip, rasterized when the list was written (detail::ClipShapeCoverage, in the device space of a picture at ``picture_scale`` whose origin is the painter's current origin). A painter may clip by that coverage rather than rasterize the path again, where its device pixels follow the picture's one for one, placing it on the nearest whole device pixel as a part raster is placed. The default is clip_path(path, rule).
 
    .. cpp:function:: virtual void fill_rect(Rect rect, Color color) = 0
 
@@ -269,11 +269,11 @@ gui_forms::Painter
 
    .. cpp:function:: virtual void fill_radial_gradient_spread(Rect rect, Point center, Size radii, std::span<const GradientStop> stops, GradientSpreadMode spread)
 
-      fill_radial_gradient with ``spread`` outside the ellipse: ``pad`` keeps the last stop's colour, ``repeat`` starts the stops again at each further radius (concentric rings, CSS repeating-radial-gradient), and ``reflect`` runs them back and forth so the rings join without a seam. A spread outside the enumeration draws nothing. The base implementation draws as fill_radial_gradient (padded), as fill_linear_gradient_spread's does.
+      fill_radial_gradient with ``spread`` outside the ellipse: ``pad`` keeps the last stop's color, ``repeat`` starts the stops again at each further radius (concentric rings, CSS repeating-radial-gradient), and ``reflect`` runs them back and forth so the rings join without a seam. A spread outside the enumeration draws nothing. The base implementation draws as fill_radial_gradient (padded), as fill_linear_gradient_spread's does.
 
    .. cpp:function:: virtual void fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus, std::span<const GradientStop> stops, GradientSpreadMode spread)
 
-      A radial gradient whose stops start at ``focus`` instead of the centre (SVG's fx, fy; a highlight off the middle of a sphere): offset t lies on the ellipse of radii t \* ``radii`` centred at focus + t \* (center - focus), so 0 is the focus itself and 1 the ellipse of ``radii`` about ``center`` (the HTML two-circle gradient from a point to the ellipse), with ``spread`` beyond. ``focus`` must lie strictly inside the ellipse; a focus on or outside it, an empty rectangle, radii that are not positive, invalid stops or an unknown spread draw nothing. The base implementation draws rings, each centred on its point along the focus-to-centre line, padded as fill_radial_gradient's are.
+      A radial gradient whose stops start at ``focus`` instead of the center (SVG's fx, fy; a highlight off the middle of a sphere): offset t lies on the ellipse of radii t \* ``radii`` centered at focus + t \* (center - focus), so 0 is the focus itself and 1 the ellipse of ``radii`` about ``center`` (the HTML two-circle gradient from a point to the ellipse), with ``spread`` beyond. ``focus`` must lie strictly inside the ellipse; a focus on or outside it, an empty rectangle, radii that are not positive, invalid stops or an unknown spread draw nothing. The base implementation draws rings, each centered on its point along the focus-to-centre line, padded as fill_radial_gradient's are.
 
    .. cpp:function:: virtual void draw_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius, double spread, Color color)
 
@@ -338,11 +338,11 @@ gui_forms::Painter
 
    .. cpp:function:: virtual void fill_rects(std::span<const Rect> rects, Color color)
 
-      Each rectangle filled in one colour (bars, histogram bins). Empty or non-finite rectangles are skipped.
+      Each rectangle filled in one color (bars, histogram bins). Empty or non-finite rectangles are skipped.
 
    .. cpp:function:: virtual void fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors)
 
-      Each rectangle filled in its own colour: ``colors`` holds one per rectangle (heatmap cells drawn as rectangles). Mismatched counts draw nothing.
+      Each rectangle filled in its own color: ``colors`` holds one per rectangle (heatmap cells drawn as rectangles). Mismatched counts draw nothing.
 
    .. cpp:function:: virtual void stroke_segments(std::span<const PaintSegment> segments, const StrokeStyle& style)
 
@@ -350,7 +350,7 @@ gui_forms::Painter
 
    .. cpp:function:: virtual void draw_markers(std::span<const Point> centers, const MarkerStyle& style)
 
-      A marker centred on each point (scatter, line markers, decorators). Points with a non-finite coordinate are skipped.
+      A marker centered on each point (scatter, line markers, decorators). Points with a non-finite coordinate are skipped.
 
    .. cpp:function:: virtual void fill_conic_gradient(Rect rect, Point center, double start_degrees, std::span<const GradientStop> stops)
 
@@ -370,7 +370,7 @@ gui_forms::Painter
 
    .. cpp:function:: virtual void fill_hatch(Rect rect, const HatchPattern& pattern)
 
-      ``rect`` filled with a hatch (paint_marks.hpp HatchPattern): ``back``, then the marked squares in ``fore``. Refused patterns (valid_hatch_pattern) draw nothing. The base implementation fills the squares as rectangles (every edge snapped as fill_rect's are); past maximum_hatch_squares marked squares it fills the rectangle with the average of the two colours, as fill_checker does.
+      ``rect`` filled with a hatch (paint_marks.hpp HatchPattern): ``back``, then the marked squares in ``fore``. Refused patterns (valid_hatch_pattern) draw nothing. The base implementation fills the squares as rectangles (every edge snapped as fill_rect's are); past maximum_hatch_squares marked squares it fills the rectangle with the average of the two colors, as fill_checker does.
 
    .. cpp:function:: virtual void fill_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color)
 
@@ -398,7 +398,7 @@ gui_forms::Painter
 
    .. cpp:function:: virtual void draw_glyph_runs(Point origin, const GlyphRunsView& view, FontSpec font, Color color)
 
-      One line of glyph runs a provider shaped earlier (GlyphRunsView, as a paragraph layout fills them), drawn at ``origin`` (the start of the baseline, as for draw_text_utf8) in ``font``'s size and colour without shaping again. A painter whose own engine shaped them, in its current face table (view.source), draws exactly the pixels draw_text_utf8 draws for view.text; for any other source, or runs whose glyph indices fall outside view.glyphs, it draws view.text with draw_text_utf8. That fallback is the base implementation, which the recording painter keeps (a recorded line is shaped again on replay); the Skia painter draws the runs.
+      One line of glyph runs a provider shaped earlier (GlyphRunsView, as a paragraph layout fills them), drawn at ``origin`` (the start of the baseline, as for draw_text_utf8) in ``font``'s size and color without shaping again. A painter whose own engine shaped them, in its current face table (view.source), draws exactly the pixels draw_text_utf8 draws for view.text; for any other source, or runs whose glyph indices fall outside view.glyphs, it draws view.text with draw_text_utf8. That fallback is the base implementation, which the recording painter keeps (a recorded line is shaped again on replay); the Skia painter draws the runs.
 
    .. cpp:function:: virtual void draw_text_runs(FontSpec font, std::span<const TextRun> runs)
 

@@ -26,7 +26,7 @@
       "name": "visited",
       "capability": "LinkLabelVisited",
       "value": "bool",
-      "comment": "Whether the link paints in its visited colour (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.",
+      "comment": "Whether the link paints in its visited color (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.",
       "getter": "visited",
       "setter": "set_visited",
       "field": "visited_",

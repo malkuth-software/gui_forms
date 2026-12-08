@@ -785,7 +785,7 @@ constexpr std::array<HighContrastPair, colour_role_count> high_contrast_roles{{
     high_contrast_cue,                                          // focus
 }};
 static_assert(static_cast<std::size_t>(ColourRole::focus) + 1U == colour_role_count,
-              "high_contrast_roles lists every colour role");
+              "high_contrast_roles lists every color role");
 
 HighContrastPair high_contrast_role(ColourRole role) noexcept {
     const std::size_t index = static_cast<std::size_t>(role);
@@ -2148,7 +2148,7 @@ std::unique_ptr<Theme> Theme::validated(const ThemeDefinition& definition) {
         }
     }
     if (definition.accent_ramp.empty() || definition.accent_ramp.size() > 256U) {
-        throw std::invalid_argument("theme accent ramp must hold 1 to 256 colours");
+        throw std::invalid_argument("theme accent ramp must hold 1 to 256 colors");
     }
     if (!valid_overlay_shadow(definition.overlay_shadow) ||
         !valid_overlay_shadow(definition.high_contrast_overlay_shadow)) {

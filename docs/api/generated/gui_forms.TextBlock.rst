@@ -283,7 +283,7 @@ gui_forms::TextBlock
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 
@@ -326,7 +326,7 @@ gui_forms::TextBlock
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 3 supported, 0 deferred, 0 excluded, 7 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 3 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -340,7 +340,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 3 su
    * - property
      - GUI.Forms-only
      - ``font``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``foreground``
@@ -348,7 +348,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 3 su
    * - property
      - GUI.Forms-only
      - ``line_height``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``resolved_font``
@@ -360,7 +360,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 3 su
    * - property
      - GUI.Forms-only
      - ``text_align``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``text_changed``
@@ -376,4 +376,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 3 su
    * - method
      - GUI.Forms-only
      - ``text_block_property_entries``
-     - unclassified (untested)
+     - supported

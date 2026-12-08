@@ -13,7 +13,7 @@ namespace gui_forms {
 // lower right (the maximum), lit from the minimum to the value, with a
 // needle at the value, scale marks every tick_frequency outside the arc,
 // the alarm ranges (the minimum to low_alarm, high_alarm to the maximum)
-// as alarm segments on the arc, and the value as text below the centre
+// as alarm segments on the arc, and the value as text below the center
 // while show_value is set. GaugeBase states the value, alarm and
 // accessibility rules.
 //
@@ -31,7 +31,7 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). The arcs and
+    // The parts it publishes, as dot members (see Control::Parts). The arcs and
     // the needle publish the square their circle is inscribed in;
     // `alarm_arc` is absent without alarm limits, `value_arc` at the
     // minimum, and `caption` while show_value is clear.
@@ -53,7 +53,7 @@ protected:
 private:
     // The face and the circles in a control of `size`: `arc` the square the
     // scale arc is inscribed in, `needle` the needle's, and `mark_radius`
-    // the circle the marks, `mark` units across, are centred on.
+    // the circle the marks, `mark` units across, are centered on.
     struct Face final {
         Rect plot{};
         Point centre{};

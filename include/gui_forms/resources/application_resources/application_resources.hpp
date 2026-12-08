@@ -79,7 +79,7 @@ class LightPlaneCache;
 struct LightPlanes;
 } // namespace engine_light
 
-// The image registry and the theme of an application (stage DK decision 8),
+// The image registry and the theme of an application,
 // shared by every Window constructed with it. In those windows an ImageId
 // names the same image, an ImageList belongs to all of them and a theme set
 // on one is the theme of all, so a control subtree moved from one window to
@@ -142,13 +142,13 @@ public:
     // scheme shows GUI.Forms' own theme in it (Window::theme_fallback).
     void set_automatic_colour_scheme(bool automatic);
     [[nodiscard]] bool automatic_colour_scheme() const noexcept { return automatic_colour_scheme_; }
-    // The host's colour hints as a window last reported them (T4 theme
+    // The host's color hints as a window last reported them (T4 theme
     // variants), which compile_theme_package and compile_user_theme pass to
     // the sheets' env() where the options give none. Empty before any.
     [[nodiscard]] const SystemColourHints& system_colour_hints() const noexcept { return system_colour_hints_; }
     // Raised on the UI thread when a window's report changes the hints
     // (the user picked another accent in the host's settings: macOS's
-    // accent colour, Windows' "Accent colour"), after system_colour_hints()
+    // accent color, Windows' "Accent color"), after system_colour_hints()
     // holds the new ones, with them. A program deriving its theme from the
     // host's accent (host_accent_seed, host_accent_candy) rebuilds it here,
     // once per change.

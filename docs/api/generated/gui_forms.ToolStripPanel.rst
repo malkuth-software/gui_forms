@@ -200,7 +200,7 @@ gui_forms::ToolStripPanel
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
@@ -210,7 +210,7 @@ gui_forms::ToolStripPanel
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 8 supported, 3 deferred, 7 excluded, 8 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 9 supported, 3 deferred, 7 excluded, 7 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -240,7 +240,7 @@ Counterpart: ``ToolStripPanel``. Members declared here and by the counterpart: 8
    * - property
      - ``Orientation``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Renderer``
      - none

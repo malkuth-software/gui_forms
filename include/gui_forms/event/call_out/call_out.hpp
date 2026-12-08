@@ -1,6 +1,6 @@
 #pragma once
 
-// The one call-out (callback lifetimes, decision 2026-12-05, option c).
+// The one call-out.
 //
 // Every place GUI.Forms runs application code goes through this header: an
 // event's handlers (Event::emit, emit_delivering), a control's overridable

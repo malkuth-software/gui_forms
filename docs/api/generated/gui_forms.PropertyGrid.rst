@@ -457,7 +457,7 @@ gui_forms::PropertyGrid
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
@@ -485,7 +485,7 @@ gui_forms::PropertyGrid
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 24 supported, 12 deferred, 42 excluded, 14 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 26 supported, 12 deferred, 42 excluded, 12 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -599,11 +599,11 @@ Counterpart: ``PropertyGrid``. Members declared here and by the counterpart: 24 
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``PropertySort``
      - ``property_sort``
-     - unclassified (untested)
+     - supported
    * - property
      - ``PropertyTabs``
      - none

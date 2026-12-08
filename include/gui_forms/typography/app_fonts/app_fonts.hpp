@@ -26,7 +26,7 @@
 // - An application family has its own family number (above
 //   maximum_bundled_font_family), so its faces have their own engine faces
 //   and glyph cache entries; it never replaces a bundled face.
-// - A family whose face fails to open, shape or rasterise at run time is
+// - A family whose face fails to open, shape or rasterize at run time is
 //   quarantined for the process (quarantine_app_font_family): from then on it
 //   takes part in no text, and the font's stack and role faces draw.
 // - Glyphs a family lacks are drawn by the font's stack, its role's faces and

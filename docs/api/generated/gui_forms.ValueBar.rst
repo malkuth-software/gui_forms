@@ -456,7 +456,7 @@ gui_forms::ValueBar
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
@@ -581,7 +581,7 @@ gui_forms::ValueBar
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 19 supported, 0 deferred, 0 excluded, 18 unclassified; 37 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 33 supported, 0 deferred, 0 excluded, 4 unclassified; 37 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -595,7 +595,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - property
      - GUI.Forms-only
      - ``content_bounds``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``decrement_bounds``
@@ -603,7 +603,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - property
      - GUI.Forms-only
      - ``default_value``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``edit_defect``
@@ -639,11 +639,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - property
      - GUI.Forms-only
      - ``increment_bounds``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``label``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``overrange``
@@ -659,11 +659,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - property
      - GUI.Forms-only
      - ``presentation``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``scrub_rate``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``scrubbing``
@@ -671,15 +671,15 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - property
      - GUI.Forms-only
      - ``snap_step``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``soft_maximum``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``soft_minimum``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``soft_proportion``
@@ -691,7 +691,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - property
      - GUI.Forms-only
      - ``unit``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``value_committed``
@@ -723,7 +723,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - method
      - GUI.Forms-only
      - ``negate``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``paste_value``
@@ -731,12 +731,12 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - method
      - GUI.Forms-only
      - ``reset_to_default``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``step_by``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``value_bar_property_entries``
-     - unclassified (untested)
+     - supported

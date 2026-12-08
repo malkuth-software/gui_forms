@@ -50,7 +50,7 @@ struct PageViewCtrlTabPropertyCapability {
     }
 };
 
-// Whether the view registers itself as an F6 region of its window (owner decision RB-17), off by default. A view nested in another region is not registered.
+// Whether the view registers itself as an F6 region of its window, off by default. A view nested in another region is not registered.
 template <typename Declaring>
 struct PageViewFocusRegionCapability {
     PropertyCell<bool, PageViewFocusRegionCapability<Declaring>> focus_region{false};

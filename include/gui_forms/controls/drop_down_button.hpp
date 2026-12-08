@@ -34,7 +34,7 @@ public:
     bool on_semantic_action(SemanticAction action,
                             std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;

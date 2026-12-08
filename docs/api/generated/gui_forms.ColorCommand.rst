@@ -89,8 +89,8 @@ gui_forms::ColorCommand
 
    .. code-block:: cpp
 
-      std::shared_ptr<gf::Command> colour = std::make_shared<gf::Command>("doc.colour", "Font colour");
-      std::shared_ptr<gf::ColorCommand> command = std::make_shared<gf::ColorCommand>(colour);
+      std::shared_ptr<gf::Command> color = std::make_shared<gf::Command>("doc.colour", "Font color");
+      std::shared_ptr<gf::ColorCommand> command = std::make_shared<gf::ColorCommand>(color);
       (*command).commit(stxlib::Optional<gf::Color>::of(gf::Color::rgba(192, 0, 0)), "doc.picker");   // dark red, now the first recent color
 
 
@@ -175,7 +175,7 @@ gui_forms::ColorCommand
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 1 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 0 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -201,7 +201,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 7 su
    * - property
      - GUI.Forms-only
      - ``state``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``value``

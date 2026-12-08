@@ -18,7 +18,7 @@
 
 namespace gui_forms {
 
-// A property's runtime type (study section 15; numpy's dtype): the binding
+// A property's runtime type: the binding
 // kind, whether empty is a value, and an enumeration's finite choice set.
 // `(*c).visible.type()` returns it; `as_type(type)` converts to it.
 struct GUI_FORMS_API PropertyType final {

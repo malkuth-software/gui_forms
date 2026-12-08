@@ -20,11 +20,11 @@
 // definition declares a drag), its children (made from the document with
 // stable IDs under the instance's own), its semantics and its look.
 //
-// The look (cp34, phase 3): the document's <look> is compiled against the
+// The look: the document's <look> is compiled against the
 // stock anatomies and the composite's own, so its rules name the
 // composite's type, parts and states and its children's stock types
 // (CompiledThemeRules::compile_look). A look reading only the engine
-// inputs and the built-in colour roles compiles once, with the definition;
+// inputs and the built-in color roles compiles once, with the definition;
 // one reading a theme's application roles or custom properties compiles
 // with the text of each theme, once per definition per theme, at fixed
 // points before resolution: when the instance is attached and when a
@@ -184,7 +184,7 @@ struct GUI_FORMS_API CompositeEvent final {
 };
 
 // The deepest nesting of rule firings (Q12), counting a command a rule or
-// another command runs (A-gf-controls-02-F2).
+// another command runs.
 inline constexpr std::size_t maximum_composite_rule_depth = 8U;
 // The deepest nesting of custom-state and command-enabled conditions
 // (A-gf-controls-02-F1): a custom state's `when` or a command's `enabled`
@@ -449,7 +449,7 @@ private:
     bool writing_children_{};
     // The two-way binding whose child is being read back into the
     // composite: write_bound_children skips only that binding, so the other
-    // children still follow the change (A-gf-controls-02-F3).
+    // children still follow the change.
     stxlib::Optional<std::size_t> reading_binding_{};
 };
 

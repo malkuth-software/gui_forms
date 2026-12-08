@@ -792,7 +792,7 @@ gui_forms::TextBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -928,7 +928,7 @@ gui_forms::TextBox
 
    .. cpp:member:: constexpr std::size_t maximum_multiline_bytes
 
-      Provisional development bounds until cluster-position metrics replace prefix measurement. Validation/refusal never truncates source text. Default: ``1024U * 1024U``.
+      Development bounds on a multiline document, set by the cost of measuring text by prefixes. Validation and refusal never truncate the source text. Default: ``1024U * 1024U``.
 
    .. cpp:member:: constexpr std::size_t maximum_multiline_line_bytes
 
@@ -940,7 +940,7 @@ gui_forms::TextBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 supported, 4 deferred, 1 excluded, 21 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBox``. Members declared here and by the counterpart: 32 supported, 4 deferred, 1 excluded, 14 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -962,15 +962,15 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``AutoCompleteCustomSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCompleteMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCompleteSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CharacterCasing``
      - none
@@ -978,11 +978,11 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``PasswordChar``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``PlaceholderText``
      - ``placeholder_text``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ScrollBars``
      - none
@@ -990,11 +990,11 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``TextAlign``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UseSystemPasswordChar``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``TextAlignChanged``
      - none

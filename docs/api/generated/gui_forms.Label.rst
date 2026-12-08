@@ -302,7 +302,7 @@ gui_forms::Label
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
@@ -385,7 +385,7 @@ gui_forms::Label
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Label``. Members declared here and by the counterpart: 9 supported, 5 deferred, 11 excluded, 18 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Label``. Members declared here and by the counterpart: 17 supported, 5 deferred, 11 excluded, 10 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -455,11 +455,11 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 9 supporte
    * - property
      - ``TabStop``
      - ``tab_stop``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TextAlign``
      - ``alignment``
-     - unclassified (untested)
+     - supported
    * - property
      - ``UseCompatibleTextRendering``
      - none
@@ -467,7 +467,7 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 9 supporte
    * - property
      - ``UseMnemonic``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -519,7 +519,7 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 9 supporte
    * - property
      - ``Control.Font``
      - ``font``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``foreground``
@@ -527,7 +527,7 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 9 supporte
    * - property
      - GUI.Forms-only
      - ``maximum_lines``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``resolved_font``
@@ -539,11 +539,11 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 9 supporte
    * - property
      - GUI.Forms-only
      - ``text_wrapping``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``vertical_alignment``
-     - unclassified (untested)
+     - supported
    * - event
      - ``Control.TextChanged``
      - ``text_changed``
@@ -555,7 +555,7 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 9 supporte
    * - method
      - GUI.Forms-only
      - ``label_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``on_alignment_changed``

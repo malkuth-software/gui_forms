@@ -20,7 +20,7 @@ class Control;
 class Painter;
 class PartRaster;
 
-// The stock icon set (exhibit gap E10; owner decisions, 2026-11-13):
+// The stock icon set:
 // Heroicons v2.2.0, read at build time by stx_svg into a drawing pack
 // embedded in the library (tools/stock_icon_generator/) with its index as
 // constant tables, read into StockIconVectors when the set is loaded
@@ -29,8 +29,8 @@ class PartRaster;
 // (Window bakes the status icons when it is made and when its scale
 // changes; any other icon is baked the first time it is shown at a size and
 // scale). Nothing is rasterized per frame: a shown icon is a baked raster
-// composited as a part raster. Icons take their colour from the theme
-// (paint_stock_icon's caller passes the recipe's glyph or status colour),
+// composited as a part raster. Icons take their color from the theme
+// (paint_stock_icon's caller passes the recipe's glyph or status color),
 // so dark schemes and high contrast follow; a theme may replace any variant
 // by name (ThemeDefinition::stock_icons).
 
@@ -106,7 +106,7 @@ struct GUI_FORMS_API StockIconImage final {
 // with exact horizontal coverage under their fill rule; a stroke is its
 // outline (the layer's joins within its miter limit, its caps) filled the
 // same way under the nonzero rule.
-// Overlapping layers combine as one colour painted over itself. Returns
+// Overlapping layers combine as one color painted over itself. Returns
 // false, writing nothing, when `side` is 0 or above 4096 or `coverage` is
 // smaller than side * side.
 GUI_FORMS_API bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side,
@@ -120,7 +120,7 @@ GUI_FORMS_API bool rasterize_stock_icon(const StockIconVectors& vectors, std::ui
                                                                               std::uint32_t side, DeviceScale scale,
                                                                               Color colour);
 
-// Draws the stock icon `image` names centred in `destination` (a square as
+// Draws the stock icon `image` names centered in `destination` (a square as
 // wide as its shorter side), in `colour` at `opacity`, for `control`: the
 // variant stock_icon_for_image chooses, or its theme's replacement
 // (Theme::stock_icon_replacement). Attached, the icon is the baked raster
@@ -131,7 +131,7 @@ GUI_FORMS_API void paint_stock_icon(Painter& painter, const Control& control, Im
                                     Color colour, double opacity = 1.0);
 
 // The stock icon bake counters (instrumentation): coverage rasterizations,
-// coloured rasters made from them, the entries the process cache holds of
+// colored rasters made from them, the entries the process cache holds of
 // each, and the scales Window has baked the status icons for.
 struct GUI_FORMS_API StockIconBakeCounts final {
     std::uint64_t coverage_bakes{};

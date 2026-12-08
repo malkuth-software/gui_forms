@@ -459,7 +459,7 @@ constexpr PropertySpec radio_button_lamp_color_spec{
     .name = "lamp_color",
     .kind = BindingValueKind::color,
     .category = "Appearance",
-    .description = "The colour the lamp look's jewel lights in.",
+    .description = "The color the lamp look's jewel lights in.",
     .default_value = PropertyDefault::null(),
     .effects = Dirty::paint,
     .nullable = true,

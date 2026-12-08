@@ -16,8 +16,8 @@
 //   hysteresis; text under 6 view units is not drawn;
 // - nodes, ports and lamps, painted through the theme's canvas look
 //   (gui_forms/theme/canvas_look: node_canvas_anatomy's parts, resolved
-//   once into a CanvasLook and again only when the theme, colour scheme,
-//   contrast or classes change), never literal colours;
+//   once into a CanvasLook and again only when the theme, color scheme,
+//   contrast or classes change), never literal colors;
 // - links as soft cubic curves (soft_link_cubic) or routed by LinkRouter
 //   (NodeLinkStyle::routed), and magnetic link drags through DragTracker:
 //   compatible free inputs near the press are the magnet's targets (snap
@@ -55,9 +55,9 @@
 //
 // Accessibility: the canvas is a group named by accessible_name; the
 // visible nodes, and the focused one wherever it is, are its items, named
-// by caption and kind, with their ports as children ("input Colour,
+// by caption and kind, with their ports as children ("input Color,
 // connected to Noise"). Links cannot be published as relations: the
-// semantic tree has no flows-to or flows-from fields yet (gap 13), so each
+// semantic tree has no flows-to or flows-from fields, so each
 // input port names its source in its text instead. Announcements (drag
 // progress, keyboard link targets, edits) go to an always-present live
 // region child, "<id>.announcements".
@@ -147,8 +147,8 @@ struct GUI_FORMS_API NodeCanvasHit final {
 // The gesture in progress, one at a time.
 enum class NodeCanvasGesture : std::uint8_t { none, move, link, marquee, knife, pan };
 
-// The compatibility question for one prospective link (node graph gap N6:
-// the graph has no conversion table yet, so the application answers). The
+// The compatibility question for one prospective link (the graph has no
+// conversion table, so the application answers). The
 // canvas fills the ports and their socket types and `accepted` with its
 // default, equal socket types; the check_link target may change
 // `accepted`. Asked for every magnet candidate and before every connect.
@@ -601,8 +601,8 @@ private:
     bool snap_{true};
 
     // The theme's look and what it was resolved for: the theme and rule
-    // sets (by address), the colour scheme and contrast, the classes and the
-    // authored back_color (which replaces the region's colour). Compared at
+    // sets (by address), the color scheme and contrast, the classes and the
+    // authored back_color (which replaces the region's color). Compared at
     // each paint (no allocation unless they changed).
     CanvasLook look_{};
     bool look_resolved_{};

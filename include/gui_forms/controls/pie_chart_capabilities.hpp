@@ -64,7 +64,7 @@ struct PieChartLabelStyleCapability {
     }
 };
 
-// Whether the legend beside the pie lists the slices with their colours.
+// Whether the legend beside the pie lists the slices with their colors.
 template <typename Declaring>
 struct PieChartLegendVisibleCapability {
     PropertyCell<bool, PieChartLegendVisibleCapability<Declaring>> legend_visible{true};

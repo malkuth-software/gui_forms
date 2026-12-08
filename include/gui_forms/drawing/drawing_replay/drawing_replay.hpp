@@ -66,13 +66,13 @@ struct GUI_FORMS_API DrawingReplayOptions final {
 // fill_linear_gradient_spread on the executor's line, a path gradient as
 // fill_radial_gradient_spread on the executor's circle, a radial gradient
 // brush as fill_radial_gradient_spread (or fill_focal_radial_gradient when
-// its focus is not its centre), a conic gradient as fill_conic_gradient, a checker as fill_checker and a hatch as
+// its focus is not its center), a conic gradient as fill_conic_gradient, a checker as fill_checker and a hatch as
 // fill_hatch, each anchored at the recording's origin; the wrap mode is the
 // spread (tile repeats, the flips reflect, clamp pads). A texture brush,
 // when the options name the painter's display scale, is baked into one
 // PartRaster over the device pixels its area touches and drawn with
 // draw_part_raster under clip_rect(area): each pixel samples the image at
-// its centre through the inverse of the brush's transform, wrapped per
+// its center through the inverse of the brush's transform, wrapped per
 // axis as the raster executor wraps it (tile repeats, a flip mirrors that
 // axis, clamp holds the edge texel), nearest for the nearest interpolation
 // mode and bilinear otherwise, in premultiplied BGRA8 with integer
@@ -81,8 +81,8 @@ struct GUI_FORMS_API DrawingReplayOptions final {
 // placed up to half a device pixel from where the executor draws it. A
 // texture with no pixels or a singular transform draws nothing; a fill of
 // more than 2^24 device pixels is left out (counted unsupported). A gradient whose
-// colours and positions are not valid gradient stops fills with its
-// primary colour, as the executor does.
+// colors and positions are not valid gradient stops fills with its
+// primary color, as the executor does.
 // A pen maps to a StrokeStyle as the raster executor draws it: preset
 // dashes in multiples of the width, a custom pattern as given (at most
 // maximum_dash_intervals entries, an even count of 2 or more).

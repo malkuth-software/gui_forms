@@ -9,7 +9,7 @@
 // Layout: the slots are fixed-size cells in a grid, filled row by row; each
 // cell is the slot grown by `gutter` pixels on every side, and a fill repeats
 // the slot's edge pixels into its gutter, so a slot drawn scaled with linear
-// filtering samples only its own colours. There is no shelf packing: every
+// filtering samples only its own colors. There is no shelf packing: every
 // slot has the layout's size.
 //
 // Ownership: the atlas owns its backing image in the ApplicationResources it
@@ -300,7 +300,7 @@ private:
     struct SlotRecord final {
         std::uint64_t key{};
         std::uint32_t generation{1U};
-        // Neighbours in the use order (most recent first); no_slot at the
+        // Neighbors in the use order (most recent first); no_slot at the
         // ends and while the slot is free.
         std::uint32_t newer{no_slot};
         std::uint32_t older{no_slot};
@@ -355,7 +355,7 @@ private:
     // The slot's cell's top-left pixel in the backing image.
     [[nodiscard]] std::uint32_t cell_x(std::uint32_t slot) const noexcept;
     [[nodiscard]] std::uint32_t cell_y(std::uint32_t slot) const noexcept;
-    // Writes the caller's pixels into the centre of `cell` (one cell of
+    // Writes the caller's pixels into the center of `cell` (one cell of
     // premultiplied BGRA) and repeats the edges into its gutter.
     void stage(std::byte* cell, std::uint64_t source_row_bytes, std::span<const std::byte> pixels) noexcept;
     // Writes one staged cell into the slot's place in the image; false when

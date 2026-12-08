@@ -15,7 +15,7 @@ namespace gui_forms {
 // command IDs in order, its placement, and whether the ribbon is minimized.
 // The last selected tab is not kept.
 //
-// The ribbon is not a layout (owner decision RB-44, revising RB-12): these
+// The ribbon is not a layout: these
 // are a settings permutation the program saves with its own settings; the
 // ribbon never saves them on its own. The program captures and applies the
 // state (capture_ribbon_state, apply_ribbon_state) and stores it as text

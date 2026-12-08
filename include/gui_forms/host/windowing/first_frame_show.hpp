@@ -1,6 +1,6 @@
 #pragma once
 
-// The first-frame show gate (owner, 2026-11-17): a newly shown top-level
+// The first-frame show gate: a newly shown top-level
 // window stays off screen until its first frame is presented, at most a
 // ceiling after the show was asked for, so that the window appears with its
 // interface already drawn instead of blank and painted a moment later.

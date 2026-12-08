@@ -181,7 +181,7 @@ public:
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members: TextBox's parts and the bar.
+    // The parts it publishes, as dot members: TextBox's parts and the bar.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -326,7 +326,7 @@ private:
         MarkdownAlignment alignment{MarkdownAlignment::left};
         bool code_block{};
     };
-    // The colours a paint uses and the content origin in local coordinates.
+    // The colors a paint uses and the content origin in local coordinates.
     // What every row's parts share: the text origin, the field's states
     // and, in an overridden field, the authored text and selected-text inks
     // (T4-1).
@@ -495,9 +495,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_text_changed();
     void on_read_only_changed();
     void on_accepts_tab_changed();

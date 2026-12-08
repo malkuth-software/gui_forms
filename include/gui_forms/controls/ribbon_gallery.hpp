@@ -62,7 +62,7 @@ struct GUI_FORMS_API RibbonGalleryItem final {
 class GUI_FORMS_API RibbonGallery final : public Control, public RibbonGalleryCapabilities<RibbonGallery> {
 public:
     // How long the pointer or keyboard focus rests on an item before it is
-    // previewed (owner decision RB-13, E1-1).
+    // previewed.
     static constexpr std::chrono::milliseconds preview_dwell{300};
 
     explicit RibbonGallery(StableId stable_id, RibbonGalleryForm form = RibbonGalleryForm::in_ribbon);
@@ -157,7 +157,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry well;
@@ -355,7 +355,7 @@ private:
     SubscriptionToken layer_dismissed_{};
     AnchoredPresentation presentation_{};
     // A drop-down gallery's picker Popup while it shows outside the owner's
-    // layer (owner, 2026-11-08: drop-downs are Popups before 0.5). The
+    // layer. The
     // Popup's frame holds the gallery then, so release_lift on every close
     // and on disposal breaks that hold; the emptied layer stays in the owner
     // and keeps the focus scope.

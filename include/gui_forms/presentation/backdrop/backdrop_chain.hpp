@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// A window's backdrop (owner, 2026-11-05, revised the same day): an ordered
+// A window's backdrop: an ordered
 // chain of operations, in the manner of CSS backdrop-filter, for what lies
 // behind the window's content, under everything the window draws. Only a
 // window has one (a popup and a floating panel in its own window count); a
@@ -19,7 +19,7 @@
 // a saturation, so saturate is dropped and reported
 // (BackdropChainResolution). Content is opaque by default and occludes the
 // tint. Under reduced transparency, or with no compositor, the chain
-// collapses to its tint as one opaque colour; under high contrast there is
+// collapses to its tint as one opaque color; under high contrast there is
 // no backdrop.
 //
 // Renderer-neutral: the theme engine lowers the theme's `backdrop:`
@@ -30,9 +30,9 @@ namespace gui_forms {
 enum class BackdropOperationKind : std::uint8_t {
     // Gaussian blur; `amount` is the radius in logical units.
     blur,
-    // Saturation; `amount` is the factor, 1 unchanged, 0 grey.
+    // Saturation; `amount` is the factor, 1 unchanged, 0 gray.
     saturate,
-    // A colour composited source-over; `colour` in straight alpha.
+    // A color composited source-over; `colour` in straight alpha.
     tint,
 };
 
@@ -90,7 +90,7 @@ struct GUI_FORMS_API BackdropChain final {
 [[nodiscard]] GUI_FORMS_API bool backdrop_chain_valid(const BackdropChain& chain) noexcept;
 
 // The chain's fallback: its tints composited in order over clear, as one
-// solid colour in straight alpha; transparent black when it has none.
+// solid color in straight alpha; transparent black when it has none.
 [[nodiscard]] GUI_FORMS_API Color backdrop_chain_solid(const BackdropChain& chain) noexcept;
 
 // The largest blur radius in the chain, in logical units; 0 without one.

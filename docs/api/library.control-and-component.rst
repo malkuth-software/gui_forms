@@ -43,7 +43,7 @@ Related types
    * - :cpp:class:`AbsoluteAxisResult <gui_forms::AbsoluteAxisResult>`
      - One axis of an absolutely positioned box, from ``resolve_absolute_axis``: its border box's start edge (``position``) and ``size`` in the containing block's padding box, in logical units.
    * - :cpp:class:`AccentIndex <gui_forms::AccentIndex>`
-     - A position in the theme's accent ramp (design language §8.5; owner decision RB-22): the ordered colours a theme offers for telling sets of items apart, such as a ribbon's contextual tab sets.
+     - A position in the theme's accent ramp (design language §8.5; owner decision RB-22): the ordered colors a theme offers for telling sets of items apart, such as a ribbon's contextual tab sets.
    * - :cpp:class:`AccessibleDescriptionCapability <gui_forms::AccessibleDescriptionCapability>`
      - The description assistive technology announces.
    * - :cpp:class:`AccessibleNameCapability <gui_forms::AccessibleNameCapability>`
@@ -53,9 +53,9 @@ Related types
    * - :cpp:class:`ActiveBorderConditions <gui_forms::ActiveBorderConditions>`
      - What the window is like when the border paints.
    * - :cpp:class:`ActiveBorderPath <gui_forms::ActiveBorderPath>`
-     - The rectangle the stroke's centre line follows around a box of ``size``, and the radius it uses there (the corner radius grown by the distance from the box to the centre line, not below 0).
+     - The rectangle the stroke's center line follows around a box of ``size``, and the radius it uses there (the corner radius grown by the distance from the box to the center line, not below 0).
    * - :cpp:class:`ActiveBorderPose <gui_forms::ActiveBorderPose>`
-     - What the border paints after the limiter: the colours, the motion and its frequency (0 when steady), and the width.
+     - What the border paints after the limiter: the colors, the motion and its frequency (0 when steady), and the width.
    * - :cpp:class:`AlignSelfCapability <gui_forms::AlignSelfCapability>`
      - Where the control sits across its layout region's block axis (CSS align-self).
    * - :cpp:class:`AllowDropCapability <gui_forms::AllowDropCapability>`
@@ -75,7 +75,7 @@ Related types
    * - :cpp:class:`AvailableExtent <gui_forms::AvailableExtent>`
      - One axis of a layout constraint.
    * - :cpp:class:`BackColorCapability <gui_forms::BackColorCapability>`
-     - The own background colour; empty takes the parent's.
+     - The own background color; empty takes the parent's.
    * - :cpp:class:`BlockFlowContainerInput <gui_forms::BlockFlowContainerInput>`
      - The container's inputs to ``solve_block_flow``: the content box ``width`` the items are placed in, ``text_align`` for line boxes, the ``layout_direction`` (``inherit`` reads as left to right), the line ``strut`` every line box starts with, and whether the container's top margin adjoins its first item's (``shares_leading_margin``), in which case the margins before the first line box or nonempty block collapse through the container's top and are reported as the workspace's ``leading_margin``.
    * - :cpp:class:`BlockFlowItemInput <gui_forms::BlockFlowItemInput>`
@@ -105,7 +105,7 @@ Related types
    * - :cpp:class:`ContentItemKey <gui_forms::ContentItemKey>`
      - One item of a content region, such as a DataGridView cell: two numbers the owning control gives meaning to (for the grid, a row position and a column index).
    * - :cpp:class:`ContentRegion <gui_forms::ContentRegion>`
-     - A control's content region (property-capabilities study, decision 10): the control owns its chrome (frame, headers, scroll bars), the region its items' lazy pending set.
+     - A control's content region: the control owns its chrome (frame, headers, scroll bars), the region its items' lazy pending set.
    * - :cpp:class:`Control::Parts <gui_forms::Control::Parts>`
      - The parts and states every control publishes, as dot members.
    * - :cpp:class:`Control::States <gui_forms::Control::States>`
@@ -127,9 +127,9 @@ Related types
    * - :cpp:class:`CustomStateIndex <gui_forms::CustomStateIndex>`
      - Position of an application-defined state in its control type's declaration list.
    * - :cpp:class:`DesignSizeCapability <gui_forms::DesignSizeCapability>`
-     - The extent this control's content is designed at (stage VA); 0 x 0, the default, means the content's own laid-out extent.
+     - The extent this control's content is designed at; 0 x 0, the default, means the content's own laid-out extent.
    * - :cpp:class:`DirectionRingStyle <gui_forms::DirectionRingStyle>`
-     - The direction ring: an annulus between ``inner_radius`` and ``outer_radius`` (finite, 0 <= inner < outer) about the layout's centre in ``track``, with the picked item's sector of it in ``pick``.
+     - The direction ring: an annulus between ``inner_radius`` and ``outer_radius`` (finite, 0 <= inner < outer) about the layout's center in ``track``, with the picked item's sector of it in ``pick``.
    * - :cpp:class:`DisposedError <gui_forms::DisposedError>`
      - Thrown when a disposed object is mutated or attached.
    * - :cpp:class:`DockCapability <gui_forms::DockCapability>`
@@ -165,7 +165,7 @@ Related types
    * - :cpp:class:`FontCapability <gui_forms::FontCapability>`
      - The font of the control's text (Font).
    * - :cpp:class:`ForeColorCapability <gui_forms::ForeColorCapability>`
-     - The own text colour; empty takes the parent's.
+     - The own text color; empty takes the parent's.
    * - :cpp:class:`FormDocumentCheck <gui_forms::FormDocumentCheck>`
      - A document's check: whether it compiles, and the diagnostics in the order found.
    * - :cpp:class:`FormDocumentDiagnostic <gui_forms::FormDocumentDiagnostic>`
@@ -241,7 +241,7 @@ Related types
    * - :cpp:class:`ItemPositioning <gui_forms::ItemPositioning>`
      - An item's ``position`` and its insets, ``auto`` by default.
    * - :cpp:class:`ItemSystemDeclaration <gui_forms::ItemSystemDeclaration>`
-     - One kind of repeated item a control paints (owner decision 5): a list row, a tree node, a details-view column header.
+     - One kind of repeated item a control paints: a list row, a tree node, a details-view column header.
    * - :cpp:class:`ItemSystemIndex <gui_forms::ItemSystemIndex>`
      - Position of an item system in its control type's declaration list.
    * - :cpp:class:`JustifySelfCapability <gui_forms::JustifySelfCapability>`
@@ -299,9 +299,9 @@ Related types
    * - :cpp:class:`RadialLayout <gui_forms::RadialLayout>`
      - Items at equal angles around a center, as a pie menu places them: the ``center``, the ``radius`` from it to each item's anchor (finite and positive), each item's box size (finite, not negative), the first item's direction ``start_degrees`` (clockwise from +x in y-down coordinates, so -90, the default, is straight up), the item ``count`` (1 to 16) and how each box sits on its anchor.
    * - :cpp:class:`RadialPick <gui_forms::RadialPick>`
-     - What a pointer picks: nothing within ``dead_zone`` of the centre (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction.
+     - What a pointer picks: nothing within ``dead_zone`` of the center (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction.
    * - :cpp:class:`RadialSlot <gui_forms::RadialSlot>`
-     - One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centred on the direction).
+     - One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centered on the direction).
    * - :cpp:class:`SafeInsets <gui_forms::SafeInsets>`
      - The edges of a window's client area that the host or the device hides (a notch, rounded corners, a television's overscan, a browser's toolbar over the canvas), in logical units.
    * - :cpp:class:`SizeValue <gui_forms::SizeValue>`
@@ -327,7 +327,7 @@ Related types
    * - :cpp:class:`ViewportFit <gui_forms::ViewportFit>`
      - A viewport owner's policy (Control::viewport_fit).
    * - :cpp:class:`ViewportFitCapability <gui_forms::ViewportFitCapability>`
-     - What this control does when its content, after layout, does not fit its viewport (stage VA): clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling.
+     - What this control does when its content, after layout, does not fit its viewport: clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling.
    * - :cpp:class:`ViewportPlacement <gui_forms::ViewportPlacement>`
      - Where content of extent ``content`` goes in ``viewport`` under ``fit``: the pure computation every owner that carries out contain or cover uses.
    * - :cpp:class:`VisibleCapability <gui_forms::VisibleCapability>`
@@ -415,7 +415,7 @@ Related types
 
    ``#include <gui_forms/anatomy/types/anatomy_types.hpp>`` (:src:`source <include/gui_forms/anatomy/types/anatomy_types.hpp>`)
 
-   A position in the theme's accent ramp (design language §8.5; owner decision RB-22): the ordered colours a theme offers for telling sets of items apart, such as a ribbon's contextual tab sets. Index 0 is the ramp's first colour; an index past the end of a theme's ramp wraps around it. A part or item carries one as data, not as a state.
+   A position in the theme's accent ramp (design language §8.5; owner decision RB-22): the ordered colors a theme offers for telling sets of items apart, such as a ribbon's contextual tab sets. Index 0 is the ramp's first color; an index past the end of a theme's ramp wraps around it. A part or item carries one as data, not as a state.
 
    .. cpp:member:: std::uint8_t value
 
@@ -436,6 +436,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, AccessibleDescriptionCapability<Declaring>> accessible_description
 
+      The description assistive technology announces.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> AccessibleNameCapability
@@ -453,13 +455,15 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, AccessibleNameCapability<Declaring>> accessible_name
 
+      The name assistive technology announces.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ActiveBorder final
 
    ``#include <gui_forms/control/active_border/active_border.hpp>`` (:src:`source <include/gui_forms/control/active_border/active_border.hpp>`)
 
-   What the program asks for. Lengths are logical units. ``colour`` empty is the theme's accent; ``alternate`` empty is the lit colour fully transparent, so a flash blinks the border off. ``offset`` is the gap between the control's box and the stroke's inner edge: negative draws inside the box. ``frequency`` is in cycles a second, for flashing and cycling only.
+   What the program asks for. Lengths are logical units. ``colour`` empty is the theme's accent; ``alternate`` empty is the lit color fully transparent, so a flash blinks the border off. ``offset`` is the gap between the control's box and the stroke's inner edge: negative draws inside the box. ``frequency`` is in cycles a second, for flashing and cycling only.
 
    .. cpp:member:: stxlib::Optional<Color> colour
 
@@ -493,7 +497,7 @@ Related types
 
    .. cpp:member:: Color theme_colour
 
-      The theme's accent and the high-contrast stroke colour.
+      The theme's accent and the high-contrast stroke color.
 
    .. cpp:member:: Color high_contrast_colour
 
@@ -509,7 +513,7 @@ Related types
 
    ``#include <gui_forms/control/active_border/active_border.hpp>`` (:src:`source <include/gui_forms/control/active_border/active_border.hpp>`)
 
-   The rectangle the stroke's centre line follows around a box of ``size``, and the radius it uses there (the corner radius grown by the distance from the box to the centre line, not below 0).
+   The rectangle the stroke's center line follows around a box of ``size``, and the radius it uses there (the corner radius grown by the distance from the box to the center line, not below 0).
 
    .. cpp:member:: Rect rect
 
@@ -521,7 +525,7 @@ Related types
 
    ``#include <gui_forms/control/active_border/active_border.hpp>`` (:src:`source <include/gui_forms/control/active_border/active_border.hpp>`)
 
-   What the border paints after the limiter: the colours, the motion and its frequency (0 when steady), and the width.
+   What the border paints after the limiter: the colors, the motion and its frequency (0 when steady), and the width.
 
    .. cpp:member:: Color lit
 
@@ -552,7 +556,7 @@ Related types
 
    .. cpp:member:: PropertyCell<SelfAlignment, AlignSelfCapability<Declaring>> align_self
 
-      Default: ``{SelfAlignment::automatic}``.
+      Where the control sits across its layout region's block axis (CSS align-self). Default: ``{SelfAlignment::automatic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -571,7 +575,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, AllowDropCapability<Declaring>> allow_drop
 
-      Default: ``{false}``.
+      Whether the control accepts dropped data (AllowDrop). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -652,7 +656,7 @@ Related types
 
    .. cpp:member:: PropertyCell<AnchorStyles, AnchorCapability<Declaring>> anchor
 
-      Default: ``{AnchorStyles::top | AnchorStyles::left}``.
+      The parent edges the control keeps its distance to (Anchor). Default: ``{AnchorStyles::top | AnchorStyles::left}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -683,7 +687,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, AutoSizeCapability<Declaring>> auto_size
 
-      Default: ``{false}``.
+      Whether measurement determines the control's size (AutoSize). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -702,7 +706,7 @@ Related types
 
    .. cpp:member:: PropertyCell<AutoSizeMode, AutoSizeModeCapability<Declaring>> auto_size_mode
 
-      Default: ``{AutoSizeMode::grow_only}``.
+      Whether auto size may shrink the control (AutoSizeMode). Default: ``{AutoSizeMode::grow_only}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -724,7 +728,7 @@ Related types
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
-   The own background colour; empty takes the parent's.
+   The own background color; empty takes the parent's.
 
 
    .. rubric:: Methods
@@ -734,6 +738,8 @@ Related types
       Runs the write ``(*control).back_color = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, BackColorCapability<Declaring>> back_color
+
+      The own background color; empty takes the parent's.
 
 .. cpp:namespace:: gui_forms
 
@@ -978,7 +984,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, CausesValidationCapability<Declaring>> causes_validation
 
-      Default: ``{true}``.
+      Whether leaving the control starts validation (CausesValidation). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -997,6 +1003,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, CeremonialCapability<Declaring>> ceremonial
 
+      Whether the control is a ceremonial surface (GIVEN B3-1): on it and its descendants the theme engine's ambient effects may cover more than 10 % of the window. A theme never sets it; a change repaints the subtree.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ClassesCapability
@@ -1013,6 +1021,8 @@ Related types
       Runs the write ``(*control).classes = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A class name that is not 1 to 64 lowercase ASCII letters, digits, ``-`` and ``_`` starting with a letter throws ``std::invalid_argument``; repeated names are dropped.
 
    .. cpp:member:: PropertyCell<std::vector<std::string>, ClassesCapability<Declaring>> classes
+
+      Style classes (T2 plan, E4) a theme's class rules select, in order, without duplicates; 1 to 64 lowercase ASCII letters, digits, '-' and '_', starting with a letter (std::invalid_argument, nothing changed). Repeated names are dropped.
 
 .. cpp:namespace:: gui_forms
 
@@ -1109,7 +1119,7 @@ Related types
 
    ``#include <gui_forms/control/content_region/content_region.hpp>`` (:src:`source <include/gui_forms/control/content_region/content_region.hpp>`)
 
-   A control's content region (property-capabilities study, decision 10): the control owns its chrome (frame, headers, scroll bars), the region its items' lazy pending set. note_item records an item whose paint changed and, on the first entry since the last gather, asks the owner's window to gather the region after its next layout. The owner's Control::gather_content_regions then turns each pending item into damage at the item's final geometry and calls clear_pending. A redraw of the whole owner (Control::redraw_all) folds the region instead: fold_pending drops the entries, which would damage rectangles about to move anyway. The owning control holds the region as a member; the region observes its owner and is used only on the owner's UI thread.
+   A control's content region: the control owns its chrome (frame, headers, scroll bars), the region its items' lazy pending set. note_item records an item whose paint changed and, on the first entry since the last gather, asks the owner's window to gather the region after its next layout. The owner's Control::gather_content_regions then turns each pending item into damage at the item's final geometry and calls clear_pending. A redraw of the whole owner (Control::redraw_all) folds the region instead: fold_pending drops the entries, which would damage rectangles about to move anyway. The owning control holds the region as a member; the region observes its owner and is used only on the owner's UI thread.
 
 
    .. rubric:: Construction
@@ -1150,7 +1160,11 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1162,13 +1176,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1233,11 +1257,11 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> back_color
 
-      The own background colour; empty takes the parent's.
+      The own background color; empty takes the parent's.
 
    .. cpp:member:: stxlib::Optional<Color> fore_color
 
-      The own text colour; empty takes the parent's.
+      The own text color; empty takes the parent's.
 
    .. cpp:member:: Size minimum_size
 
@@ -1249,11 +1273,11 @@ Related types
 
    .. cpp:member:: ViewportFit viewport_fit
 
-      What this control does when its content, after layout, does not fit its viewport (stage VA): clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
+      What this control does when its content, after layout, does not fit its viewport: clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
 
    .. cpp:member:: Size design_size
 
-      The extent this control's content is designed at (stage VA); 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
+      The extent this control's content is designed at; 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
 
    .. cpp:member:: Insets margin
 
@@ -1410,6 +1434,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<CursorKind>, CursorCapability<Declaring>> cursor
 
+      The pointer's cursor; empty takes the parent's (Cursor).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: CustomStateDeclaration final
@@ -1436,7 +1462,7 @@ Related types
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
-   The extent this control's content is designed at (stage VA); 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
+   The extent this control's content is designed at; 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive.
 
 
    .. rubric:: Methods
@@ -1447,7 +1473,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Size, DesignSizeCapability<Declaring>> design_size
 
-      Default: ``{Size{}}``.
+      The extent this control's content is designed at; 0 x 0, the default, means the content's own laid-out extent. Contain and cover scale content of this extent into the viewport. Throws std::invalid_argument unless both sides are finite and either both zero or both positive. Default: ``{Size{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1455,7 +1481,7 @@ Related types
 
    ``#include <gui_forms/layout/radial_layout/radial_layout.hpp>`` (:src:`source <include/gui_forms/layout/radial_layout/radial_layout.hpp>`)
 
-   The direction ring: an annulus between ``inner_radius`` and ``outer_radius`` (finite, 0 <= inner < outer) about the layout's centre in ``track``, with the picked item's sector of it in ``pick``.
+   The direction ring: an annulus between ``inner_radius`` and ``outer_radius`` (finite, 0 <= inner < outer) about the layout's center in ``track``, with the picked item's sector of it in ``pick``.
 
    .. cpp:member:: double inner_radius
 
@@ -1495,7 +1521,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DockStyle, DockCapability<Declaring>> dock
 
-      Default: ``{DockStyle::none}``.
+      The parent edge the control docks to (Dock). Default: ``{DockStyle::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1535,7 +1561,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, EnabledCapability<Declaring>> enabled
 
-      Default: ``{true}``.
+      Whether the control receives ordinary user input (Enabled). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1826,6 +1852,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, FocusableCapability<Declaring>> focusable
 
+      Whether the control may receive focus; turning it off while attached gives up eligibility (focus moves on).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> FontCapability
@@ -1850,13 +1878,15 @@ Related types
 
    .. cpp:member:: PropertyCell<FontSpec, FontCapability<Declaring>> font
 
+      The font of the control's text (Font).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ForeColorCapability
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
-   The own text colour; empty takes the parent's.
+   The own text color; empty takes the parent's.
 
 
    .. rubric:: Methods
@@ -1866,6 +1896,8 @@ Related types
       Runs the write ``(*control).fore_color = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, ForeColorCapability<Declaring>> fore_color
+
+      The own text color; empty takes the parent's.
 
 .. cpp:namespace:: gui_forms
 
@@ -2686,7 +2718,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, HitTestTransparentCapability<Declaring>> hit_test_transparent
 
-      Default: ``{false}``.
+      Whether pointer hit testing passes through the control to what is under it. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2746,7 +2778,7 @@ Related types
 
    ``#include <gui_forms/anatomy/types/anatomy_types.hpp>`` (:src:`source <include/gui_forms/anatomy/types/anatomy_types.hpp>`)
 
-   One kind of repeated item a control paints (owner decision 5): a list row, a tree node, a details-view column header. ``name`` is the system's registered name in the schema ("item", "column"). Item part names are unique within the control, across its own parts and every item system, so a document addresses an item part by its name alone.
+   One kind of repeated item a control paints: a list row, a tree node, a details-view column header. ``name`` is the system's registered name in the schema ("item", "column"). Item part names are unique within the control, across its own parts and every item system, so a document addresses an item part by its name alone.
 
    .. cpp:member:: std::string_view name
 
@@ -2785,7 +2817,7 @@ Related types
 
    .. cpp:member:: PropertyCell<SelfAlignment, JustifySelfCapability<Declaring>> justify_self
 
-      Default: ``{SelfAlignment::automatic}``.
+      Where the control sits across its layout region's inline axis (CSS justify-self). Default: ``{SelfAlignment::automatic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2881,7 +2913,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutDirection, LayoutDirectionCapability<Declaring>> layout_direction
 
-      Default: ``{LayoutDirection::inherit}``.
+      The control's own layout direction; inherit takes the parent's (RightToLeft). Default: ``{LayoutDirection::inherit}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3028,7 +3060,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Insets, MarginCapability<Declaring>> margin
 
-      Default: ``{Insets{3.0, 3.0, 3.0, 3.0}}``.
+      The space kept outside the control (Margin). Default: ``{Insets{3.0, 3.0, 3.0, 3.0}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3047,6 +3079,8 @@ Related types
 
    .. cpp:member:: PropertyCell<Size, MaximumSizeCapability<Declaring>> maximum_size
 
+      The largest size layout gives the control; zero is unbounded.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> MinimumSizeCapability
@@ -3063,6 +3097,8 @@ Related types
       Runs the write ``(*control).minimum_size = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<Size, MinimumSizeCapability<Declaring>> minimum_size
+
+      The smallest size layout gives the control (MinimumSize).
 
 .. cpp:namespace:: gui_forms
 
@@ -3092,6 +3128,8 @@ Related types
       Runs the write ``(*control).name = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<std::string, NameCapability<Declaring>> name
+
+      The stable authoring name (Control::Name).
 
 .. cpp:namespace:: gui_forms
 
@@ -3171,6 +3209,8 @@ Related types
       Runs the write ``(*control).padding = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<Insets, PaddingCapability<Declaring>> padding
+
+      The space kept inside the control around its content (Padding).
 
 .. cpp:namespace:: gui_forms
 
@@ -3252,11 +3292,11 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> content_color
 
-      The colour the part shows as its content, or none: a colour swatch's sample (PartPaint::content_color; owner decision W-7).
+      The color the part shows as its content, or none: a color swatch's sample.
 
    .. cpp:member:: stxlib::Optional<Color> authored_background
 
-      The colours the application authored for the part, or none (PartPaint::authored_background and authored_foreground; owner decision T4-1).
+      The colors the application authored for the part, or none (PartPaint::authored_background and authored_foreground; owner decision T4-1).
 
    .. cpp:member:: stxlib::Optional<Color> authored_foreground
 
@@ -3334,7 +3374,7 @@ Related types
 
    .. cpp:member:: double radius
 
-      From the centre to each anchor; finite and positive.
+      From the center to each anchor; finite and positive.
 
    .. cpp:member:: Size item_size
 
@@ -3358,7 +3398,7 @@ Related types
 
    ``#include <gui_forms/layout/radial_layout/radial_layout.hpp>`` (:src:`source <include/gui_forms/layout/radial_layout/radial_layout.hpp>`)
 
-   What a pointer picks: nothing within ``dead_zone`` of the centre (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction. A direction on a boundary picks the item clockwise of it.
+   What a pointer picks: nothing within ``dead_zone`` of the center (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction. A direction on a boundary picks the item clockwise of it.
 
    .. cpp:member:: bool picked
 
@@ -3372,7 +3412,7 @@ Related types
 
    ``#include <gui_forms/layout/radial_layout/radial_layout.hpp>`` (:src:`source <include/gui_forms/layout/radial_layout/radial_layout.hpp>`)
 
-   One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centred on the direction).
+   One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centered on the direction).
 
    .. cpp:member:: Rect bounds
 
@@ -3496,7 +3536,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, TabIndexCapability<Declaring>> tab_index
 
-      Default: ``{0U}``.
+      The control's place in its parent's tab order (TabIndex). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3515,7 +3555,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TabStopCapability<Declaring>> tab_stop
 
-      Default: ``{true}``.
+      Whether the Tab key stops at the control (TabStop). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3562,6 +3602,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, TextCapability<Declaring>> text
 
+      The text the control shows (Text).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ToolTipTextCapability
@@ -3578,6 +3620,8 @@ Related types
       Runs the write ``(*control).tool_tip_text = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<std::string, ToolTipTextCapability<Declaring>> tool_tip_text
+
+      The plain tooltip text; empty never shows.
 
 .. cpp:namespace:: gui_forms
 
@@ -3629,7 +3673,7 @@ Related types
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
-   What this control does when its content, after layout, does not fit its viewport (stage VA): clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
+   What this control does when its content, after layout, does not fit its viewport: clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing.
 
 
    .. rubric:: Methods
@@ -3640,7 +3684,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ViewportFit, ViewportFitCapability<Declaring>> viewport_fit
 
-      Default: ``{ViewportFit{OverflowAnswer::clip}}``.
+      What this control does when its content, after layout, does not fit its viewport: clip by default, recorded; Windows Forms panels (Panel, UserControl, SplitterPanel and their kinds) contain, media contains without a floor, CSS panels scroll; an owner that scrolls its content answers by scrolling. Throws std::invalid_argument unless valid_viewport_fit holds, changing nothing. Default: ``{ViewportFit{OverflowAnswer::clip}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3683,7 +3727,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, VisibleCapability<Declaring>> visible
 
-      Default: ``{true}``.
+      Whether the control takes part in presentation and input (Visible). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4856,7 +4900,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool active_border_saturated_red(Color colour) noexcept
 
-   Whether ``colour`` is a saturated red for the flash rule: its red channel is at least 0.8 of the sum of its channels and the colour is not transparent.
+   Whether ``colour`` is a saturated red for the flash rule: its red channel is at least 0.8 of the sum of its channels and the color is not transparent.
 
 .. cpp:function:: ActiveBorderPose resolve_active_border(const ActiveBorder& border, const ActiveBorderConditions& conditions) noexcept
 
@@ -4864,7 +4908,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Color active_border_colour_at(const ActiveBorderPose& pose, double seconds) noexcept
 
-   The colour ``pose`` shows ``seconds`` after its motion started (a negative or non-finite time is time 0): flashing is lit in the first half of each cycle, cycling mixes the channels by 0.5 - 0.5 cos(2 pi frequency t).
+   The color ``pose`` shows ``seconds`` after its motion started (a negative or non-finite time is time 0): flashing is lit in the first half of each cycle, cycling mixes the channels by 0.5 - 0.5 cos(2 pi frequency t).
 
 .. cpp:function:: FrameInterval active_border_interval(const ActiveBorderPose& pose) noexcept
 
@@ -4894,7 +4938,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double minimum_active_border_frequency
 
-   The slowest motion: one cycle a minute. A flash or cycle asked for below it stays steady (A-gf-core-16-F1): a half period of 0.5 / frequency seconds past what the frame clock's ticks hold converted out of range and woke at once, losing the limit above. Value: ``1.0 / 60.0``.
+   The slowest motion: one cycle a minute. A flash or cycle asked for below it stays steady: a half period of 0.5 / frequency seconds past what the frame clock's ticks hold converted out of range and woke at once, losing the limit above. Value: ``1.0 / 60.0``.
 
 .. cpp:var:: constexpr double minimum_high_contrast_active_border_width
 
@@ -5008,7 +5052,7 @@ Functions, constants and aliases
 
 .. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(const Control& control, std::string_view name, const MediaFacts& media) noexcept
 
-   An application colour role's colours as its theme declares them for ``media`` (Theme::application_role).
+   An application color role's colors as its theme declares them for ``media`` (Theme::application_role).
 
 .. cpp:function:: const ThemeTypographyTokens& typography(const Control& control) noexcept
 
@@ -5022,7 +5066,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Color accent_colour(const Control& control, AccentIndex index) noexcept
 
-   The accent ramp's colour at ``index`` (wrapping), and the ramp's size.
+   The accent ramp's color at ``index`` (wrapping), and the ramp's size.
 
 .. cpp:function:: std::size_t accent_ramp_size(const Control& control) noexcept
 
@@ -5298,7 +5342,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr Rect horizontally_mirrored(Rect bounds, Rect frame) noexcept
 
-   ``bounds`` mirrored about the vertical centre line of ``frame``, both in the same coordinates: how a directional control places a part laid out left to right when it resolves right to left (Control:: effective_layout_direction). Mirroring twice gives ``bounds`` back.
+   ``bounds`` mirrored about the vertical center line of ``frame``, both in the same coordinates: how a directional control places a part laid out left to right when it resolves right to left (Control:: effective_layout_direction). Mirroring twice gives ``bounds`` back.
 
 .. cpp:function:: constexpr Rect directed_rect(Rect laid, Rect frame, LayoutDirection direction) noexcept
 
@@ -5358,7 +5402,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr ViewportFit panel_viewport_fit
 
-   The defaults per kind of owner (section 8; owner decision 4). Control's own default is clip, recorded: a control that places parts of its own answers its overflow itself (strips, the ribbon, navigation). Windows Forms panels (Panel and its kinds, UserControl, SplitterPanel) contain: content outside them is scaled to fit, a deliberate difference from Windows Forms, which clips; never enlarged. Value: ``{OverflowAnswer::contain, 0.0, 1.0}``.
+   The defaults per kind of owner. Control's own default is clip, recorded: a control that places parts of its own answers its overflow itself (strips, the ribbon, navigation). Windows Forms panels (Panel and its kinds, UserControl, SplitterPanel) contain: content outside them is scaled to fit, a deliberate difference from Windows Forms, which clips; never enlarged. Value: ``{OverflowAnswer::contain, 0.0, 1.0}``.
 
 .. cpp:var:: constexpr ViewportFit media_viewport_fit
 

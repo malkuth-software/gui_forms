@@ -84,7 +84,7 @@ struct RadioButtonIndicatorStyleCapability {
     }
 };
 
-// The colour the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green. The jewel's bake is achromatic, so one bake serves every colour: the colour tints the jewel's glass when dark and drives its lamp when lit. Read only by the lamp look (ChoiceIndicatorStyle::lamp), and not in forced high contrast.
+// The color the lamp look's jewel lights in while the option is chosen, as sRGB, or empty for lamp green. The jewel's bake is achromatic, so one bake serves every color: the color tints the jewel's glass when dark and drives its lamp when lit. Read only by the lamp look (ChoiceIndicatorStyle::lamp), and not in forced high contrast.
 template <typename Declaring>
 struct RadioButtonLampColorCapability {
     PropertyCell<stxlib::Optional<Color>, RadioButtonLampColorCapability<Declaring>> lamp_color{};

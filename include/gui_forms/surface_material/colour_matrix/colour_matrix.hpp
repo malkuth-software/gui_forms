@@ -15,11 +15,11 @@
 namespace gui_forms {
 
 namespace detail {
-// The identity colour matrix's entries, row-major: MaterialColourMatrix's
+// The identity color matrix's entries, row-major: MaterialColourMatrix's
 // default. Held here so that its declaration reads on one line.
 inline constexpr std::array<double, 20> identity_colour_entries{1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0,
                                                                0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0};
-// The identity colour table's entries: each channel's 256 levels map to
+// The identity color table's entries: each channel's 256 levels map to
 // themselves. MaterialColourTable's default.
 [[nodiscard]] constexpr std::array<std::uint8_t, 1024> identity_colour_table_entries() noexcept {
     std::array<std::uint8_t, 1024> entries{};
@@ -30,8 +30,8 @@ inline constexpr std::array<double, 20> identity_colour_entries{1.0, 0.0, 0.0, 0
 }
 } // namespace detail
 
-// A colour filter (E9.6; CSS `filter` and `backdrop-filter` colour
-// functions): a 4 × 5 matrix on straight (not premultiplied) colour with
+// A color filter (E9.6; CSS `filter` and `backdrop-filter` color
+// functions): a 4 × 5 matrix on straight (not premultiplied) color with
 // each channel in [0, 1]. Its rows give red, green, blue and alpha; its
 // columns read red, green, blue and alpha, and the fifth is a constant.
 // Each result is clamped to [0, 1].
@@ -39,7 +39,7 @@ inline constexpr std::array<double, 20> identity_colour_entries{1.0, 0.0, 0.0, 0
 // The factories are the CSS functions, with CSS's matrices (Filter Effects
 // Level 1). A list of functions composes into one matrix with `then`, in
 // source order. CSS clamps between the functions of a list; one matrix
-// does not, which differs only where an intermediate colour leaves [0, 1].
+// does not, which differs only where an intermediate color leaves [0, 1].
 struct GUI_FORMS_API MaterialColourMatrix final {
     static constexpr std::size_t rows = 4U;
     static constexpr std::size_t columns = 5U;
@@ -59,23 +59,23 @@ struct GUI_FORMS_API MaterialColourMatrix final {
     // Turns hues by `degrees` (any finite angle), with the engine's sine and
     // cosine so that the matrix has the same bits on every host.
     [[nodiscard]] static MaterialColourMatrix hue_rotate(double degrees);
-    // The theme language's colour stages (owner 2026-11-16; not CSS):
-    // - fill: every colour channel `colour`'s, and alpha the pixel's times
-    //   the colour's (a covered pixel recoloured, its coverage kept);
+    // The theme language's color stages:
+    // - fill: every color channel `colour`'s, and alpha the pixel's times
+    //   the color's (a covered pixel recoloured, its coverage kept);
     // - duotone (tint): with L = 0.2126 R + 0.7152 G + 0.0722 B, each
-    //   colour channel dark + L (light - dark), a straight line on the
-    //   sRGB-encoded values; alpha kept, the colours' own alpha not read.
+    //   color channel dark + L (light - dark), a straight line on the
+    //   sRGB-encoded values; alpha kept, the colors' own alpha not read.
     //   The theme language's duotone() no longer lowers to this matrix but
     //   to luminance() and MaterialColourTable::duotone, which mixes in
-    //   linear light as every gradient does (owner, 2026-11-16);
-    // - luminance: each colour channel L (the first stage of duotone() and
+    //   linear light as every gradient does;
+    // - luminance: each color channel L (the first stage of duotone() and
     //   tritone(), whose second is MaterialColourTable::duotone or
     //   ::tritone); alpha kept.
     [[nodiscard]] static MaterialColourMatrix fill(Color colour) noexcept;
     [[nodiscard]] static MaterialColourMatrix duotone(Color dark, Color light) noexcept;
     [[nodiscard]] static MaterialColourMatrix luminance() noexcept;
     // Whether each row reads only its own channel and the constant, as a
-    // colour table can (MaterialColourTable::then_matrix).
+    // color table can (MaterialColourTable::then_matrix).
     [[nodiscard]] bool per_channel() const noexcept;
 
     // This filter, then `after`: one matrix applying both.
@@ -129,8 +129,8 @@ struct GUI_FORMS_API MaterialTransferFunction final {
 
 [[nodiscard]] GUI_FORMS_API bool valid_transfer_function(const MaterialTransferFunction& function) noexcept;
 
-// A per-channel colour table (owner 2026-11-16: feComponentTransfer, the
-// second colour stage after MaterialColourMatrix): each straight channel,
+// A per-channel color table (owner 2026-11-16: feComponentTransfer, the
+// second color stage after MaterialColourMatrix): each straight channel,
 // quantized once to 8 bits (floor(C × 255 + 0.5)), is looked up in its
 // channel's 256 entries, an entry e giving e / 255. Red's levels first,
 // then green's, blue's and alpha's. The identity by default. The table is
@@ -155,7 +155,7 @@ struct GUI_FORMS_API MaterialColourTable final {
     [[nodiscard]] static MaterialColourTable tritone(Color shadow, Color midtone, Color highlight);
     // Duotone's table (after MaterialColourMatrix::luminance()): levels 0 to
     // 255 from `dark` to `light`, interpolated in linear light as every
-    // gradient is; alpha kept, the colours' own alpha not read.
+    // gradient is; alpha kept, the colors' own alpha not read.
     [[nodiscard]] static MaterialColourTable duotone(Color dark, Color light) noexcept;
     // This table, then `after`: one table applying both.
     [[nodiscard]] MaterialColourTable then(const MaterialColourTable& after) const noexcept;
@@ -178,7 +178,7 @@ struct GUI_FORMS_API MaterialColourStages final {
     }
 };
 
-// A material's colour filter: none, or its stages held out of line: one
+// A material's color filter: none, or its stages held out of line: one
 // matrix, then optionally one per-channel table (MaterialColourTable).
 // Every recipe of every theme holds a SurfaceMaterial, so stages held
 // inline would grow a theme definition by tens of kilobytes; this holder

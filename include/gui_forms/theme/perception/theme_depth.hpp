@@ -32,11 +32,11 @@ class Theme;
 [[nodiscard]] GUI_FORMS_API SheetDepthLayer family_depth_layer(const Theme& theme, ControlVisualRole family) noexcept;
 
 // One ground layer in one scheme: its representative family (the first
-// family on the layer, in ControlVisualRole order), the colour its resting
+// family on the layer, in ControlVisualRole order), the color its resting
 // face makes over the layers behind it (back over white paper, surface
 // over back, the rest over surface), its ink, the face's perceived
 // lightness (Y^0.55), the step from the layer behind it, the face's OKLab
-// chroma (atmospheric order: greyer further back), and the ink's
+// chroma (atmospheric order: grayer further back), and the ink's
 // contrast. `sampled` is false when the face cannot be sampled (an image,
 // a pattern or a finish) or no family sits on the layer.
 struct GUI_FORMS_API ThemeDepthLayerRow final {
@@ -76,7 +76,7 @@ struct GUI_FORMS_API ThemeDepthReading final {
     std::vector<ThemeDepthLayerRow> layers{};
     std::vector<ThemeRelationRow> relations{};
     // The families the sheet placed on a layer itself, the roles it tagged
-    // (`layer()`), and its reserved colours, as the sheet declared them.
+    // (`layer()`), and its reserved colors, as the sheet declared them.
     std::vector<SheetLayerTag> family_layers{};
     std::vector<SheetLayerTag> role_layers{};
     std::vector<SheetReservedColour> reserved{};
@@ -88,7 +88,7 @@ GUI_FORMS_API void read_theme_depth(const Theme& theme, ThemeDepthReading& readi
 
 // The reading as text: per scheme a table of the layers, then every
 // relation row with its measure, bounds and verdict, then the sheet's tags
-// and reserved colours (each with the theme's nearest layer ground).
+// and reserved colors (each with the theme's nearest layer ground).
 [[nodiscard]] GUI_FORMS_API std::string theme_depth_report(const ThemeDepthReading& reading);
 
 // The name a sheet writes for a layer.

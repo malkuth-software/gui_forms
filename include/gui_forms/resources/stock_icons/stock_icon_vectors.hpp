@@ -40,7 +40,7 @@ struct GUI_FORMS_API StockIcon final {
     }
 };
 
-// How one layer of an icon is painted, in the colour the icon is drawn in.
+// How one layer of an icon is painted, in the color the icon is drawn in.
 enum class StockIconPaint : std::uint8_t { fill_nonzero, fill_even_odd, stroke };
 
 // One layer of an icon's vectors: the layer's verbs end at `verb_end` and its
@@ -106,7 +106,7 @@ private:
 };
 
 // A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons):
-// shown wherever `icon` would be, in the same colour.
+// shown wherever `icon` would be, in the same color.
 struct GUI_FORMS_API StockIconReplacement final {
     StockIcon icon{};
     std::shared_ptr<const StockIconVectors> vectors{};

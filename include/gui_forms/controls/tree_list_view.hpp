@@ -393,7 +393,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry well;
@@ -416,6 +416,7 @@ public:
         PartGeometry text;
         PartGeometry row_focus;
     };
+    // The states of one realized row, as dot members.
     struct GUI_FORMS_API RowStates final {
         bool selected{};
         bool hot{};
@@ -427,6 +428,8 @@ public:
         bool checked{};
         bool indeterminate{};
     };
+    // One realized row, a value record, not a control: its row, its index, its
+    // semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API Row final {
         // The row's position among the rows, and the node's model index.
         std::size_t row{};
@@ -444,10 +447,13 @@ public:
         PartGeometry cell;
         PartGeometry cell_text;
     };
+    // The states of one realized cell, as dot members.
     struct GUI_FORMS_API CellStates final {
         bool selected{};
         bool disabled{};
     };
+    // One realized cell, a value record, not a control: its row, its column,
+    // its semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API Cell final {
         std::size_t row{};
         std::size_t column{};
@@ -467,6 +473,7 @@ public:
         PartGeometry column_divider;
         PartGeometry column_grip;
     };
+    // The states of one realized column, as dot members.
     struct GUI_FORMS_API ColumnStates final {
         bool hot{};
         bool pressed{};
@@ -475,6 +482,9 @@ public:
         bool sorted_ascending{};
         bool sorted_descending{};
     };
+    // One realized column, a value record, not a control: its index, its
+    // display position, its semantic node's stable ID, its parts and its
+    // states.
     struct GUI_FORMS_API Column final {
         std::size_t index{};
         std::size_t display_position{};
@@ -759,9 +769,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_font_changed();
 
 private:

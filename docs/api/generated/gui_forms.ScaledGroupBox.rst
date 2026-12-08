@@ -47,7 +47,7 @@ gui_forms::ScaledGroupBox
    :Properties:
 
       **aspect** : ``ScaledAspect``
-         How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
+         How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
 
    :Inherited:
 
@@ -127,7 +127,7 @@ gui_forms::ScaledGroupBox
 
    .. cpp:member:: ScaledAspect aspect
 
-      How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
+      How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
 
 
    .. rubric:: Methods
@@ -164,7 +164,7 @@ gui_forms::ScaledGroupBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: stxlib::Optional<double> applied_viewport_scale() const noexcept override
 
@@ -172,7 +172,7 @@ gui_forms::ScaledGroupBox
 
    .. cpp:function:: bool scales_design_space() const noexcept override
 
-      True: the stretch above is this control's own mapping (decision 10).
+      True: the stretch above is this control's own mapping.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
@@ -184,7 +184,7 @@ gui_forms::ScaledGroupBox
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 3 supported, 0 deferred, 0 excluded, 2 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 1 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -198,7 +198,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 3 su
    * - property
      - GUI.Forms-only
      - ``aspect``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``add_at``

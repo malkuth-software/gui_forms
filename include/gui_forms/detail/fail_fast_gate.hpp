@@ -138,7 +138,7 @@ void call_object_delivering(const GateSite site, Target& target, std::exception_
 // emit_delivering: a Value's validating, a binding's format and parse). Only
 // a std::exception is ever kept, and the handler says so: the exception
 // graph (tools/check_exception_edges.py) reads the rethrow as a
-// std::exception reaching the caller, so the channel stays modelled. Not a
+// std::exception reaching the caller, so the channel stays modeled. Not a
 // gate edge (tools/exception_edges.toml).
 [[noreturn]] inline void rethrow_delivered(const std::exception_ptr& delivered) {
     try {

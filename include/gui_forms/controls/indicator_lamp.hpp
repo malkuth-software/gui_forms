@@ -25,7 +25,7 @@ namespace gui_forms {
 // themes style its parts (`indicator-lamp::part(lens):state(on)`), and a
 // theme that does not draws it with its built-in recipes, the lit lens as a
 // progress fill (on) or a notice (error or fault). A failing lamp (fault)
-// is lit in the error colour and flickers and stutters as a breaking lamp
+// is lit in the error color and flickers and stutters as a breaking lamp
 // does (engine_light::lamp_fault_flicker): seeded by its stable id so
 // every run repeats, under three flashes a second, and steady under
 // reduced motion.
@@ -33,13 +33,13 @@ namespace gui_forms {
 // A lamp is never clickable and takes no focus: the pointer reaches what
 // lies beneath it. It lights only its own lens: the lit lens is drawn
 // clipped to the lens, and nothing of it reaches the bezel, the legend or
-// a neighbour. A change of state warms the lens up (the strike envelope,
+// a neighbor. A change of state warms the lens up (the strike envelope,
 // engine_light::lamp_power) or cools it down (lamp_cooling_power) over a
 // few frames, and at once under reduced motion or outside a window.
 //
 // To assistive technology a lamp is static text named by its accessible
 // name or else its legend, with its state as the value ("on", "off",
-// "error" or "fault"), so the state never rests on colour alone.
+// "error" or "fault"), so the state never rests on color alone.
 //
 // A lamp may show baked light (skeudoindustrial surfaces): its lens is
 // then composited from the bake its light_planes property names, read
@@ -47,25 +47,25 @@ namespace gui_forms {
 // engine_light::jewel_lamp_bake, or a directory's:
 // ApplicationResources::set_light_plane_directory), with every lamp of the
 // bake lit in lamp_color at the warm-up's power, so one bake serves every
-// colour. The bake carries the lens's whole look, its body included: the
+// color. The bake carries the lens's whole look, its body included: the
 // lens takes the bake's aspect (the largest such rectangle in the client
 // area without a legend, else in the bezel's square), and the bezel gives
 // way. A bake seen through a dot (its aperture above 0, as the shipped
 // indicator jewels) is the owner's jewel lamp (engine_light::LightShape::
 // jewel): the faceted crown with its filament through a dark-rimmed hole,
-// tinted glass in the lamp's colour while dark, lit at the study's jewel
+// tinted glass in the lamp's color while dark, lit at the study's jewel
 // power. Without the bake, and in forced high contrast, the theme's lens
 // is drawn.
 //
-// A lit jewel may sparkle (lamp_sparkle, owner 2026-11-22): now and then a
+// A lit jewel may sparkle: now and then a
 // small glint swells and fades in one of its crown's facets
 // (engine_light::lamp_sparkle_glints), seeded by its stable id, slow, well
 // under three flashes a second, and never under reduced motion. Its frames
 // run only while a sparkling lamp is lit in a window.
 //
-// A lamp may instead be a pinpoint (lamp_style, owner 2026-11-21): a tiny
+// A lamp may instead be a pinpoint: a tiny
 // accent light for status, 6 units across with no bezel and the legend
-// close beside it: a bright core in the lamp's colour with its glow, from
+// close beside it: a bright core in the lamp's color with its glow, from
 // the jewel lamp's light (its bake named, else the shipped jewel;
 // engine_light::LightShape::pinpoint), warmed up as a lens is. In forced
 // high contrast, or where no bake is held, the theme draws it as
@@ -103,7 +103,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `bezel` is the
+    // The parts it publishes, as dot members (see Control::Parts). `bezel` is the
     // ring the lens sits in (absent for a pinpoint), `lens` the glass that
     // lights (a pinpoint's dot), and `label` the legend, absent while the
     // text is empty.
@@ -148,7 +148,7 @@ private:
     // The bake light_planes names, from the window's resources; null when
     // none is named or held, outside a window, or in forced high contrast.
     [[nodiscard]] std::shared_ptr<const engine_light::LightPlanes> shown_bake() const;
-    // The lit lamp's colour at unit power: lamp red for an error or a fault, else
+    // The lit lamp's color at unit power: lamp red for an error or a fault, else
     // lamp_color, else lamp amber.
     [[nodiscard]] engine_light::LampColour lit_colour() const noexcept;
     // The lens drawn as the theme's: the dark lens, then the lit lens over
@@ -190,7 +190,7 @@ private:
     stxlib::Optional<FrameTime> sparkle_since_{};
     engine_light::LampGlints glints_{};
     // The baked lens's last composite is the presenter's, in its slot of the
-    // lamp's record (stage C, 2.7), released when the lamp leaves its window.
+    // lamp's record, released when the lamp leaves its window.
     // property_codemod begin IndicatorLamp (tools/property_families/indicator_lamp.json; generated, do not edit)
 public:
     // IndicatorLamp's property table: Control's entries, then its own.

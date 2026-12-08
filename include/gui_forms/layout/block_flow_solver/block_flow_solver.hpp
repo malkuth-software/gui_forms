@@ -14,7 +14,7 @@
 
 namespace gui_forms {
 
-// The block flow solver (stage L, phase L5; PLAN section 2.4): a CSS block
+// The block flow solver: a CSS block
 // formatting context over named records, with no control, painter or host
 // dependency. BlockPanel realizes it over child controls.
 //

@@ -301,7 +301,7 @@ gui_forms::FlowLayoutPanelCompat
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void child_leaving(const Control& child) noexcept override
 
@@ -329,7 +329,7 @@ gui_forms::FlowLayoutPanelCompat
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``FlowLayoutPanel``. Members declared here and by the counterpart: 3 supported, 0 deferred, 0 excluded, 9 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``FlowLayoutPanel``. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 4 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -347,11 +347,11 @@ Counterpart: ``FlowLayoutPanel``. Members declared here and by the counterpart: 
    * - property
      - ``FlowDirection``
      - ``flow_direction``
-     - unclassified (untested)
+     - supported
    * - property
      - ``WrapContents``
      - ``wrap_contents``
-     - unclassified (untested)
+     - supported
    * - method
      - ``GetFlowBreak``
      - none
@@ -363,15 +363,15 @@ Counterpart: ``FlowLayoutPanel``. Members declared here and by the counterpart: 
    * - property
      - GUI.Forms-only
      - ``cross_alignment``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``item_spacing``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``main_alignment``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``flex_grow``

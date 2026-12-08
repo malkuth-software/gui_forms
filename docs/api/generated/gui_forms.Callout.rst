@@ -258,7 +258,7 @@ gui_forms::Callout
 
    .. cpp:function:: Insets visual_outsets() const noexcept override
 
-      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override: the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
 
@@ -282,7 +282,7 @@ gui_forms::Callout
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -366,7 +366,7 @@ gui_forms::Callout
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 7 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 2 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -384,7 +384,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 8 su
    * - property
      - GUI.Forms-only
      - ``action_text``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``agrees_with_itself``
@@ -396,11 +396,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 8 su
    * - property
      - GUI.Forms-only
      - ``light_dismiss``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``prefers_above``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``target``
@@ -408,11 +408,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 8 su
    * - property
      - GUI.Forms-only
      - ``text``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``title``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``action_clicked``

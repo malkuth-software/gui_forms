@@ -63,7 +63,7 @@ gui_forms::FontDialog
          The largest size offered.
 
       **surface** : ``DialogSurface``
-         How show() presents the dialog (DialogSurface; an overlay by default). With native_popup it opens in a native popup window owned by the owner's window, centred over its client area, when the run can open one; the transparent layer that holds the owner's input stays in the owner's window. Takes effect at the next show().
+         How show() presents the dialog (DialogSurface; an overlay by default). With native_popup it opens in a native popup window owned by the owner's window, centered over its client area, when the run can open one; the transparent layer that holds the owner's input stays in the owner's window. Takes effect at the next show().
 
       **presented_surface** : ``NativePopupSurface``, read-only
          Where the open dialog went: native while it is in a popup window, else overlay (or none when it is not open).
@@ -209,7 +209,7 @@ gui_forms::FontDialog
 
    .. cpp:function:: DialogSurface surface() const noexcept
 
-      How show() presents the dialog (DialogSurface; an overlay by default). With native_popup it opens in a native popup window owned by the owner's window, centred over its client area, when the run can open one; the transparent layer that holds the owner's input stays in the owner's window. Takes effect at the next show().
+      How show() presents the dialog (DialogSurface; an overlay by default). With native_popup it opens in a native popup window owned by the owner's window, centered over its client area, when the run can open one; the transparent layer that holds the owner's input stays in the owner's window. Takes effect at the next show().
 
    .. cpp:function:: void set_surface(DialogSurface surface) noexcept
 
@@ -322,7 +322,7 @@ gui_forms::FontDialog
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
@@ -342,7 +342,7 @@ gui_forms::FontDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 supported, 1 deferred, 13 excluded, 5 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``FontDialog``. Members declared here and by the counterpart: 19 supported, 1 deferred, 13 excluded, 2 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -384,7 +384,7 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - property
      - ``Font``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FontMustExist``
      - none
@@ -396,7 +396,7 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - property
      - ``MinSize``
      - ``minimum_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Options``
      - none
@@ -408,7 +408,7 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - property
      - ``ShowApply``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowColor``
      - none

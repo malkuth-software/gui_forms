@@ -9,7 +9,7 @@
 
 namespace gui_forms {
 
-// Positioning (stage L, phase L5; PLAN section 2.5) over named records,
+// Positioning over named records,
 // with no control dependency: the offset of `position: relative`, and the
 // size and place of an absolutely positioned box in its containing block
 // (CSS 2.1 sections 10.3.7 and 10.6.4). FlexPanel, GridPanel and

@@ -110,7 +110,7 @@ gui_forms::TabControl
          own parts.
 
       **realized_items** : ``std::vector<Item>``, read-only
-         The items currently realized, in paint order (owner decision 5).
+         The items currently realized, in paint order.
 
    :Events:
 
@@ -404,7 +404,7 @@ gui_forms::TabControl
 
    .. cpp:function:: std::vector<Item> realized_items() const
 
-      The items currently realized, in paint order (owner decision 5).
+      The items currently realized, in paint order.
 
 
    .. rubric:: Events
@@ -541,11 +541,11 @@ gui_forms::TabControl
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -602,7 +602,7 @@ gui_forms::TabControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 supported, 8 deferred, 14 excluded, 10 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TabControl``. Members declared here and by the counterpart: 26 supported, 8 deferred, 14 excluded, 4 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -620,15 +620,15 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``Alignment``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Appearance``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DrawMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``HotTrack``
      - none
@@ -640,7 +640,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``ItemSize``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Multiline``
      - none
@@ -664,7 +664,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``SelectedTab``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowToolTips``
      - none
@@ -672,7 +672,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``SizeMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TabCount``
      - ``page_count``

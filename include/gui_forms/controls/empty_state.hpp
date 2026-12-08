@@ -13,10 +13,10 @@ namespace gui_forms {
 
 // What a list, a page or a search shows when it has nothing to show (W-4):
 // a picture, a title saying what is empty, a description saying why or
-// what to do next, and an optional action control, in one column centred
+// what to do next, and an optional action control, in one column centered
 // in the control. The parts use the panel family and draw no face, so the
 // container's ground shows through. The title and the description are
-// single lines, centred; text wider than the control is clipped.
+// single lines, centered; text wider than the control is clipped.
 //
 // To assistive technology it is a group named by its title (or its
 // accessible name) and described by its description; the action stays
@@ -38,7 +38,7 @@ public:
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `icon` is the
+    // The parts it publishes, as dot members (see Control::Parts). `icon` is the
     // picture, `caption` the title, `label` the description and `content`
     // the action's slot; each is absent while it has nothing to show.
     struct GUI_FORMS_API Parts final {

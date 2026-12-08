@@ -58,7 +58,7 @@ enum class ThemeRuleSet : std::uint8_t { program, user };
 //   surface root control's, and it sets no control type, part, role or
 //   state. A surface rule never matches a control's part, nor a control
 //   rule a surface (PartFacts::surface).
-// The surface a rule may select (owner decision 2026-11-04): none (a
+// The surface a rule may select: none (a
 // control), a window (a top-level window, an owned window or a floating
 // panel in its own window) or a popup (a native, alert-like owned window;
 // owner, 2026-11-04). Menus, drop-downs and tooltips are overlays drawn in
@@ -247,11 +247,11 @@ enum class RuleValueKind : std::uint8_t {
     expression,
 };
 
-// The colour roles (T3 EC4, design language §5.4, owner decision D1 of
-// 2026-10-28): vocabulary atoms a theme's palette gives colours, so that
-// forced high contrast can remap a colour by what it means. The first 17
+// The color roles (T3 EC4, design language §5.4, owner decision D1 of
+// 2026-10-28): vocabulary atoms a theme's palette gives colors, so that
+// forced high contrast can remap a color by what it means. The first 17
 // are §5.4's pairs, a foreground on a background; the other 9 are single
-// colours (the relief ramp, the lines, and focus, which §5.4 sets "on any
+// colors (the relief ramp, the lines, and focus, which §5.4 sets "on any
 // surface"). Their names are the
 // enumerators' in kebab case (colour_role_name).
 enum class ColourRole : std::uint8_t {
@@ -291,21 +291,21 @@ inline constexpr std::size_t colour_role_count = static_cast<std::size_t>(Colour
 // The role `name` (kebab case, exact) names, or none.
 [[nodiscard]] GUI_FORMS_API stxlib::Optional<ColourRole> colour_role_from_name(std::string_view name) noexcept;
 // Whether the role is a pair (a foreground on a background) rather than a
-// single colour.
+// single color.
 [[nodiscard]] GUI_FORMS_API bool colour_role_paired(ColourRole role) noexcept;
 
-// Which colour of a pair; a single role's colour is its foreground.
+// Which color of a pair; a single role's color is its foreground.
 enum class ColourRoleSide : std::uint8_t { foreground, background };
 
-// Application colour roles (owner request 2026-11-09, the product ports):
-// roles a theme package declares beside the built-in ones, for colours its
+// Application color roles (owner request 2026-11-09, the product ports):
+// roles a theme package declares beside the built-in ones, for colors its
 // program means, such as `syntax-keyword`. A sheet declares them in an
 // unconditional `:root` block,
 //   :root { color-roles: syntax-keyword from ink-on-paper, ... }
 // each with the built-in role it falls back to, which also gives its
-// meaning: a pair or a single colour, and the colour forced high contrast
+// meaning: a pair or a single color, and the color forced high contrast
 // shows for it unless the sheet declares a `forced-colors` variant. Its
-// colours are then declared like a built-in role's, in `:root` and under
+// colors are then declared like a built-in role's, in `:root` and under
 // `@media (prefers-color-scheme: dark)` or `(forced-colors: active)`; a
 // role without an unconditional declaration of its own starts from its
 // fallback's declarations, its own after them. Rules read it with role(),
@@ -316,7 +316,7 @@ enum class ColourRoleSide : std::uint8_t { foreground, background };
 inline constexpr std::size_t maximum_application_colour_roles = 32U;
 inline constexpr std::size_t maximum_application_colour_role_name = 64U;
 
-// One declaration of an application role's colours: its foreground and,
+// One declaration of an application role's colors: its foreground and,
 // for a pair, its background, where `media` holds.
 struct GUI_FORMS_API ApplicationColourRoleVariant final {
     MediaCondition media{};
@@ -333,7 +333,7 @@ struct GUI_FORMS_API ApplicationColourRoleVariant final {
 // An application role as the theme compiled it: its name, its fallback
 // built-in role, whether it is a pair (its fallback's shape), and its
 // declarations in sheet order from its last unconditional one (the base
-// colours, where there is one), each later one holding where its condition
+// colors, where there is one), each later one holding where its condition
 // does. A role without an unconditional declaration carries its fallback's
 // declarations before its own.
 struct GUI_FORMS_API ApplicationColourRole final {
@@ -352,12 +352,12 @@ struct GUI_FORMS_API ApplicationColourRole final {
 // theme declares.
 [[nodiscard]] GUI_FORMS_API bool application_colour_role_name_valid(std::string_view name) noexcept;
 
-// Where a declaration's colour came from (EC4): none (the declaration
-// holds no colour, or is `initial`); a literal (a hexadecimal, functional
-// or named colour, or a colour mixed from others); or a role. A
+// Where a declaration's color came from (EC4): none (the declaration
+// holds no color, or is `initial`); a literal (a hexadecimal, functional
+// or named color, or a color mixed from others); or a role. A
 // declaration holding a literal anywhere is a literal; one holding only
-// role colours carries the first of them. Forced high contrast remaps a
-// role's colour by the role, and a literal by its position.
+// role colors carries the first of them. Forced high contrast remaps a
+// role's color by the role, and a literal by its position.
 enum class ColourSource : std::uint8_t { none, literal, role };
 
 struct GUI_FORMS_API ColourOrigin final {
@@ -373,12 +373,12 @@ struct GUI_FORMS_API ColourOrigin final {
 // A surface's backdrop as a theme declares it (`backdrop:`, owner decision
 // 2026-11-04): an ordered chain of operations over what lies beneath the
 // surface, applied in order. Blur asks the compositor for its blurred
-// backing (the system material; owner, 2026-11-04): GUI.Forms never samples
+// backing: GUI.Forms never samples
 // other windows' pixels. Blur's amount is a radius in logical units
 // (0 to maximum_backdrop_blur), saturate's a factor (0 to
 // maximum_backdrop_saturation, 1 unchanged); a tint composites `colour`
 // (straight alpha, source over) and keeps where it came from, so that a
-// role colour follows the scheme and forced high contrast. A chain holds at
+// role color follows the scheme and forced high contrast. A chain holds at
 // most maximum_steps operations and at most one blur; the compiler refuses
 // any other.
 enum class BackdropStepKind : std::uint8_t { blur, saturate, tint };
@@ -423,9 +423,9 @@ struct GUI_FORMS_API BackdropDeclaration final {
 // window_band.hpp).
 enum class BandEffect : std::uint8_t { none, flash };
 
-// A `window` rule's band (owner, 2026-11-08: the window outer band):
+// A `window` rule's band:
 // `band-width` (logical units, before device-pixel snapping),
-// `band-color` (the rest colour), `band-lit-color` and `band-effect`. Each
+// `band-color` (the rest color), `band-lit-color` and `band-effect`. Each
 // field is set only by its own declaration; the cascade takes each field
 // from the last matching rule that sets it.
 struct GUI_FORMS_API BandDeclaration final {
@@ -453,9 +453,9 @@ inline constexpr double maximum_theme_band_width = 32.0;
 // to maximum_theme_band_width; an effect, if set, in the enumeration.
 [[nodiscard]] GUI_FORMS_API bool band_declaration_valid(const BandDeclaration& band) noexcept;
 
-// Where a colour is drawn, as forced high contrast reads it: a fill (a
+// Where a color is drawn, as forced high contrast reads it: a fill (a
 // plate), an edge (a border, a keyline or a ring) or text; `none` for a
-// colour the high-contrast pass drops (a shadow, a glow, an image).
+// color the high-contrast pass drops (a shadow, a glow, an image).
 enum class ColourPosition : std::uint8_t { none, fill, edge, text };
 
 // One declaration: a property and its value. Every property but `primitive`
@@ -475,7 +475,7 @@ struct GUI_FORMS_API RuleDeclaration final {
     double number{};
     Color colour{};
     std::vector<ExpressionInstruction> program{};
-    // A colour parameter's origin (EC4).
+    // A color parameter's origin (EC4).
     ColourOrigin origin{};
     // A number parameter's em coefficient (T3 P8c): its value is `number`
     // plus the part's em times it, held within the parameter's range when
@@ -506,7 +506,7 @@ struct GUI_FORMS_API RuleDeclaration final {
 inline constexpr std::string_view opacity_property = "opacity";
 
 // The engine's presentational scale (T2 GIVEN D5-1, E8): the part drawn at
-// this multiple of its size about its centre, within the overflow its
+// this multiple of its size about its center, within the overflow its
 // control grants (PartPaint::granted_overflow), its hit region and layout
 // unchanged. Like opacity it is no atom and no parameter; only a
 // transition sets it, and a part without one is drawn at 1. It is a
@@ -581,7 +581,7 @@ inline constexpr std::string_view blend_property = "blend";
 // includes painter.hpp.
 [[nodiscard]] GUI_FORMS_API PaintGroupComposite part_blend_composite(PartBlend blend) noexcept;
 
-// The effect a part draws (effect programs, design note section 7): a
+// The effect a part draws: a
 // declaration of this property whose value is a registered effect's name
 // (snake_case, as EffectDeclaration::name spells it) selects that effect
 // for the part, and the name `none` (effect_none_name) selects none. Like
@@ -594,18 +594,18 @@ inline constexpr std::string_view blend_property = "blend";
 inline constexpr std::string_view effect_property = "effect";
 inline constexpr std::string_view effect_none_name = "none";
 
-// The colours a part's effect draws with (EP-4, theme-variants direction):
-// a primary and a secondary colour role, never a literal, so that an
-// effect follows the theme's palette in each colour scheme (the rule
+// The colors a part's effect draws with (EP-4, theme-variants direction):
+// a primary and a secondary color role, never a literal, so that an
+// effect follows the theme's palette in each color scheme (the rule
 // copies the palette's media variants make) and the forced high-contrast
-// pass remaps it by its role. A declaration of either holds a colour
+// pass remaps it by its role. A declaration of either holds a color
 // whose origin is a role (ColourSource::role); the last matching rule that
 // declares each wins. Like effect_property, neither needs a primitive. A
-// part whose rules declare none takes its host control's own colours.
+// part whose rules declare none takes its host control's own colors.
 inline constexpr std::string_view effect_primary_property = "effect_primary";
 inline constexpr std::string_view effect_secondary_property = "effect_secondary";
 
-// One effect colour as the rules resolve it: the role's colour in the
+// One effect color as the rules resolve it: the role's color in the
 // part's palette and the role it came from.
 struct GUI_FORMS_API EffectColourDeclaration final {
     Color colour{};
@@ -616,7 +616,7 @@ struct GUI_FORMS_API EffectColourDeclaration final {
     }
 };
 
-// The text roles (T3 P8c, owner decision D5 of 2026-10-28): the theme's
+// The text roles: the theme's
 // typography tokens (ThemeTypographyTokens) a part's text takes, `ui`
 // being the controls' own (`control`). A part's em is its role's size
 // times its window's text scale.
@@ -693,9 +693,9 @@ inline constexpr std::size_t maximum_part_transitions = 6;
 //
 // The machine is presentational only: it reads the published states and
 // writes nothing back, so it can neither create an observable state nor
-// delay behaviour.
+// delay behavior.
 //
-// `target_em` and `enter_from_em` (T3 P8c, owner decision D4) are em
+// `target_em` and `enter_from_em` are em
 // coefficients, as each stop's value_em: the value is the number plus the
 // part's em times its coefficient. Only a translation's and a number
 // parameter's machine takes them.
@@ -800,9 +800,9 @@ enum class MaterialImageRepeat : std::uint8_t { repeat, no_repeat, mirror, exten
 // outer line first, so a later edge's line covers an earlier one's in the
 // corner square they share):
 // - double_line: two lines each a third of the width, a third apart;
-// - groove and ridge: two halves, one in the edge's colour and one in its
-//   shade (each colour channel halved, rounded down): a groove's outer
-//   half is the shade on the top and left edges and the colour on the
+// - groove and ridge: two halves, one in the edge's color and one in its
+//   shade (each color channel halved, rounded down): a groove's outer
+//   half is the shade on the top and left edges and the color on the
 //   bottom and right, and a ridge's the reverse.
 enum class MaterialEdgeLines : std::uint8_t { single, double_line, groove, ridge };
 
@@ -815,9 +815,9 @@ enum class MaterialEdgeLines : std::uint8_t { single, double_line, groove, ridge
 // - the fills are CSS's background-color, background-image,
 //   background-blend-mode, background-position, background-size and
 //   background-repeat (owner C6, 2026-10-26: they combine across rules,
-//   the colour under the image layers);
+//   the color under the image layers);
 // - the border is its twelve longhands, each edge's style, width and
-//   colour, in that order, the edges in CSS's order (`border` sets all
+//   color, in that order, the edges in CSS's order (`border` sets all
 //   twelve);
 // - the radii are the four corners, in CSS's order (`border-radius` sets
 //   all four).
@@ -877,7 +877,7 @@ enum class MaterialField : std::uint8_t {
     gradient_stucco,
     // A static rim relief (`rim-relief: none | <sunk|raised> <length>
     // <strength>`, owner 2026-11-29; MaterialRimRelief): its mode, band and
-    // strength in `rim_relief`, empty for none. Its colours are the two
+    // strength in `rim_relief`, empty for none. Its colors are the two
     // fields after it, which cascade on their own and are written into a
     // relief already in place (they are assembled after it).
     rim_relief,
@@ -896,8 +896,8 @@ enum class MaterialField : std::uint8_t {
 inline constexpr std::size_t material_field_count = static_cast<std::size_t>(MaterialField::count);
 
 [[nodiscard]] GUI_FORMS_API std::string_view material_field_name(MaterialField field) noexcept;
-// Where the field's colours are drawn (EC4): the background colour and the
-// fills are a fill, the border colours and keylines an edge; every other
+// Where the field's colors are drawn (EC4): the background color and the
+// fills are a fill, the border colors and keylines an edge; every other
 // field none.
 [[nodiscard]] GUI_FORMS_API ColourPosition material_field_colour_position(MaterialField field) noexcept;
 
@@ -921,7 +921,7 @@ inline constexpr std::size_t material_field_count = static_cast<std::size_t>(Mat
 // - glow_placements: `glow_placements`, in the glows' order, repeated
 //   over them as CSS repeats a short list (`glow-placement`);
 // - an edge's style: `border_style`, empty for none (CSS's `none`), and
-//   `edge_lines`; its width: `number`, 0 for none; its colour: `colour`;
+//   `edge_lines`; its width: `number`, 0 for none; its color: `colour`;
 // - border_image: `border_image`, a nine-patch image fill, empty for none;
 // - a corner: `number`, its radius in logical units, or, with `relative`,
 //   a fraction of the box's shorter side (CSS's percentage, R2-11),
@@ -935,7 +935,7 @@ inline constexpr std::size_t material_field_count = static_cast<std::size_t>(Mat
 // - mask_positions, mask_sizes, mask_repeats: `image_positions`,
 //   `image_sizes`, `image_repeats`, likewise, read by an image layer;
 // - filter_blur and finish: `number`;
-// - reflection: `reflection`, empty for none (stage T5, C7);
+// - reflection: `reflection`, empty for none;
 // - seat: `number`, the part's height above its panel in logical units
 //   (negative: sunk into it), or, with `relative`, a fraction of the box's
 //   shorter side, and `colour`, its shadow's; 0 for none. Resolved when
@@ -943,7 +943,7 @@ inline constexpr std::size_t material_field_count = static_cast<std::size_t>(Mat
 // - gradient_dither: `dither` (MaterialDither, `gradient-dither`);
 // - transform: `transform` (MaterialTransform), the identity for none;
 // - clip_path: `clip_path` (MaterialClipPath), empty for none;
-// - rim_relief: `rim_relief` (MaterialRimRelief, its colours not read),
+// - rim_relief: `rim_relief` (MaterialRimRelief, its colors not read),
 //   empty for none; rim_shade and rim_light: `colour`;
 // - overlay_image: `fills`, the one image layer (an image resource's tiled
 //   layer at its own size), empty for none, with one entry each in
@@ -981,16 +981,16 @@ struct GUI_FORMS_API MaterialDeclaration final {
     MaterialTransform transform{};
     std::optional<MaterialClipPath> clip_path{};
     std::optional<MaterialRimRelief> rim_relief{};
-    // Where the declaration's colours came from (EC4).
+    // Where the declaration's colors came from (EC4).
     ColourOrigin origin{};
-    // Its lengths in em (T3 P8c, owner decision D4): empty, or one
+    // Its lengths in em: empty, or one
     // coefficient for each length material_declaration_lengths lists, in
     // its order; each length is its value plus the part's em times its
     // coefficient (add_material_em).
     std::vector<double> em_lengths{};
-    // Its colours that are CSS's currentcolor (P8c): positions, increasing,
-    // among the colours material_declaration_colours lists; each takes the
-    // part's text colour when the material is assembled.
+    // Its colors that are CSS's currentcolor (P8c): positions, increasing,
+    // among the colors material_declaration_colours lists; each takes the
+    // part's text color when the material is assembled.
     std::vector<std::uint16_t> current_colours{};
 
     friend bool operator==(const MaterialDeclaration& left, const MaterialDeclaration& right) noexcept {
@@ -1017,7 +1017,7 @@ struct GUI_FORMS_API MaterialDeclaration final {
 // The lengths of `declaration` in logical units, into `lengths` (cleared
 // first), in a fixed order: its number where it is a length (a border
 // width, a corner's radius that is not relative, the filter's blur); each
-// authored gradient's centre, radii and stop positions (their units); the
+// authored gradient's center, radii and stop positions (their units); the
 // image positions' and the image sizes' units; each shadow's offset, blur
 // and spread; each glow's blur and spread; each keyline's width and inset;
 // the drop shadow's offset and blur; the reflection's gap and reach; the
@@ -1029,9 +1029,9 @@ GUI_FORMS_API void set_material_declaration_lengths(MaterialDeclaration& declara
 // Adds `em` times each of the declaration's em_lengths to its length.
 GUI_FORMS_API void add_material_em(MaterialDeclaration& declaration, double em) noexcept;
 
-// The colours of `declaration`, into `colours` (cleared first), in a fixed
-// order: its colour; each authored gradient's stop colours; each shadow's,
-// glow's and keyline's colour; the drop shadow's.
+// The colors of `declaration`, into `colours` (cleared first), in a fixed
+// order: its color; each authored gradient's stop colors; each shadow's,
+// glow's and keyline's color; the drop shadow's.
 GUI_FORMS_API void material_declaration_colours(const MaterialDeclaration& declaration, std::vector<Color>& colours);
 // Sets them from `colours`, in that order; one past its end is kept.
 GUI_FORMS_API void set_material_declaration_colours(MaterialDeclaration& declaration, std::span<const Color> colours) noexcept;
@@ -1053,7 +1053,7 @@ GUI_FORMS_API void set_material_current_colour(MaterialDeclaration& declaration,
 // a long bar's shorter side stays a seat and the shadows stay within the
 // material's outsets.
 inline constexpr double maximum_seat_height = 4.0;
-// The seat's shadow colour when the sheet gives none.
+// The seat's shadow color when the sheet gives none.
 inline constexpr Color default_seat_colour = Color::rgba(0, 0, 0, 77);
 // The run of the cast shadow per unit of height: the light stands 45
 // degrees above the panel, so the shadow falls half the height across and
@@ -1072,12 +1072,12 @@ GUI_FORMS_API void seat_shadows(double height, Color colour, std::vector<Materia
 // winning declaration of each field, by the field's position, null where
 // none) in place: a part's assembled material (EC1); an `initial`
 // declaration keeps the floor's value. The fills are composed when any
-// fill field is declared: the colour layer (the declared colour, else the
+// fill field is declared: the color layer (the declared color, else the
 // floor's bottom layer when it is solid) under the image layers (the
 // declared ones, each authored gradient resolved for `box`, else the
 // floor's others), which take the declared blend modes, and whose image
 // fills take the declared sizes (resolved for `box`), then repetitions,
-// then positions; a colour of alpha 0 adds no layer, and with no layer at
+// then positions; a color of alpha 0 adds no layer, and with no layer at
 // all the fill is one transparent solid. More than
 // SurfaceMaterial::maximum_fill_layers is no material. The corners are
 // composed when any is declared: each is its declaration's, else the
@@ -1089,8 +1089,8 @@ GUI_FORMS_API void seat_shadows(double height, Color colour, std::vector<Materia
 // edges are assembled
 // together when any of their fields is declared: each starts as the
 // floor's (its single edge, else its uniform border; an edge the floor
-// lacks has the default MaterialBorder's width and colour and is not
-// drawn), takes its declared style, width and colour, and is drawn unless
+// lacks has the default MaterialBorder's width and color and is not
+// drawn), takes its declared style, width and color, and is drawn unless
 // its style is none or its width 0. Four equal edges are drawn as one
 // uniform border, which keeps a dash and rounded corners, and unequal ones
 // as single edges, which a material admits only with square corners
@@ -1101,16 +1101,16 @@ GUI_FORMS_API void seat_shadows(double height, Color colour, std::vector<Materia
 // border's style. `box` is the part's box in logical units: relative
 // corners are fractions of its shorter side.
 // What a part gives its material's relative values (P8c): its em, and
-// its text colour, which CSS's currentcolor names.
+// its text color, which CSS's currentcolor names.
 struct GUI_FORMS_API MaterialAssemblyContext final {
     double em{};
     Color current_colour{};
 };
 
 // With `context`, each declaration's em lengths are first added at the
-// part's em (add_material_em) and its current colours set
+// part's em (add_material_em) and its current colors set
 // (set_material_current_colour); the overload without it assembles at an
-// em of 0, its current colours as written.
+// em of 0, its current colors as written.
 GUI_FORMS_API void assemble_material(const SurfaceMaterial& floor,
                        const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box,
                        MaterialAssemblyContext context, SurfaceMaterial& material);
@@ -1119,7 +1119,7 @@ GUI_FORMS_API void assemble_material(const SurfaceMaterial& floor,
                        SurfaceMaterial& material);
 
 // Whether `field` is one a control's content effect takes
-// (ThemeRule::content_effect): the colour filter, the filter blur, the
+// (ThemeRule::content_effect): the color filter, the filter blur, the
 // mask's layers and their modes and composites. A drop shadow and the
 // image placement longhands are not.
 [[nodiscard]] GUI_FORMS_API bool content_effect_field(MaterialField field) noexcept;
@@ -1128,8 +1128,8 @@ GUI_FORMS_API void assemble_material(const SurfaceMaterial& floor,
 // lengths.
 [[nodiscard]] GUI_FORMS_API bool material_fields_read_em(
     const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept;
-// Whether assembling `fields` reads the part's text colour: a declaration
-// with current colours.
+// Whether assembling `fields` reads the part's text color: a declaration
+// with current colors.
 [[nodiscard]] GUI_FORMS_API bool material_fields_read_current_colour(
     const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept;
 
@@ -1144,7 +1144,7 @@ GUI_FORMS_API void assemble_material(const SurfaceMaterial& floor,
 // The fields of a control's own recipe (ControlVisualRecipe) beside its
 // material that a rule may set (T3 P6f; design language §2, §3 and §14).
 // They are the control's, not a part's: a rule naming a role sets none,
-// and a rule naming a part only the text colours (text, muted_text, glyph,
+// and a rule naming a part only the text colors (text, muted_text, glyph,
 // fill_text) and the dial and scrim fields (stroke_width, needle_shape,
 // scrim_colour),
 // which the part's own resolution reads (Theme::resolve with its name);
@@ -1154,7 +1154,7 @@ GUI_FORMS_API void assemble_material(const SurfaceMaterial& floor,
 // the theme's built-in recipe for the control's role and state (the floor,
 // Theme::resolve); a field no rule sets keeps the floor's value.
 enum class RecipeField : std::uint8_t {
-    // CSS `color`: the recipe's text colour.
+    // CSS `color`: the recipe's text color.
     text,
     // CSS `outline-style`, `outline-color`, `outline-width` and
     // `outline-offset`: the focus ring, drawn while the control shows
@@ -1176,8 +1176,8 @@ enum class RecipeField : std::uint8_t {
     font_weight,
     font_style,
     letter_spacing,
-    // The recipe's other text colours (T4 floor sheet, owner option 1):
-    // `muted-color`, its secondary text, and `glyph-color`, the colour of
+    // The recipe's other text colors (T4 floor sheet, owner option 1):
+    // `muted-color`, its secondary text, and `glyph-color`, the color of
     // its glyphs (check marks, arrows), each drawn as text.
     muted_text,
     glyph,
@@ -1186,15 +1186,15 @@ enum class RecipeField : std::uint8_t {
     default_outline_width,
     default_outline_colour,
     // `fill-text-color` (the node engine and value bar study, section 3.6):
-    // the colour of the recipe's text where it lies over a fill, such as a
+    // the color of the recipe's text where it lies over a fill, such as a
     // ValueBar's label over its value fill; drawn as text. Unset, the text
-    // over a fill takes the fill's own selected text colour.
+    // over a fill takes the fill's own selected text color.
     fill_text,
     // The dial parts' geometry and the scrim (row 2.5; owner option (a),
     // 2026-11-09), admitted on a named part as on the control:
     // `stroke-width`, the arc's thickness and the needle's width at its
     // hub (ControlVisualRecipe::stroke_width); `needle-shape`, the
-    // needle's outline (NeedleShape); and `scrim-color`, the colour, with
+    // needle's outline (NeedleShape); and `scrim-color`, the color, with
     // its opacity, a scrim dims what lies behind with.
     stroke_width,
     needle_shape,
@@ -1204,11 +1204,11 @@ enum class RecipeField : std::uint8_t {
     // and paints it (Theme::resolve with the part's name; the Ribbon's tab
     // row, tabs and command plane): CSS `height` (block_size), `min-width`
     // (minimum_inline_size), `padding-inline`, `gap` (signed: a negative
-    // gap overlaps neighbouring parts, as folder tabs stack), `margin-top`
+    // gap overlaps neighboring parts, as folder tabs stack), `margin-top`
     // and `margin-bottom` (signed: a negative bottom margin runs the part
     // into what lies below it); `taper: <length> [<colour>]`, the trailing edge
     // leaning in by the length at the part's top (a folder tab's edge),
-    // drawn in the colour; `flare: <length> <colour>`, the bottom
+    // drawn in the color; `flare: <length> <colour>`, the bottom
     // corners flaring outward by the length in a concave lip; and
     // `edge-shadow: <length> <colour>`, a soft shadow falling off over the
     // length beyond the trailing edge, following its taper. A control
@@ -1234,7 +1234,7 @@ enum class RecipeField : std::uint8_t {
     // pitch), `stripe-angle` (degrees from the bar's cross axis),
     // `stripe-lean` and `stripe-direction` (StripeSense), `stripe-speed`
     // (pitches per second), `stripe-color` and `stripe-ground` (the fill
-    // band's and the pale band's colours), `stripe-gloss` (StripeGloss) and
+    // band's and the pale band's colors), `stripe-gloss` (StripeGloss) and
     // `stripe-reduced-motion` (StripeReducedMotion).
     stripe_pitch,
     stripe_ratio,
@@ -1249,8 +1249,8 @@ enum class RecipeField : std::uint8_t {
     // The node canvas's part fields (NODE_GRAPH_SPEC gaps N2, 2 and 3;
     // cp31), admitted on a named part and read by resolve_canvas_look
     // (ControlCanvasPaint): `fill-color` and `stroke-color` (a part's area
-    // and line colours); `stroke-dash` (two lengths, the dash and the gap;
-    // both 0 is `none`); `halo` (a width and a colour: a wider stroke drawn
+    // and line colors); `stroke-dash` (two lengths, the dash and the gap;
+    // both 0 is `none`); `halo` (a width and a color: a wider stroke drawn
     // under a link; width 0 is `none`); `corner-radius`; `grid-spacing` and
     // `grid-band` (the canvas grid's world spacing and the smallest minor
     // spacing in view units); `background-texture` (up to three baked
@@ -1284,8 +1284,8 @@ inline constexpr std::size_t recipe_field_count = static_cast<std::size_t>(Recip
 
 // The field's snake_case name, as diagnostics name it; empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view recipe_field_name(RecipeField field) noexcept;
-// Where the field's colour is drawn (EC4): the text, muted text and glyph
-// colours are text, and the outline and default outline colours edges;
+// Where the field's color is drawn (EC4): the text, muted text and glyph
+// colors are text, and the outline and default outline colors edges;
 // every other field none.
 [[nodiscard]] GUI_FORMS_API ColourPosition recipe_field_colour_position(RecipeField field) noexcept;
 
@@ -1315,7 +1315,7 @@ enum class RingStyle : std::uint8_t { dots, arc };
 // 2026-11-11 is a backward lean travelling forward.
 enum class StripeSense : std::uint8_t { forward, backward };
 
-// Whether the stripe effect draws a gloss over opaque stripe colours
+// Whether the stripe effect draws a gloss over opaque stripe colors
 // (`stripe-gloss: auto | none`).
 enum class StripeGloss : std::uint8_t { automatic, none };
 
@@ -1400,10 +1400,10 @@ enum class CanvasTextureSource : std::uint8_t { procedural, finish };
 // - `procedural`: a built-in pattern (ProceduralFill's `pattern`, `seed`,
 //   `tile` in [minimum_procedural_tile, maximum_canvas_texture_tile]
 //   logical units and `strength` in [0, 1], and for a hatch its
-//   `hatch_style`); the canvas chooses its colours (resolve_canvas_look),
+//   `hatch_style`); the canvas chooses its colors (resolve_canvas_look),
 //   so a theme sets its form only;
 // - `finish`: a surface finish (`finish`, any kind but the glint, in the
-//   colours the theme writes); the pattern fields are not read.
+//   colors the theme writes); the pattern fields are not read.
 struct GUI_FORMS_API CanvasTextureLayer final {
     CanvasTextureSource source{CanvasTextureSource::procedural};
     ProceduralPattern pattern{ProceduralPattern::felt};
@@ -1477,15 +1477,15 @@ struct GUI_FORMS_API RecipeDeclaration final {
     bool shadowed{};
     Point shadow_offset{};
     double shadow_blur{};
-    // Where the declaration's colour came from (EC4).
+    // Where the declaration's color came from (EC4).
     ColourOrigin origin{};
     // Its lengths in em (P8c), as MaterialDeclaration::em_lengths, for the
     // lengths recipe_declaration_lengths lists.
     std::vector<double> em_lengths{};
-    // CSS's `inherit` on the text colour (P8c, owner decision D7): the
+    // CSS's `inherit` on the text color: the
     // parent control's cascade result, resolved at paint.
     bool inherit{};
-    // Whether `colour` is CSS's currentcolor: the control's text colour.
+    // Whether `colour` is CSS's currentcolor: the control's text color.
     bool current_colour{};
     FontRole font_role{FontRole::control};
     FontFamilyId font_family{};
@@ -1515,7 +1515,7 @@ GUI_FORMS_API void set_recipe_declaration_lengths(RecipeDeclaration& declaration
 GUI_FORMS_API void add_recipe_em(RecipeDeclaration& declaration, double em) noexcept;
 
 // Whether a declaration's current_colours are increasing positions among
-// its colours: the rules drop it otherwise.
+// its colors: the rules drop it otherwise.
 [[nodiscard]] GUI_FORMS_API bool current_colours_fit(const MaterialDeclaration& declaration);
 
 // Whether a declaration's em_lengths are empty, or one finite coefficient
@@ -1670,7 +1670,7 @@ struct GUI_FORMS_API ThemeRule final {
     stxlib::Optional<BackdropDeclaration> backdrop{};
     // A window rule's band (`band-*`), or none.
     stxlib::Optional<BandDeclaration> band{};
-    // A control rule's content effect (owner 2026-11-16): what a rule with
+    // A control rule's content effect: what a rule with
     // no part, role or surface writes as `filter` and `mask-*`, a filter
     // and mask on the control and its descendants together
     // (Control::set_content_effect). Material declarations of the content
@@ -1704,7 +1704,7 @@ struct GUI_FORMS_API ThemeRule final {
 enum class SheetDepthLayer : std::uint8_t { back, surface, raised, overlay, ink, accent };
 
 // `layer: <layer>` in a `:family()` rule, or `layer(<layer>)` after a
-// palette role's colours: the family or role named, kebab case.
+// palette role's colors: the family or role named, kebab case.
 struct GUI_FORMS_API SheetLayerTag final {
     std::string name{};
     SheetDepthLayer layer{SheetDepthLayer::surface};
@@ -1715,7 +1715,7 @@ struct GUI_FORMS_API SheetLayerTag final {
 };
 
 // `reserved: <name> role(<role> [side])` or `reserved: <name> <colour>`
-// on `:root`: a colour the theme keeps for one meaning (the active gold),
+// on `:root`: a color the theme keeps for one meaning (the active gold),
 // as resolved in each scheme (the dark one the light one's where the sheet
 // writes none for dark).
 struct GUI_FORMS_API SheetReservedColour final {
@@ -1729,13 +1729,13 @@ struct GUI_FORMS_API SheetReservedColour final {
 };
 
 // One `@relations` rule's form. `recede` is atmospheric order (owner,
-// 2026-11-29): the further back a layer, the greyer its ground, each layer
+// 2026-11-29): the further back a layer, the grayer its ground, each layer
 // behind carrying less OKLab chroma than the one in front by at least the
 // step.
 enum class RelationForm : std::uint8_t { order, step, near, distinct, contrast, recede };
 
 // One argument of a relation: a layer, a state, a family, a reserved
-// colour (`reserved(<name>)`) or every layer (`every-layer`).
+// color (`reserved(<name>)`) or every layer (`every-layer`).
 enum class RelationTermKind : std::uint8_t { layer, state, family, reserved, every_layer };
 enum class RelationState : std::uint8_t { rest, hover, pressed, selected, disabled };
 
@@ -1743,7 +1743,7 @@ struct GUI_FORMS_API RelationTerm final {
     RelationTermKind kind{RelationTermKind::layer};
     SheetDepthLayer layer{SheetDepthLayer::surface};
     RelationState state{RelationState::rest};
-    // The family (kebab case) or the reserved colour's name.
+    // The family (kebab case) or the reserved color's name.
     std::string name{};
 
     friend bool operator==(const RelationTerm& left, const RelationTerm& right) noexcept {
@@ -1775,8 +1775,8 @@ struct GUI_FORMS_API RelationDeclaration final {
     }
 };
 
-// `@seed { accent: <colour>; elevation-step: <number>; gold: <colour>;
-// gold-margin: <degrees>; }`: the theme is derived from one colour, as
+// `@seed { accent: <color>; elevation-step: <number>; gold: <color>;
+// gold-margin: <degrees>; }`: the theme is derived from one color, as
 // lodestone is (PerceptualSeed); the sheet's own rules stand over it.
 struct GUI_FORMS_API SheetSeed final {
     Color accent{Color::rgba(47, 105, 190)};
@@ -1813,7 +1813,7 @@ struct GUI_FORMS_API SheetDepth final {
 // bars draw arrow buttons (`scroll-arrows: auto | none`), how near the
 // pointer comes before a split seam's dotted grip shows
 // (`splitter-grip-reach: <length>`, 0 to 256px), and the
-// compatibility colours controls outside the role model read (`face`,
+// compatibility colors controls outside the role model read (`face`,
 // `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`,
 // `accent`, `accent-light`, `link`, `visited-link`). A theme package with a
 // floor (its manifest's `floor`) declares it in the floor sheet; the
@@ -1853,9 +1853,9 @@ struct GUI_FORMS_API SheetStructure final {
 // A stock icon variant a sheet replaces with one of its SVG resources
 // (`@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }`;
 // DESIGN_OUTPUT_FIRST.md, Q6). The use decides how the file is read: an SVG
-// named here is read as vectors that take the icon's colours, while the
+// named here is read as vectors that take the icon's colors, while the
 // same file named by an image property (`background-image`, `border-image`)
-// is drawn in its own colours. `grid` is 16, 20 or 24, `solid` the style
+// is drawn in its own colors. `grid` is 16, 20 or 24, `solid` the style
 // (outline where false), `name` the icon's name and `resource` the
 // manifest's resource name.
 struct GUI_FORMS_API SheetStockIcon final {
@@ -1881,11 +1881,11 @@ struct GUI_FORMS_API ThemeRuleSheet final {
     EngineVersion requires_engine{current_engine_version};
     std::vector<ThemeRule> rules{};
     std::vector<std::string> published_values{};
-    // The colour schemes the sheet declares (`:root { color-scheme: ... }`,
+    // The color schemes the sheet declares (`:root { color-scheme: ... }`,
     // T4 theme variants), or none where it declares none. Theme::create
     // takes a declared set as the theme's (ThemeDefinition::colour_schemes).
     stxlib::Optional<ColourSchemeSet> colour_schemes{};
-    // The application colour roles the sheet declares (`color-roles`), in
+    // The application color roles the sheet declares (`color-roles`), in
     // declaration order; at most maximum_application_colour_roles.
     std::vector<ApplicationColourRole> application_roles{};
     // What the sheet declares about perceptual depth (SheetDepth).
@@ -1912,7 +1912,7 @@ struct GUI_FORMS_API ThemeRuleSheet final {
 inline constexpr std::uint32_t maximum_operations_per_device_pixel = 512U;
 inline constexpr std::uint64_t maximum_animated_operations_per_frame = 4'000'000U;
 
-// Keyframes (E7r, owner 2026-10-22: 8 to 12). While an animated parameter's
+// Keyframes. While an animated parameter's
 // transition runs, the part shows the nearest of this many levels evenly spaced
 // over the parameter's declared range, each baked once and shared; settled,
 // it shows its exact value. When a transition starts, the levels it will
@@ -1949,7 +1949,7 @@ enum class RuleDiagnosticKind : std::uint8_t {
     parameter_out_of_range,
     duplicate_declaration,
     // An expression that does not compile (RuleDiagnostic::expression names
-    // the defect), or that reads a colour parameter; the declaration is
+    // the defect), or that reads a color parameter; the declaration is
     // dropped.
     expression_invalid,
     expression_reads_colour,
@@ -1987,9 +1987,9 @@ enum class RuleDiagnosticKind : std::uint8_t {
     // of lowercase ASCII letters, digits and '_', the first a letter, of at
     // most maximum_effect_name_length characters.
     effect_invalid,
-    // An effect colour declaration (effect_primary_property,
-    // effect_secondary_property) whose value is not a colour taken from a
-    // colour role.
+    // An effect color declaration (effect_primary_property,
+    // effect_secondary_property) whose value is not a color taken from a
+    // color role.
     effect_colour_invalid,
     // A published value's name is invalid, repeats an earlier one or is
     // past maximum_published_values. The diagnostic, of the sheet rather
@@ -2003,7 +2003,7 @@ enum class RuleDiagnosticKind : std::uint8_t {
     // (recipe_declaration_admitted), such as an outline 20 units wide.
     recipe_field_invalid,
     // A recipe field in a rule whose selector names a role, or one other
-    // than the text colours in a rule naming a part: the recipe's fields
+    // than the text colors in a rule naming a part: the recipe's fields
     // are the control's, so the field is dropped.
     recipe_field_on_part,
     // The rule's media condition has a resolution bound that is not finite

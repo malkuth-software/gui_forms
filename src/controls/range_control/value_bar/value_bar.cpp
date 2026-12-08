@@ -1007,7 +1007,7 @@ constexpr PropertySpec value_bar_label_spec{
     .name = "label",
     .kind = BindingValueKind::text,
     .category = "Appearance",
-    .description = "Name shown at the bar's start; empty centres the value.",
+    .description = "Name shown at the bar's start; empty centers the value.",
     .default_value = PropertyDefault::text(""),
     .effects = Dirty::paint | Dirty::semantics,
     .assignable_member = true,

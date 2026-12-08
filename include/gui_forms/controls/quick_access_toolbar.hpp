@@ -111,7 +111,7 @@ public:
                                   std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
-    // Stage T1 anatomy, as dot members: ToolStrip's parts and the customize
+    // The parts it publishes, as dot members: ToolStrip's parts and the customize
     // button. Its states are Control's; its item system is ToolStrip's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;

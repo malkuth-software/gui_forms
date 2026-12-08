@@ -83,7 +83,7 @@ Related types
    * - :cpp:class:`ChildTrackCapability <gui_forms::ChildTrackCapability>`
      - The track a track panel provides to its children (a child property, study sections 10 and 15.4): the authored track index, or none for the next track no child names.
    * - :cpp:class:`CommandOverflowGroupGapCapability <gui_forms::CommandOverflowGroupGapCapability>`
-     - The space between neighbouring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
+     - The space between neighboring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
    * - :cpp:class:`CommandOverflowGroupResult <gui_forms::CommandOverflowGroupResult>`
      - One direct child group of a :cpp:class:`CommandOverflowPanel <gui_forms::CommandOverflowPanel>` in its last arranged layout (``CommandOverflowSnapshot::groups``): ``stable_id``, the child's identity; ``measured``, its desired width with margins; ``allocated``, the width it was given; ``collapsed``, whether it moved to the overflow; and its ``collapse_priority``.
    * - :cpp:class:`CommandOverflowGroupSpec <gui_forms::CommandOverflowGroupSpec>`
@@ -103,7 +103,7 @@ Related types
    * - :cpp:class:`DockNavigator::ItemStates <gui_forms::DockNavigator::ItemStates>`
      - The states of one :cpp:class:`DockNavigator <gui_forms::DockNavigator>` row, one ``bool`` each: ``hot`` and ``selected``.
    * - :cpp:class:`DockNavigator::Parts <gui_forms::DockNavigator::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`DockNavigatorCapabilities <gui_forms::DockNavigatorCapabilities>`
      - Every DockNavigator capability, in the order the declaring class takes them.
    * - :cpp:class:`DockNavigatorChoice <gui_forms::DockNavigatorChoice>`
@@ -113,7 +113,7 @@ Related types
    * - :cpp:class:`DockNavigatorReleaseModifierCapability <gui_forms::DockNavigatorReleaseModifierCapability>`
      - The modifier whose release chooses the current row, as releasing Ctrl ends Ctrl+Tab; none (the default) leaves choosing to Enter or a click.
    * - :cpp:class:`DockSite::Parts <gui_forms::DockSite::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`DockSite::Seam <gui_forms::DockSite::Seam>`
      - One seam of a :cpp:class:`DockSite <gui_forms::DockSite>` (the ``seam`` item system), the bar between a split's two children, as ``realized_seams()`` returns it: ``split``, the split node; ``axis``; ``stable_id`` (``<site id>.seam.<split id>``); and its ``parts`` and ``states``.
    * - :cpp:class:`DockSite::SeamParts <gui_forms::DockSite::SeamParts>`
@@ -135,7 +135,7 @@ Related types
    * - :cpp:class:`DockSiteCapabilities <gui_forms::DockSiteCapabilities>`
      - Every DockSite capability, in the order the declaring class takes them.
    * - :cpp:class:`DockSiteDragThresholdCapability <gui_forms::DockSiteDragThresholdCapability>`
-     - The distance, in logical units along either axis, a caption press moves before it drags (owner decision DK-26, D5-1: 4, or a host's metric; no host reports one yet).
+     - The distance, in logical units along either axis, a caption press moves before it drags.
    * - :cpp:class:`DockSiteKeyboardIncrementCapability <gui_forms::DockSiteKeyboardIncrementCapability>`
      - The step of a keyboard seam move, in logical units; 8 by default.
    * - :cpp:class:`DropPulse <gui_forms::DropPulse>`
@@ -175,7 +175,7 @@ Related types
    * - :cpp:class:`FormLayoutCapabilities <gui_forms::FormLayoutCapabilities>`
      - Every FormLayout capability, in the order the declaring class takes them.
    * - :cpp:class:`FormLayoutCaptionAlignmentCapability <gui_forms::FormLayoutCaptionAlignmentCapability>`
-     - Where each caption sits in the caption column: at its start (the default), centre or end (beside the control).
+     - Where each caption sits in the caption column: at its start (the default), center or end (beside the control).
    * - :cpp:class:`FormLayoutCaptionWidthCapability <gui_forms::FormLayoutCaptionWidthCapability>`
      - The caption column's width in logical units, or 0 for the widest caption's; finite and 0 to 4096 (std::invalid_argument otherwise).
    * - :cpp:class:`FormLayoutColumnSpacingCapability <gui_forms::FormLayoutColumnSpacingCapability>`
@@ -231,7 +231,7 @@ Related types
    * - :cpp:class:`ResponsiveTrackAxisCapability <gui_forms::ResponsiveTrackAxisCapability>`
      - The axis the tracks run along: horizontal or vertical (std::invalid_argument outside them).
    * - :cpp:class:`ResponsiveTrackGapCapability <gui_forms::ResponsiveTrackGapCapability>`
-     - The space between neighbouring tracks, finite and between zero and 256 (else std::invalid_argument).
+     - The space between neighboring tracks, finite and between zero and 256 (else std::invalid_argument).
    * - :cpp:class:`ResponsiveTrackPanelCapabilities <gui_forms::ResponsiveTrackPanelCapabilities>`
      - Every ResponsiveTrackPanel capability, in the order the declaring class takes them.
    * - :cpp:class:`ResponsiveTrackResolution <gui_forms::ResponsiveTrackResolution>`
@@ -241,13 +241,13 @@ Related types
    * - :cpp:class:`ResponsiveTrackSpec <gui_forms::ResponsiveTrackSpec>`
      - A zero maximum is unbounded, matching Control::maximum_size.
    * - :cpp:class:`ScaledPanelAspectCapability <gui_forms::ScaledPanelAspectCapability>`
-     - How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment.
+     - How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment.
    * - :cpp:class:`ScaledPanelCapabilities <gui_forms::ScaledPanelCapabilities>`
      - Every ScaledPanel capability, in the order the declaring class takes them.
    * - :cpp:class:`SplitChangeEvent <gui_forms::SplitChangeEvent>`
      - SplitChangeEvent reports old/new splitter distance and whether the change originated from pointer interaction.
    * - :cpp:class:`SplitContainer::Parts <gui_forms::SplitContainer::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`SplitContainer::States <gui_forms::SplitContainer::States>`
      - :cpp:class:`SplitContainer <gui_forms::SplitContainer>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`SplitContainerAutomaticCollapseThresholdCapability <gui_forms::SplitContainerAutomaticCollapseThresholdCapability>`
@@ -281,13 +281,13 @@ Related types
    * - :cpp:class:`SplitContainerSplitterTransitionDurationCapability <gui_forms::SplitContainerSplitterTransitionDurationCapability>`
      - How long the seam's hot and pressed appearance takes to change; held by the splitter grip.
    * - :cpp:class:`SplitContainerSplitterWidthCapability <gui_forms::SplitContainerSplitterWidthCapability>`
-     - The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centred.
+     - The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centered.
    * - :cpp:class:`SplitSeamGeometry <gui_forms::SplitSeamGeometry>`
      - A split seam's thickness and pointer target, the value of ``SplitContainer::splitter_geometry``, in logical units: ``visible_thickness`` (above 0, at most 64); ``thickness_policy``, the authored thickness or a one-device-pixel hairline; ``hit_before`` and ``hit_after``, the target's extension on each side (0 to 128); and ``minimum_hit_target`` (above 0, at most 256), which the extensions plus a logical seam's thickness must reach.
    * - :cpp:class:`SplitSeamSnapshot <gui_forms::SplitSeamSnapshot>`
      - The splitter seam of a :cpp:class:`SplitContainer <gui_forms::SplitContainer>` as last arranged, from ``splitter_seam_snapshot()``: ``orientation``; ``geometry``, the ``splitter_geometry`` in force; ``state``, a :cpp:enum:`SplitSeamState <gui_forms::SplitSeamState>`; ``visible_bounds``, the painted seam (mirrored in a right-to-left split); ``hit_bounds``, the area that takes the pointer; ``actuator_bounds``; ``device_scale`` and ``visible_device_pixels``, the seam's thickness in device pixels; and the seam's state transition: ``transition_duration_milliseconds``, ``transition_progress`` (0 to 1) and ``transition_active``.
    * - :cpp:class:`Splitter::Parts <gui_forms::Splitter::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`Splitter::States <gui_forms::Splitter::States>`
      - :cpp:class:`Splitter <gui_forms::Splitter>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``hot``, ``pressed``, ``captured``, ``enabled`` and ``disabled``.
    * - :cpp:class:`SplitterCapabilities <gui_forms::SplitterCapabilities>`
@@ -299,7 +299,7 @@ Related types
    * - :cpp:class:`SplitterMoveEvent <gui_forms::SplitterMoveEvent>`
      - A move of a Splitter by the user.
    * - :cpp:class:`SplitterPanel::Parts <gui_forms::SplitterPanel::Parts>`
-     - Stage T1 anatomy, as dot members: the scrollable parts and the face.
+     - The parts it publishes, as dot members: the scrollable parts and the face.
    * - :cpp:class:`SplitterPanelBackgroundCapability <gui_forms::SplitterPanelBackgroundCapability>`
      - The pane's flat background, painted from its committed bounds so the allocation stays visible while the splitter moves (default transparent: nothing is painted and the face part is absent).
    * - :cpp:class:`SplitterPanelCapabilities <gui_forms::SplitterPanelCapabilities>`
@@ -317,7 +317,7 @@ Related types
    * - :cpp:class:`TableLayoutGrowCapability <gui_forms::TableLayoutGrowCapability>`
      - What a child that does not fit the authored grid does: add rows, add columns, or stay out (fixed size).
    * - :cpp:class:`TableLayoutPanelCompat::Parts <gui_forms::TableLayoutPanelCompat::Parts>`
-     - Stage T1 anatomy, as dot members: the scrollable parts and the cell grid.
+     - The parts it publishes, as dot members: the scrollable parts and the cell grid.
    * - :cpp:class:`TableLayoutPanelCompatCapabilities <gui_forms::TableLayoutPanelCompatCapabilities>`
      - Every TableLayoutPanelCompat capability, in the order the declaring class takes them.
    * - :cpp:class:`TableLayoutRowCountCapability <gui_forms::TableLayoutRowCountCapability>`
@@ -325,7 +325,7 @@ Related types
    * - :cpp:class:`TableLayoutStyle <gui_forms::TableLayoutStyle>`
      - TableLayoutStyle pairs absolute, autosize, or percentage sizing policy with its validated authored value.
    * - :cpp:class:`TableLayoutTrackSpacingCapability <gui_forms::TableLayoutTrackSpacingCapability>`
-     - The space between neighbouring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
+     - The space between neighboring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
    * - :cpp:class:`TableRowSpanCapability <gui_forms::TableRowSpanCapability>`
      - The row span a :cpp:class:`TableLayoutPanelCompat <gui_forms::TableLayoutPanelCompat>` gives its children (Windows Forms' ``RowSpan`` extender property), a child property: ``(*table).row_span[*header] = 2U;`` sizes the span anchored at the child's cell.
 
@@ -365,7 +365,7 @@ Related types
 
    .. cpp:member:: ItemPositioning positioning
 
-      ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbours; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
+      ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbors; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
 
    .. cpp:member:: InlineVerticalAlignment vertical_align
 
@@ -431,6 +431,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<FontSpec>, BlockPanelFontCapability<Declaring>> font
 
+      The panel's own font for the strut; empty takes the theme's field typography (resolved_font). Must be a valid font specification (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> BlockPanelLineStrutCapability
@@ -447,6 +449,8 @@ Related types
       Writes ``line_strut``; ``(*control).line_strut = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<LineStrut>, BlockPanelLineStrutCapability<Declaring>> line_strut
+
+      The strut every line box starts with (CSS 2.1 section 10.8.1), used as given; empty takes the font's line-height: normal line box at the effective text scale (used_line_strut). Its values must be finite and nonnegative (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -465,7 +469,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TextAlignment, BlockPanelTextAlignCapability<Declaring>> text_align
 
-      Default: ``{TextAlignment::start}``.
+      The line boxes' inline alignment; start by default. justify is not admitted (std::invalid_argument). Default: ``{TextAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -494,7 +498,7 @@ Related types
 
    ``#include <gui_forms/controls/command_overflow_panel_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/command_overflow_panel_capabilities.hpp>`)
 
-   The space between neighbouring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
+   The space between neighboring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
 
 
    .. rubric:: Methods
@@ -505,7 +509,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, CommandOverflowGroupGapCapability<Declaring>> group_gap
 
-      Default: ``{0.0}``.
+      The space between neighboring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument). Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -554,7 +558,7 @@ Related types
 
    .. cpp:member:: double group_gap
 
-      The space between neighbouring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
+      The space between neighboring groups and before the actuator, finite and between zero and 256 (else std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -660,9 +664,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -674,7 +684,11 @@ Related types
 
    .. cpp:member:: PartGeometry entry_face
 
+      The ``entry_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry entry_label
+
+      The ``entry_label`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -686,7 +700,11 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool selected
+
+      Whether one realized item is in the ``selected`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -694,17 +712,27 @@ Related types
 
    ``#include <gui_forms/controls/dock_navigator.hpp>`` (:src:`source <include/gui_forms/controls/dock_navigator.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tool_heading
 
+      The ``tool_heading`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry document_heading
 
+      The ``document_heading`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -764,7 +792,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Modifier, DockNavigatorReleaseModifierCapability<Declaring>> release_modifier
 
-      Default: ``{Modifier::none}``.
+      The modifier whose release chooses the current row, as releasing Ctrl ends Ctrl+Tab; none (the default) leaves choosing to Enter or a click. Anything but none, control, alt or meta throws std::invalid_argument and changes nothing. Default: ``{Modifier::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -772,9 +800,11 @@ Related types
 
    ``#include <gui_forms/controls/dock_site.hpp>`` (:src:`source <include/gui_forms/controls/dock_site.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
+
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry document_area
 
@@ -782,11 +812,15 @@ Related types
 
    .. cpp:member:: PartGeometry focus
 
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry drag_stamp
 
       The drag layer (present only while dragging or settling): the stamp, its label, the tinted area the subject would take (drop_accepted) and the cue at the pointer where nothing accepts a drop (drop_rejected).
 
    .. cpp:member:: PartGeometry drag_stamp_label
+
+      The ``drag_stamp_label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drag_stamp_image
 
@@ -794,7 +828,11 @@ Related types
 
    .. cpp:member:: PartGeometry drop_area
 
+      The ``drop_area`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry drop_cue
+
+      The ``drop_cue`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry flyout_shadow
 
@@ -802,7 +840,11 @@ Related types
 
    .. cpp:member:: PartGeometry flyout_face
 
+      The ``flyout_face`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry flyout_grip
+
+      The ``flyout_grip`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -820,9 +862,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the seam's semantic node.
+
    .. cpp:member:: SeamParts parts
 
+      The seam's parts, as dot members.
+
    .. cpp:member:: SeamStates states
+
+      The seam's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -834,7 +882,11 @@ Related types
 
    .. cpp:member:: PartGeometry seam_bar
 
+      The ``seam_bar`` part of one realized seam: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry seam_grip
+
+      The ``seam_grip`` part of one realized seam: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -846,11 +898,19 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized seam is in the ``hot`` state.
+
    .. cpp:member:: bool captured
+
+      Whether one realized seam is in the ``captured`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether one realized seam is in the ``focus_visible`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized seam is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -872,9 +932,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the stack's semantic node.
+
    .. cpp:member:: StackParts parts
 
+      The stack's parts, as dot members.
+
    .. cpp:member:: StackStates states
+
+      The stack's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -886,13 +952,23 @@ Related types
 
    .. cpp:member:: PartGeometry stack_area
 
+      The ``stack_area`` part of one realized stack: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_accent
 
+      The ``caption_accent`` part of one realized stack: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption_key
 
+      The ``caption_key`` part of one realized stack: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption_label
+
+      The ``caption_label`` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_grip
 
@@ -900,15 +976,27 @@ Related types
 
    .. cpp:member:: PartGeometry caption_menu
 
+      The ``caption_menu`` part of one realized stack: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption_menu_glyph
+
+      The ``caption_menu_glyph`` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_pin
 
+      The ``caption_pin`` part of one realized stack: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption_pin_glyph
+
+      The ``caption_pin_glyph`` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_close
 
+      The ``caption_close`` part of one realized stack: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption_close_glyph
+
+      The ``caption_close_glyph`` part of one realized stack: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -923,6 +1011,8 @@ Related types
       The stack holds the active panel.
 
    .. cpp:member:: bool disabled
+
+      Whether one realized stack is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -944,9 +1034,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the tile's semantic node.
+
    .. cpp:member:: TileParts parts
 
+      The tile's parts, as dot members.
+
    .. cpp:member:: TileStates states
+
+      The tile's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -958,7 +1054,11 @@ Related types
 
    .. cpp:member:: PartGeometry tile
 
+      The ``tile`` part of one realized tile: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tile_glyph
+
+      The ``tile_glyph`` part of one realized tile: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -970,9 +1070,15 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized tile is in the ``selected`` state.
+
    .. cpp:member:: bool disabled
 
+      Whether one realized tile is in the ``disabled`` state.
+
    .. cpp:member:: bool expanding
+
+      Whether one realized tile is in the ``expanding`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -991,7 +1097,7 @@ Related types
 
    .. cpp:member:: double drag_threshold
 
-      The distance, in logical units along either axis, a caption press moves before it drags (owner decision DK-26, D5-1: 4, or a host's metric; no host reports one yet). A value outside 1 to 64 throws std::out_of_range and changes nothing.
+      The distance, in logical units along either axis, a caption press moves before it drags. A value outside 1 to 64 throws std::out_of_range and changes nothing.
 
 .. cpp:namespace:: gui_forms
 
@@ -999,7 +1105,7 @@ Related types
 
    ``#include <gui_forms/controls/dock_site_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/dock_site_capabilities.hpp>`)
 
-   The distance, in logical units along either axis, a caption press moves before it drags (owner decision DK-26, D5-1: 4, or a host's metric; no host reports one yet). A value outside 1 to 64 throws std::out_of_range and changes nothing.
+   The distance, in logical units along either axis, a caption press moves before it drags. A value outside 1 to 64 throws std::out_of_range and changes nothing.
 
 
    .. rubric:: Methods
@@ -1010,7 +1116,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DockSiteDragThresholdCapability<Declaring>> drag_threshold
 
-      Default: ``{4.0}``.
+      The distance, in logical units along either axis, a caption press moves before it drags. A value outside 1 to 64 throws std::out_of_range and changes nothing. Default: ``{4.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1029,7 +1135,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DockSiteKeyboardIncrementCapability<Declaring>> keyboard_increment
 
-      Default: ``{8.0}``.
+      The step of a keyboard seam move, in logical units; 8 by default. A value outside 1 to 256 throws std::out_of_range and changes nothing. Default: ``{8.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1037,7 +1143,7 @@ Related types
 
    ``#include <gui_forms/controls/dock_site_effects.hpp>`` (:src:`source <include/gui_forms/controls/dock_site_effects.hpp>`)
 
-   The drop-cue pulse: an edge inside the drop part and a faint tint over it, their opacity breathing between a low and a high level once every ``drop_pulse_period_seconds``. The edge is the frame's primary colour and the tint its secondary. Still: the edge at its middle level, no tint.
+   The drop-cue pulse: an edge inside the drop part and a faint tint over it, their opacity breathing between a low and a high level once every ``drop_pulse_period_seconds``. The edge is the frame's primary color and the tint its secondary. Still: the edge at its middle level, no tint.
 
 
    .. rubric:: Methods
@@ -1092,7 +1198,7 @@ Related types
 
    .. cpp:member:: ItemPositioning positioning
 
-      ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbours; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
+      ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbors; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
 
 .. cpp:namespace:: gui_forms
 
@@ -1111,7 +1217,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutAlignment, FlexPanelAlignContentCapability<Declaring>> align_content
 
-      Default: ``{LayoutAlignment::normal}``.
+      align-content: the justify-content values; normal and stretch stretch the lines (else std::invalid_argument). Default: ``{LayoutAlignment::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1130,7 +1236,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutAlignment, FlexPanelAlignItemsCapability<Declaring>> align_items
 
-      Default: ``{LayoutAlignment::normal}``.
+      align-items: normal and stretch stretch the items; start, end, flex-start, flex-end, center and baseline (else std::invalid_argument). Default: ``{LayoutAlignment::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1188,7 +1294,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LengthPercentage, FlexPanelColumnGapCapability<Declaring>> column_gap
 
-      Default: ``{LengthPercentage{}}``.
+      column-gap; a percentage is of the content box's width, and zero when that is indefinite. Finite and nonnegative (else std::invalid_argument). Default: ``{LengthPercentage{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1207,7 +1313,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FlexDirection, FlexPanelDirectionCapability<Declaring>> flex_direction
 
-      Default: ``{FlexDirection::row}``.
+      flex-direction: row, row-reverse, column or column-reverse (else std::invalid_argument). Default: ``{FlexDirection::row}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1226,7 +1332,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutAlignment, FlexPanelJustifyContentCapability<Declaring>> justify_content
 
-      Default: ``{LayoutAlignment::normal}``.
+      justify-content: normal, stretch (as flex-start), start, end, flex-start, flex-end, center and the three space distributions (else std::invalid_argument). Default: ``{LayoutAlignment::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1245,7 +1351,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LengthPercentage, FlexPanelRowGapCapability<Declaring>> row_gap
 
-      Default: ``{LengthPercentage{}}``.
+      row-gap; a percentage is of the content box's height, and zero when that is indefinite. Finite and nonnegative (else std::invalid_argument). Default: ``{LengthPercentage{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1264,7 +1370,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FlexWrap, FlexPanelWrapCapability<Declaring>> flex_wrap
 
-      Default: ``{FlexWrap::nowrap}``.
+      flex-wrap: nowrap, wrap or wrap-reverse (else std::invalid_argument). Default: ``{FlexWrap::nowrap}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1304,7 +1410,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FlowCrossAlignment, FlowLayoutCrossAlignmentCapability<Declaring>> cross_alignment
 
-      Default: ``{FlowCrossAlignment::start}``.
+      Where an item sits across its line: start, center, end or stretched (std::invalid_argument outside them). Default: ``{FlowCrossAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1323,7 +1429,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FlowDirection, FlowLayoutDirectionCapability<Declaring>> flow_direction
 
-      Default: ``{FlowDirection::left_to_right}``.
+      The direction children follow one another: left to right, right to left, top down or bottom up. Default: ``{FlowDirection::left_to_right}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1342,7 +1448,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Size, FlowLayoutItemSpacingCapability<Declaring>> item_spacing
 
-      Default: ``{Size{}}``.
+      The space between items along a line (width) and between lines (height); each finite and between zero and 256, else std::invalid_argument. Default: ``{Size{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1361,7 +1467,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FlowMainAlignment, FlowLayoutMainAlignmentCapability<Declaring>> main_alignment
 
-      Default: ``{FlowMainAlignment::start}``.
+      How a line's items share its free space along the flow (std::invalid_argument outside the enumeration). Default: ``{FlowMainAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1411,7 +1517,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, FlowLayoutWrapContentsCapability<Declaring>> wrap_contents
 
-      Default: ``{true}``.
+      Whether a child that does not fit the rest of the line starts a new one. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1430,7 +1536,7 @@ Related types
 
    .. cpp:member:: HorizontalAlignment caption_alignment
 
-      Where each caption sits in the caption column: at its start (the default), centre or end (beside the control).
+      Where each caption sits in the caption column: at its start (the default), center or end (beside the control).
 
    .. cpp:member:: double row_spacing
 
@@ -1446,7 +1552,7 @@ Related types
 
    ``#include <gui_forms/controls/form_layout_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/form_layout_capabilities.hpp>`)
 
-   Where each caption sits in the caption column: at its start (the default), centre or end (beside the control).
+   Where each caption sits in the caption column: at its start (the default), center or end (beside the control).
 
 
    .. rubric:: Methods
@@ -1457,7 +1563,7 @@ Related types
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, FormLayoutCaptionAlignmentCapability<Declaring>> caption_alignment
 
-      Default: ``{HorizontalAlignment::start}``.
+      Where each caption sits in the caption column: at its start (the default), center or end (beside the control). Default: ``{HorizontalAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1476,7 +1582,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, FormLayoutCaptionWidthCapability<Declaring>> caption_width
 
-      Default: ``{0.0}``.
+      The caption column's width in logical units, or 0 for the widest caption's; finite and 0 to 4096 (std::invalid_argument otherwise). Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1495,7 +1601,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, FormLayoutColumnSpacingCapability<Declaring>> column_spacing
 
-      Default: ``{8.0}``.
+      The space between the caption column and the controls in logical units; finite and 0 to 256 (std::invalid_argument otherwise). Default: ``{8.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1514,7 +1620,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, FormLayoutRowSpacingCapability<Declaring>> row_spacing
 
-      Default: ``{6.0}``.
+      The space between rows in logical units; finite and 0 to 256 (std::invalid_argument otherwise). Default: ``{6.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1602,7 +1708,7 @@ Related types
 
    .. cpp:member:: ItemPositioning positioning
 
-      ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbours; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
+      ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbors; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
 
 .. cpp:namespace:: gui_forms
 
@@ -1621,7 +1727,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelAlignContentCapability<Declaring>> align_content
 
-      Default: ``{LayoutAlignment::normal}``.
+      align-content: the justify-content values (else std::invalid_argument). Default: ``{LayoutAlignment::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1640,7 +1746,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelAlignItemsCapability<Declaring>> align_items
 
-      Default: ``{LayoutAlignment::normal}``.
+      align-items: normal and stretch stretch an auto-sized item; start, end, flex-start, flex-end, center and baseline (first-baseline alignment across a row) (else std::invalid_argument). Default: ``{LayoutAlignment::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1777,7 +1883,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LengthPercentage, GridPanelColumnGapCapability<Declaring>> column_gap
 
-      Default: ``{LengthPercentage{}}``.
+      column-gap; a percentage is of the content box's width, and zero when that is indefinite. Finite and nonnegative (else std::invalid_argument). Default: ``{LengthPercentage{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1796,7 +1902,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelJustifyContentCapability<Declaring>> justify_content
 
-      Default: ``{LayoutAlignment::normal}``.
+      justify-content: normal, stretch, start, end, flex-start, flex-end, center and the three space distributions (else std::invalid_argument). Default: ``{LayoutAlignment::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1815,7 +1921,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelJustifyItemsCapability<Declaring>> justify_items
 
-      Default: ``{LayoutAlignment::normal}``.
+      justify-items: normal and stretch stretch an auto-sized item; start, end, flex-start, flex-end, center and baseline (as start) (else std::invalid_argument). Default: ``{LayoutAlignment::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1834,7 +1940,7 @@ Related types
 
    .. cpp:member:: PropertyCell<LengthPercentage, GridPanelRowGapCapability<Declaring>> row_gap
 
-      Default: ``{LengthPercentage{}}``.
+      row-gap; a percentage is of the content box's height, and zero when that is indefinite. Finite and nonnegative (else std::invalid_argument). Default: ``{LengthPercentage{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2013,6 +2119,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, MasterDetailViewCompactDetailVisibleCapability<Declaring>> compact_detail_visible
 
+      In a compact automatic presentation, whether the detail role is shown instead of the master; show_master and show_detail write it.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> MasterDetailViewDisplayModeCapability
@@ -2030,7 +2138,7 @@ Related types
 
    .. cpp:member:: PropertyCell<MasterDetailDisplayMode, MasterDetailViewDisplayModeCapability<Declaring>> display_mode
 
-      Default: ``{MasterDetailDisplayMode::automatic}``.
+      The requested presentation: automatic (side by side above the layout's compact threshold, else one role at a time), side_by_side, master_only or detail_only; effective_display_mode is the one in use. An unknown mode throws std::invalid_argument and changes nothing. Default: ``{MasterDetailDisplayMode::automatic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2067,7 +2175,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ResponsiveTrackOrientation, ResponsiveTrackAxisCapability<Declaring>> orientation
 
-      Default: ``{ResponsiveTrackOrientation::horizontal}``.
+      The axis the tracks run along: horizontal or vertical (std::invalid_argument outside them). Default: ``{ResponsiveTrackOrientation::horizontal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2075,7 +2183,7 @@ Related types
 
    ``#include <gui_forms/controls/responsive_track_panel_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/responsive_track_panel_capabilities.hpp>`)
 
-   The space between neighbouring tracks, finite and between zero and 256 (else std::invalid_argument).
+   The space between neighboring tracks, finite and between zero and 256 (else std::invalid_argument).
 
 
    .. rubric:: Methods
@@ -2086,7 +2194,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ResponsiveTrackGapCapability<Declaring>> track_gap
 
-      Default: ``{0.0}``.
+      The space between neighboring tracks, finite and between zero and 256 (else std::invalid_argument). Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2105,7 +2213,7 @@ Related types
 
    .. cpp:member:: double track_gap
 
-      The space between neighbouring tracks, finite and between zero and 256 (else std::invalid_argument).
+      The space between neighboring tracks, finite and between zero and 256 (else std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2206,7 +2314,7 @@ Related types
 
    ``#include <gui_forms/controls/scaled_panel_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scaled_panel_capabilities.hpp>`)
 
-   How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
+   How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
 
 
    .. rubric:: Methods
@@ -2217,7 +2325,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ScaledAspect, ScaledPanelAspectCapability<Declaring>> aspect
 
-      Default: ``{ScaledAspect::stretch}``.
+      How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect. Default: ``{ScaledAspect::stretch}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2232,7 +2340,7 @@ Related types
 
    .. cpp:member:: ScaledAspect aspect
 
-      How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
+      How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
 
 .. cpp:namespace:: gui_forms
 
@@ -2260,13 +2368,19 @@ Related types
 
    ``#include <gui_forms/controls/split_container.hpp>`` (:src:`source <include/gui_forms/controls/split_container.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry seam
 
+      The ``seam`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry grip
+
+      The ``grip`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2278,23 +2392,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether the control is in the ``pressed`` state.
 
    .. cpp:member:: bool captured
 
+      Whether the control is in the ``captured`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool open
 
+      Whether the control is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether the control is in the ``closed`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2312,6 +2446,8 @@ Related types
       Writes ``automatic_collapse_threshold``; ``(*control).automatic_collapse_threshold = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, SplitContainerAutomaticCollapseThresholdCapability<Declaring>> automatic_collapse_threshold
+
+      Consumer-authored content threshold. Crossing below it automatically collapses collapse_panel; crossing back restores only an automatically collapsed pane. A user restore below the threshold is honored until the composition next crosses above it. Zero turns it off and restores an automatically collapsed pane. A negative or non-finite value throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -2334,7 +2470,7 @@ Related types
 
    .. cpp:member:: double splitter_width
 
-      The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centred. A zero, negative or non-finite value throws std::invalid_argument.
+      The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centered. A zero, negative or non-finite value throws std::invalid_argument.
 
    .. cpp:member:: double splitter_hit_width
 
@@ -2401,7 +2537,7 @@ Related types
 
    .. cpp:member:: PropertyCell<SplitFixedPanel, SplitContainerCollapsePanelCapability<Declaring>> collapse_panel
 
-      Default: ``{SplitFixedPanel::none}``.
+      Optional seam-tab authority. Unlike fixed_panel, this identifies the pane toggled by a compact splitter tab and may remain operable while ordinary splitter resizing is fixed. Default: ``{SplitFixedPanel::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2420,6 +2556,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, SplitContainerFirstMaximumCapability<Declaring>> first_maximum
 
+      The greatest extent of the first panel, or none for no limit. A negative, non-finite or below-minimum value throws std::invalid_argument and changes nothing.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> SplitContainerFirstMinimumCapability
@@ -2437,7 +2575,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, SplitContainerFirstMinimumCapability<Declaring>> first_minimum
 
-      Default: ``{25.0}``.
+      The least extent of the first panel (Windows Forms' Panel1MinSize, default 25). A negative, non-finite or above-maximum value throws std::invalid_argument and changes nothing. Default: ``{25.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2456,7 +2594,7 @@ Related types
 
    .. cpp:member:: PropertyCell<SplitFixedPanel, SplitContainerFixedPanelCapability<Declaring>> fixed_panel
 
-      Default: ``{SplitFixedPanel::none}``.
+      The panel that keeps its extent when the container resizes (Windows Forms' FixedPanel); none shares the change. Default: ``{SplitFixedPanel::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2475,7 +2613,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, SplitContainerKeyboardIncrementCapability<Declaring>> keyboard_increment
 
-      Default: ``{4.0}``.
+      How far an arrow key moves the focused splitter (Windows Forms' SplitterIncrement, default 4). A zero, negative or non-finite value throws std::invalid_argument. Default: ``{4.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2494,7 +2632,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Orientation, SplitContainerOrientationCapability<Declaring>> orientation
 
-      Default: ``{Orientation::vertical}``.
+      Which way the panels are laid out (Windows Forms' Orientation): vertical puts the splitter between a left and a right panel, horizontal between a top and a bottom one. A change re-derives the panel extents and the splitter cursor. Default: ``{Orientation::vertical}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2513,6 +2651,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, SplitContainerSecondMaximumCapability<Declaring>> second_maximum
 
+      The greatest extent of the second panel, or none for no limit. Refused as first_maximum is.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> SplitContainerSecondMinimumCapability
@@ -2530,7 +2670,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, SplitContainerSecondMinimumCapability<Declaring>> second_minimum
 
-      Default: ``{25.0}``.
+      The least extent of the second panel (Windows Forms' Panel2MinSize, default 25). Refused as first_minimum is. Default: ``{25.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2570,6 +2710,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SplitContainerSplitterFixedCapability<Declaring>> splitter_fixed
 
+      Whether the user may not move the splitter (Windows Forms' IsSplitterFixed). Programmatic distances still apply.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> SplitContainerSplitterGeometryCapability
@@ -2586,6 +2728,8 @@ Related types
       Writes ``splitter_geometry``; ``(*control).splitter_geometry = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<SplitSeamGeometry, SplitContainerSplitterGeometryCapability<Declaring>> splitter_geometry
+
+      The seam's visible thickness, thickness policy and hit extents. The whole geometry is validated before any of it is published (std::invalid_argument for an invalid one); this is the form to use for asymmetric hit extents or a physical hairline, and splitter_width and splitter_hit_width are shorthands for it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2635,7 +2779,7 @@ Related types
 
    ``#include <gui_forms/controls/split_container_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/split_container_capabilities.hpp>`)
 
-   The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centred. A zero, negative or non-finite value throws std::invalid_argument.
+   The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centered. A zero, negative or non-finite value throws std::invalid_argument.
 
 
    .. rubric:: Methods
@@ -2738,11 +2882,15 @@ Related types
 
    ``#include <gui_forms/controls/splitter.hpp>`` (:src:`source <include/gui_forms/controls/splitter.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2754,15 +2902,27 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
+
+      Whether the control is in the ``captured`` state.
 
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether the control is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2800,7 +2960,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, SplitterMinExtraCapability<Declaring>> min_extra
 
-      Default: ``{25.0}``.
+      The least extent left for the rest of the dock area (Windows Forms' MinExtra, default 25). Refused as min_size is. Default: ``{25.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2819,7 +2979,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, SplitterMinSizeCapability<Declaring>> min_size
 
-      Default: ``{25.0}``.
+      The least extent the target keeps (Windows Forms' MinSize, default 25). A negative or non-finite value throws std::invalid_argument and changes nothing; the next drag or split position uses it. Default: ``{25.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2839,11 +2999,15 @@ Related types
 
    ``#include <gui_forms/controls/splitter_panel.hpp>`` (:src:`source <include/gui_forms/controls/splitter_panel.hpp>`)
 
-   Stage T1 anatomy, as dot members: the scrollable parts and the face.
+   The parts it publishes, as dot members: the scrollable parts and the face.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2862,7 +3026,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Color, SplitterPanelBackgroundCapability<Declaring>> background
 
-      Default: ``{Color::rgba(0, 0, 0, 0)}``.
+      The pane's flat background, painted from its committed bounds so the allocation stays visible while the splitter moves (default transparent: nothing is painted and the face part is absent). Default: ``{Color::rgba(0, 0, 0, 0)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2938,7 +3102,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TableCellBorderStyle, TableLayoutCellBorderCapability<Declaring>> cell_border_style
 
-      Default: ``{TableCellBorderStyle::none}``.
+      The lines around and between the cells: none, single, inset or outset. Default: ``{TableCellBorderStyle::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2990,7 +3154,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TableLayoutGrowStyle, TableLayoutGrowCapability<Declaring>> grow_style
 
-      Default: ``{TableLayoutGrowStyle::add_rows}``.
+      What a child that does not fit the authored grid does: add rows, add columns, or stay out (fixed size). Default: ``{TableLayoutGrowStyle::add_rows}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2998,11 +3162,15 @@ Related types
 
    ``#include <gui_forms/controls/table_layout_panel_compat.hpp>`` (:src:`source <include/gui_forms/controls/table_layout_panel_compat.hpp>`)
 
-   Stage T1 anatomy, as dot members: the scrollable parts and the cell grid.
+   The parts it publishes, as dot members: the scrollable parts and the cell grid.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry cell_grid
+
+      The ``cell_grid`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3025,7 +3193,7 @@ Related types
 
    .. cpp:member:: Size track_spacing
 
-      The space between neighbouring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
+      The space between neighboring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
 
    .. cpp:member:: std::size_t column_count
 
@@ -3076,7 +3244,7 @@ Related types
 
    ``#include <gui_forms/controls/table_layout_panel_compat_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/table_layout_panel_compat_capabilities.hpp>`)
 
-   The space between neighbouring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
+   The space between neighboring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.
 
 
    .. rubric:: Methods
@@ -3087,7 +3255,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Size, TableLayoutTrackSpacingCapability<Declaring>> track_spacing
 
-      Default: ``{Size{}}``.
+      The space between neighboring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument. Default: ``{Size{}}``.
 
 .. cpp:namespace:: gui_forms
 

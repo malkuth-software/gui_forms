@@ -52,7 +52,7 @@ struct GUI_FORMS_API NavigationPaneRestore final {
 };
 
 // "Navigation pane options..." was chosen from the configure menu. The pane
-// has no options dialog of its own (owner decision DK-39, question P30); the
+// has no options dialog of its own; the
 // program shows its own.
 struct GUI_FORMS_API NavigationPaneOptionsRequest final {
     std::string pane_id{};
@@ -69,11 +69,11 @@ enum class NavigationPaneItemKind : std::uint8_t { large_button, icon };
 // configure button whose menu shows more or fewer buttons, lists the pages
 // the user hid and raises options_requested. Collapsed, the pane is a narrow
 // bar with an expand button, the selected page's title read bottom to top
-// (decision DK-42) and the large buttons as icons; the title opens the
+// and the large buttons as icons; the title opens the
 // content in an overlay over the window, which an outside click closes and
-// passes on (decision DK-27, E2-1) and Escape closes.
+// passes on and Escape closes.
 //
-// The pane owns its PageSet (pinning off, neighbour fallback): pages are
+// The pane owns its PageSet (pinning off, neighbor fallback): pages are
 // added, removed, renamed and selected through pages(). A page's content is
 // a control given as a PageControlContent (the PageView family's content
 // record, so a page taken from a PageView can be put into the pane with its
@@ -81,11 +81,11 @@ enum class NavigationPaneItemKind : std::uint8_t { large_button, icon };
 // its content panel and removes it when the selection moves. A page without
 // content shows an empty content area.
 //
-// Large buttons and icons are tabs of one tab list (decision DK-39, P34-1)
+// Large buttons and icons are tabs of one tab list
 // whose selected tab controls the content panel (a tab_panel); the grip is a
 // split pane whose value is the number of large buttons. Every part is
 // painted through paint_part; the buttons use the menu_item family until the
-// default theme (T4) draws Plan Paint's tab material (decision DK-42).
+// default theme (T4) draws Plan Paint's tab material.
 class GUI_FORMS_API NavigationPane : public Control, public NavigationPaneCapabilities<NavigationPane> {
 public:
     static constexpr bool initialize_tree_after_construction = true;
@@ -164,7 +164,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's. The overlay
+    // The parts it publishes, as dot members; its states are Control's. The overlay
     // parts are in the pane's coordinates although the overlay lies outside
     // it, and are present only while it is open.
     struct GUI_FORMS_API Parts final {

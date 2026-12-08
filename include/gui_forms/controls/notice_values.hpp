@@ -25,12 +25,12 @@ enum class NoticeSeverity : std::uint8_t {
     return known;
 }
 
-// A severity's colour, which InfoBanner's keyline and icon, Toast's icon
+// A severity's color, which InfoBanner's keyline and icon, Toast's icon
 // and InstrumentRack's module keyline draw as an authored foreground over
 // the notice's role, under the severity's custom state (`:state(warning)`).
 // Mid-tone, so that each reads on a light face and a dark one; high
-// contrast replaces it with the role's own colour. Provisional until T4's
-// floor gives the status colours roles.
+// contrast replaces it with the role's own color. Provisional until T4's
+// floor gives the status colors roles.
 [[nodiscard]] constexpr Color notice_severity_colour(NoticeSeverity severity) noexcept {
     switch (severity) {
     case NoticeSeverity::information: return Color::rgba(38, 114, 185);
@@ -39,7 +39,7 @@ enum class NoticeSeverity : std::uint8_t {
     case NoticeSeverity::error: return Color::rgba(196, 43, 28);
     default: break;
     }
-    // A value outside the enumeration: information's colour.
+    // A value outside the enumeration: information's color.
     return Color::rgba(38, 114, 185);
 }
 

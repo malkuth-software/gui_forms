@@ -1,5 +1,5 @@
 #pragma once
-// The window capsule (owner, 2026-11-15): a window's controls as one
+// The window capsule: a window's controls as one
 // capsule in three sections, worked by gestures.
 //
 // - WindowCapsuleGesture is its gesture model, plain values in and out, so
@@ -15,8 +15,8 @@
 //     input and raises `requested` for each command; the program carries
 //     the command out on its window (ApplicationWindowHandle).
 //
-// - Left half: a double click maximises (or restores); dragged down at
-//   least minimize_distance and released, it minimises.
+// - Left half: a double click maximizes (or restores); dragged down at
+//   least minimize_distance and released, it minimizes.
 // - Middle, a question mark: a click opens the help (the capsule's own
 //   help, the business card and the diagnostic overlay, behind the
 //   manager's help call point); hovering it shows the window's title.
@@ -37,13 +37,13 @@
 // capsule of the active window with Alt+Space, and a WindowCapsule in a
 // program's content takes the keyboard when focused): Left and Right choose a section,
 // Enter or Space click it (arming moves the focus to the other half, so
-// Enter three times closes), Up maximises or restores, Down minimises,
+// Enter three times closes), Up maximizes or restores, Down minimizes,
 // Shift+Left and Shift+Right tile to a half, Shift+Down floats, Control
 // with an arrow moves the window by `nudge`, F1 opens the help, and Escape
 // disarms, then leaves the capsule. Any other key leaves the capsule and
 // goes to the window.
 //
-// Motion: the arming colour and the minimise drag's spring-back animate
+// Motion: the arming color and the minimize drag's spring-back animate
 // over animation_milliseconds; with reduced motion every value takes its
 // target at once and nothing asks for frames.
 //
@@ -83,7 +83,7 @@ enum class WindowCapsuleArm : std::uint8_t {
 
 // Where a move puts the window when it ends.
 enum class WindowCapsuleSnap : std::uint8_t {
-    // It floats where it was dropped (or, from a tiled or maximised state,
+    // It floats where it was dropped (or, from a tiled or maximized state,
     // as a normal window).
     none,
     left_half,
@@ -166,7 +166,7 @@ public:
     WindowCapsuleOutcome key(std::uint32_t physical_key, Modifier modifiers) noexcept;
     [[nodiscard]] bool keyboard() const noexcept { return keyboard_; }
 
-    // `window` closed, was minimised or lost the keyboard to another
+    // `window` closed, was minimized or lost the keyboard to another
     // window: a capsule of it forgets every gesture. Returns whether the
     // look changed.
     bool forget(HostWindowId window) noexcept;
@@ -226,7 +226,7 @@ private:
     bool keyboard_{};
     Point origin_{};
     WindowCapsuleSnap snap_{WindowCapsuleSnap::none};
-    // The minimise drag's live offset, and the shown one (equal while
+    // The minimize drag's live offset, and the shown one (equal while
     // dragging; springs back to 0 after).
     double offset_live_{};
     double offset_shown_{};
@@ -260,10 +260,10 @@ struct GUI_FORMS_API WindowCapsuleLook final {
 [[nodiscard]] GUI_FORMS_API WindowCapsuleLook window_capsule_look(const WindowCapsuleGesture& gesture,
                                                                   HostWindowId window) noexcept;
 
-// The colours the capsule's fills and glyphs are drawn in, as authored
-// colours over its theme parts. The defaults (2026-11-15, standing until a
-// theme supplies capsule colours): a dark face, light glyphs, a green
-// invitation (#2EA043) and a red X (#D1242F).
+// The colors the capsule's fills and glyphs are drawn in, as authored
+// colors over its theme parts. The defaults, which no theme overrides: a
+// dark face, light glyphs, a green invitation (#2EA043) and a red X
+// (#D1242F).
 struct GUI_FORMS_API WindowCapsuleColors final {
     Color face{0x3F, 0x3F, 0x46, 0xFF};
     Color glyph{0xF0, 0xF0, 0xF0, 0xFF};
@@ -309,8 +309,8 @@ struct GUI_FORMS_API WindowCapsuleRequest final {
 // through.
 //
 // To assistive technology it is a group named "Window controls" (or its
-// accessible name) whose three sections are buttons: "Maximise or
-// minimise", "Help" and "Move", and "Close" while the X shows.
+// accessible name) whose three sections are buttons: "Maximize or
+// minimize", "Help" and "Move", and "Close" while the X shows.
 class GUI_FORMS_API WindowCapsule final : public Control {
 public:
     explicit WindowCapsule(StableId stable_id);
@@ -326,7 +326,7 @@ public:
     void set_help_width(double width);
     [[nodiscard]] double help_width() const noexcept { return help_width_; }
     // The gesture's measures (an interactive capsule's own gesture) and
-    // the minimise distance its look scales the drag's light by.
+    // the minimize distance its look scales the drag's light by.
     void set_measures(const WindowCapsuleMeasures& measures);
     void set_interactive(bool interactive);
     [[nodiscard]] bool interactive() const noexcept { return interactive_; }

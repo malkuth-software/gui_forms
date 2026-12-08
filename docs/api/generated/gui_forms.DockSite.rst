@@ -70,7 +70,7 @@ gui_forms::DockSite
          (Ctrl+Shift+F12). Focus in a tool panel moves to the active document.
 
       **document_frames_shown** : ``bool``, read-only
-         -- document frames (the frames presentation; DK decisions 60 to 63) -- In the main site of a workspace whose document presentation is frames (DockWorkspace::set_document_presentation), each document of the document area shows in its own frame instead of a tab: a child of the site, a ``pane`` named by the document's title, holding the document's content below a caption with minimize, maximize (restore) and close buttons, its chrome drawn by the theme engine in the in-window dialog's parts. The frames overlap inside the area, stacked by their DockFrameMemory order (the active document's in front), each placed at its memory's bounds and kept inside the area; a minimized frame shows as an icon (its caption) along an edge of the area (dock_frame_icon_bounds), a maximized one fills the area. Dragging a caption moves a frame and dragging its border resizes it (one user edit at the release); a double-click on a caption maximizes or restores it; Ctrl+F4 (close_document) closes the active frame as its close button does, asking as request_close does; Ctrl+F6 and Ctrl+Tab step through the frames as through tabs. While a frame is maximized and the window has a MenuStrip as its main menu strip (Window::main_menu_strip), the frame shows no caption and its buttons show at the strip's end (MenuStrip::document_frame_buttons). A floating site shows its documents as tabs. Whether this site shows the document area's documents as frames.
+         -- document frames -- In the main site of a workspace whose document presentation is frames (DockWorkspace::set_document_presentation), each document of the document area shows in its own frame instead of a tab: a child of the site, a ``pane`` named by the document's title, holding the document's content below a caption with minimize, maximize (restore) and close buttons, its chrome drawn by the theme engine in the in-window dialog's parts. The frames overlap inside the area, stacked by their DockFrameMemory order (the active document's in front), each placed at its memory's bounds and kept inside the area; a minimized frame shows as an icon (its caption) along an edge of the area (dock_frame_icon_bounds), a maximized one fills the area. Dragging a caption moves a frame and dragging its border resizes it (one user edit at the release); a double-click on a caption maximizes or restores it; Ctrl+F4 (close_document) closes the active frame as its close button does, asking as request_close does; Ctrl+F6 and Ctrl+Tab step through the frames as through tabs. While a frame is maximized and the window has a MenuStrip as its main menu strip (Window::main_menu_strip), the frame shows no caption and its buttons show at the strip's end (MenuStrip::document_frame_buttons). A floating site shows its documents as tabs. Whether this site shows the document area's documents as frames.
 
       **frame_metrics** : ``DockFrameMetrics``, read-only
          What the frames are laid out with: the caption height (scaled with the text), the icon width and the workspace's icon edge (DockWorkspace::frame_icons_at_bottom).
@@ -538,7 +538,7 @@ gui_forms::DockSite
 
    .. cpp:function:: DockSite(StableId stable_id, DockWorkspace& workspace, DockSiteId floating_site)
 
-      Realizes the floating site :cpp:func:`floating_site <gui_forms::DockSite::floating_site>` (phase D4). A second site made for the same floating site replaces the first in the workspace, which unbinds the first (it then shows nothing); a second main site replaces the first main site the same way.
+      Realizes the floating site :cpp:func:`floating_site <gui_forms::DockSite::floating_site>`. A second site made for the same floating site replaces the first in the workspace, which unbinds the first (it then shows nothing); a second main site replaces the first main site the same way.
 
 
    .. rubric:: Properties
@@ -576,7 +576,7 @@ gui_forms::DockSite
 
    .. cpp:function:: bool document_frames_shown() const noexcept
 
-      -- document frames (the frames presentation; DK decisions 60 to 63) -- In the main site of a workspace whose document presentation is frames (DockWorkspace::set_document_presentation), each document of the document area shows in its own frame instead of a tab: a child of the site, a ``pane`` named by the document's title, holding the document's content below a caption with minimize, maximize (restore) and close buttons, its chrome drawn by the theme engine in the in-window dialog's parts. The frames overlap inside the area, stacked by their DockFrameMemory order (the active document's in front), each placed at its memory's bounds and kept inside the area; a minimized frame shows as an icon (its caption) along an edge of the area (dock_frame_icon_bounds), a maximized one fills the area. Dragging a caption moves a frame and dragging its border resizes it (one user edit at the release); a double-click on a caption maximizes or restores it; Ctrl+F4 (close_document) closes the active frame as its close button does, asking as request_close does; Ctrl+F6 and Ctrl+Tab step through the frames as through tabs. While a frame is maximized and the window has a MenuStrip as its main menu strip (Window::main_menu_strip), the frame shows no caption and its buttons show at the strip's end (MenuStrip::document_frame_buttons). A floating site shows its documents as tabs. Whether this site shows the document area's documents as frames.
+      -- document frames -- In the main site of a workspace whose document presentation is frames (DockWorkspace::set_document_presentation), each document of the document area shows in its own frame instead of a tab: a child of the site, a ``pane`` named by the document's title, holding the document's content below a caption with minimize, maximize (restore) and close buttons, its chrome drawn by the theme engine in the in-window dialog's parts. The frames overlap inside the area, stacked by their DockFrameMemory order (the active document's in front), each placed at its memory's bounds and kept inside the area; a minimized frame shows as an icon (its caption) along an edge of the area (dock_frame_icon_bounds), a maximized one fills the area. Dragging a caption moves a frame and dragging its border resizes it (one user edit at the release); a double-click on a caption maximizes or restores it; Ctrl+F4 (close_document) closes the active frame as its close button does, asking as request_close does; Ctrl+F6 and Ctrl+Tab step through the frames as through tabs. While a frame is maximized and the window has a MenuStrip as its main menu strip (Window::main_menu_strip), the frame shows no caption and its buttons show at the strip's end (MenuStrip::document_frame_buttons). A floating site shows its documents as tabs. Whether this site shows the document area's documents as frames.
 
    .. cpp:function:: DockFrameMetrics frame_metrics() const
 
@@ -939,11 +939,11 @@ gui_forms::DockSite
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -1066,7 +1066,7 @@ gui_forms::DockSite
 
    .. cpp:member:: constexpr std::chrono::milliseconds flyout_hover_delay
 
-      -- auto-hide (phase D5) -- The pointer's rest on a side tab before its flyout opens, the leave delay before an unfocused flyout closes, and the slide's duration (owner decisions DK-27 and DK-41; docking study 5.5). Default: ``{400}``.
+      -- auto-hide -- The pointer's rest on a side tab before its flyout opens, the leave delay before an unfocused flyout closes, and the slide's duration (owner decisions DK-27 and DK-41; docking study 5.5). Default: ``{400}``.
 
    .. cpp:member:: constexpr std::chrono::milliseconds flyout_leave_delay
 

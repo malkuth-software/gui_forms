@@ -28,7 +28,7 @@ namespace gui_forms {
 // on_<property>_changed() where Windows Forms has OnXChanged). A read is
 // `(*control).x.read()`.
 
-// The colour command whose value the picker shows and commits, or null; without one the picker keeps its own value.
+// The color command whose value the picker shows and commits, or null; without one the picker keeps its own value.
 template <typename Declaring>
 struct RibbonColorPickerCommandCapability {
     PropertyCell<std::shared_ptr<ColorCommand>, RibbonColorPickerCommandCapability<Declaring>> command{};
@@ -41,7 +41,7 @@ struct RibbonColorPickerCommandCapability {
     }
 };
 
-// The colour shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.
+// The color shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.
 template <typename Declaring>
 struct RibbonColorPickerValueCapability {
     PropertyView<stxlib::Optional<Color>, RibbonColorPickerValueCapability<Declaring>> value;
@@ -58,7 +58,7 @@ struct RibbonColorPickerValueCapability {
     }
 };
 
-// The face's icon, over the colour bar.
+// The face's icon, over the color bar.
 template <typename Declaring>
 struct RibbonColorPickerImageCapability {
     PropertyCell<ImageId, RibbonColorPickerImageCapability<Declaring>> image{};

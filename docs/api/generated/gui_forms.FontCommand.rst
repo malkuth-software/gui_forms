@@ -177,7 +177,7 @@ gui_forms::FontCommand
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 2 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 6 supported, 0 deferred, 0 excluded, 1 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -199,7 +199,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 5 su
    * - property
      - GUI.Forms-only
      - ``state``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``value``

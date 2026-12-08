@@ -307,7 +307,7 @@ gui_forms::HelpProvider
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``HelpProvider``. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 3 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``HelpProvider``. Members declared here and by the counterpart: 18 supported, 0 deferred, 0 excluded, 1 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -325,11 +325,11 @@ Counterpart: ``HelpProvider``. Members declared here and by the counterpart: 16 
    * - property
      - ``HelpNamespace``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Tag``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - method
      - ``CanExtend``
      - ``can_extend``

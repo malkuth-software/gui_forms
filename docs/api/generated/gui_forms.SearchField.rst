@@ -249,7 +249,7 @@ gui_forms::SearchField
 
    .. cpp:function:: SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override
 
-      Overrides ``Control::on_semantic_text_layout``: Editable text for hosts (owner decision A-T1, 12.13), reached only through Window::semantic_text_layout and Window::set_semantic_text_selection, which have already refused stale identities and calls during paint. A control whose own node publishes editable text fills ``layout`` (empty on entry) with offsets into the value its descriptor publishes and returns done. It may build the stale layout its next paint would build (such as a multiline box's rows and scroll bars) but changes no text, selection or scroll position. The base returns no_text.
+      Overrides ``Control::on_semantic_text_layout``: Editable text for hosts, reached only through Window::semantic_text_layout and Window::set_semantic_text_selection, which have already refused stale identities and calls during paint. A control whose own node publishes editable text fills ``layout`` (empty on entry) with offsets into the value its descriptor publishes and returns done. It may build the stale layout its next paint would build (such as a multiline box's rows and scroll bars) but changes no text, selection or scroll position. The base returns no_text.
 
    .. cpp:function:: SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override
 
@@ -257,7 +257,7 @@ gui_forms::SearchField
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -336,7 +336,7 @@ gui_forms::SearchField
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; otherwise it does nothing (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -348,7 +348,7 @@ gui_forms::SearchField
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 5 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 3 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -362,7 +362,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 7 su
    * - property
      - GUI.Forms-only
      - ``busy``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``editor``
@@ -370,7 +370,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 7 su
    * - property
      - GUI.Forms-only
      - ``placeholder_text``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``text``

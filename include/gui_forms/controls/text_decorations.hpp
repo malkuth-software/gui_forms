@@ -17,7 +17,7 @@
 namespace gui_forms {
 
 // Styled text runs over a multiline TextBox's text: a decoration layer of
-// byte ranges, each giving its text a look (a theme ink or a colour, a
+// byte ranges, each giving its text a look (a theme ink or a color, a
 // weight, italics, an underline or an error squiggle, a background). The
 // text model never changes: decorations sit beside it, follow its edits and
 // are composed into runs only to lay out and paint the visible rows.
@@ -27,7 +27,7 @@ namespace gui_forms {
 // one layer and replaces its contents whenever its answer changes, so
 // producers never see each other; the box composes the layers.
 
-// A theme ink for decorated text: the colour the effective theme gives text
+// A theme ink for decorated text: the color the effective theme gives text
 // of that kind, so a theme (and high contrast) styles it. text and muted
 // are the editor's content and secondary inks; link, visited_link and
 // notice are those families' text.
@@ -39,12 +39,12 @@ enum class TextUnderline : std::uint8_t { none, single, squiggle };
 
 // The look one decoration gives its text. Each field left unset leaves that
 // aspect as the layers under it (or the box itself) draw it.
-// - ink: a theme ink; foreground: an authored colour, which stands over the
-//   ink except in high contrast, where the theme's colours stand (T4-1).
+// - ink: a theme ink; foreground: an authored color, which stands over the
+//   ink except in high contrast, where the theme's colors stand (T4-1).
 // - weight (1 to 1000) and italic change the font, so they change where
 //   glyphs fall: the box measures decorated text in its own font, and the
 //   caret, hit testing and the accessibility layout follow.
-// - underline_color: the underline's colour; unset, or in high contrast, the
+// - underline_color: the underline's color; unset, or in high contrast, the
 //   text's ink.
 // - background: a flat ground under the text, drawn under the selection
 //   band and left out in high contrast.
@@ -138,7 +138,7 @@ struct GUI_FORMS_API StyledTextRun final {
 
 // What a change to the decorations touched: the byte range whose look
 // changed, whether any look changed at all, and whether a font changed
-// (the text must be laid out again) or only colours, lines and grounds (the
+// (the text must be laid out again) or only colors, lines and grounds (the
 // range's rows repaint).
 struct GUI_FORMS_API TextDecorationChange final {
     Utf8Range range{};

@@ -67,7 +67,7 @@ struct ProgressBarStripeWidthCapability {
     }
 };
 
-// The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+// The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
 template <typename Declaring>
 struct ProgressBarAppearanceCapability {
     PropertyCell<ProgressBarAnimationAppearance, ProgressBarAppearanceCapability<Declaring>> animation_appearance{ProgressBarAnimationAppearance{}};
@@ -106,7 +106,7 @@ struct ProgressBarAnimationPeriodCapability {
     }
 };
 
-// The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+// The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
 template <typename Declaring>
 struct ProgressBarEffectCapability {
     PropertyCell<std::string, ProgressBarEffectCapability<Declaring>> effect{std::string{}};

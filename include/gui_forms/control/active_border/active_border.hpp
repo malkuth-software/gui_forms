@@ -1,10 +1,10 @@
 #pragma once
 
-// The control border (the active border study, phase 2; roadmap row 2.7): an
+// The control border: an
 // appearance any control may carry, set at run time through
 // Control::set_active_border. It is a solid rounded stroke painted after the
 // control's own content, outside its box by default (in visual outsets, so
-// it takes no layout space and is not hit), lit in one colour, flashing
+// it takes no layout space and is not hit), lit in one color, flashing
 // between two or cycling smoothly between them. It is presentation only: it
 // says nothing to assistive technology, and the focus ring stays on its own
 // path (owner answer 5). Textures are the window band's (answer 6).
@@ -15,7 +15,7 @@
 // minimum_active_border_frequency steady, refuses to flash saturated red, and
 // rests the border at its lit pose, steady, under reduced motion, with the
 // application's ambient motion off, in an occluded window, and in high
-// contrast, where it also takes the high-contrast colour and at least
+// contrast, where it also takes the high-contrast color and at least
 // minimum_high_contrast_active_border_width.
 
 #include "gui_forms/export/application_export.hpp"
@@ -28,7 +28,7 @@
 
 namespace gui_forms {
 
-// How the border's colour moves: `steady` stays lit; `flashing` alternates
+// How the border's color moves: `steady` stays lit; `flashing` alternates
 // lit and alternate, each held half a cycle; `cycling` blends between them
 // along a cosine, starting lit.
 enum class ActiveBorderMotion : std::uint8_t {
@@ -45,7 +45,7 @@ inline constexpr double maximum_active_border_radius = 64.0;
 // transitions a second.
 inline constexpr double maximum_active_border_frequency = 1.5;
 // The slowest motion: one cycle a minute. A flash or cycle asked for below
-// it stays steady (A-gf-core-16-F1): a half period of 0.5 / frequency
+// it stays steady: a half period of 0.5 / frequency
 // seconds past what the frame clock's ticks hold converted out of range and
 // woke at once, losing the limit above.
 inline constexpr double minimum_active_border_frequency = 1.0 / 60.0;
@@ -55,7 +55,7 @@ inline constexpr double minimum_high_contrast_active_border_width = 2.0;
 inline constexpr double active_border_cycling_frames_per_second = 30.0;
 
 // What the program asks for. Lengths are logical units. `colour` empty is
-// the theme's accent; `alternate` empty is the lit colour fully
+// the theme's accent; `alternate` empty is the lit color fully
 // transparent, so a flash blinks the border off. `offset` is the gap
 // between the control's box and the stroke's inner edge: negative draws
 // inside the box. `frequency` is in cycles a second, for flashing and
@@ -84,12 +84,12 @@ struct GUI_FORMS_API ActiveBorder final {
 [[nodiscard]] GUI_FORMS_API bool active_border_valid(const ActiveBorder& border) noexcept;
 
 // Whether `colour` is a saturated red for the flash rule: its red channel is
-// at least 0.8 of the sum of its channels and the colour is not transparent.
+// at least 0.8 of the sum of its channels and the color is not transparent.
 [[nodiscard]] GUI_FORMS_API bool active_border_saturated_red(Color colour) noexcept;
 
 // What the window is like when the border paints.
 struct GUI_FORMS_API ActiveBorderConditions final {
-    // The theme's accent and the high-contrast stroke colour.
+    // The theme's accent and the high-contrast stroke color.
     Color theme_colour{};
     Color high_contrast_colour{};
     // Reduced motion, ambient motion off or an occluded window.
@@ -97,7 +97,7 @@ struct GUI_FORMS_API ActiveBorderConditions final {
     bool high_contrast{};
 };
 
-// What the border paints after the limiter: the colours, the motion and its
+// What the border paints after the limiter: the colors, the motion and its
 // frequency (0 when steady), and the width.
 struct GUI_FORMS_API ActiveBorderPose final {
     Color lit{};
@@ -118,7 +118,7 @@ struct GUI_FORMS_API ActiveBorderPose final {
 [[nodiscard]] GUI_FORMS_API ActiveBorderPose resolve_active_border(const ActiveBorder& border,
                                                                    const ActiveBorderConditions& conditions) noexcept;
 
-// The colour `pose` shows `seconds` after its motion started (a negative or
+// The color `pose` shows `seconds` after its motion started (a negative or
 // non-finite time is time 0): flashing is lit in the first half of each
 // cycle, cycling mixes the channels by 0.5 - 0.5 cos(2 pi frequency t).
 [[nodiscard]] GUI_FORMS_API Color active_border_colour_at(const ActiveBorderPose& pose, double seconds) noexcept;
@@ -131,9 +131,9 @@ struct GUI_FORMS_API ActiveBorderPose final {
 // offset plus the width, not below 0.
 [[nodiscard]] GUI_FORMS_API double active_border_reach(const ActiveBorder& border) noexcept;
 
-// The rectangle the stroke's centre line follows around a box of `size`,
+// The rectangle the stroke's center line follows around a box of `size`,
 // and the radius it uses there (the corner radius grown by the distance
-// from the box to the centre line, not below 0).
+// from the box to the center line, not below 0).
 struct GUI_FORMS_API ActiveBorderPath final {
     Rect rect{};
     double radius{};

@@ -83,7 +83,7 @@ Related types
    * - :cpp:class:`BreadcrumbTrail::ItemStates <gui_forms::BreadcrumbTrail::ItemStates>`
      - The states of one realized :cpp:class:`BreadcrumbTrail <gui_forms::BreadcrumbTrail>` segment, one ``bool`` each: ``hot``, ``current`` and ``disabled``.
    * - :cpp:class:`BreadcrumbTrail::Parts <gui_forms::BreadcrumbTrail::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`BreadcrumbTrailActiveIdCapability <gui_forms::BreadcrumbTrailActiveIdCapability>`
      - The stable ID of the keyboard-active segment, the overflow or the edit button, or empty; a view, since keyboard, pointer and semantic actions move it.
    * - :cpp:class:`BreadcrumbTrailAppearanceCapability <gui_forms::BreadcrumbTrailAppearanceCapability>`
@@ -95,13 +95,13 @@ Related types
    * - :cpp:class:`BreadcrumbTrailTabCompletionAvailableCapability <gui_forms::BreadcrumbTrailTabCompletionAvailableCapability>`
      - Whether Tab in the path editor requests completion (edit_completion_requested).
    * - :cpp:class:`CheckedComboBox::Parts <gui_forms::CheckedComboBox::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`CheckedComboBoxCapabilities <gui_forms::CheckedComboBoxCapabilities>`
      - Every CheckedComboBox capability, in the order the declaring class takes them.
    * - :cpp:class:`CheckedComboBoxMaxDropDownItemsCapability <gui_forms::CheckedComboBoxMaxDropDownItemsCapability>`
      - The items the open list shows before it scrolls, from 1 to 64 (std::invalid_argument; MaxDropDownItems).
    * - :cpp:class:`CheckedComboBoxPlaceholderTextCapability <gui_forms::CheckedComboBoxPlaceholderTextCapability>`
-     - The hint the field shows while nothing is checked, such as "Any colour".
+     - The hint the field shows while nothing is checked, such as "Any color".
    * - :cpp:class:`CheckedComboBoxSeparatorCapability <gui_forms::CheckedComboBoxSeparatorCapability>`
      - What the field's text puts between the checked items' texts, ", " by default.
    * - :cpp:class:`CheckedComboItem <gui_forms::CheckedComboItem>`
@@ -111,7 +111,7 @@ Related types
    * - :cpp:class:`CheckedListBox::Item <gui_forms::CheckedListBox::Item>`
      - One realized row of a :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>`, as ``realized_items()`` returns it in paint order: ``index``, the row's position in the items; ``stable_id``, the identity of its semantic virtual child; and its ``parts`` and ``states``.
    * - :cpp:class:`CheckedListBox::ItemParts <gui_forms::CheckedListBox::ItemParts>`
-     - Stage T1 item records: ListBox's row parts and states plus the check.
+     - Item records: ListBox's row parts and states plus the check.
    * - :cpp:class:`CheckedListBox::ItemStates <gui_forms::CheckedListBox::ItemStates>`
      - The states of one realized :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>` row, one ``bool`` each: ``selected``, ``hot``, ``current``, ``checked`` and ``indeterminate``.
    * - :cpp:class:`CheckedListBoxCapabilities <gui_forms::CheckedListBoxCapabilities>`
@@ -121,7 +121,7 @@ Related types
    * - :cpp:class:`CheckedListBoxIndicatorSizeCapability <gui_forms::CheckedListBoxIndicatorSizeCapability>`
      - The check box's side in logical pixels, 8 to 32 (std::out_of_range otherwise); the row text starts after it.
    * - :cpp:class:`ChoiceGroup::Parts <gui_forms::ChoiceGroup::Parts>`
-     - Stage T1 anatomy, as dot members: Panel's parts, then the segmented presentation's track (the whole strip) and selection (the indicator behind the selected segment).
+     - The parts it publishes, as dot members: Panel's parts, then the segmented presentation's track (the whole strip) and selection (the indicator behind the selected segment).
    * - :cpp:class:`ChoiceGroupCapabilities <gui_forms::ChoiceGroupCapabilities>`
      - Every ChoiceGroup capability, in the order the declaring class takes them.
    * - :cpp:class:`ChoiceGroupPresentationCapability <gui_forms::ChoiceGroupPresentationCapability>`
@@ -133,7 +133,7 @@ Related types
    * - :cpp:class:`ColumnStrip <gui_forms::ColumnStrip>`
      - The column model's placement, shared by VirtualRowsView and DataGridView (the one data engine, owner 2026-11-13): the columns laid along the reading axis in display order, by width in logical units at text scale 1, with a leading run of frozen columns that do not scroll.
    * - :cpp:class:`ComboBox::Parts <gui_forms::ComboBox::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`ComboBox::States <gui_forms::ComboBox::States>`
      - :cpp:class:`ComboBox <gui_forms::ComboBox>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: a member is true while ``anatomy_states()`` holds that state.
    * - :cpp:class:`ComboBoxAutoCompleteCustomSourceCapability <gui_forms::ComboBoxAutoCompleteCustomSourceCapability>`
@@ -173,7 +173,7 @@ Related types
    * - :cpp:class:`DataGridView::ColumnStates <gui_forms::DataGridView::ColumnStates>`
      - The states of one visible :cpp:class:`DataGridView <gui_forms::DataGridView>` column header, one ``bool`` each: ``hot``, ``pressed``, ``captured`` (while the user drags it), and the grid's own ``sorted_ascending`` and ``sorted_descending`` for the sorted column.
    * - :cpp:class:`DataGridView::Parts <gui_forms::DataGridView::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`DataGridView::Row <gui_forms::DataGridView::Row>`
      - One visible row of a :cpp:class:`DataGridView <gui_forms::DataGridView>` (the ``row`` item system), as ``realized_rows()`` returns it top to bottom: ``position``, the row's presentation position; ``stable_id``, its row identity; and its header's ``parts`` and ``states``.
    * - :cpp:class:`DataGridView::RowParts <gui_forms::DataGridView::RowParts>`
@@ -201,7 +201,7 @@ Related types
    * - :cpp:class:`DataGridViewAutoSizeRowsModeCapability <gui_forms::DataGridViewAutoSizeRowsModeCapability>`
      - How rows size themselves (AutoSizeRowsMode).
    * - :cpp:class:`DataGridViewBackgroundColorCapability <gui_forms::DataGridViewBackgroundColorCapability>`
-     - The authored colour behind the cells; empty takes the theme's (BackgroundColor).
+     - The authored color behind the cells; empty takes the theme's (BackgroundColor).
    * - :cpp:class:`DataGridViewBorderStyleCapability <gui_forms::DataGridViewBorderStyleCapability>`
      - The grid's outer border: none, line or sunken (BorderStyle).
    * - :cpp:class:`DataGridViewCapabilities <gui_forms::DataGridViewCapabilities>`
@@ -229,9 +229,9 @@ Related types
    * - :cpp:class:`DataGridViewCellsLineRange <gui_forms::DataGridViewCellsLineRange>`
      - A range of DataGridViewCellsSnapshot::lines: ``count`` lines from ``first``.
    * - :cpp:class:`DataGridViewCellsLook <gui_forms::DataGridViewCellsLook>`
-     - The grid's look, which the sub-surface's control takes over so that the theme selects and colours its parts as it does the grid's: the grid's style classes and inline style select rules (its stable ID is the control's own, DataGridViewCellsContent); its effective back and fore colours (Control::ambient_back_color, ambient_fore_color) stand for its authored ones.
+     - The grid's look, which the sub-surface's control takes over so that the theme selects and colors its parts as it does the grid's: the grid's style classes and inline style select rules (its stable ID is the control's own, DataGridViewCellsContent); its effective back and fore colors (Control::ambient_back_color, ambient_fore_color) stand for its authored ones.
    * - :cpp:class:`DataGridViewCellsOnSubSurfaceCapability <gui_forms::DataGridViewCellsOnSubSurfaceCapability>`
-     - Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread.
+     - Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread.
    * - :cpp:class:`DataGridViewCellsParts <gui_forms::DataGridViewCellsParts>`
      - The parts of one cell, placed in the region's coordinates; a part the cell's kind does not show is absent (PartGeometry::present).
    * - :cpp:class:`DataGridViewCellsProvided <gui_forms::DataGridViewCellsProvided>`
@@ -289,7 +289,7 @@ Related types
    * - :cpp:class:`DataGridViewFrozenRowCountCapability <gui_forms::DataGridViewFrozenRowCountCapability>`
      - The leading rows that stay at the top of the data area while the other rows scroll (Windows Forms' DataGridViewRow.Frozen, which freezes a row and every row above it); counts past the rows freeze them all.
    * - :cpp:class:`DataGridViewGridColorCapability <gui_forms::DataGridViewGridColorCapability>`
-     - The authored colour of the grid lines; empty takes the theme's (GridColor).
+     - The authored color of the grid lines; empty takes the theme's (GridColor).
    * - :cpp:class:`DataGridViewHitTestInfo <gui_forms::DataGridViewHitTestInfo>`
      - What hit_test_at found (Windows Forms' HitTestInfo): the row for cells, row headers and row dividers, the column for cells, column headers and column dividers (and for the header band's edge, the header under it), and neither elsewhere.
    * - :cpp:class:`DataGridViewMinimumRowHeightCapability <gui_forms::DataGridViewMinimumRowHeightCapability>`
@@ -337,7 +337,7 @@ Related types
    * - :cpp:class:`DataGridViewRowOverlayPart <gui_forms::DataGridViewRowOverlayPart>`
      - What the cell region shows in one content epoch: complete, so a newer snapshot replaces an older one whole.
    * - :cpp:class:`DataGridViewRowPaintParts <gui_forms::DataGridViewRowPaintParts>`
-     - Which parts of a row the grid paints (Windows Forms' DataGridViewPaintParts, as a row_pre_paint handler leaves them): the cells' backgrounds (their authored colours), their content (text, check boxes, buttons, images, links, drop-down buttons), the selection highlight, the current cell's focus cue, the error glyphs, and the row header.
+     - Which parts of a row the grid paints (Windows Forms' DataGridViewPaintParts, as a row_pre_paint handler leaves them): the cells' backgrounds (their authored colors), their content (text, check boxes, buttons, images, links, drop-down buttons), the selection highlight, the current cell's focus cue, the error glyphs, and the row header.
    * - :cpp:class:`DataGridViewRowPosition <gui_forms::DataGridViewRowPosition>`
      - A row's presentation position: its index in the grid's current row order, 0 at the top.
    * - :cpp:class:`DataGridViewRowPostPaintEvent <gui_forms::DataGridViewRowPostPaintEvent>`
@@ -351,7 +351,7 @@ Related types
    * - :cpp:class:`DataGridViewRowValuesEvent <gui_forms::DataGridViewRowValuesEvent>`
      - Raised when the new row becomes current (Windows Forms' DefaultValuesNeeded): ``values`` holds one value per column, empty, for the handler to fill with the values the new row starts with.
    * - :cpp:class:`DataGridViewRowWindowSource <gui_forms::DataGridViewRowWindowSource>`
-     - The application side of a virtual grid's window mode (owner decision W-5): the application keeps the rows' order, and the grid asks for the IDs at the positions it shows (plus a margin) instead of holding the whole order.
+     - The application side of a virtual grid's window mode: the application keeps the rows' order, and the grid asks for the IDs at the positions it shows (plus a margin) instead of holding the whole order.
    * - :cpp:class:`DataGridViewScrollStatistics <gui_forms::DataGridViewScrollStatistics>`
      - How the grid's scrolls were painted (the one data engine's scroll copies, as VirtualRowsView counts them): moved by a scroll copy of the scrolling pane, or repainted.
    * - :cpp:class:`DataGridViewSelectionModeCapability <gui_forms::DataGridViewSelectionModeCapability>`
@@ -381,7 +381,7 @@ Related types
    * - :cpp:class:`ListBox::ItemStates <gui_forms::ListBox::ItemStates>`
      - The states of one realized :cpp:class:`ListBox <gui_forms::ListBox>` row, one ``bool`` each: ``selected``, ``hot`` and ``current``.
    * - :cpp:class:`ListBox::Parts <gui_forms::ListBox::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`ListBoxCapabilities <gui_forms::ListBoxCapabilities>`
      - Every ListBox capability, in the order the declaring class takes them.
    * - :cpp:class:`ListBoxItemHeightCapability <gui_forms::ListBoxItemHeightCapability>`
@@ -411,7 +411,7 @@ Related types
    * - :cpp:class:`ListView::ItemStates <gui_forms::ListView::ItemStates>`
      - The states of one realized :cpp:class:`ListView <gui_forms::ListView>` item, one ``bool`` each: ``selected``, ``hot``, ``current``, ``checked``, ``disabled`` and ``focus_visible``.
    * - :cpp:class:`ListView::Parts <gui_forms::ListView::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`ListView::SubItem <gui_forms::ListView::SubItem>`
      - One visible details-view cell of a :cpp:class:`ListView <gui_forms::ListView>` past the first column (the ``sub_item`` item system), as ``realized_sub_items()`` returns it: ``index``, the item's position in the model; ``column``; ``stable_id`` (the item's ID, ``.sub.`` and the column's ID); and its ``parts`` and ``states``.
    * - :cpp:class:`ListView::SubItemParts <gui_forms::ListView::SubItemParts>`
@@ -431,7 +431,7 @@ Related types
    * - :cpp:class:`ListViewColumnWidthChange <gui_forms::ListViewColumnWidthChange>`
      - A column's new width in logical units, after a divider drag ends or set_column_width() changes it.
    * - :cpp:class:`ListViewDrawModeCapability <gui_forms::ListViewDrawModeCapability>`
-     - Content-only owner drawing (owner decision W-Q6; Windows Forms' OwnerDraw with DrawItem and DrawSubItem).
+     - Content-only owner drawing.
    * - :cpp:class:`ListViewFullRowSelectCapability <gui_forms::ListViewFullRowSelectCapability>`
      - Whether the selection highlight spans the whole details row rather than the first column's text.
    * - :cpp:class:`ListViewGroup <gui_forms::ListViewGroup>`
@@ -463,7 +463,7 @@ Related types
    * - :cpp:class:`LookupColumn <gui_forms::LookupColumn>`
      - One column of a LookupComboBox's list: its header and its width in logical units.
    * - :cpp:class:`LookupComboBox::Parts <gui_forms::LookupComboBox::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`LookupComboBoxCapabilities <gui_forms::LookupComboBoxCapabilities>`
      - Every LookupComboBox capability, in the order the declaring class takes them.
    * - :cpp:class:`LookupComboBoxDisplayColumnCapability <gui_forms::LookupComboBoxDisplayColumnCapability>`
@@ -501,7 +501,7 @@ Related types
    * - :cpp:class:`ObjectView::ItemStates <gui_forms::ObjectView::ItemStates>`
      - The states of one realized :cpp:class:`ObjectView <gui_forms::ObjectView>` item, one ``bool`` each: ``selected``, ``hot``, ``current`` and ``disabled``.
    * - :cpp:class:`ObjectView::Parts <gui_forms::ObjectView::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`ObjectViewCapabilities <gui_forms::ObjectViewCapabilities>`
      - Every ObjectView capability, in the order the declaring class takes them.
    * - :cpp:class:`ObjectViewDetailsRowHeightCapability <gui_forms::ObjectViewDetailsRowHeightCapability>`
@@ -525,7 +525,7 @@ Related types
    * - :cpp:class:`PopupClosed <gui_forms::PopupClosed>`
      - A popup that closed, and how.
    * - :cpp:class:`PopupContainerBox::Parts <gui_forms::PopupContainerBox::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`PopupContainerBoxCapabilities <gui_forms::PopupContainerBoxCapabilities>`
      - Every PopupContainerBox capability, in the order the declaring class takes them.
    * - :cpp:class:`PopupContainerBoxTextCapability <gui_forms::PopupContainerBoxTextCapability>`
@@ -573,7 +573,7 @@ Related types
    * - :cpp:class:`TreeListView::ColumnStates <gui_forms::TreeListView::ColumnStates>`
      - The states of one visible :cpp:class:`TreeListView <gui_forms::TreeListView>` column header, one ``bool`` each: ``hot``, ``pressed``, ``captured``, and the application-defined ``sorted_ascending`` and ``sorted_descending``.
    * - :cpp:class:`TreeListView::Parts <gui_forms::TreeListView::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`TreeListView::Row <gui_forms::TreeListView::Row>`
      - One realized row of a :cpp:class:`TreeListView <gui_forms::TreeListView>` (the ``row`` item system), as ``realized_rows()`` returns it in paint order: ``row``, its position among the rows; ``index``, the node's model index (the row itself in virtual mode); ``stable_id``, the node's; and its ``parts`` and ``states``.
    * - :cpp:class:`TreeListView::RowParts <gui_forms::TreeListView::RowParts>`
@@ -601,7 +601,7 @@ Related types
    * - :cpp:class:`TreeView::ItemStates <gui_forms::TreeView::ItemStates>`
      - The states of one realized :cpp:class:`TreeView <gui_forms::TreeView>` row, one ``bool`` each: ``selected``, ``hot``, ``current``, ``open``, ``closed`` and ``disabled``.
    * - :cpp:class:`TreeView::Parts <gui_forms::TreeView::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`TreeViewCapabilities <gui_forms::TreeViewCapabilities>`
      - Every TreeView capability, in the order the declaring class takes them.
    * - :cpp:class:`TreeViewImageListCapability <gui_forms::TreeViewImageListCapability>`
@@ -683,9 +683,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -697,11 +703,19 @@ Related types
 
    .. cpp:member:: PartGeometry segment
 
+      The ``segment`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry segment_label
+
+      The ``segment_label`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry segment_cap
 
+      The ``segment_cap`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry segment_focus
+
+      The ``segment_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -713,9 +727,15 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool current
 
+      Whether one realized item is in the ``current`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized item is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -723,13 +743,19 @@ Related types
 
    ``#include <gui_forms/controls/breadcrumb_trail.hpp>`` (:src:`source <include/gui_forms/controls/breadcrumb_trail.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
 
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry edge
+
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -769,7 +795,7 @@ Related types
 
    .. cpp:member:: PropertyCell<BreadcrumbAppearance, BreadcrumbTrailAppearanceCapability<Declaring>> appearance
 
-      Default: ``{BreadcrumbAppearance::plain}``.
+      Whether the segments are drawn plain or as raised arrows. An undeclared value throws std::invalid_argument; a change re-lays out the segments. Default: ``{BreadcrumbAppearance::plain}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -824,6 +850,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, BreadcrumbTrailEditingCapability<Declaring>> editing
 
+      Whether the exact-path editor replaces the segments. Ending an edit withdraws tab completion. begin_edit fills the editor and turns it on.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> BreadcrumbTrailTabCompletionAvailableCapability
@@ -841,25 +869,39 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, BreadcrumbTrailTabCompletionAvailableCapability<Declaring>> tab_completion_available
 
+      Whether Tab in the path editor requests completion (edit_completion_requested). It holds only while editing; a write outside an edit stores false.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: CheckedComboBox::Parts final
 
    ``#include <gui_forms/controls/checked_combo_box.hpp>`` (:src:`source <include/gui_forms/controls/checked_combo_box.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``well`` is the field's ground, ``label`` its text, ``actuator`` the drop-down button and ``glyph`` its arrow; the box is ``open`` while the list is.
+   The parts it publishes, as dot members (see Control::Parts). ``well`` is the field's ground, ``label`` its text, ``actuator`` the drop-down button and ``glyph`` its arrow; the box is ``open`` while the list is.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry actuator
+
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
+      The ``glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -878,7 +920,7 @@ Related types
 
    .. cpp:member:: std::string placeholder_text
 
-      The hint the field shows while nothing is checked, such as "Any colour". Invalid UTF-8 throws std::invalid_argument.
+      The hint the field shows while nothing is checked, such as "Any color". Invalid UTF-8 throws std::invalid_argument.
 
    .. cpp:member:: std::uint32_t max_drop_down_items
 
@@ -901,7 +943,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, CheckedComboBoxMaxDropDownItemsCapability<Declaring>> max_drop_down_items
 
-      Default: ``{8U}``.
+      The items the open list shows before it scrolls, from 1 to 64 (std::invalid_argument; MaxDropDownItems). A change applies the next time the list opens. Default: ``{8U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -909,7 +951,7 @@ Related types
 
    ``#include <gui_forms/controls/checked_combo_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/checked_combo_box_capabilities.hpp>`)
 
-   The hint the field shows while nothing is checked, such as "Any colour". Invalid UTF-8 throws std::invalid_argument.
+   The hint the field shows while nothing is checked, such as "Any color". Invalid UTF-8 throws std::invalid_argument.
 
 
    .. rubric:: Methods
@@ -919,6 +961,8 @@ Related types
       Writes ``placeholder_text``; ``(*control).placeholder_text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, CheckedComboBoxPlaceholderTextCapability<Declaring>> placeholder_text
+
+      The hint the field shows while nothing is checked, such as "Any color". Invalid UTF-8 throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -937,7 +981,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, CheckedComboBoxSeparatorCapability<Declaring>> separator
 
-      Default: ``{std::string(", ")}``.
+      What the field's text puts between the checked items' texts, ", " by default. Invalid UTF-8 throws std::invalid_argument. Default: ``{std::string(", ")}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -977,9 +1021,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -987,17 +1037,27 @@ Related types
 
    ``#include <gui_forms/controls/checked_list_box.hpp>`` (:src:`source <include/gui_forms/controls/checked_list_box.hpp>`)
 
-   Stage T1 item records: ListBox's row parts and states plus the check.
+   Item records: ListBox's row parts and states plus the check.
 
    .. cpp:member:: PartGeometry row
 
+      The ``row`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry row_focus
 
+      The ``row_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry check_well
 
+      The ``check_well`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry check
+
+      The ``check`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1009,13 +1069,23 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool hot
+
+      Whether one realized item is in the ``hot`` state.
 
    .. cpp:member:: bool current
 
+      Whether one realized item is in the ``current`` state.
+
    .. cpp:member:: bool checked
 
+      Whether one realized item is in the ``checked`` state.
+
    .. cpp:member:: bool indeterminate
+
+      Whether one realized item is in the ``indeterminate`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1053,6 +1123,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, CheckedListBoxCheckOnClickCapability<Declaring>> check_on_click
 
+      Whether the first click on an unselected row also toggles its check (CheckOnClick); off by default, so the first click only selects.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> CheckedListBoxIndicatorSizeCapability
@@ -1070,7 +1142,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, CheckedListBoxIndicatorSizeCapability<Declaring>> indicator_size
 
-      Default: ``{14.0}``.
+      The check box's side in logical pixels, 8 to 32 (std::out_of_range otherwise); the row text starts after it. Default: ``{14.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1078,13 +1150,19 @@ Related types
 
    ``#include <gui_forms/controls/choice_group.hpp>`` (:src:`source <include/gui_forms/controls/choice_group.hpp>`)
 
-   Stage T1 anatomy, as dot members: Panel's parts, then the segmented presentation's track (the whole strip) and selection (the indicator behind the selected segment). Both are absent in the buttons presentation, and the selection while nothing is selected.
+   The parts it publishes, as dot members: Panel's parts, then the segmented presentation's track (the whole strip) and selection (the indicator behind the selected segment). Both are absent in the buttons presentation, and the selection while nothing is selected.
 
    .. cpp:member:: Panel::Parts panel
 
+      The parts the control publishes as a :cpp:class:`Panel <gui_forms::Panel>` (see Panel::Parts).
+
    .. cpp:member:: PartGeometry track
 
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry selection
+
+      The ``selection`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1122,7 +1200,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ChoiceGroupPresentation, ChoiceGroupPresentationCapability<Declaring>> presentation
 
-      Default: ``{ChoiceGroupPresentation::buttons}``.
+      How the choices are drawn: a row of buttons (the default) or a segmented control with a selection indicator behind the selected segment. Selection, keyboard and semantics are the same in both. Default: ``{ChoiceGroupPresentation::buttons}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1141,7 +1219,7 @@ Related types
 
    .. cpp:member:: PropertyCell<int, ChoiceGroupSelectedIndexCapability<Declaring>> selected_index
 
-      Default: ``{-1}``.
+      The selected item's index, or -1 for none (G14: an ordinary cell). Outside the items throws std::out_of_range; a bound Value may refuse it. A change checks the selected item's button and raises changed. Default: ``{-1}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1225,23 +1303,39 @@ Related types
 
    ``#include <gui_forms/controls/combo_box.hpp>`` (:src:`source <include/gui_forms/controls/combo_box.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry divider
+
+      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drop_down
 
+      The ``drop_down`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry disclosure
+
+      The ``disclosure`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1253,23 +1347,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
+
+      Whether the control is in the ``captured`` state.
 
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether the control is in the ``disabled`` state.
 
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
    .. cpp:member:: bool open
 
+      Whether the control is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether the control is in the ``closed`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1288,7 +1402,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::shared_ptr<AutoCompleteStringCollection>, ComboBoxAutoCompleteCustomSourceCapability<Declaring>> auto_complete_custom_source
 
-      Default: ``{gui_forms::detail::make_library_shared<AutoCompleteStringCollection>()}``.
+      The candidates for AutoCompleteSource::custom_source (AutoCompleteCustomSource). Never null: a new box owns an empty collection; null throws std::invalid_argument. Default: ``{gui_forms::detail::make_library_shared<AutoCompleteStringCollection>()}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1307,7 +1421,7 @@ Related types
 
    .. cpp:member:: PropertyCell<AutoCompleteMode, ComboBoxAutoCompleteModeCapability<Declaring>> auto_complete_mode
 
-      Default: ``{AutoCompleteMode::none}``.
+      How the drop_down editor offers completions (AutoCompleteMode); a filtered list turns the editor's own completion off. Default: ``{AutoCompleteMode::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1326,7 +1440,7 @@ Related types
 
    .. cpp:member:: PropertyCell<AutoCompleteSource, ComboBoxAutoCompleteSourceCapability<Declaring>> auto_complete_source
 
-      Default: ``{AutoCompleteSource::none}``.
+      Where the editor's completions come from (AutoCompleteSource); list_items offers the items. Default: ``{AutoCompleteSource::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1409,7 +1523,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ComboBoxFilter, ComboBoxDropDownFilterCapability<Declaring>> drop_down_filter
 
-      Default: ``{ComboBoxFilter::none}``.
+      Which items a drop_down field's list shows as the user types: every item, those starting with the text, or those containing it. A change closes the list. Default: ``{ComboBoxFilter::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1428,7 +1542,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ComboBoxStyle, ComboBoxDropDownStyleCapability<Declaring>> drop_down_style
 
-      Default: ``{ComboBoxStyle::drop_down_list}``.
+      Whether the field takes text (drop_down, a TextBox editor) or shows the selected item (drop_down_list, the default) (DropDownStyle). A change closes the list and creates or removes the editor. Default: ``{ComboBoxStyle::drop_down_list}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1447,7 +1561,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ComboBoxDropDownWidthCapability<Declaring>> drop_down_width
 
-      Default: ``{0.0}``.
+      The open list's width (DropDownWidth); zero follows the field's width. 0 to 4096 (std::out_of_range otherwise). Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1487,7 +1601,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::size_t, ComboBoxMaximumDropDownItemsCapability<Declaring>> maximum_drop_down_items
 
-      Default: ``{8U}``.
+      The most rows the open list shows before it scrolls (MaxDropDownItems), 1 to 64 (std::invalid_argument otherwise). An open list reopens at the new height. Default: ``{8U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1505,6 +1619,8 @@ Related types
       Writes ``placeholder_text``; ``(*control).placeholder_text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, ComboBoxPlaceholderTextCapability<Declaring>> placeholder_text
+
+      The hint the field shows while no item is selected and no text is typed; the editor shows it in the drop_down style. Throws std::invalid_argument for invalid UTF-8.
 
 .. cpp:namespace:: gui_forms
 
@@ -1560,9 +1676,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the cell's semantic node.
+
    .. cpp:member:: CellParts parts
 
+      The cell's parts, as dot members.
+
    .. cpp:member:: CellStates states
+
+      The cell's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1574,11 +1696,19 @@ Related types
 
    .. cpp:member:: PartGeometry cell
 
+      The ``cell`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_selection
+
+      The ``cell_selection`` part of one realized cell: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry cell_content
 
+      The ``cell_content`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_image
+
+      The ``cell_image`` part of one realized cell: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry cell_link
 
@@ -1590,21 +1720,39 @@ Related types
 
    .. cpp:member:: PartGeometry cell_check_well
 
+      The ``cell_check_well`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_check_indicator
+
+      The ``cell_check_indicator`` part of one realized cell: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry cell_button_face
 
+      The ``cell_button_face`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_button_label
+
+      The ``cell_button_label`` part of one realized cell: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry cell_drop_down
 
+      The ``cell_drop_down`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_drop_down_glyph
+
+      The ``cell_drop_down_glyph`` part of one realized cell: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry cell_vertical_rule
 
+      The ``cell_vertical_rule`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_horizontal_rule
 
+      The ``cell_horizontal_rule`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_focus
+
+      The ``cell_focus`` part of one realized cell: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry cell_error
 
@@ -1620,9 +1768,15 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized cell is in the ``selected`` state.
+
    .. cpp:member:: bool current
 
+      Whether one realized cell is in the ``current`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether one realized cell is in the ``read_only`` state.
 
    .. cpp:member:: bool invalid
 
@@ -1630,15 +1784,23 @@ Related types
 
    .. cpp:member:: bool checked
 
+      Whether one realized cell is in the ``checked`` state.
+
    .. cpp:member:: bool indeterminate
 
       A three-state check box cell whose value is empty.
 
    .. cpp:member:: bool pressed
 
+      Whether one realized cell is in the ``pressed`` state.
+
    .. cpp:member:: bool open
 
+      Whether one realized cell is in the ``open`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized cell is in the ``focus_visible`` state.
 
    .. cpp:member:: bool visited
 
@@ -1656,9 +1818,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the column's semantic node.
+
    .. cpp:member:: ColumnParts parts
 
+      The column's parts, as dot members.
+
    .. cpp:member:: ColumnStates states
+
+      The column's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1670,13 +1838,23 @@ Related types
 
    .. cpp:member:: PartGeometry column_header
 
+      The ``column_header`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_label
+
+      The ``column_label`` part of one realized column: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry sort_glyph
 
+      The ``sort_glyph`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_divider
 
+      The ``column_divider`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_grip
+
+      The ``column_grip`` part of one realized column: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1688,9 +1866,15 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized column is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
 
+      Whether one realized column is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
+
+      Whether one realized column is in the ``captured`` state.
 
    .. cpp:member:: bool sorted_ascending
 
@@ -1698,35 +1882,59 @@ Related types
 
    .. cpp:member:: bool sorted_descending
 
+      Whether one realized column is in the ``sorted_descending`` state.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: DataGridView::Parts final
 
    ``#include <gui_forms/controls/data_grid_view.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_header_band
+
+      The ``column_header_band`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry row_header_band
 
+      The ``row_header_band`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry top_left_header
+
+      The ``top_left_header`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_scroll_bar
 
+      The ``horizontal_scroll_bar`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry vertical_scroll_bar
+
+      The ``vertical_scroll_bar`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_corner
 
+      The ``scroll_corner`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry editor
 
+      The ``editor`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry column_drop_indicator
 
@@ -1744,9 +1952,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the row's semantic node.
+
    .. cpp:member:: RowParts parts
 
+      The row's parts, as dot members.
+
    .. cpp:member:: RowStates states
+
+      The row's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1758,17 +1972,23 @@ Related types
 
    .. cpp:member:: PartGeometry row_header
 
+      The ``row_header`` part of one realized row: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_header_label
+
+      The ``row_header_label`` part of one realized row: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry row_glyph
 
-      The current row's arrow, the pencil while it is dirty, or the new row's star (owner decision B1-3).
+      The current row's arrow, the pencil while it is dirty, or the new row's star.
 
    .. cpp:member:: PartGeometry row_error
 
       The error glyph of a row with error text, at the header's end.
 
    .. cpp:member:: PartGeometry row_rule
+
+      The ``row_rule`` part of one realized row: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry row_grip
 
@@ -1784,9 +2004,15 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized row is in the ``selected`` state.
+
    .. cpp:member:: bool current
 
+      Whether one realized row is in the ``current`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether one realized row is in the ``read_only`` state.
 
    .. cpp:member:: bool invalid
 
@@ -1806,15 +2032,27 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether the control is in the ``read_only`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1854,7 +2092,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewAllowUserToDeleteRowsCapability<Declaring>> allow_user_to_delete_rows
 
-      Default: ``{true}``.
+      Whether the user may delete rows (AllowUserToDeleteRows). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1873,7 +2111,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewAllowUserToOrderColumnsCapability<Declaring>> allow_user_to_order_columns
 
-      Default: ``{false}``.
+      Whether the user may drag column headers to reorder them (AllowUserToOrderColumns). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1892,7 +2130,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewAllowUserToResizeColumnsCapability<Declaring>> allow_user_to_resize_columns
 
-      Default: ``{true}``.
+      Whether the user may drag column edges (AllowUserToResizeColumns). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1911,7 +2149,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewAllowUserToResizeRowsCapability<Declaring>> allow_user_to_resize_rows
 
-      Default: ``{true}``.
+      Whether the user may drag row edges (AllowUserToResizeRows). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1930,6 +2168,8 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewCellStyle, DataGridViewAlternatingRowsDefaultCellStyleCapability<Declaring>> alternating_rows_default_cell_style
 
+      A level of the cell style inheritance (AlternatingRowsDefaultCellStyle).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> DataGridViewAutoGenerateColumnsCapability
@@ -1947,7 +2187,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewAutoGenerateColumnsCapability<Declaring>> auto_generate_columns
 
-      Default: ``{false}``.
+      Whether binding a data_source adds a column for each source field no column's data_property_name names (AutoGenerateColumns; off by default here, unlike Windows Forms, so that bound grids keep exactly their columns). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1966,7 +2206,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewAutoSizeColumnsMode, DataGridViewAutoSizeColumnsModeCapability<Declaring>> auto_size_columns_mode
 
-      Default: ``{DataGridViewAutoSizeColumnsMode::none}``.
+      How columns size themselves (AutoSizeColumnsMode). Default: ``{DataGridViewAutoSizeColumnsMode::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1985,7 +2225,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewAutoSizeRowsMode, DataGridViewAutoSizeRowsModeCapability<Declaring>> auto_size_rows_mode
 
-      Default: ``{DataGridViewAutoSizeRowsMode::none}``.
+      How rows size themselves (AutoSizeRowsMode). Default: ``{DataGridViewAutoSizeRowsMode::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1993,7 +2233,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_capabilities.hpp>`)
 
-   The authored colour behind the cells; empty takes the theme's (BackgroundColor).
+   The authored color behind the cells; empty takes the theme's (BackgroundColor).
 
 
    .. rubric:: Methods
@@ -2003,6 +2243,8 @@ Related types
       Writes ``background_color``; ``(*control).background_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, DataGridViewBackgroundColorCapability<Declaring>> background_color
+
+      The authored color behind the cells; empty takes the theme's (BackgroundColor).
 
 .. cpp:namespace:: gui_forms
 
@@ -2021,7 +2263,7 @@ Related types
 
    .. cpp:member:: PropertyCell<BorderStyle, DataGridViewBorderStyleCapability<Declaring>> border_style
 
-      Default: ``{BorderStyle::line}``.
+      The grid's outer border: none, line or sunken (BorderStyle). Default: ``{BorderStyle::line}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2105,11 +2347,11 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> grid_color
 
-      The authored colour of the grid lines; empty takes the theme's (GridColor).
+      The authored color of the grid lines; empty takes the theme's (GridColor).
 
    .. cpp:member:: stxlib::Optional<Color> background_color
 
-      The authored colour behind the cells; empty takes the theme's (BackgroundColor).
+      The authored color behind the cells; empty takes the theme's (BackgroundColor).
 
    .. cpp:member:: BorderStyle border_style
 
@@ -2197,7 +2439,7 @@ Related types
 
    .. cpp:member:: bool cells_on_sub_surface
 
-      Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+      Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
 
    .. cpp:member:: bool allow_user_to_add_rows
 
@@ -2244,7 +2486,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewCellBorderStyle, DataGridViewCellBorderStyleCapability<Declaring>> cell_border_style
 
-      Default: ``{DataGridViewCellBorderStyle::single}``.
+      The lines between cells (CellBorderStyle). Default: ``{DataGridViewCellBorderStyle::single}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2470,7 +2712,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
-   The grid's look, which the sub-surface's control takes over so that the theme selects and colours its parts as it does the grid's: the grid's style classes and inline style select rules (its stable ID is the control's own, DataGridViewCellsContent); its effective back and fore colours (Control::ambient_back_color, ambient_fore_color) stand for its authored ones.
+   The grid's look, which the sub-surface's control takes over so that the theme selects and colors its parts as it does the grid's: the grid's style classes and inline style select rules (its stable ID is the control's own, DataGridViewCellsContent); its effective back and fore colors (Control::ambient_back_color, ambient_fore_color) stand for its authored ones.
 
    .. cpp:member:: std::vector<std::string> classes
 
@@ -2486,7 +2728,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_capabilities.hpp>`)
 
-   Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+   Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
 
 
    .. rubric:: Methods
@@ -2497,7 +2739,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewCellsOnSubSurfaceCapability<Declaring>> cells_on_sub_surface
 
-      Default: ``{false}``.
+      Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2505,7 +2747,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
-   The parts of one cell, placed in the region's coordinates; a part the cell's kind does not show is absent (PartGeometry::present). They are the grid's "cell" item parts, resolved on the UI thread with the application's authored colours (PartGeometry::authored_background and authored_foreground).
+   The parts of one cell, placed in the region's coordinates; a part the cell's kind does not show is absent (PartGeometry::present). They are the grid's "cell" item parts, resolved on the UI thread with the application's authored colors (PartGeometry::authored_background and authored_foreground).
 
    .. cpp:member:: PartGeometry cell
 
@@ -2569,7 +2811,7 @@ Related types
 
    .. cpp:member:: PartGeometry well
 
-      The grid's well, placed so that only its ground lies in the region (its border is the grid's chrome), with the grid's authored background. With an authored background, the cells' own extent keeps the theme's ground (``cells_extent``; empty for none), as Windows Forms' cells keep their back colour over BackgroundColor.
+      The grid's well, placed so that only its ground lies in the region (its border is the grid's chrome), with the grid's authored background. With an authored background, the cells' own extent keeps the theme's ground (``cells_extent``; empty for none), as Windows Forms' cells keep their back color over BackgroundColor.
 
    .. cpp:member:: Rect cells_extent
 
@@ -2636,7 +2878,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_types.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_types.hpp>`)
 
-   A cell style (Windows Forms' DataGridViewCellStyle). Every property is optional: an empty one is "not set" and is taken from the next style in the cell's inheritance chain (see DataGridView::inherited_cell_style); one no style sets is the theme's (T4 style mapping). Styles are values: a grid stores a copy, and changing a style the program holds changes no cell until it is set again. ``font`` is the content's font. ``alignment`` places the content: across through the text's alignment, up and down within the cell. ``padding``, in logical units at text scale 1, is kept clear around the content in place of the grid's own margins (4 units at the start and end). ``wrap_mode`` true wraps a text cell's text at the content's width, breaking at the text engine's line-break opportunities and at line ends; the lines are placed up and down as a block, cut at the content's bottom (rows do not grow to fit them). Other kinds and the headers keep one line. ``format`` formats a number value under a standard numeric format ("F2", "N0", "P1", "C", "E3", "G"; gui_forms/binding/number_format), the formats Binding accepts, and text typed in such a cell converts as the number it shows ("1,234.50"). ``null_value`` is shown for an empty value, and typed text equal to it stores ``data_source_null_value`` (an empty value when that is not set). The colours are authored colours (owner decision T4-1): over the theme's ordinary colours, under its important ones, and not in high contrast. ``back_color`` fills the cell, ``fore_color`` draws the text of a text, combo box or button cell (a link keeps its link colours, a check box its theme's), and the selection colours stand in for both while the cell is selected; an unset selection colour leaves the theme's selection look. A disabled grid stays greyed.
+   A cell style (Windows Forms' DataGridViewCellStyle). Every property is optional: an empty one is "not set" and is taken from the next style in the cell's inheritance chain (see DataGridView::inherited_cell_style); one no style sets is the theme's (T4 style mapping). Styles are values: a grid stores a copy, and changing a style the program holds changes no cell until it is set again. ``font`` is the content's font. ``alignment`` places the content: across through the text's alignment, up and down within the cell. ``padding``, in logical units at text scale 1, is kept clear around the content in place of the grid's own margins (4 units at the start and end). ``wrap_mode`` true wraps a text cell's text at the content's width, breaking at the text engine's line-break opportunities and at line ends; the lines are placed up and down as a block, cut at the content's bottom (rows do not grow to fit them). Other kinds and the headers keep one line. ``format`` formats a number value under a standard numeric format ("F2", "N0", "P1", "C", "E3", "G"; gui_forms/binding/number_format), the formats Binding accepts, and text typed in such a cell converts as the number it shows ("1,234.50"). ``null_value`` is shown for an empty value, and typed text equal to it stores ``data_source_null_value`` (an empty value when that is not set). The colors are authored colors (owner decision T4-1): over the theme's ordinary colors, under its important ones, and not in high contrast. ``back_color`` fills the cell, ``fore_color`` draws the text of a text, combo box or button cell (a link keeps its link colors, a check box its theme's), and the selection colors stand in for both while the cell is selected; an unset selection color leaves the theme's selection look. A disabled grid stays grayed.
 
    .. cpp:member:: stxlib::Optional<FontSpec> font
 
@@ -2753,7 +2995,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewClipboardCopyMode, DataGridViewClipboardCopyModeCapability<Declaring>> clipboard_copy_mode
 
-      Default: ``{DataGridViewClipboardCopyMode::enable_with_auto_header_text}``.
+      What a copy puts on the clipboard (ClipboardCopyMode). Default: ``{DataGridViewClipboardCopyMode::enable_with_auto_header_text}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2880,7 +3122,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewHeaderBorderStyle, DataGridViewColumnHeadersBorderStyleCapability<Declaring>> column_headers_border_style
 
-      Default: ``{DataGridViewHeaderBorderStyle::raised}``.
+      The column headers' border (ColumnHeadersBorderStyle). Default: ``{DataGridViewHeaderBorderStyle::raised}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2899,6 +3141,8 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewCellStyle, DataGridViewColumnHeadersDefaultCellStyleCapability<Declaring>> column_headers_default_cell_style
 
+      A level of the cell style inheritance (ColumnHeadersDefaultCellStyle).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> DataGridViewColumnHeadersHeightCapability
@@ -2916,7 +3160,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DataGridViewColumnHeadersHeightCapability<Declaring>> column_headers_height
 
-      Default: ``{23.0}``.
+      The column header band's height, 4 to 256 logical units (ColumnHeadersHeight). Default: ``{23.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2935,7 +3179,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewColumnHeadersHeightSizeMode, DataGridViewColumnHeadersHeightSizeModeCapability<Declaring>> column_headers_height_size_mode
 
-      Default: ``{DataGridViewColumnHeadersHeightSizeMode::enable_resizing}``.
+      Whether the user drags the column header band's bottom edge, may not, or the band takes its headers' preferred height (ColumnHeadersHeightSizeMode). Default: ``{DataGridViewColumnHeadersHeightSizeMode::enable_resizing}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2954,7 +3198,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewColumnHeadersVisibleCapability<Declaring>> column_headers_visible
 
-      Default: ``{true}``.
+      Whether the column header band is shown (ColumnHeadersVisible). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3018,6 +3262,8 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewCellStyle, DataGridViewDefaultCellStyleCapability<Declaring>> default_cell_style
 
+      A level of the cell style inheritance (DefaultCellStyle).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: DataGridViewDisplayIndex final
@@ -3045,7 +3291,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ItemDrawMode, DataGridViewDrawModeCapability<Declaring>> draw_mode
 
-      Default: ``{ItemDrawMode::normal}``.
+      Whether cells are drawn by the grid or by the owner-draw event. Default: ``{ItemDrawMode::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3082,7 +3328,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewEditMode, DataGridViewEditModeCapability<Declaring>> edit_mode
 
-      Default: ``{DataGridViewEditMode::edit_on_keystroke_or_f2}``.
+      What starts an edit (EditMode). Default: ``{DataGridViewEditMode::edit_on_keystroke_or_f2}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3101,7 +3347,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewEnableHeadersVisualStylesCapability<Declaring>> enable_headers_visual_styles
 
-      Default: ``{true}``.
+      Whether headers take the theme's look over their cell styles (EnableHeadersVisualStyles). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3120,7 +3366,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::size_t, DataGridViewFrozenRowCountCapability<Declaring>> frozen_row_count
 
-      Default: ``{0U}``.
+      The leading rows that stay at the top of the data area while the other rows scroll (Windows Forms' DataGridViewRow.Frozen, which freezes a row and every row above it); counts past the rows freeze them all. Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3128,7 +3374,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_capabilities.hpp>`)
 
-   The authored colour of the grid lines; empty takes the theme's (GridColor).
+   The authored color of the grid lines; empty takes the theme's (GridColor).
 
 
    .. rubric:: Methods
@@ -3138,6 +3384,8 @@ Related types
       Writes ``grid_color``; ``(*control).grid_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, DataGridViewGridColorCapability<Declaring>> grid_color
+
+      The authored color of the grid lines; empty takes the theme's (GridColor).
 
 .. cpp:namespace:: gui_forms
 
@@ -3172,7 +3420,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DataGridViewMinimumRowHeightCapability<Declaring>> minimum_row_height
 
-      Default: ``{4.0}``.
+      The least height of every row, 4 to 4096 logical units (RowTemplate.MinimumHeight, for every row): user resizing, automatic heights and set_row_height_at stop there, and shorter heights are laid out at it. Default: ``{4.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3191,7 +3439,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewMultiSelectCapability<Declaring>> multi_select
 
-      Default: ``{true}``.
+      Whether more than one cell or row may be selected (MultiSelect). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3210,7 +3458,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewReadOnlyCapability<Declaring>> read_only
 
-      Default: ``{false}``.
+      Whether no cell can be edited (ReadOnly). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3300,7 +3548,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewHeaderBorderStyle, DataGridViewRowHeadersBorderStyleCapability<Declaring>> row_headers_border_style
 
-      Default: ``{DataGridViewHeaderBorderStyle::raised}``.
+      The row headers' border (RowHeadersBorderStyle). Default: ``{DataGridViewHeaderBorderStyle::raised}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3319,6 +3567,8 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewCellStyle, DataGridViewRowHeadersDefaultCellStyleCapability<Declaring>> row_headers_default_cell_style
 
+      A level of the cell style inheritance (RowHeadersDefaultCellStyle).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> DataGridViewRowHeadersVisibleCapability
@@ -3336,7 +3586,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewRowHeadersVisibleCapability<Declaring>> row_headers_visible
 
-      Default: ``{true}``.
+      Whether the row header band is shown (RowHeadersVisible). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3355,7 +3605,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DataGridViewRowHeadersWidthCapability<Declaring>> row_headers_width
 
-      Default: ``{41.0}``.
+      The row header band's width, 4 to 1024 logical units (RowHeadersWidth). Default: ``{41.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3386,7 +3636,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, DataGridViewRowHeightCapability<Declaring>> row_height
 
-      Default: ``{22.0}``.
+      The default row height, 4 to 256 logical units (RowTemplate.Height). Default: ``{22.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3394,7 +3644,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_row_heights.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_row_heights.hpp>`)
 
-   A grid's row heights by presentation position, renderer-free, in logical units at text scale 1 (owner decision of 2026-11-02: real per-row heights for every row source, with no linear walk in scrolling, hit testing or painting). The one data engine (owner, 2026-11-13): the heights live in the row index VirtualRowsView uses, GUI.Forms' RowHeightIndex over STXlib's stx_btree order-statistic tree (src/controls/collections/row_height_index.hpp). Every row has the default height except those given their own. Rows at the default are estimated rows of the index: a million of them are one run, and reset costs O(1) before the heights given. A row's height, its top, the row at an offset and setting one row's height cost O(log count); reset with heights stores each run of consecutive positions in one leaf pass. Heights are kept as 26.6 fixed point, 64 units a logical unit, each rounded to the nearest unit (stored_height). Offsets are exact integer sums of the stored heights, so a row's top does not depend on the order of earlier edits. Single UI thread. Not copyable; moved only by its owner's construction.
+   A grid's row heights by presentation position, renderer-free, in logical units at text scale 1 (owner decision of 2026-11-02: real per-row heights for every row source, with no linear walk in scrolling, hit testing or painting). The one data engine: the heights live in the row index VirtualRowsView uses, GUI.Forms' RowHeightIndex over STXlib's stx_btree order-statistic tree (src/controls/collections/row_height_index.hpp). Every row has the default height except those given their own. Rows at the default are estimated rows of the index: a million of them are one run, and reset costs O(1) before the heights given. A row's height, its top, the row at an offset and setting one row's height cost O(log count); reset with heights stores each run of consecutive positions in one leaf pass. Heights are kept as 26.6 fixed point, 64 units a logical unit, each rounded to the nearest unit (stored_height). Offsets are exact integer sums of the stored heights, so a row's top does not depend on the order of earlier edits. Single UI thread. Not copyable; moved only by its owner's construction.
 
 
    .. rubric:: Construction
@@ -3508,7 +3758,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewRowOrderPolicy, DataGridViewRowOrderPolicyCapability<Declaring>> row_order_policy
 
-      Default: ``{DataGridViewRowOrderPolicy::automatic}``.
+      Which row order a virtual grid keeps: automatic, edit or window. Default: ``{DataGridViewRowOrderPolicy::automatic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3593,13 +3843,15 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewRowOrderThresholds, DataGridViewRowOrderThresholdsCapability<Declaring>> row_order_thresholds
 
+      The sizes at which automatic row order switches between edit and window.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: DataGridViewRowOverlayPart final
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
-   What the cell region shows in one content epoch: complete, so a newer snapshot replaces an older one whole. Coordinates are the region's (the grid's data area at the origin). Made and filled on the UI thread, then moved to the sub-surface's thread inside a DataGridViewCellsUpdate. A part a row_post_paint handler asks the grid to paint over a row's cells (Windows Forms' RowPostPaint, as a part request): drawn through the theme engine as ``role`` in the grid's editor family, with ``mark`` (none for a plain part) and an authored background colour (none for the theme's), at ``bounds`` in the grid's own coordinates and cut to the data area.
+   What the cell region shows in one content epoch: complete, so a newer snapshot replaces an older one whole. Coordinates are the region's (the grid's data area at the origin). Made and filled on the UI thread, then moved to the sub-surface's thread inside a DataGridViewCellsUpdate. A part a row_post_paint handler asks the grid to paint over a row's cells (Windows Forms' RowPostPaint, as a part request): drawn through the theme engine as ``role`` in the grid's editor family, with ``mark`` (none for a plain part) and an authored background color (none for the theme's), at ``bounds`` in the grid's own coordinates and cut to the data area.
 
    .. cpp:member:: Rect bounds
 
@@ -3619,7 +3871,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view.hpp>`)
 
-   Which parts of a row the grid paints (Windows Forms' DataGridViewPaintParts, as a row_pre_paint handler leaves them): the cells' backgrounds (their authored colours), their content (text, check boxes, buttons, images, links, drop-down buttons), the selection highlight, the current cell's focus cue, the error glyphs, and the row header.
+   Which parts of a row the grid paints (Windows Forms' DataGridViewPaintParts, as a row_pre_paint handler leaves them): the cells' backgrounds (their authored colors), their content (text, check boxes, buttons, images, links, drop-down buttons), the selection highlight, the current cell's focus cue, the error glyphs, and the row header.
 
    .. cpp:member:: bool background
 
@@ -3728,6 +3980,8 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewCellStyle, DataGridViewRowsDefaultCellStyleCapability<Declaring>> rows_default_cell_style
 
+      A level of the cell style inheritance (RowsDefaultCellStyle).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: DataGridViewRowValuesEvent final
@@ -3748,7 +4002,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_row_order.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_row_order.hpp>`)
 
-   The application side of a virtual grid's window mode (owner decision W-5): the application keeps the rows' order, and the grid asks for the IDs at the positions it shows (plus a margin) instead of holding the whole order. Calls arrive on the grid's UI thread; the source may not mutate the grid from inside one. IDs are not empty, valid UTF-8 and unique, as for set_virtual_rows.
+   The application side of a virtual grid's window mode: the application keeps the rows' order, and the grid asks for the IDs at the positions it shows (plus a margin) instead of holding the whole order. Calls arrive on the grid's UI thread; the source may not mutate the grid from inside one. IDs follow the StableId rule (valid_stable_id) and are unique, as for set_virtual_rows.
 
 
    .. rubric:: Extension points
@@ -3794,7 +4048,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DataGridViewSelectionMode, DataGridViewSelectionModeCapability<Declaring>> selection_mode
 
-      Default: ``{DataGridViewSelectionMode::cell_select}``.
+      Whether selection takes cells or full rows (SelectionMode). Default: ``{DataGridViewSelectionMode::cell_select}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3813,7 +4067,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewShowCellErrorsCapability<Declaring>> show_cell_errors
 
-      Default: ``{true}``.
+      Whether cells show their error glyphs (ShowCellErrors). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3832,7 +4086,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewShowCellToolTipsCapability<Declaring>> show_cell_tool_tips
 
-      Default: ``{true}``.
+      Whether cells and column headers publish their tooltips (ShowCellToolTips): a cell's from cell_tool_tip_text_needed, a header's from its column's tool_tip_text. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3851,7 +4105,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewShowEditingIconCapability<Declaring>> show_editing_icon
 
-      Default: ``{true}``.
+      Whether the current row's header shows the editing glyph (ShowEditingIcon). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3870,7 +4124,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewShowRowErrorsCapability<Declaring>> show_row_errors
 
-      Default: ``{true}``.
+      Whether row headers show their error glyphs (ShowRowErrors). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3915,7 +4169,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DataGridViewStandardTabCapability<Declaring>> standard_tab
 
-      Default: ``{false}``.
+      Whether Tab moves the focus out of the grid and Ctrl+Tab moves between cells (StandardTab); off, Tab moves between cells and Ctrl+Tab leaves the grid. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3934,7 +4188,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, DefaultGroupHeaderCapability<Declaring>> default_group_header
 
-      Default: ``{"Default"}``.
+      The default group's header; "Default" until set. Throws std::invalid_argument for invalid UTF-8. Default: ``{"Default"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3973,6 +4227,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, LargeImageListCapability<Declaring>> large_image_list
 
+      The images of the large-icon and tile views, looked up by each item's image_key; null for none. Throws std::invalid_argument for a list that is disposed or bound to another window.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ListBox::Item final
@@ -3985,9 +4241,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -3999,9 +4261,15 @@ Related types
 
    .. cpp:member:: PartGeometry row
 
+      The ``row`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_focus
+
+      The ``row_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4013,9 +4281,15 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool current
+
+      Whether one realized item is in the ``current`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4023,17 +4297,27 @@ Related types
 
    ``#include <gui_forms/controls/list_box.hpp>`` (:src:`source <include/gui_forms/controls/list_box.hpp>`)
 
-   Stage T1 anatomy, as dot members. Rows are an item system: each realized row is a value record, not a control (owner decision 5).
+   The parts it publishes, as dot members. Rows are an item system: each realized row is a value record, not a control.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
 
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4084,7 +4368,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ListBoxItemHeightCapability<Declaring>> item_height
 
-      Default: ``{26.0}``.
+      The height of each row before text scaling (ItemHeight), 12 to 256 (std::invalid_argument otherwise). coerce_item_height may rewrite a write after that check. Default: ``{26.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4103,7 +4387,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ListSelectionMode, ListBoxSelectionModeCapability<Declaring>> selection_mode
 
-      Default: ``{ListSelectionMode::one}``.
+      One selected item, or an extended selection with Shift and Ctrl (SelectionMode). Switching to one keeps only the active (or first) selected item and raises selection_changed when that drops others. Default: ``{ListSelectionMode::one}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4152,9 +4436,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the column's semantic node.
+
    .. cpp:member:: ColumnParts parts
 
+      The column's parts, as dot members.
+
    .. cpp:member:: ColumnStates states
+
+      The column's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -4166,13 +4456,23 @@ Related types
 
    .. cpp:member:: PartGeometry column_header
 
+      The ``column_header`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_label
+
+      The ``column_label`` part of one realized column: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry sort_glyph
 
+      The ``sort_glyph`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_divider
 
+      The ``column_divider`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_grip
+
+      The ``column_grip`` part of one realized column: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4184,15 +4484,23 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized column is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
 
+      Whether one realized column is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
+
+      Whether one realized column is in the ``captured`` state.
 
    .. cpp:member:: bool sorted_ascending
 
       Application-defined column states.
 
    .. cpp:member:: bool sorted_descending
+
+      Whether one realized column is in the ``sorted_descending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4206,9 +4514,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the group's semantic node.
+
    .. cpp:member:: GroupParts parts
 
+      The group's parts, as dot members.
+
    .. cpp:member:: GroupStates states
+
+      The group's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -4220,9 +4534,15 @@ Related types
 
    .. cpp:member:: PartGeometry group_band
 
+      The ``group_band`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_caption
 
+      The ``group_caption`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_divider
+
+      The ``group_divider`` part of one realized group: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4233,6 +4553,8 @@ Related types
    The states of one shown :cpp:class:`ListView <gui_forms::ListView>` group header: ``disabled``.
 
    .. cpp:member:: bool disabled
+
+      Whether one realized group is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4248,9 +4570,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -4262,17 +4590,31 @@ Related types
 
    .. cpp:member:: PartGeometry cell
 
+      The ``cell`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_face
+
+      The ``item_face`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry check_well
 
+      The ``check_well`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry check
+
+      The ``check`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry text
 
+      The ``text`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_focus
+
+      The ``cell_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4284,15 +4626,27 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool hot
+
+      Whether one realized item is in the ``hot`` state.
 
    .. cpp:member:: bool current
 
+      Whether one realized item is in the ``current`` state.
+
    .. cpp:member:: bool checked
+
+      Whether one realized item is in the ``checked`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether one realized item is in the ``disabled`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized item is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4300,21 +4654,35 @@ Related types
 
    ``#include <gui_forms/controls/list_view.hpp>`` (:src:`source <include/gui_forms/controls/list_view.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry header
 
+      The ``header`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry vertical_scroll_bar
+
+      The ``vertical_scroll_bar`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_scroll_bar
 
+      The ``horizontal_scroll_bar`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_corner
 
+      The ``scroll_corner`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry insertion_mark
 
@@ -4338,9 +4706,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the sub item's semantic node.
+
    .. cpp:member:: SubItemParts parts
 
+      The sub item's parts, as dot members.
+
    .. cpp:member:: SubItemStates states
+
+      The sub item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -4352,7 +4726,11 @@ Related types
 
    .. cpp:member:: PartGeometry sub_item_cell
 
+      The ``sub_item_cell`` part of one realized sub item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry sub_item_text
+
+      The ``sub_item_text`` part of one realized sub item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4364,7 +4742,11 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized sub item is in the ``selected`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized sub item is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4383,7 +4765,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ListViewActivation, ListViewActivationCapability<Declaring>> activation
 
-      Default: ``{ListViewActivation::standard}``.
+      How the user activates an item, raising item_activated (Windows Forms' Activation): standard on a double click, one_click on a single click, two_click on a click of the item that was already selected and focused (a double click also activates in standard and two_click). In one_click and two_click the pointer over an item shows the hand cursor (Windows Forms' hot tracking of activation). Enter and the semantic press action activate in every mode. Throws std::invalid_argument for an unknown value. Default: ``{ListViewActivation::standard}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4435,7 +4817,7 @@ Related types
 
    .. cpp:member:: ItemDrawMode draw_mode
 
-      Content-only owner drawing (owner decision W-Q6; Windows Forms' OwnerDraw with DrawItem and DrawSubItem). In ItemDrawMode::owner_draw the view raises draw_item_content for each painted item's own content (column 0: its icon and text) and, in the details view, for each visible sub-item cell (its column), and in the tile view for each sub-item line shown (its column), in paint order; the item's plate, check box and focus cue stay painted by role, and a handler's draw_default adds the default content. Column headers are not owner-drawn. A handler that changes the view's items, order, columns or view, or disposes it, ends that paint at once; the view is painted again with the change. Throws std::invalid_argument for an unknown mode.
+      Content-only owner drawing. In ItemDrawMode::owner_draw the view raises draw_item_content for each painted item's own content (column 0: its icon and text) and, in the details view, for each visible sub-item cell (its column), and in the tile view for each sub-item line shown (its column), in paint order; the item's plate, check box and focus cue stay painted by role, and a handler's draw_default adds the default content. Column headers are not owner-drawn. A handler that changes the view's items, order, columns or view, or disposes it, ends that paint at once; the view is painted again with the change. Throws std::invalid_argument for an unknown mode.
 
    .. cpp:member:: bool show_groups
 
@@ -4447,7 +4829,7 @@ Related types
 
    .. cpp:member:: bool label_edit
 
-      Label editing (Windows Forms' LabelEdit, ListViewItem.BeginEdit, BeforeLabelEdit and AfterLabelEdit). While label_edit is on, F2 on the focused item, or begin_label_edit, places a TextBox (the ``label_editor`` part) over the item's text with its text selected. Enter, a press elsewhere in the view, or focus leaving the editor commits the edit; Escape and cancel_label_edit cancel it. Each ended edit raises after_label_edit once, after the editor has closed. A committed label after_label_edit does not cancel becomes an ordinary item's text; in a virtual view the application stores it while handling after_label_edit, and the view shows what the source then retrieves. Replacing or sorting the items, a new virtual source or refresh_virtual_items cancels the edit once the change is made, before any selection event; scrolling keeps it, the editor following its item. A slow second click on the focused item does not begin an edit yet: the host does not report its double-click interval. Turning label_edit off cancels an edit in progress.
+      Label editing (Windows Forms' LabelEdit, ListViewItem.BeginEdit, BeforeLabelEdit and AfterLabelEdit). While label_edit is on, F2 on the focused item, or begin_label_edit, places a TextBox (the ``label_editor`` part) over the item's text with its text selected. Enter, a press elsewhere in the view, or focus leaving the editor commits the edit; Escape and cancel_label_edit cancel it. Each ended edit raises after_label_edit once, after the editor has closed. A committed label after_label_edit does not cancel becomes an ordinary item's text; in a virtual view the application stores it while handling after_label_edit, and the view shows what the source then retrieves. Replacing or sorting the items, a new virtual source or refresh_virtual_items cancels the edit once the change is made, before any selection event; scrolling keeps it, the editor following its item. A slow second click on the focused item, one later than the host's double-click interval, begins an edit. Turning label_edit off cancels an edit in progress.
 
    .. cpp:member:: ListViewActivation activation
 
@@ -4473,6 +4855,8 @@ Related types
       Writes ``check_boxes``; ``(*control).check_boxes = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, ListViewCheckBoxesCapability<Declaring>> check_boxes
+
+      Whether each item shows a check box (Windows Forms' CheckBoxes); item_checked and set_item_checked read and write the state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4528,7 +4912,7 @@ Related types
 
    ``#include <gui_forms/controls/list_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/list_view_capabilities.hpp>`)
 
-   Content-only owner drawing (owner decision W-Q6; Windows Forms' OwnerDraw with DrawItem and DrawSubItem). In ItemDrawMode::owner_draw the view raises draw_item_content for each painted item's own content (column 0: its icon and text) and, in the details view, for each visible sub-item cell (its column), and in the tile view for each sub-item line shown (its column), in paint order; the item's plate, check box and focus cue stay painted by role, and a handler's draw_default adds the default content. Column headers are not owner-drawn. A handler that changes the view's items, order, columns or view, or disposes it, ends that paint at once; the view is painted again with the change. Throws std::invalid_argument for an unknown mode.
+   Content-only owner drawing. In ItemDrawMode::owner_draw the view raises draw_item_content for each painted item's own content (column 0: its icon and text) and, in the details view, for each visible sub-item cell (its column), and in the tile view for each sub-item line shown (its column), in paint order; the item's plate, check box and focus cue stay painted by role, and a handler's draw_default adds the default content. Column headers are not owner-drawn. A handler that changes the view's items, order, columns or view, or disposes it, ends that paint at once; the view is painted again with the change. Throws std::invalid_argument for an unknown mode.
 
 
    .. rubric:: Methods
@@ -4539,7 +4923,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ItemDrawMode, ListViewDrawModeCapability<Declaring>> draw_mode
 
-      Default: ``{ItemDrawMode::normal}``.
+      Content-only owner drawing. In ItemDrawMode::owner_draw the view raises draw_item_content for each painted item's own content (column 0: its icon and text) and, in the details view, for each visible sub-item cell (its column), and in the tile view for each sub-item line shown (its column), in paint order; the item's plate, check box and focus cue stay painted by role, and a handler's draw_default adds the default content. Column headers are not owner-drawn. A handler that changes the view's items, order, columns or view, or disposes it, ends that paint at once; the view is painted again with the change. Throws std::invalid_argument for an unknown mode. Default: ``{ItemDrawMode::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4557,6 +4941,8 @@ Related types
       Writes ``full_row_select``; ``(*control).full_row_select = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, ListViewFullRowSelectCapability<Declaring>> full_row_select
+
+      Whether the selection highlight spans the whole details row rather than the first column's text.
 
 .. cpp:namespace:: gui_forms
 
@@ -4591,7 +4977,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ListViewHeaderStyle, ListViewHeaderStyleCapability<Declaring>> header_style
 
-      Default: ``{ListViewHeaderStyle::clickable}``.
+      The details view's column headers (Windows Forms' HeaderStyle): clickable headers raise column_click and show their pressed and hot states; nonclickable headers are shown and can be resized but do not respond to clicks or publish a press action; none shows no header row, the items starting at the top of the view. Throws std::invalid_argument for an unknown value. Default: ``{ListViewHeaderStyle::clickable}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4702,7 +5088,7 @@ Related types
 
    ``#include <gui_forms/controls/list_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/list_view_capabilities.hpp>`)
 
-   Label editing (Windows Forms' LabelEdit, ListViewItem.BeginEdit, BeforeLabelEdit and AfterLabelEdit). While label_edit is on, F2 on the focused item, or begin_label_edit, places a TextBox (the ``label_editor`` part) over the item's text with its text selected. Enter, a press elsewhere in the view, or focus leaving the editor commits the edit; Escape and cancel_label_edit cancel it. Each ended edit raises after_label_edit once, after the editor has closed. A committed label after_label_edit does not cancel becomes an ordinary item's text; in a virtual view the application stores it while handling after_label_edit, and the view shows what the source then retrieves. Replacing or sorting the items, a new virtual source or refresh_virtual_items cancels the edit once the change is made, before any selection event; scrolling keeps it, the editor following its item. A slow second click on the focused item does not begin an edit yet: the host does not report its double-click interval. Turning label_edit off cancels an edit in progress.
+   Label editing (Windows Forms' LabelEdit, ListViewItem.BeginEdit, BeforeLabelEdit and AfterLabelEdit). While label_edit is on, F2 on the focused item, or begin_label_edit, places a TextBox (the ``label_editor`` part) over the item's text with its text selected. Enter, a press elsewhere in the view, or focus leaving the editor commits the edit; Escape and cancel_label_edit cancel it. Each ended edit raises after_label_edit once, after the editor has closed. A committed label after_label_edit does not cancel becomes an ordinary item's text; in a virtual view the application stores it while handling after_label_edit, and the view shows what the source then retrieves. Replacing or sorting the items, a new virtual source or refresh_virtual_items cancels the edit once the change is made, before any selection event; scrolling keeps it, the editor following its item. A slow second click on the focused item, one later than the host's double-click interval, begins an edit. Turning label_edit off cancels an edit in progress.
 
 
    .. rubric:: Methods
@@ -4712,6 +5098,8 @@ Related types
       Writes ``label_edit``; ``(*control).label_edit = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, ListViewLabelEditCapability<Declaring>> label_edit
+
+      Label editing (Windows Forms' LabelEdit, ListViewItem.BeginEdit, BeforeLabelEdit and AfterLabelEdit). While label_edit is on, F2 on the focused item, or begin_label_edit, places a TextBox (the ``label_editor`` part) over the item's text with its text selected. Enter, a press elsewhere in the view, or focus leaving the editor commits the edit; Escape and cancel_label_edit cancel it. Each ended edit raises after_label_edit once, after the editor has closed. A committed label after_label_edit does not cancel becomes an ordinary item's text; in a virtual view the application stores it while handling after_label_edit, and the view shows what the source then retrieves. Replacing or sorting the items, a new virtual source or refresh_virtual_items cancels the edit once the change is made, before any selection event; scrolling keeps it, the editor following its item. A slow second click on the focused item, one later than the host's double-click interval, begins an edit. Turning label_edit off cancels an edit in progress.
 
 .. cpp:namespace:: gui_forms
 
@@ -4730,7 +5118,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ListViewMultiSelectCapability<Declaring>> multi_select
 
-      Default: ``{true}``.
+      Whether several items can be selected (Windows Forms' MultiSelect). Turning it off keeps only the focused item selected (or the first selected one) and raises selection_changed when that drops any. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4752,7 +5140,7 @@ Related types
 
    ``#include <gui_forms/controls/list_view.hpp>`` (:src:`source <include/gui_forms/controls/list_view.hpp>`)
 
-   A retained item list with details, list, small-icon and large-icon views (Windows Forms' ListView). Items are records, not child controls; only the visible ones are laid out, painted and described, so a virtual view of millions of items realizes a screenful. Every part is painted through the by-role paint path. Two child scroll bars scroll the view when its items or columns do not fit. Selection, focus and check boxes are kept by index. Replacing the items of an ordinary view carries the selection, the focused item and the anchor over by stable ID; a virtual view keeps them by index, clamped to the new count. Columns are resized by dragging a header's divider, items' labels are edited in place (label_edit), and an application may draw items' content itself (draw_mode), and items are shown in groups (groups, show_groups). Tooltips and hot-tracking activation are not supported yet. How a splice moves an index (ListView::splice_virtual_items): before ``first`` it stays, inside [first, removed_end) it is dropped, after it shifts by inserted - removed.
+   A retained item list with details, list, small-icon and large-icon views (Windows Forms' ListView). Items are records, not child controls; only the visible ones are laid out, painted and described, so a virtual view of millions of items realizes a screenful. Every part is painted through the by-role paint path. Two child scroll bars scroll the view when its items or columns do not fit. Selection, focus and check boxes are kept by index. Replacing the items of an ordinary view carries the selection, the focused item and the anchor over by stable ID; a virtual view keeps them by index, clamped to the new count. Columns are resized by dragging a header's divider, items' labels are edited in place (label_edit), and an application may draw items' content itself (draw_mode), and items are shown in groups (groups, show_groups). Hot tracking is the activation property (one_click or two_click, with the hand cursor). Items carry no tooltips. How a splice moves an index (ListView::splice_virtual_items): before ``first`` it stays, inside [first, removed_end) it is dropped, after it shifts by inserted - removed.
 
 
    .. rubric:: Methods
@@ -4784,7 +5172,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ListViewView, ListViewViewCapability<Declaring>> view
 
-      Default: ``{ListViewView::details}``.
+      How the items are arranged (see ListViewView). Changing it drops the hot item and column and any revealed cut-off text. Throws std::invalid_argument for an unknown view. Default: ``{ListViewView::details}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4806,19 +5194,31 @@ Related types
 
    ``#include <gui_forms/controls/lookup_combo_box.hpp>`` (:src:`source <include/gui_forms/controls/lookup_combo_box.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry actuator
+
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
+      The ``glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4860,7 +5260,7 @@ Related types
 
    .. cpp:member:: PropertyCell<RequestedIndex, LookupComboBoxDisplayColumnCapability<Declaring>> display_column
 
-      Default: ``{0U}``.
+      The column whose cell the field shows for the chosen row. A column the rows lack shows nothing. Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4879,7 +5279,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, LookupComboBoxMaxDropDownRowsCapability<Declaring>> max_drop_down_rows
 
-      Default: ``{8U}``.
+      The rows the open list shows before it scrolls, from 1 to 64 (std::invalid_argument). Default: ``{8U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4897,6 +5297,8 @@ Related types
       Writes ``selected_key``; ``(*control).selected_key = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, LookupComboBoxSelectedKeyCapability<Declaring>> selected_key
+
+      The key of the chosen row, or empty for none. A write of a key no row has throws std::invalid_argument; the field then shows the chosen row's display cell.
 
 .. cpp:namespace:: gui_forms
 
@@ -5040,9 +5442,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the column's semantic node.
+
    .. cpp:member:: ColumnParts parts
 
+      The column's parts, as dot members.
+
    .. cpp:member:: ColumnStates states
+
+      The column's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -5054,15 +5462,27 @@ Related types
 
    .. cpp:member:: PartGeometry column_header
 
+      The ``column_header`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_label
+
+      The ``column_label`` part of one realized column: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry sort_glyph
 
+      The ``sort_glyph`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_divider
+
+      The ``column_divider`` part of one realized column: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry column_grip
 
+      The ``column_grip`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_focus
+
+      The ``column_focus`` part of one realized column: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5074,15 +5494,23 @@ Related types
 
    .. cpp:member:: bool pressed
 
+      Whether one realized column is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
 
+      Whether one realized column is in the ``captured`` state.
+
    .. cpp:member:: bool current
+
+      Whether one realized column is in the ``current`` state.
 
    .. cpp:member:: bool sorted_ascending
 
       Application-defined column states.
 
    .. cpp:member:: bool sorted_descending
+
+      Whether one realized column is in the ``sorted_descending`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5096,9 +5524,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -5110,13 +5544,23 @@ Related types
 
    .. cpp:member:: PartGeometry cell
 
+      The ``cell`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry glyph
+
+      The ``glyph`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry name
 
+      The ``name`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry secondary
 
+      The ``secondary`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_focus
+
+      The ``cell_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5128,11 +5572,19 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool hot
+
+      Whether one realized item is in the ``hot`` state.
 
    .. cpp:member:: bool current
 
+      Whether one realized item is in the ``current`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized item is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5140,15 +5592,23 @@ Related types
 
    ``#include <gui_forms/controls/object_view.hpp>`` (:src:`source <include/gui_forms/controls/object_view.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry header
+
+      The ``header`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5219,7 +5679,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ObjectViewDetailsRowHeightCapability<Declaring>> details_row_height
 
-      Default: ``{28.0}``.
+      The details mode's row height, 20 through 256 (std::invalid_argument otherwise). Default: ``{28.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5259,7 +5719,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Size, ObjectViewIconCellSizeCapability<Declaring>> icon_cell_size
 
-      Default: ``{Size{112.0, 91.0}}``.
+      The icon mode's cell size, 86 by 78 through 512 by 512 (std::invalid_argument otherwise). Default: ``{Size{112.0, 91.0}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5277,6 +5737,8 @@ Related types
       Writes ``image_list``; ``(*control).image_list = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, ObjectViewImageListCapability<Declaring>> image_list
+
+      The images that the items' image keys name; a list must be alive and belong to this view's Window (std::invalid_argument otherwise). A change follows the new list's changes.
 
 .. cpp:namespace:: gui_forms
 
@@ -5344,7 +5806,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ObjectSelectionMode, ObjectViewSelectionModeCapability<Declaring>> selection_mode
 
-      Default: ``{ObjectSelectionMode::multiple}``.
+      Whether one item or several may be selected. Turning on single selection keeps only the primary item. Default: ``{ObjectSelectionMode::multiple}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5363,7 +5825,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ObjectViewShowSecondaryTextCapability<Declaring>> show_secondary_text
 
-      Default: ``{true}``.
+      Whether icon cells show each item's secondary text under its name. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5411,19 +5873,31 @@ Related types
 
    ``#include <gui_forms/controls/popup_container_box.hpp>`` (:src:`source <include/gui_forms/controls/popup_container_box.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``well`` is the field's ground, ``label`` its text, ``actuator`` the drop-down button and ``glyph`` its arrow; the field is ``open`` while the popup is.
+   The parts it publishes, as dot members (see Control::Parts). ``well`` is the field's ground, ``label`` its text, ``actuator`` the drop-down button and ``glyph`` its arrow; the field is ``open`` while the popup is.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry actuator
+
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
+      The ``glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5457,6 +5931,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, PopupContainerBoxTextCapability<Declaring>> text
 
+      The text the field shows, which the application writes, usually from the content when the popup closes. Invalid UTF-8 throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ShowGroupsCapability
@@ -5474,7 +5950,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ShowGroupsCapability<Declaring>> show_groups
 
-      Default: ``{true}``.
+      Whether the items are shown in their groups (Windows Forms' ShowGroups; see groups). On by default. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5493,6 +5969,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, SmallImageListCapability<Declaring>> small_image_list
 
+      The images of the details, list and small-icon views, looked up by each item's image_key; null for none. Throws std::invalid_argument for a list that is disposed or bound to another window.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TileSizeCapability
@@ -5509,6 +5987,8 @@ Related types
       Writes ``tile_size``; ``(*control).tile_size = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Size, TileSizeCapability<Declaring>> tile_size
+
+      The tile view's tile, in logical units at text scale 1 (Windows Forms' TileSize). The default, an empty size, sizes tiles from the large icon and three lines of text. Throws std::invalid_argument unless both sides are zero, or both are finite and between minimum_tile_side and maximum_tile_side.
 
 .. cpp:namespace:: gui_forms
 
@@ -5728,9 +6208,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the cell's semantic node.
+
    .. cpp:member:: CellParts parts
 
+      The cell's parts, as dot members.
+
    .. cpp:member:: CellStates states
+
+      The cell's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -5742,7 +6228,11 @@ Related types
 
    .. cpp:member:: PartGeometry cell
 
+      The ``cell`` part of one realized cell: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry cell_text
+
+      The ``cell_text`` part of one realized cell: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5754,7 +6244,11 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized cell is in the ``selected`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized cell is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5770,9 +6264,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the column's semantic node.
+
    .. cpp:member:: ColumnParts parts
 
+      The column's parts, as dot members.
+
    .. cpp:member:: ColumnStates states
+
+      The column's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -5784,13 +6284,23 @@ Related types
 
    .. cpp:member:: PartGeometry column_header
 
+      The ``column_header`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_label
+
+      The ``column_label`` part of one realized column: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry sort_glyph
 
+      The ``sort_glyph`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_divider
 
+      The ``column_divider`` part of one realized column: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_grip
+
+      The ``column_grip`` part of one realized column: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5802,9 +6312,15 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized column is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
 
+      Whether one realized column is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
+
+      Whether one realized column is in the ``captured`` state.
 
    .. cpp:member:: bool sorted_ascending
 
@@ -5812,27 +6328,43 @@ Related types
 
    .. cpp:member:: bool sorted_descending
 
+      Whether one realized column is in the ``sorted_descending`` state.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: TreeListView::Parts final
 
    ``#include <gui_forms/controls/tree_list_view.hpp>`` (:src:`source <include/gui_forms/controls/tree_list_view.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry header
 
+      The ``header`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry vertical_scroll_bar
+
+      The ``vertical_scroll_bar`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_scroll_bar
 
+      The ``horizontal_scroll_bar`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_corner
 
+      The ``scroll_corner`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5850,9 +6382,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the row's semantic node.
+
    .. cpp:member:: RowParts parts
 
+      The row's parts, as dot members.
+
    .. cpp:member:: RowStates states
+
+      The row's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -5864,19 +6402,35 @@ Related types
 
    .. cpp:member:: PartGeometry row
 
+      The ``row`` part of one realized row: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_face
+
+      The ``row_face`` part of one realized row: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry expander
 
+      The ``expander`` part of one realized row: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry check_well
+
+      The ``check_well`` part of one realized row: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry check
 
+      The ``check`` part of one realized row: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry icon
+
+      The ``icon`` part of one realized row: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry text
 
+      The ``text`` part of one realized row: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_focus
+
+      The ``row_focus`` part of one realized row: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5888,21 +6442,39 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized row is in the ``selected`` state.
+
    .. cpp:member:: bool hot
+
+      Whether one realized row is in the ``hot`` state.
 
    .. cpp:member:: bool current
 
+      Whether one realized row is in the ``current`` state.
+
    .. cpp:member:: bool open
+
+      Whether one realized row is in the ``open`` state.
 
    .. cpp:member:: bool closed
 
+      Whether one realized row is in the ``closed`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized row is in the ``disabled`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether one realized row is in the ``focus_visible`` state.
+
    .. cpp:member:: bool checked
 
+      Whether one realized row is in the ``checked`` state.
+
    .. cpp:member:: bool indeterminate
+
+      Whether one realized row is in the ``indeterminate`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5961,7 +6533,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TreeListViewCascadingChecksCapability<Declaring>> cascading_checks
 
-      Default: ``{true}``.
+      Whether a check applies to the node's subtree and its ancestors show checked, unchecked or indeterminate from their children; turning it on does not recompute the states. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5980,6 +6552,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TreeListViewCheckBoxesCapability<Declaring>> check_boxes
 
+      Whether each row shows its node's check box after the expander (Windows Forms' TreeView.CheckBoxes); check_state and set_check_state read and write the state.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TreeListViewImageListCapability
@@ -5996,6 +6570,8 @@ Related types
       Writes ``image_list``; ``(*control).image_list = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, TreeListViewImageListCapability<Declaring>> image_list
+
+      The images that the nodes' image_key values name; a list must be alive and belong to this view's Window.
 
 .. cpp:namespace:: gui_forms
 
@@ -6014,7 +6590,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, TreeListViewIndentationCapability<Declaring>> indentation
 
-      Default: ``{18.0}``.
+      Width of one tree level, in logical units; the tree column's text starts after the indentation, the expander and the icon. Default: ``{18.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -6061,9 +6637,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -6075,13 +6657,23 @@ Related types
 
    .. cpp:member:: PartGeometry row
 
+      The ``row`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry expander
+
+      The ``expander`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_focus
+
+      The ``row_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -6093,15 +6685,27 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool hot
+
+      Whether one realized item is in the ``hot`` state.
 
    .. cpp:member:: bool current
 
+      Whether one realized item is in the ``current`` state.
+
    .. cpp:member:: bool open
+
+      Whether one realized item is in the ``open`` state.
 
    .. cpp:member:: bool closed
 
+      Whether one realized item is in the ``closed`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized item is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -6109,15 +6713,23 @@ Related types
 
    ``#include <gui_forms/controls/tree_view.hpp>`` (:src:`source <include/gui_forms/controls/tree_view.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -6176,6 +6788,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, TreeViewImageListCapability<Declaring>> image_list
 
+      The images that the items' image keys name; a list must be alive and belong to this view's Window (std::invalid_argument otherwise). A change follows the new list's changes.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> TreeViewIndentationCapability
@@ -6193,7 +6807,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, TreeViewIndentationCapability<Declaring>> indentation
 
-      Default: ``{18.0}``.
+      The width of one tree level in logical units, 8 to 96 (std::invalid_argument otherwise). Default: ``{18.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -6236,7 +6850,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, TreeViewItemHeightCapability<Declaring>> item_height
 
-      Default: ``{24.0}``.
+      The row height in logical units, 14 to 256 (std::invalid_argument otherwise). Default: ``{24.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -6276,7 +6890,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, TreeViewShowExpandersCapability<Declaring>> show_expanders
 
-      Default: ``{true}``.
+      Whether expandable items draw their expander glyph. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -6322,7 +6936,7 @@ Related types
 
    ``#include <gui_forms/controls/virtual_rows_view.hpp>`` (:src:`source <include/gui_forms/controls/virtual_rows_view.hpp>`)
 
-   One row to draw (VirtualRowsCallbacks::paint). ``painter`` is borrowed for the call only and is never null in a call; ``bounds`` is the row's rectangle in the view's local coordinates, logical units, and may reach past the viewport (the painter is clipped to it). The view has already painted the row's plate by role (transparent, hot or selected) and paints the focus cue over the handler's drawing. Right to left, ``mirrored`` is set and the row's reading start is bounds' right edge. ``view`` (never null in a call) and ``states`` (the row item's anatomy states: selected, hot, current, disabled) let the handler draw its content as theme parts with ``paint_part(*painter, *view, part)``, so the row follows the theme. ``foreground`` is the text colour the theme gives the row in its states (item_content_text for the selection family: a selected row's text over the selection plate), so drawn text follows the theme and high contrast (the flame graph demonstrator's F5, node graph N14). ``stable_id`` is the row's identity, borrowed for the call. A part the handler draws on the view carries a key naming the row, as the view's own row parts do: ``PartKey{part, stable_id, row index}`` (published checking fails fast on an unkeyed part drawn on a view that paints its declared parts).
+   One row to draw (VirtualRowsCallbacks::paint). ``painter`` is borrowed for the call only and is never null in a call; ``bounds`` is the row's rectangle in the view's local coordinates, logical units, and may reach past the viewport (the painter is clipped to it). The view has already painted the row's plate by role (transparent, hot or selected) and paints the focus cue over the handler's drawing. Right to left, ``mirrored`` is set and the row's reading start is bounds' right edge. ``view`` (never null in a call) and ``states`` (the row item's anatomy states: selected, hot, current, disabled) let the handler draw its content as theme parts with ``paint_part(*painter, *view, part)``, so the row follows the theme. ``foreground`` is the text color the theme gives the row in its states (item_content_text for the selection family: a selected row's text over the selection plate), so drawn text follows the theme and high contrast. ``stable_id`` is the row's identity, borrowed for the call. A part the handler draws on the view carries a key naming the row, as the view's own row parts do: ``PartKey{part, stable_id, row index}`` (published checking fails fast on an unkeyed part drawn on a view that paints its declared parts).
 
    .. cpp:member:: Painter* painter
 
@@ -6520,11 +7134,19 @@ Related types
 
    .. cpp:member:: PartGeometry column_header
 
+      The ``column_header`` part of one realized column header: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_label
+
+      The ``column_label`` part of one realized column header: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry sort_glyph
 
+      The ``sort_glyph`` part of one realized column header: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_divider
+
+      The ``column_divider`` part of one realized column header: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -6536,9 +7158,15 @@ Related types
 
    .. cpp:member:: bool hot
 
+      Whether one realized column header is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
 
+      Whether one realized column header is in the ``pressed`` state.
+
    .. cpp:member:: bool selected
+
+      Whether one realized column header is in the ``selected`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -6550,13 +7178,23 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vertical_scroll_bar
 
+      The ``vertical_scroll_bar`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
 
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column_headers
+
+      The ``column_headers`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -6568,9 +7206,15 @@ Related types
 
    .. cpp:member:: PartGeometry row
 
+      The ``row`` part of one realized row: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_face
 
+      The ``row_face`` part of one realized row: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry row_focus
+
+      The ``row_focus`` part of one realized row: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -6582,13 +7226,23 @@ Related types
 
    .. cpp:member:: bool selected
 
+      Whether one realized row is in the ``selected`` state.
+
    .. cpp:member:: bool hot
+
+      Whether one realized row is in the ``hot`` state.
 
    .. cpp:member:: bool current
 
+      Whether one realized row is in the ``current`` state.
+
    .. cpp:member:: bool disabled
 
+      Whether one realized row is in the ``disabled`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized row is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -6600,13 +7254,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 Enumerations
 ------------

@@ -318,7 +318,7 @@ gui_forms::RangeControl
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
@@ -364,7 +364,7 @@ gui_forms::RangeControl
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:member:: constexpr std::size_t range_control_property_count
 
@@ -372,7 +372,7 @@ gui_forms::RangeControl
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 5 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 1 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -398,7 +398,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - property
      - GUI.Forms-only
      - ``style``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``value``
@@ -422,7 +422,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - method
      - GUI.Forms-only
      - ``increment``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``on_value_changed``
@@ -430,7 +430,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - method
      - GUI.Forms-only
      - ``range_control_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_range``
@@ -438,4 +438,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - method
      - GUI.Forms-only
      - ``unbind``
-     - unclassified (untested)
+     - supported

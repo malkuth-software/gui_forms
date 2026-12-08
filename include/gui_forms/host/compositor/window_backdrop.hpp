@@ -89,12 +89,12 @@ struct GUI_FORMS_API CompositorState final {
     // presentation_preferences).
     bool reduced_transparency{};
     bool high_contrast{};
-    // The host's colour-scheme preference (T4 theme variants): dark where
+    // The host's color-scheme preference (T4 theme variants): dark where
     // the user chose dark applications; false where the host has no such
     // setting. A window follows it only while its application's automatic
-    // colour scheme is on (ApplicationResources::set_automatic_colour_scheme).
+    // color scheme is on (ApplicationResources::set_automatic_colour_scheme).
     bool dark_scheme{};
-    // The host's accent and text-selection colours, empty where it reports
+    // The host's accent and text-selection colors, empty where it reports
     // none: hints a theme's env() may read (SystemColourHints).
     SystemColourHints system_colours{};
 
@@ -117,7 +117,7 @@ struct GUI_FORMS_API CompositorState final {
 // value and the presence within their enumerations.
 [[nodiscard]] GUI_FORMS_API bool compositor_state_valid(const CompositorState& state) noexcept;
 
-// A window's backdrop request (owner decisions T5-Q3 and T5-Q5): the
+// A window's backdrop request: the
 // preferred backdrop, then up to two fallbacks, tried in order; `opaque`
 // always follows them. Built with the factories; a request is valid when
 // it has one to three entries, none repeated, and `opaque` only as the last.
@@ -165,7 +165,7 @@ enum class WindowBackdropReason : std::uint8_t {
 [[nodiscard]] GUI_FORMS_API const char* window_backdrop_reason_name(WindowBackdropReason reason) noexcept;
 
 // What a window was given: the first entry of its request the host can
-// honour now, or `opaque`. `reason` explains the preferred entry; it is
+// honor now, or `opaque`. `reason` explains the preferred entry; it is
 // `granted` only when the preferred entry was granted.
 struct GUI_FORMS_API WindowBackdropGrant final {
     WindowBackdrop requested{WindowBackdrop::opaque};

@@ -36,8 +36,8 @@ public:
     // otherwise the theme's field typography. Layout and paint use it at the
     // effective text scale.
     [[nodiscard]] FontSpec resolved_font() const noexcept;
-    // The colour the text paints in: Control's `fore_color` when set,
-    // otherwise the theme's panel text colour.
+    // The color the text paints in: Control's `fore_color` when set,
+    // otherwise the theme's panel text color.
     [[nodiscard]] Color foreground() const noexcept;
     [[nodiscard]] Event<const std::string&>& text_changed() noexcept { return text_changed_; }
 
@@ -51,7 +51,7 @@ public:
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts); its states are
+    // The parts it publishes, as dot members (see Control::Parts); its states are
     // Control's. `text` is the box the lines fill: the content box's width
     // and the lines' height, absent with no text.
     struct GUI_FORMS_API Parts final {
@@ -94,7 +94,7 @@ private:
     [[nodiscard]] bool font_serialized() const;
     [[nodiscard]] PropertyValueOrigin font_property_origin() const noexcept;
     // The fore_color entry, which replaces Control's in TextBlock's table
-    // (the schema keeps TextBlock's: the resolved colour, neither bindable
+    // (the schema keeps TextBlock's: the resolved color, neither bindable
     // nor nullable). The write and reset go to Control's fore_color cell.
     [[nodiscard]] BindingValue fore_color_property_value() const;
     void write_fore_color_property(const BindingValue& value);
@@ -132,9 +132,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_text_changed();
     void on_font_changed();
 

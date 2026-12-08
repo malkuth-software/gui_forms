@@ -63,7 +63,7 @@ namespace gui_forms {
 // its own premultiplied alpha when it is composited. Releasing or evicting a
 // record releases its raster.
 //
-// The shared bakes (E7r, owner 2026-10-22): rasters the table owns and
+// The shared bakes: rasters the table owns and
 // every part may use, keyed by the request that drew them, held within
 // shared_bake_budget_bytes with the least recently used evicted first. A
 // theme change (invalidate_rasters) drops them all; invalidating one part
@@ -72,7 +72,7 @@ namespace gui_forms {
 //   bakes one reference per distinct request less its sliced lengths: per
 //   material, state and scale, say, for every button of a material,
 //   whatever their widths. A part's raster is assembled from it by copying
-//   (its corners and edges as they are, its centre repeated) and cached
+//   (its corners and edges as they are, its center repeated) and cached
 //   like any other. Labels, icons and the focus ring are parts of their
 //   own, drawn over the face, so they never split a face's reference.
 // - Keyframes (PartRasterRequest::shared). A part whose animated parameters
@@ -176,7 +176,7 @@ struct GUI_FORMS_API AssembledPartMaterial final {
     std::uint64_t look_serial{};
     std::array<const MaterialDeclaration*, material_field_count> fields{};
     Size box{};
-    // The part's em and text colour, where a field reads them (T3 P8c);
+    // The part's em and text color, where a field reads them (T3 P8c);
     // else 0 and transparent black.
     double em{};
     Color current_colour{};
@@ -446,7 +446,7 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::uint64_t shared_evictions{};
     std::size_t shared_rasters{};
     std::size_t shared_bytes{};
-    // Image faces' sized variants (owner, 2026-10-22): made from their
+    // Image faces' sized variants: made from their
     // images, lent from those held, and held now. Each is made once while
     // it is held; a theme change or a change to the window's images drops
     // them all.
@@ -466,9 +466,9 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     // their bound before they were made, or made and not held. A refused
     // layer is drawn without (an image) or as its ground (a pattern).
     std::uint64_t variant_refusals{};
-    // The window's backplane images (E9-B, owner 2026-10-22): made, lent
+    // The window's backplane images: made, lent
     // from those held, and held now; those of them the window's renderer
-    // replayed whole (stage T5, C6); and the backplane commands their
+    // replayed whole; and the backplane commands their
     // making skipped. Without a renderer that replays, the core bakes a
     // backplane image from the window's backplane material and the
     // backplane plane's engine part rasters alone (option 1), so text and
@@ -554,7 +554,7 @@ inline constexpr std::uint32_t finish_tile_side = 128U;
 // The world pixels a tile's raster carries beyond its square on every side
 // (owner, 2026-11-22: a grid showed where tiles met): its raster is
 // finish_tile_raster_side pixels square, its first pixel world pixel
-// (c * side - apron, r * side - apron), and neighbours overlap by twice the
+// (c * side - apron, r * side - apron), and neighbors overlap by twice the
 // apron. Drawn in order, each tile covers the edge of the one before with
 // the same world pixels, so a tile edge that is not composited whole (a
 // raster resampled at another scale, whose edge pixels read transparent
@@ -633,7 +633,7 @@ public:
     // unchanged.
     [[nodiscard]] PartRecordAcquisition acquire(std::string_view control_id, const PartKey& key);
     // The same record, found by the part's owner key and identity on the
-    // engine's paths (stage B, 2.4): a fixed part (no item, no index) is
+    // engine's paths: a fixed part (no item, no index) is
     // found by `owner` and its interned part name, with no text built; the
     // first acquire of a part under an owner goes through the text-keyed
     // acquire above and remembers the record under the key. An item's part
@@ -862,12 +862,12 @@ private:
         std::string lookup;
         // Starts at 1, so that a default handle (generation 0) is never live.
         std::uint32_t generation{1U};
-        // An item record's neighbours in recency order, older and newer, or
+        // An item record's neighbors in recency order, older and newer, or
         // no_slot at either end; unused for other records.
         bool item{};
         std::uint32_t older{no_slot};
         std::uint32_t newer{no_slot};
-        // N36: the record's neighbours among its control's records, in
+        // N36: the record's neighbors among its control's records, in
         // ascending slot order, or no_slot at either end.
         std::uint32_t control_previous{no_slot};
         std::uint32_t control_next{no_slot};

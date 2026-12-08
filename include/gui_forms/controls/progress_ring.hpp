@@ -75,7 +75,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). Drawn as
+    // The parts it publishes, as dot members (see Control::Parts). Drawn as
     // dots, `track` is the ring's square; `fill` the same square while
     // determinate with a positive fraction, `activity` while
     // indeterminate. Drawn as an arc, `arc_track` is the ring's square and
@@ -106,7 +106,7 @@ private:
     // that enlists it (a control not drawn is not kept on the clock). A
     // withdrawn ring returns to phase 0.
     void update_motion(bool painting);
-    // The square the ring is drawn in: the client area's centred square.
+    // The square the ring is drawn in: the client area's centered square.
     [[nodiscard]] Rect ring_square() const noexcept;
     // Paints the continuous arc (draws_arc) where the part declaration puts
     // it (the ring square).

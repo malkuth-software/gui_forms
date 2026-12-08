@@ -84,13 +84,13 @@ Related types
    * - :cpp:class:`BundledFontFace <gui_forms::BundledFontFace>`
      - One face GUI.Forms bundles for a FontRole, as every host registers it: its family name, what the role is for, and whether it has italic faces.
    * - :cpp:class:`BusinessCard::Parts <gui_forms::BusinessCard::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`BusinessCardRemarkSource <gui_forms::BusinessCardRemarkSource>`
-     - The optional remark source (decision 2a): a program that speaks through its card (PlaySuite's remarks, the ones made when such cards are compared) names a function that writes one remark into ``remark`` (cleared before the call; UTF-8; the card shows at most maximum_business_card_remark bytes, cut at a character boundary; text that is not UTF-8 is dropped).
+     - The optional remark source: a program that speaks through its card (PlaySuite's remarks, the ones made when such cards are compared) names a function that writes one remark into ``remark`` (cleared before the call; UTF-8; the card shows at most maximum_business_card_remark bytes, cut at a character boundary; text that is not UTF-8 is dropped).
    * - :cpp:class:`BusinessCardRequest <gui_forms::BusinessCardRequest>`
      - The argument of BusinessCard::open_requested and website_requested: a handler that answers the request itself sets handled.
    * - :cpp:class:`Callout::Parts <gui_forms::Callout::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`CalloutActionTextCapability <gui_forms::CalloutActionTextCapability>`
      - The action button's text; empty for no action button.
    * - :cpp:class:`CalloutCapabilities <gui_forms::CalloutCapabilities>`
@@ -126,7 +126,7 @@ Related types
    * - :cpp:class:`FolderBrowserDialogSelectedPathCapability <gui_forms::FolderBrowserDialogSelectedPathCapability>`
      - The chosen folder, or empty.
    * - :cpp:class:`FontDialog::Parts <gui_forms::FontDialog::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`FontDialogCapabilities <gui_forms::FontDialogCapabilities>`
      - Every FontDialog capability, in the order the declaring class takes them.
    * - :cpp:class:`FontDialogFontCapability <gui_forms::FontDialogFontCapability>`
@@ -150,7 +150,7 @@ Related types
    * - :cpp:class:`MessageBoxResult <gui_forms::MessageBoxResult>`
      - What show_message_box returns: either the box closed, with the chosen button, or it was not shown, with the reason.
    * - :cpp:class:`ModalLayer::Parts <gui_forms::ModalLayer::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ModalLayerCapabilities <gui_forms::ModalLayerCapabilities>`
      - Every ModalLayer capability, in the order the declaring class takes them.
    * - :cpp:class:`ModalLayerCloseOnEscapeCapability <gui_forms::ModalLayerCloseOnEscapeCapability>`
@@ -170,7 +170,7 @@ Related types
    * - :cpp:class:`RibbonToolTipCapabilities <gui_forms::RibbonToolTipCapabilities>`
      - Every RibbonToolTip capability, in the order the declaring class takes them.
    * - :cpp:class:`RibbonToolTipContent <gui_forms::RibbonToolTipContent>`
-     - What an enhanced tooltip shows (owner decision RB-13, E3-2): a title, a description, the shortcut, an image, the reason a disabled command is unavailable, and a help topic F1 opens while the tooltip shows.
+     - What an enhanced tooltip shows: a title, a description, the shortcut, an image, the reason a disabled command is unavailable, and a help topic F1 opens while the tooltip shows.
    * - :cpp:class:`RibbonToolTipEvent <gui_forms::RibbonToolTipEvent>`
      - The tooltip opened or closed.
    * - :cpp:class:`RibbonToolTipHelpLineTextCapability <gui_forms::RibbonToolTipHelpLineTextCapability>`
@@ -204,7 +204,7 @@ Related types
    * - :cpp:class:`SaveFileDialogTitleCapability <gui_forms::SaveFileDialogTitleCapability>`
      - The dialog's title; empty gives the host's own.
    * - :cpp:class:`TaskDialog::Parts <gui_forms::TaskDialog::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`TaskDialogButton <gui_forms::TaskDialogButton>`
      - One command button.
    * - :cpp:class:`TaskDialogButtonClick <gui_forms::TaskDialogButtonClick>`
@@ -252,7 +252,7 @@ Related types
 
    ``#include <gui_forms/components/about_dialog/about_dialog.hpp>`` (:src:`source <include/gui_forms/components/about_dialog/about_dialog.hpp>`)
 
-   What an AboutDialog shows. ``product`` and ``version`` make the heading ("Product 1.2"); ``description`` and ``copyright`` are the body's paragraphs; ``credits`` (licences, acknowledgements) sit behind a "Show credits" expander, left out when empty. An empty caption gives "About <product>".
+   What an AboutDialog shows. ``product`` and ``version`` make the heading ("Product 1.2"); ``description`` and ``copyright`` are the body's paragraphs; ``credits`` (licenses, acknowledgements) sit behind a "Show credits" expander, left out when empty. An empty caption gives "About <product>".
 
    .. cpp:member:: std::string caption
 
@@ -318,7 +318,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, AnchoredOverlayLayerDismissOnClickAwayCapability<Declaring>> dismiss_on_click_away
 
-      Default: ``{true}``.
+      Whether a press outside the content raises dismiss_requested(click_away). The layer only reports it; the owner closes the overlay. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -337,7 +337,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, AnchoredOverlayLayerDismissOnEscapeCapability<Declaring>> dismiss_on_escape
 
-      Default: ``{true}``.
+      Whether Escape raises dismiss_requested(escape_key). The layer only reports it; the owner closes the overlay. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -355,6 +355,8 @@ Related types
       Writes ``placement``; ``(*control).placement = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid placement throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<AnchoredOverlayPlacement, AnchoredOverlayLayerPlacementCapability<Declaring>> placement
+
+      The overlay's preferred size, alignment, side, gap, margin and flip rule; resolved against the anchor on every arrangement (resolved_placement). An invalid placement throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -424,29 +426,51 @@ Related types
 
    ``#include <gui_forms/components/business_card/business_card.hpp>`` (:src:`source <include/gui_forms/components/business_card/business_card.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry shadow
+
+      The ``shadow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry stock
 
+      The ``stock`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry vendor_name
+
+      The ``vendor_name`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry rule
 
+      The ``rule`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry product
+
+      The ``product`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry website
 
+      The ``website`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry copyright
+
+      The ``copyright`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry remark
 
+      The ``remark`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry close_mark
 
+      The ``close_mark`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -454,7 +478,7 @@ Related types
 
    ``#include <gui_forms/components/business_card/business_card.hpp>`` (:src:`source <include/gui_forms/components/business_card/business_card.hpp>`)
 
-   The optional remark source (decision 2a): a program that speaks through its card (PlaySuite's remarks, the ones made when such cards are compared) names a function that writes one remark into ``remark`` (cleared before the call; UTF-8; the card shows at most maximum_business_card_remark bytes, cut at a character boundary; text that is not UTF-8 is dropped). While the pointer is over the card in the hand, the card asks for a remark a moment after the pointer arrives and then every one to two and a half seconds, and shows each around the card (the remark part, clear of the card and of the others), rising and fading over two and a half to nine seconds, at most maximum_business_card_remarks at once. It is called on the UI thread; ``context`` is passed back and must stay valid until the source is replaced or cleared. An empty source gives no remarks, and the card shows its copyright line alone.
+   The optional remark source: a program that speaks through its card (PlaySuite's remarks, the ones made when such cards are compared) names a function that writes one remark into ``remark`` (cleared before the call; UTF-8; the card shows at most maximum_business_card_remark bytes, cut at a character boundary; text that is not UTF-8 is dropped). While the pointer is over the card in the hand, the card asks for a remark a moment after the pointer arrives and then every one to two and a half seconds, and shows each around the card (the remark part, clear of the card and of the others), rising and fading over two and a half to nine seconds, at most maximum_business_card_remarks at once. It is called on the UI thread; ``context`` is passed back and must stay valid until the source is replaced or cleared. An empty source gives no remarks, and the card shows its copyright line alone.
 
    .. cpp:member:: void* context
 
@@ -480,17 +504,27 @@ Related types
 
    ``#include <gui_forms/controls/callout.hpp>`` (:src:`source <include/gui_forms/controls/callout.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry beak
 
+      The ``beak`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry close
 
+      The ``close`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry actuator
+
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -508,6 +542,8 @@ Related types
       Writes ``action_text``; ``(*control).action_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, CalloutActionTextCapability<Declaring>> action_text
+
+      The action button's text; empty for no action button. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -557,7 +593,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, CalloutLightDismissCapability<Declaring>> light_dismiss
 
-      Default: ``{false}``.
+      Whether a press anywhere outside the callout closes it; without it, presses outside reach the window and only the close mark, Escape or the action close it. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -576,7 +612,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, CalloutPrefersAboveCapability<Declaring>> prefers_above
 
-      Default: ``{false}``.
+      Whether the callout opens above its target rather than below; it moves to the other side when the preferred one has no room. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -595,6 +631,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, CalloutTextCapability<Declaring>> text
 
+      The explanation under the title, wrapped to the callout's width. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> CalloutTitleCapability
@@ -612,6 +650,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, CalloutTitleCapability<Declaring>> title
 
+      The bold first line; empty for none. Must be valid UTF-8 (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ColorDialogAllowAlphaCapability
@@ -628,6 +668,8 @@ Related types
       Writes ``allow_alpha``; ``(*control).allow_alpha = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ColorDialogAllowAlphaCapability<Declaring>> allow_alpha
+
+      Whether the user may choose a translucent color. Off by default, as in Windows Forms, where every chosen color is opaque: the dialog then takes the chosen color as opaque whatever the host returns.
 
 .. cpp:namespace:: gui_forms
 
@@ -669,7 +711,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Color, ColorDialogColorCapability<Declaring>> color
 
-      Default: ``{Color::rgba(0U, 0U, 0U, 255U)}``.
+      The chosen color, and before the dialog is shown the one it starts with (Windows Forms' Color; opaque black by default). An accepted show_dialog writes it. Default: ``{Color::rgba(0U, 0U, 0U, 255U)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -687,6 +729,8 @@ Related types
       Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, ColorDialogTitleCapability<Declaring>> title
+
+      The dialog's title; empty gives the host's own. Windows Forms' dialog has none; the hosts that title their dialog use it. Must be valid UTF-8 without NUL (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -831,6 +875,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, FolderBrowserDialogDescriptionCapability<Declaring>> description
 
+      The text the dialog shows the user: above the tree on Windows, as the title elsewhere. Empty gives the host's own. Valid UTF-8 without NUL (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> FolderBrowserDialogInitialDirectoryCapability
@@ -847,6 +893,8 @@ Related types
       Writes ``initial_directory``; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, FolderBrowserDialogInitialDirectoryCapability<Declaring>> initial_directory
+
+      The folder the dialog starts in when no folder is selected; empty lets the host choose. Valid UTF-8 without NUL (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -875,17 +923,27 @@ Related types
 
    ``#include <gui_forms/controls/font_dialog.hpp>`` (:src:`source <include/gui_forms/controls/font_dialog.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry title
 
+      The ``title`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry preview_well
 
+      The ``preview_well`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry preview_text
+
+      The ``preview_text`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -948,7 +1006,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, FontDialogPreviewTextCapability<Declaring>> preview_text
 
-      Default: ``{"AaBbYyZz 0123"}``.
+      The preview text; invalid UTF-8 throws std::invalid_argument. Default: ``{"AaBbYyZz 0123"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -981,7 +1039,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, FontDialogShowApplyCapability<Declaring>> show_apply
 
-      Default: ``{true}``.
+      Whether the Apply button is shown. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1109,13 +1167,19 @@ Related types
 
    ``#include <gui_forms/controls/modal_layer.hpp>`` (:src:`source <include/gui_forms/controls/modal_layer.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``scrim`` covers the client while content is shown; ``shadow`` lies under the content.
+   The parts it publishes, as dot members (see Control::Parts). ``scrim`` covers the client while content is shown; ``shadow`` lies under the content.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scrim
 
+      The ``scrim`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry shadow
+
+      The ``shadow`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1149,7 +1213,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ModalLayerCloseOnEscapeCapability<Declaring>> close_on_escape
 
-      Default: ``{true}``.
+      Whether Escape inside the layer asks to close it as cancelled (through closing, which may refuse). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1248,7 +1312,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, RibbonToolTipAutoPopDelayCapability<Declaring>> auto_pop_delay
 
-      Default: ``{std::chrono::milliseconds(10000)}``.
+      How long a tooltip stays without input; zero keeps it until the pointer leaves or focus moves. A negative delay throws std::invalid_argument. Default: ``{std::chrono::milliseconds(10000)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1279,7 +1343,7 @@ Related types
 
    ``#include <gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp>`` (:src:`source <include/gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp>`)
 
-   What an enhanced tooltip shows (owner decision RB-13, E3-2): a title, a description, the shortcut, an image, the reason a disabled command is unavailable, and a help topic F1 opens while the tooltip shows. With a ``command``, an empty title, description, shortcut or disabled reason is taken from the command's state when the tooltip opens, and the command's enabled state says whether the target is disabled. A ToolStrip item with a command supplies that command when ``command`` is empty.
+   What an enhanced tooltip shows: a title, a description, the shortcut, an image, the reason a disabled command is unavailable, and a help topic F1 opens while the tooltip shows. With a ``command``, an empty title, description, shortcut or disabled reason is taken from the command's state when the tooltip opens, and the command's enabled state says whether the target is disabled. A ToolStrip item with a command supplies that command when ``command`` is empty.
 
    .. cpp:member:: std::string title
 
@@ -1332,7 +1396,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, RibbonToolTipHelpLineTextCapability<Declaring>> help_line_text
 
-      Default: ``{"Press F1 for more help."}``.
+      The line a tooltip with a help topic shows under a rule. Text that is not valid UTF-8 throws std::invalid_argument. Default: ``{"Press F1 for more help."}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1365,7 +1429,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, RibbonToolTipInitialDelayCapability<Declaring>> initial_delay
 
-      Default: ``{std::chrono::milliseconds(500)}``.
+      How long the pointer rests before a tooltip shows. A negative delay throws std::invalid_argument. Default: ``{std::chrono::milliseconds(500)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1384,7 +1448,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogAddExtensionCapability<Declaring>> add_extension
 
-      Default: ``{true}``.
+      Whether a chosen name without an extension is given one (Windows Forms' AddExtension; on by default): the chosen filter's first extension, unless that filter is any file, else default_ext. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1458,7 +1522,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogCheckFileExistsCapability<Declaring>> check_file_exists
 
-      Default: ``{false}``.
+      Whether the host accepts only a file that exists (Windows Forms' CheckFileExists; off by default for saving). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1477,7 +1541,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogCheckPathExistsCapability<Declaring>> check_path_exists
 
-      Default: ``{true}``.
+      Whether the host accepts only a name in a folder that exists (Windows Forms' CheckPathExists; on by default). macOS's save panel always requires one. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1496,7 +1560,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogCreatePromptCapability<Declaring>> create_prompt
 
-      Default: ``{false}``.
+      Whether the host asks before the user chooses a file that does not exist yet (Windows Forms' CreatePrompt; off by default). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1514,6 +1578,8 @@ Related types
       Writes ``default_ext``; ``(*control).default_ext = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The extension a chosen name without one is given, without its dot (Windows Forms' DefaultExt; a leading dot is removed when set). An extension holding a wildcard, a path separator or a character Windows forbids in a name, or text that is not UTF-8 without NUL, throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogDefaultExtCapability<Declaring>> default_ext
+
+      The extension a chosen name without one is given, without its dot (Windows Forms' DefaultExt; a leading dot is removed when set). An extension holding a wildcard, a path separator or a character Windows forbids in a name, or text that is not UTF-8 without NUL, throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -1553,6 +1619,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogFilterCapability<Declaring>> filter
 
+      The filter in Windows Forms' syntax, as set; filters() holds the host filters it parsed into. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws std::invalid_argument.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> SaveFileDialogFilterIndexCapability
@@ -1569,6 +1637,8 @@ Related types
       Writes ``filter_index``; ``(*control).filter_index = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<std::size_t, SaveFileDialogFilterIndexCapability<Declaring>> filter_index
+
+      The filter the dialog starts with, an index into filters() (Windows Forms' FilterIndex, which counts from one; this counts from zero). After the user accepts it is the filter they had selected, where the host tells; an index past the filters starts the dialog on the first.
 
 .. cpp:namespace:: gui_forms
 
@@ -1587,6 +1657,8 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogInitialDirectoryCapability<Declaring>> initial_directory
 
+      The directory the dialog starts in; empty lets the host choose. Valid UTF-8 without NUL (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> SaveFileDialogOverwritePromptCapability
@@ -1604,7 +1676,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogOverwritePromptCapability<Declaring>> overwrite_prompt
 
-      Default: ``{true}``.
+      Whether the host asks before the user chooses a file that exists (Windows Forms' OverwritePrompt; on by default). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1623,23 +1695,35 @@ Related types
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogTitleCapability<Declaring>> title
 
+      The dialog's title; empty gives the host's own. Valid UTF-8 without NUL (std::invalid_argument).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: TaskDialog::Parts final
 
    ``#include <gui_forms/controls/task_dialog.hpp>`` (:src:`source <include/gui_forms/controls/task_dialog.hpp>`)
 
-   Stage T1 anatomy, as dot members. Its states are Control's.
+   The parts it publishes, as dot members. Its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption_band
 
+      The ``caption_band`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon_image
 
@@ -1647,35 +1731,67 @@ Related types
 
    .. cpp:member:: PartGeometry heading
 
+      The ``heading`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry text
+
+      The ``text`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry input
 
+      The ``input`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry progress
+
+      The ``progress`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry radio_group
 
+      The ``radio_group`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry expander_glyph
+
+      The ``expander_glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry expander_button
 
+      The ``expander_button`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry expanded_text
+
+      The ``expanded_text`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry verification
 
+      The ``verification`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry button_band
+
+      The ``button_band`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_divider
 
+      The ``button_divider`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry button_row
+
+      The ``button_row`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry footnote_band
 
+      The ``footnote_band`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry footnote_icon
+
+      The ``footnote_icon`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry footnote
 
+      The ``footnote`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2306,7 +2422,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void set_diagnostic_overlay(bool enabled) noexcept
 
-   The diagnostic overlay: the invalidation outlines (invalidation_overlay.hpp) and, at the top left, the counters card in each window's overlay plane (renderer, controls and stable ids, measure and arrange passes, paints and damage rectangles, input and focus, wakes and timer ticks, presents and the worst present: the figures the Gallery's Diagnostics panel shows). The counters card shows whenever the overlay is on (decision 3a). It is the process switch: set_diagnostic_overlay(true) sets set_invalidation_overlay_default(true), so every window without a setting of its own shows both; false clears it. It draws nothing into the program's controls and takes no input; a window shows the change at its next present. Any thread.
+   The diagnostic overlay: the invalidation outlines (invalidation_overlay.hpp) and, at the top left, the counters card in each window's overlay plane (renderer, controls and stable ids, measure and arrange passes, paints and damage rectangles, input and focus, wakes and timer ticks, presents and the worst present: the figures the Gallery's Diagnostics panel shows). The counters card shows whenever the overlay is on. It is the process switch: set_diagnostic_overlay(true) sets set_invalidation_overlay_default(true), so every window without a setting of its own shows both; false clears it. It draws nothing into the program's controls and takes no input; a window shows the change at its next present. Any thread.
 
 .. cpp:function:: bool diagnostic_overlay() noexcept
 
@@ -2366,7 +2482,7 @@ Functions, constants and aliases
 
 .. cpp:function:: MessageBoxResult show_message_box(Window& owner, const MessageBoxRequest& request)
 
-   Shows a message box over ``owner``, modally, and returns when it closes (Windows Forms' MessageBox.Show). The host draws the box (owner decision W-Q3): MessageBoxW on Windows, NSAlert on macOS, and a dialog of GUI.Forms controls on X11, through the window's HostServices (capability ``dialogs``). TaskDialog stays the themed, richer dialog drawn in the window. The result is the chosen button. A box the user closes without choosing (Escape or the title bar's close button) returns cancel, or ok for a box whose only button is OK, as in Windows Forms; a Yes/No or Abort, Retry, Ignore box, which the user cannot close without choosing, returns none when the host closes it. The options are presentation: Windows honours both; on X11 either aligns the text to the right; macOS lays its alerts out in the system's own direction and shows the box as without them. Help: the Help button, or F1 while the box is open (with or without the button; macOS has no F1 help, so there only the button asks), raises the owner window's help_requested and then offers the request to its HelpProviders (Window::request_help); the box stays open. Its handlers run inside the host's modal loop: they may open other windows but cannot close the box. When a handler destroys the owner window or disposes a provider, later requests skip what is gone and the box still returns its result. An exception from a help handler is held and thrown by show_message_box once the box has closed. Without a host or without ``dialogs`` the result is refused, with HostServiceError::unsupported. Throws std::invalid_argument for text or a caption that is not valid UTF-8, contains NUL or is longer than HostServices::maximum_dialog_text_bytes, and for an unknown button set, icon, default button or option; throws std::logic_error off the window's UI thread.
+   Shows a message box over ``owner``, modally, and returns when it closes (Windows Forms' MessageBox.Show). The host draws the box (owner decision W-Q3): MessageBoxW on Windows, NSAlert on macOS, and a dialog of GUI.Forms controls on X11, through the window's HostServices (capability ``dialogs``). TaskDialog stays the themed, richer dialog drawn in the window. The result is the chosen button. A box the user closes without choosing (Escape or the title bar's close button) returns cancel, or ok for a box whose only button is OK, as in Windows Forms; a Yes/No or Abort, Retry, Ignore box, which the user cannot close without choosing, returns none when the host closes it. The options are presentation: Windows honors both; on X11 either aligns the text to the right; macOS lays its alerts out in the system's own direction and shows the box as without them. Help: the Help button, or F1 while the box is open (with or without the button; macOS has no F1 help, so there only the button asks), raises the owner window's help_requested and then offers the request to its HelpProviders (Window::request_help); the box stays open. Its handlers run inside the host's modal loop: they may open other windows but cannot close the box. When a handler destroys the owner window or disposes a provider, later requests skip what is gone and the box still returns its result. An exception from a help handler is held and thrown by show_message_box once the box has closed. Without a host or without ``dialogs`` the result is refused, with HostServiceError::unsupported. Throws std::invalid_argument for text or a caption that is not valid UTF-8, contains NUL or is longer than HostServices::maximum_dialog_text_bytes, and for an unknown button set, icon, default button or option; throws std::logic_error off the window's UI thread.
 
 .. cpp:namespace:: gui_forms
 

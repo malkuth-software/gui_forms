@@ -45,11 +45,11 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`Button::Parts <gui_forms::Button::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`Button::States <gui_forms::Button::States>`
      - The anatomy states of a :cpp:class:`Button <gui_forms::Button>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ButtonBase::Parts <gui_forms::ButtonBase::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ButtonBase::States <gui_forms::ButtonBase::States>`
      - The anatomy states of a :cpp:class:`ButtonBase <gui_forms::ButtonBase>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ButtonBaseCapabilities <gui_forms::ButtonBaseCapabilities>`
@@ -77,7 +77,7 @@ Related types
    * - :cpp:class:`ContentPaddingCapability <gui_forms::ContentPaddingCapability>`
      - Insets between the button frame and its image and text content (Padding of the content).
    * - :cpp:class:`DropDownButton::Parts <gui_forms::DropDownButton::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`DropDownButton::States <gui_forms::DropDownButton::States>`
      - The anatomy states of a :cpp:class:`DropDownButton <gui_forms::DropDownButton>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`DropDownButtonCapabilities <gui_forms::DropDownButtonCapabilities>`
@@ -95,13 +95,13 @@ Related types
    * - :cpp:class:`ImageGapCapability <gui_forms::ImageGapCapability>`
      - The space between the image and the text (between zero and 64).
    * - :cpp:class:`LinkLabel::Parts <gui_forms::LinkLabel::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`LinkLabel::States <gui_forms::LinkLabel::States>`
      - The anatomy states of a :cpp:class:`LinkLabel <gui_forms::LinkLabel>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`LinkLabelCapabilities <gui_forms::LinkLabelCapabilities>`
      - Every LinkLabel capability, in the order the declaring class takes them.
    * - :cpp:class:`LinkLabelVisitedCapability <gui_forms::LinkLabelVisitedCapability>`
-     - Whether the link paints in its visited colour (Windows Forms' LinkVisited).
+     - Whether the link paints in its visited color (Windows Forms' LinkVisited).
    * - :cpp:class:`TextAlignmentCapability <gui_forms::TextAlignmentCapability>`
      - Where the text sits in the content area (TextAlign).
    * - :cpp:class:`TextImageRelationCapability <gui_forms::TextImageRelationCapability>`
@@ -111,7 +111,7 @@ Related types
    * - :cpp:class:`WindowCapsule::Parts <gui_forms::WindowCapsule::Parts>`
      - The anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`WindowCapsuleColors <gui_forms::WindowCapsuleColors>`
-     - The colours the capsule's fills and glyphs are drawn in, as authored colours over its theme parts.
+     - The colors the capsule's fills and glyphs are drawn in, as authored colors over its theme parts.
    * - :cpp:class:`WindowCapsuleLook <gui_forms::WindowCapsuleLook>`
      - What a capsule shows: the gesture's state for its window (window_capsule_look), or the resting look.
    * - :cpp:class:`WindowCapsuleMeasures <gui_forms::WindowCapsuleMeasures>`
@@ -127,13 +127,19 @@ Related types
 
    ``#include <gui_forms/controls/button.hpp>`` (:src:`source <include/gui_forms/controls/button.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
 
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry icon
+
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
@@ -141,9 +147,15 @@ Related types
 
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry preselect
 
+      The ``preselect`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -155,25 +167,47 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool preselect
+
+      Whether the control is in the ``preselect`` state.
 
    .. cpp:member:: bool selected
 
+      Whether the control is in the ``selected`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool open
 
+      Whether the control is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether the control is in the ``closed`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -181,17 +215,27 @@ Related types
 
    ``#include <gui_forms/controls/button_base.hpp>`` (:src:`source <include/gui_forms/controls/button_base.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -203,21 +247,39 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool open
 
+      Whether the control is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether the control is in the ``closed`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -352,6 +414,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ButtonDangerCapability<Declaring>> danger
 
+      Whether the button marks a dangerous or irreversible action (skeudoindustrial surfaces, follow-up 5): its parts take the custom state danger, a warning mark leads its content, and a theme that styles the state lights its face from inside with a slow, low glow, steady under reduced motion.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ButtonDefaultButtonCapability
@@ -368,6 +432,8 @@ Related types
       Writes ``default_button``; ``(*control).default_button = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ButtonDefaultButtonCapability<Declaring>> default_button
+
+      Whether the button draws and announces itself as the default button; the window's accept_button writes it through notify_default.
 
 .. cpp:namespace:: gui_forms
 
@@ -386,7 +452,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DialogResult, ButtonDialogResultCapability<Declaring>> dialog_result
 
-      Default: ``{DialogResult::none}``.
+      The result the button gives its window when activated (none: no result); an undefined value throws std::invalid_argument. A change raises dialog_result_changed. Default: ``{DialogResult::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -405,7 +471,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ButtonFlatBorderWidthCapability<Declaring>> flat_border_width
 
-      Default: ``{1.0}``.
+      Border width in logical pixels of a flat button; finite and nonnegative (std::invalid_argument). Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -424,6 +490,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ButtonSelectedCapability<Declaring>> selected
 
+      Whether the button shows as selected (a checked command's push button); a change raises selected_changed.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ButtonUseMnemonicCapability
@@ -441,7 +509,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, ButtonUseMnemonicCapability<Declaring>> use_mnemonic
 
-      Default: ``{true}``.
+      Whether an ampersand in the text marks the access key (UseMnemonic). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -460,7 +528,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ButtonVisualStyle, ButtonVisualStyleChoiceCapability<Declaring>> visual_style
 
-      Default: ``{ButtonVisualStyle::standard}``.
+      Standard, flat, accent or command button. Default: ``{ButtonVisualStyle::standard}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -501,7 +569,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Insets, ContentPaddingCapability<Declaring>> content_padding
 
-      Default: ``{Insets{6.0, 4.0, 6.0, 4.0}}``.
+      Insets between the button frame and its image and text content (Padding of the content). Default: ``{Insets{6.0, 4.0, 6.0, 4.0}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -509,23 +577,39 @@ Related types
 
    ``#include <gui_forms/controls/drop_down_button.hpp>`` (:src:`source <include/gui_forms/controls/drop_down_button.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drop_down
 
+      The ``drop_down`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry disclosure
+
+      The ``disclosure`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry preselect
 
+      The ``preselect`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -537,25 +621,47 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool preselect
+
+      Whether the control is in the ``preselect`` state.
 
    .. cpp:member:: bool selected
 
+      Whether the control is in the ``selected`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool open
 
+      Whether the control is in the ``open`` state.
+
    .. cpp:member:: bool closed
+
+      Whether the control is in the ``closed`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -618,7 +724,7 @@ Related types
 
    .. cpp:member:: PropertyCell<DropDownButtonMode, DropDownButtonDropDownModeCapability<Declaring>> drop_down_mode
 
-      Default: ``{DropDownButtonMode::menu}``.
+      Menu mode routes the whole button to the drop-down; split mode keeps a primary Click region and a disclosure region at drop_down_edge. An unknown mode throws std::invalid_argument and changes nothing. Default: ``{DropDownButtonMode::menu}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -658,6 +764,8 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<bool>, ExpandedStateCapability<Declaring>> expanded_state
 
+      Optional disclosure state for a button that owns a popup or a retained disclosure region: empty is an ordinary push button; false and true expose collapsed and expanded semantics without conflating the pressed visual.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> ImageAlignmentCapability
@@ -675,7 +783,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ContentAlignment, ImageAlignmentCapability<Declaring>> image_alignment
 
-      Default: ``{ContentAlignment::middle_center}``.
+      Where the image sits in the content area (ImageAlign). Default: ``{ContentAlignment::middle_center}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -694,7 +802,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, ImageGapCapability<Declaring>> image_gap
 
-      Default: ``{4.0}``.
+      The space between the image and the text (between zero and 64). Default: ``{4.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -702,15 +810,23 @@ Related types
 
    ``#include <gui_forms/controls/link_label.hpp>`` (:src:`source <include/gui_forms/controls/link_label.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry underline
 
+      The ``underline`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -722,23 +838,43 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool open
+
+      Whether the control is in the ``open`` state.
 
    .. cpp:member:: bool closed
 
+      Whether the control is in the ``closed`` state.
+
    .. cpp:member:: bool visited
+
+      Whether the control is in the ``visited`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -753,7 +889,7 @@ Related types
 
    .. cpp:member:: bool visited
 
-      Whether the link paints in its visited colour (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.
+      Whether the link paints in its visited color (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.
 
 .. cpp:namespace:: gui_forms
 
@@ -761,7 +897,7 @@ Related types
 
    ``#include <gui_forms/controls/link_label_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/link_label_capabilities.hpp>`)
 
-   Whether the link paints in its visited colour (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.
+   Whether the link paints in its visited color (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.
 
 
    .. rubric:: Methods
@@ -771,6 +907,8 @@ Related types
       Writes ``visited``; ``(*control).visited = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, LinkLabelVisitedCapability<Declaring>> visited
+
+      Whether the link paints in its visited color (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.
 
 .. cpp:namespace:: gui_forms
 
@@ -789,7 +927,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ContentAlignment, TextAlignmentCapability<Declaring>> text_alignment
 
-      Default: ``{ContentAlignment::middle_center}``.
+      Where the text sits in the content area (TextAlign). Default: ``{ContentAlignment::middle_center}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -808,7 +946,7 @@ Related types
 
    .. cpp:member:: PropertyCell<TextImageRelation, TextImageRelationCapability<Declaring>> text_image_relation
 
-      Default: ``{TextImageRelation::overlay}``.
+      How the text and the image are placed against each other (TextImageRelation). Default: ``{TextImageRelation::overlay}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -827,7 +965,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, TextLineSpacingCapability<Declaring>> text_line_spacing
 
-      Default: ``{1.25}``.
+      Line height as a multiple of the font's (between 0.75 and 3). Default: ``{1.25}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -839,19 +977,35 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry left_half
 
+      The ``left_half`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry help
+
+      The ``help`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry right_half
 
+      The ``right_half`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry glyph
+
+      The ``glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -859,7 +1013,7 @@ Related types
 
    ``#include <gui_forms/controls/window_capsule.hpp>`` (:src:`source <include/gui_forms/controls/window_capsule.hpp>`)
 
-   The colours the capsule's fills and glyphs are drawn in, as authored colours over its theme parts. The defaults (2026-11-15, standing until a theme supplies capsule colours): a dark face, light glyphs, a green invitation (#2EA043) and a red X (#D1242F).
+   The colors the capsule's fills and glyphs are drawn in, as authored colors over its theme parts. The defaults, which no theme overrides: a dark face, light glyphs, a green invitation (#2EA043) and a red X (#D1242F).
 
    .. cpp:member:: Color face
 

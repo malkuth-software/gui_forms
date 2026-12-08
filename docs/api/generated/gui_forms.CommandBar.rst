@@ -231,7 +231,7 @@ gui_forms::CommandBar
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -263,7 +263,7 @@ gui_forms::CommandBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 7 supported, 32 deferred, 22 excluded, 17 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 9 supported, 32 deferred, 22 excluded, 15 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -313,7 +313,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 7 supp
    * - property
      - ``CausesValidation``
      - ``causes_validation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Controls``
      - ``children``
@@ -425,7 +425,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 7 supp
    * - property
      - ``TabStop``
      - ``tab_stop``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TextDirection``
      - none

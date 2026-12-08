@@ -48,17 +48,17 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`ContentSurface::Parts <gui_forms::ContentSurface::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`ContentSurface::States <gui_forms::ContentSurface::States>`
      - The anatomy states of a :cpp:class:`ContentSurface <gui_forms::ContentSurface>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ContentTextEditor::Parts <gui_forms::ContentTextEditor::Parts>`
-     - Stage T1 anatomy, as dot members: the panel's scrollable parts, then ``content`` (the consumer's frame), ``caret`` (the bar while it shows) and ``selection`` (the union of the highlight's boxes); the focus rectangle is the scrollable base's ``focus`` part.
+     - The parts it publishes, as dot members: the panel's scrollable parts, then ``content`` (the consumer's frame), ``caret`` (the bar while it shows) and ``selection`` (the union of the highlight's boxes); the focus rectangle is the scrollable base's ``focus`` part.
    * - :cpp:class:`ContentTextEditor::States <gui_forms::ContentTextEditor::States>`
      - The anatomy states of a :cpp:class:`ContentTextEditor <gui_forms::ContentTextEditor>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ContentUserEdit <gui_forms::ContentUserEdit>`
      - One user edit the editor accepted (ContentTextEditor::user_edit): its kind (typing, deletion or paste) and whether the input was an unfinished composition.
    * - :cpp:class:`DrawingSurface::Parts <gui_forms::DrawingSurface::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`DrawingSurface::States <gui_forms::DrawingSurface::States>`
      - The anatomy states of a :cpp:class:`DrawingSurface <gui_forms::DrawingSurface>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`DrawingSurfaceBackgroundCapability <gui_forms::DrawingSurfaceBackgroundCapability>`
@@ -106,7 +106,7 @@ Related types
    * - :cpp:class:`NodeId <gui_forms::NodeId>`
      - A node's identity: its slot and the generation the graph issued it.
    * - :cpp:class:`NodeLinkCheck <gui_forms::NodeLinkCheck>`
-     - The compatibility question for one prospective link (node graph gap N6: the graph has no conversion table yet, so the application answers).
+     - The compatibility question for one prospective link (the graph has no conversion table, so the application answers).
    * - :cpp:class:`NodeLinkConnected <gui_forms::NodeLinkConnected>`
      - What ``NodeCanvas::link_connected`` carries after the user connected two ports: the new ``link`` and the ports it runs ``from`` and ``to``.
    * - :cpp:class:`NodePaletteRequest <gui_forms::NodePaletteRequest>`
@@ -120,11 +120,11 @@ Related types
    * - :cpp:class:`PortIndex <gui_forms::PortIndex>`
      - A port's position in its node's port list (not an identity: the list is fixed when the node is added).
    * - :cpp:class:`PortRecord <gui_forms::PortRecord>`
-     - A port: its name (shown and announced), direction, edge, its position along a fixed edge as a fraction from the edge's start (left to right, top to bottom; ignored for an automatic port), its lamp and its socket type (the consumer's number; type conversion arrives with N0's tables).
+     - A port: its name (shown and announced), direction, edge, its position along a fixed edge as a fraction from the edge's start (left to right, top to bottom; ignored for an automatic port), its lamp and its socket type (the consumer's number; the graph converts no types).
    * - :cpp:class:`PortRef <gui_forms::PortRef>`
      - One port of one node.
    * - :cpp:class:`RasterCanvas::Parts <gui_forms::RasterCanvas::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`RasterCanvas::States <gui_forms::RasterCanvas::States>`
      - The anatomy states of a :cpp:class:`RasterCanvas <gui_forms::RasterCanvas>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`RasterCanvasBitmapCapability <gui_forms::RasterCanvasBitmapCapability>`
@@ -166,17 +166,17 @@ Related types
    * - :cpp:class:`SpatialQueryResult <gui_forms::SpatialQueryResult>`
      - What one query found: ``written`` identities stored at the front of the caller's storage, and ``matched`` matches in all.
    * - :cpp:class:`SubSurface <gui_forms::SubSurface>`
-     - A SurfaceRoot whose output is a LiveSurface and whose host is a control of its parent window (design note section 2).
+     - A SurfaceRoot whose output is a LiveSurface and whose host is a control of its parent window.
    * - :cpp:class:`SubSurfaceConfiguration <gui_forms::SubSurfaceConfiguration>`
      - The state both sides agree on in one visible frame (design note section 6), sent by the parent with each content epoch.
    * - :cpp:class:`SubSurfaceContent <gui_forms::SubSurfaceContent>`
      - What a sub-surface shows (stage S2, threaded sub-surfaces design note section 2).
    * - :cpp:class:`SubSurfaceContentUpdate <gui_forms::SubSurfaceContentUpdate>`
-     - One change of a sub-surface's content that must agree with its parent's chrome in the same visible frame (design note section 2, redraw-all): made on the parent's thread, carried with a configuration (SubSurfaceHost::redraw_all), handed to SubSurfaceContent::apply_update on the sub-surface's thread after that configuration is applied and before its first frame, and destroyed there.
+     - One change of a sub-surface's content that must agree with its parent's chrome in the same visible frame: made on the parent's thread, carried with a configuration (SubSurfaceHost::redraw_all), handed to SubSurfaceContent::apply_update on the sub-surface's thread after that configuration is applied and before its first frame, and destroyed there.
    * - :cpp:class:`SubSurfaceEndListener <gui_forms::SubSurfaceEndListener>`
      - Told that a sub-surface's thread ended on its own: its content threw or built no root (state failed).
    * - :cpp:class:`SubSurfaceHost::Parts <gui_forms::SubSurfaceHost::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SubSurfaceHost::States <gui_forms::SubSurfaceHost::States>`
      - The anatomy states of a :cpp:class:`SubSurfaceHost <gui_forms::SubSurfaceHost>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`SubSurfaceInput <gui_forms::SubSurfaceInput>`
@@ -194,7 +194,7 @@ Related types
    * - :cpp:class:`SubSurfaceSemanticsListener <gui_forms::SubSurfaceSemanticsListener>`
      - Told that a sub-surface published a new semantic snapshot (design note section 5).
    * - :cpp:class:`SubSurfaceStatistics <gui_forms::SubSurfaceStatistics>`
-     - Counters of one sub-surface (design note section 8, rules), written by its thread and read by its parent under the channel's lock.
+     - Counters of one sub-surface, written by its thread and read by its parent under the channel's lock.
    * - :cpp:class:`SubSurfaceStopped <gui_forms::SubSurfaceStopped>`
      - How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped when the host stopped it (new content, leaving the window), failed when the content threw or built no root, with what it threw.
    * - :cpp:class:`SubSurfaceThread <gui_forms::SubSurfaceThread>`
@@ -212,17 +212,27 @@ Related types
 
    ``#include <gui_forms/controls/content_surface.hpp>`` (:src:`source <include/gui_forms/controls/content_surface.hpp>`)
 
-   Stage T1 anatomy, as dot members. ``content`` is the composed frame, present while there is a surface; ``veil`` covers the region and ``caption`` holds the status caption while the status is stale, abandoned or failed, which is the ``interrupted`` state.
+   The parts it publishes, as dot members. ``content`` is the composed frame, present while there is a surface; ``veil`` covers the region and ``caption`` holds the status caption while the status is stale, abandoned or failed, which is the ``interrupted`` state.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry veil
 
+      The ``veil`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
 
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -234,15 +244,27 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool interrupted
+
+      Whether the control is in the ``interrupted`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -250,15 +272,23 @@ Related types
 
    ``#include <gui_forms/controls/content_text_editor.hpp>`` (:src:`source <include/gui_forms/controls/content_text_editor.hpp>`)
 
-   Stage T1 anatomy, as dot members: the panel's scrollable parts, then ``content`` (the consumer's frame), ``caret`` (the bar while it shows) and ``selection`` (the union of the highlight's boxes); the focus rectangle is the scrollable base's ``focus`` part.
+   The parts it publishes, as dot members: the panel's scrollable parts, then ``content`` (the consumer's frame), ``caret`` (the bar while it shows) and ``selection`` (the union of the highlight's boxes); the focus rectangle is the scrollable base's ``focus`` part.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caret
 
+      The ``caret`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry selection
+
+      The ``selection`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -270,15 +300,27 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
+
+      Whether the control is in the ``focused`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether the control is in the ``focus_visible`` state.
+
    .. cpp:member:: bool read_only
+
+      Whether the control is in the ``read_only`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -302,13 +344,19 @@ Related types
 
    ``#include <gui_forms/controls/drawing_surface.hpp>`` (:src:`source <include/gui_forms/controls/drawing_surface.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
 
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -320,13 +368,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -345,7 +403,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Color, DrawingSurfaceBackgroundCapability<Declaring>> background
 
-      Default: ``{Color::rgba(0, 0, 0, 0)}``.
+      The fill painted over the bounds before the paint callback (default transparent). Default: ``{Color::rgba(0, 0, 0, 0)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -387,6 +445,8 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, DrawingSurfaceHitTestVisibleCapability<Declaring>> hit_test_visible
 
+      Whether pointer input hits the surface (default false: it passes through to what lies beneath).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> DrawingSurfaceSemanticRoleCapability
@@ -404,7 +464,7 @@ Related types
 
    .. cpp:member:: PropertyCell<SemanticRole, DrawingSurfaceSemanticRoleCapability<Declaring>> semantic_role
 
-      Default: ``{SemanticRole::image}``.
+      The role the surface publishes to accessibility (default image). Default: ``{SemanticRole::image}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -462,7 +522,7 @@ Related types
 
    ``#include <gui_forms/controls/link_flow_effects.hpp>`` (:src:`source <include/gui_forms/controls/link_flow_effects.hpp>`)
 
-   The flow: one dashed stroke per link, its dash pattern moved along the link by the phase. ``dots`` are round beads half the link's width every ``spacing``; ``dashes`` are breaks half a pitch long, a little wider than the link. The colour is the frame's primary colour.
+   The flow: one dashed stroke per link, its dash pattern moved along the link by the phase. ``dots`` are round beads half the link's width every ``spacing``; ``dashes`` are breaks half a pitch long, a little wider than the link. The color is the frame's primary color.
 
 
    .. rubric:: Methods
@@ -843,7 +903,7 @@ Related types
 
    ``#include <gui_forms/controls/node_canvas.hpp>`` (:src:`source <include/gui_forms/controls/node_canvas.hpp>`)
 
-   The compatibility question for one prospective link (node graph gap N6: the graph has no conversion table yet, so the application answers). The canvas fills the ports and their socket types and ``accepted`` with its default, equal socket types; the check_link target may change ``accepted``. Asked for every magnet candidate and before every connect.
+   The compatibility question for one prospective link (the graph has no conversion table, so the application answers). The canvas fills the ports and their socket types and ``accepted`` with its default, equal socket types; the check_link target may change ``accepted``. Asked for every magnet candidate and before every connect.
 
    .. cpp:member:: PortRef from
 
@@ -955,7 +1015,7 @@ Related types
 
    ``#include <gui_forms/controls/node_graph.hpp>`` (:src:`source <include/gui_forms/controls/node_graph.hpp>`)
 
-   A port: its name (shown and announced), direction, edge, its position along a fixed edge as a fraction from the edge's start (left to right, top to bottom; ignored for an automatic port), its lamp and its socket type (the consumer's number; type conversion arrives with N0's tables). An input takes one link; an output any number.
+   A port: its name (shown and announced), direction, edge, its position along a fixed edge as a fraction from the edge's start (left to right, top to bottom; ignored for an automatic port), its lamp and its socket type (the consumer's number; the graph converts no types). An input takes one link; an output any number.
 
    .. cpp:member:: std::string name
 
@@ -995,15 +1055,23 @@ Related types
 
    ``#include <gui_forms/controls/raster_canvas.hpp>`` (:src:`source <include/gui_forms/controls/raster_canvas.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry image
 
+      The ``image`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1015,13 +1083,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1061,7 +1139,7 @@ Related types
 
    .. cpp:member:: PropertyCell<Color, RasterCanvasCanvasBackgroundCapability<Declaring>> canvas_background
 
-      Default: ``{Color::rgba(112, 118, 126)}``.
+      The fill around the bitmap. Default: ``{Color::rgba(112, 118, 126)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1119,7 +1197,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ImageSampling, RasterCanvasSamplingCapability<Declaring>> sampling
 
-      Default: ``{ImageSampling::nearest}``.
+      How magnified or reduced pixels are sampled (default nearest). A value outside the enumeration throws std::invalid_argument. Default: ``{ImageSampling::nearest}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1138,7 +1216,7 @@ Related types
 
    .. cpp:member:: PropertyCell<double, RasterCanvasTransparencyCellSizeCapability<Declaring>> transparency_cell_size
 
-      Default: ``{0.0}``.
+      The checkerboard cell size in client units, 2 to 128; zero (the default) selects an adaptive bounded size. Any other value throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1157,7 +1235,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, RasterCanvasTransparencyGridCapability<Declaring>> transparency_grid
 
-      Default: ``{true}``.
+      Whether transparent pixels show a checkerboard (default true). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1489,7 +1567,7 @@ Related types
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface.hpp>`)
 
-   A SurfaceRoot whose output is a LiveSurface and whose host is a control of its parent window (design note section 2). Made, run and destroyed by a SubSurfaceThread on the thread it owns; every member is that thread's (SurfaceRoot::check_access). Controls inside see window() null.
+   A SurfaceRoot whose output is a LiveSurface and whose host is a control of its parent window. Made, run and destroyed by a SubSurfaceThread on the thread it owns; every member is that thread's (SurfaceRoot::check_access). Controls inside see window() null.
 
 
    .. rubric:: Construction
@@ -1523,7 +1601,7 @@ Related types
 
    .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, std::span<const Rect> requested_damage)
 
-      Damage-preserving paint (stage DP): one lease and one receipt for a bounded set of rectangles, each painted under its own clip so pixels between them are untouched. Rectangles that overlap or nearly touch are merged first; more than DamageRegion::maximum_rectangles collapse to their bounds. An empty set paints the accumulated damage rectangles rather than their bounding box.
+      Damage-preserving paint: one lease and one receipt for a bounded set of rectangles, each painted under its own clip so pixels between them are untouched. Rectangles that overlap or nearly touch are merged first; more than DamageRegion::maximum_rectangles collapse to their bounds. An empty set paints the accumulated damage rectangles rather than their bounding box.
 
    .. cpp:function:: DamageRegion take_damage()
 
@@ -1569,7 +1647,7 @@ Related types
 
    .. cpp:member:: std::shared_ptr<const Theme> theme
 
-      The environment (design note sections 3 and 6): the parent's application theme, an immutable snapshot shared, never mutated, across the threads (null keeps the one in force), and the parent's presentation settings (text scale, colour scheme, reduced motion and the rest), applied before the theme so the theme is shown in the new scheme.
+      The environment: the parent's application theme, an immutable snapshot shared, never mutated, across the threads (null keeps the one in force), and the parent's presentation settings (text scale, color scheme, reduced motion and the rest), applied before the theme so the theme is shown in the new scheme.
 
    .. cpp:member:: PresentationSettings presentation
 
@@ -1614,7 +1692,7 @@ Related types
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface.hpp>`)
 
-   One change of a sub-surface's content that must agree with its parent's chrome in the same visible frame (design note section 2, redraw-all): made on the parent's thread, carried with a configuration (SubSurfaceHost::redraw_all), handed to SubSurfaceContent::apply_update on the sub-surface's thread after that configuration is applied and before its first frame, and destroyed there. Each update is complete, so of updates sent before the sub-surface applied any only the newest is applied (statistics: updates_coalesced). A content downcasts it to the type it made.
+   One change of a sub-surface's content that must agree with its parent's chrome in the same visible frame: made on the parent's thread, carried with a configuration (SubSurfaceHost::redraw_all), handed to SubSurfaceContent::apply_update on the sub-surface's thread after that configuration is applied and before its first frame, and destroyed there. Each update is complete, so of updates sent before the sub-surface applied any only the newest is applied (statistics: updates_coalesced). A content downcasts it to the type it made.
 
 .. cpp:namespace:: gui_forms
 
@@ -1637,13 +1715,19 @@ Related types
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``content`` is the composed sub-surface frame, present once the sub-surface has a LiveSurface; the sub-surface's own controls are parts of its tree, not of the host.
+   The parts it publishes, as dot members (see Control::Parts). ``content`` is the composed sub-surface frame, present once the sub-surface has a LiveSurface; the sub-surface's own controls are parts of its tree, not of the host.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
 
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1655,13 +1739,23 @@ Related types
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1852,7 +1946,7 @@ Related types
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface.hpp>`)
 
-   Counters of one sub-surface (design note section 8, rules), written by its thread and read by its parent under the channel's lock.
+   Counters of one sub-surface, written by its thread and read by its parent under the channel's lock.
 
    .. cpp:member:: std::uint64_t configurations_received
 
@@ -1896,13 +1990,13 @@ Related types
 
    .. cpp:member:: std::uint64_t deadline_wakes
 
-      Display pacing (design note section 8): frames rendered because the window did not show the previous one within one and a half refreshes, and the refreshes those waits missed. Frames shown are in the LiveSurface's presentation record.
+      Display pacing: frames rendered because the window did not show the previous one within one and a half refreshes, and the refreshes those waits missed. Frames shown are in the LiveSurface's presentation record.
 
    .. cpp:member:: std::uint64_t missed_frames
 
    .. cpp:member:: std::uint64_t inputs_received
 
-      Input (design note section 4): events posted, events the tree dispatched (in posting order), the sequence of the newest dispatched, and the unhandled keys sent back to the parent. A queued pointer move replaced by a newer one of the same pointer is coalesced (received but never dispatched); an event refused because the queue held maximum_deferred_inputs is rejected (not received). Nothing else is dropped while running.
+      Input: events posted, events the tree dispatched (in posting order), the sequence of the newest dispatched, and the unhandled keys sent back to the parent. A queued pointer move replaced by a newer one of the same pointer is coalesced (received but never dispatched); an event refused because the queue held maximum_deferred_inputs is rejected (not received). Nothing else is dropped while running.
 
    .. cpp:member:: std::uint64_t inputs_dispatched
 
@@ -1916,7 +2010,7 @@ Related types
 
    .. cpp:member:: std::uint64_t requests_posted
 
-      Requests (design note section 15): posted to the parent, revoked by the sub-surface, outcomes received, and outcomes for a request the sub-surface had already revoked (dropped).
+      Requests: posted to the parent, revoked by the sub-surface, outcomes received, and outcomes for a request the sub-surface had already revoked (dropped).
 
    .. cpp:member:: std::uint64_t requests_revoked
 
@@ -1926,7 +2020,7 @@ Related types
 
    .. cpp:member:: std::uint64_t semantic_snapshots_published
 
-      Accessibility (design note section 5): semantic snapshots published (one per turn in which the tree's semantic generation moved and a snapshot was wanted: see take_semantics), and the posted semantic actions the tree performed and refused.
+      Accessibility: semantic snapshots published (one per turn in which the tree's semantic generation moved and a snapshot was wanted: see take_semantics), and the posted semantic actions the tree performed and refused.
 
    .. cpp:member:: std::uint64_t semantic_actions_performed
 
@@ -1959,7 +2053,7 @@ Related types
 
    .. cpp:function:: SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content, std::shared_ptr<LiveSurface> surface, std::shared_ptr<const Theme> theme, std::unique_ptr<PaintFramebuffer> text_measure, std::shared_ptr<const Theme> layered_user_theme = {})
 
-      Starts the thread. It makes ApplicationResources of its own showing ``theme``, calls content.build_root(), makes a SubSurface of the root, and waits for the first configuration: it produces nothing before the first agreed size (resize rule 5). It publishes into ``surface``, reconfiguring it whenever the device size changes. ``text_measure``, if not null, is a framebuffer made by the parent whose painter measures the sub-surface's text for its whole life (any size; one pixel will do); without one, text is measured by the estimate. ``layered_user_theme``, if not null, is the parent's user theme under the layered policy (ApplicationResources::user_theme_ptr), selected in the sub-surface's resources before its root exists, so its rules reach every part there as they do in the parent (design note section 14); a user theme replacing the program's arrives as ``theme`` itself. Null content, surface or theme, or a ``layered_user_theme`` not compiled as a user theme, is std::invalid_argument; a thread the system refuses is std::system_error.
+      Starts the thread. It makes ApplicationResources of its own showing ``theme``, calls content.build_root(), makes a SubSurface of the root, and waits for the first configuration: it produces nothing before the first agreed size (resize rule 5). It publishes into ``surface``, reconfiguring it whenever the device size changes. ``text_measure``, if not null, is a framebuffer made by the parent whose painter measures the sub-surface's text for its whole life (any size; one pixel will do); without one, text is measured by the estimate. ``layered_user_theme``, if not null, is the parent's user theme under the layered policy (ApplicationResources::user_theme_ptr), selected in the sub-surface's resources before its root exists, so its rules reach every part there as they do in the parent; a user theme replacing the program's arrives as ``theme`` itself. Null content, surface or theme, or a ``layered_user_theme`` not compiled as a user theme, is std::invalid_argument; a thread the system refuses is std::system_error.
 
 
    .. rubric:: Properties
@@ -2013,7 +2107,7 @@ Related types
 
    .. cpp:function:: void set_request_target(WindowDispatcher parent, std::weak_ptr<SubSurfaceRequestTarget> target)
 
-      Where requests go (design note section 15): posted through ``parent`` to ``target``, held weakly. Replaces any earlier target; an empty one receives nothing and the sub-surface posts nothing.
+      Where requests go: posted through ``parent`` to ``target``, held weakly. Replaces any earlier target; an empty one receives nothing and the sub-surface posts nothing.
 
    .. cpp:function:: void set_semantics_listener(WindowDispatcher parent, std::weak_ptr<SubSurfaceSemanticsListener> target)
 
@@ -2427,7 +2521,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Color link_flow_mark_colour(const CanvasLook& look) noexcept
 
-   The colour the canvas gives the flow as its primary effect colour: the canvas's own colour from ``look``, opaque.
+   The color the canvas gives the flow as its primary effect color: the canvas's own color from ``look``, opaque.
 
 .. cpp:function:: void register_link_flow_effects(EffectRegistry& registry)
 
@@ -2517,7 +2611,7 @@ Functions, constants and aliases
 
 .. cpp:function:: SceneViewTransform scene_framed(const SceneViewTransform& view, const WorldRect& world, Size size, double margin, SceneZoomRange range) noexcept
 
-   The view showing ``world`` centred in a viewport of ``size``, with ``margin`` view units around it, at the largest zoom in ``range`` that fits. An empty world rectangle keeps the view's zoom and centres the rectangle; a viewport smaller than twice the margin, or a world rectangle that is not valid_world_rect, returns ``view`` unchanged.
+   The view showing ``world`` centered in a viewport of ``size``, with ``margin`` view units around it, at the largest zoom in ``range`` that fits. An empty world rectangle keeps the view's zoom and centers the rectangle; a viewport smaller than twice the margin, or a world rectangle that is not valid_world_rect, returns ``view`` unchanged.
 
 .. cpp:function:: bool valid_scene_detail_thresholds(const SceneDetailThresholds& thresholds) noexcept
 
@@ -2591,4 +2685,4 @@ Functions, constants and aliases
 
 .. cpp:function:: inline WorldRect world_rect_inflated(const WorldRect& rect, double margin) noexcept
 
-   ``rect`` grown by ``margin`` on every side (a negative margin shrinks it, never below an empty rectangle at its centre).
+   ``rect`` grown by ``margin`` on every side (a negative margin shrinks it, never below an empty rectangle at its center).

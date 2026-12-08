@@ -27,11 +27,11 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
-    // Media (stage VA, section 8): its contain has no floor but its fit's.
+    // Media: its contain has no floor but its fit's.
     [[nodiscard]] bool shows_media_content() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members: Panel's parts and the image.
+    // The parts it publishes, as dot members: Panel's parts and the image.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -58,8 +58,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event; an override calls the base. Only the
-    // properties with a Windows Forms On<Property>Changed have one.
+    // raises the property's change event, if it has one; an override calls
+    // the base. Only the properties with a Windows Forms On<Property>Changed
+    // have one.
     virtual void on_size_mode_changed();
 
 private:

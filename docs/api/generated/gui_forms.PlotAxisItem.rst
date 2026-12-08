@@ -187,7 +187,7 @@ gui_forms::PlotAxisItem
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 2 supported, 0 deferred, 0 excluded, 8 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 1 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -201,27 +201,27 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 2 su
    * - property
      - GUI.Forms-only
      - ``auto_fit``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``direction``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``follow_span``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``label``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``maximum``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``minimum``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``revision``
@@ -229,7 +229,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 2 su
    * - property
      - GUI.Forms-only
      - ``scale``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``axis_description``

@@ -15,8 +15,8 @@
 
 namespace gui_forms {
 
-// Control anatomy: the named parts and states a control type publishes
-// (design language §8.1 and §8.4; stage T1). Part and state names are a
+// Control anatomy: the named parts and states a control type publishes.
+// Part and state names are a
 // versioned public contract. Within a major version names are only added,
 // never renamed or removed. Names are stored in snake_case and the C++
 // enumerators below match them one to one; theme and form documents write
@@ -60,7 +60,7 @@ enum class PartRole : std::uint8_t {
     drop,
     // A content picture drawn exactly as given, never tinted, dimmed or
     // resized by a theme (T2 GIVEN H1-1), such as the docking stamp's
-    // snapshot. Disabled greys a control's chrome (its labels' text colour
+    // snapshot. Disabled grays a control's chrome (its labels' text color
     // and its highlighting: edge, well, plates), never its content; an icon
     // is chrome, an image is content.
     image,
@@ -76,10 +76,10 @@ enum class PartRole : std::uint8_t {
     // The plot roles (IMGUI_IMPLOT_STUDY B.4): an axis line, its tick marks
     // and tick labels, the major and minor grid, the legend frame and its
     // entries, a series marker, the crosshair, an annotation label, the
-    // colour scale bar and a series' line or swatch. Before a theme binds
+    // color scale bar and a series' line or swatch. Before a theme binds
     // them the built-in recipe draws the lines (axis, tick, grid_major,
     // grid_minor, crosshair) as a divider, the texts (tick_label,
-    // legend_entry, annotation) as a label, the legend as a face, the colour
+    // legend_entry, annotation) as a label, the legend as a face, the color
     // scale as a well, and marker and series as an indicator.
     axis,
     tick,
@@ -96,12 +96,12 @@ enum class PartRole : std::uint8_t {
     // The dial roles (row 2.5; owner option (a), 2026-11-09), appended.
     // `arc` is a stroked arc of the circle inscribed in the part's bounds,
     // from PartPaint::arc's start through its sweep: a gauge's track, its
-    // value and its alarm segments. `needle` is a pointer from the centre
+    // value and its alarm segments. `needle` is a pointer from the center
     // of the part's bounds out to the inscribed circle at
     // PartPaint::arc's start: a gauge's or a dial's pointer. `beak` is a
     // callout's pointer, a triangle in the part's bounds whose tip lies at
     // the middle of the edge its arrow mark names (towards the target),
-    // drawn in the face's colours. `scrim` dims what lies behind an
+    // drawn in the face's colors. `scrim` dims what lies behind an
     // in-window modal layer, over the part's bounds.
     arc,
     needle,
@@ -238,9 +238,9 @@ struct GUI_FORMS_API ItemSystemIndex final {
 };
 
 // A position in the theme's accent ramp (design language §8.5; owner
-// decision RB-22): the ordered colours a theme offers for telling sets of
+// decision RB-22): the ordered colors a theme offers for telling sets of
 // items apart, such as a ribbon's contextual tab sets. Index 0 is the ramp's
-// first colour; an index past the end of a theme's ramp wraps around it.
+// first color; an index past the end of a theme's ramp wraps around it.
 // A part or item carries one as data, not as a state.
 struct GUI_FORMS_API AccentIndex final {
     std::uint8_t value{};
@@ -334,7 +334,7 @@ inline constexpr CustomStateDeclaration pinned_custom_state{.name = "pinned"};
 inline constexpr std::array<CustomStateDeclaration, 2> admitted_custom_states{
     {modified_custom_state, pinned_custom_state}};
 
-// One kind of repeated item a control paints (owner decision 5): a list
+// One kind of repeated item a control paints: a list
 // row, a tree node, a details-view column header. `name` is the system's
 // registered name in the schema ("item", "column"). Item part names are
 // unique within the control, across its own parts and every item system, so
@@ -376,10 +376,10 @@ struct GUI_FORMS_API PartGeometry final {
     AnatomyStateSet states{};
     // The accent the part is tinted with, or none (see AccentIndex).
     stxlib::Optional<AccentIndex> accent{};
-    // The colour the part shows as its content, or none: a colour swatch's
-    // sample (PartPaint::content_color; owner decision W-7).
+    // The color the part shows as its content, or none: a color swatch's
+    // sample.
     stxlib::Optional<Color> content_color{};
-    // The colours the application authored for the part, or none
+    // The colors the application authored for the part, or none
     // (PartPaint::authored_background and authored_foreground; owner
     // decision T4-1).
     stxlib::Optional<Color> authored_background{};
@@ -470,7 +470,7 @@ struct GUI_FORMS_API PartGeometryBuffer final {
 [[nodiscard]] GUI_FORMS_API bool declares_part_state(const PartDeclaration& part,
                                        AnatomyState state) noexcept;
 
-// Typed records (stage T1). C++ reads a control's parts and states as dot
+// Typed records. C++ reads a control's parts and states as dot
 // members of a record (`parts.thumb.bounds`, `states.pressed`); registered
 // names are identities for documents and tools only. A field table pairs
 // each record member with the declaration it publishes, so a type's

@@ -5,14 +5,14 @@
 // "three emitters"):
 // - bake/rasterize: pixels at a size, premultiplied BGRA, for an image
 //   resource, an import (Plan Paint) or a cached part raster;
-// - role_coverage: one coverage mask per colour role (each slot the file
+// - role_coverage: one coverage mask per color role (each slot the file
 //   leaves open), so a theme recolours an icon at present time without
 //   baking it again;
 // - paint: the drawing's paths, paints, clips, groups and masks through a
 //   Painter, under its transform (masks and overlapping clips as groups'
 //   vector masks, PaintGroupMask).
 //
-// Slots are the colours the file leaves open: `currentColor` and each CSS
+// Slots are the colors the file leaves open: `currentColor` and each CSS
 // variable a paint names, `var(--accent, #3366cc)` being the role "accent"
 // with that fallback (Q2(b)). VectorColours fills them; an unfilled slot
 // takes the file's fallback.
@@ -46,13 +46,13 @@ struct VectorDrawingState;
 struct VectorDrawingAccess;
 } // namespace detail
 
-// One role's colour.
+// One role's color.
 struct GUI_FORMS_API VectorSlotColour final {
     std::string name{};
     Color color{};
 };
 
-// The colours a drawing is played in: `current_color` for currentColor,
+// The colors a drawing is played in: `current_color` for currentColor,
 // `slots` by role name; a role neither names takes the file's fallback.
 struct GUI_FORMS_API VectorColours final {
     Color current_color{0U, 0U, 0U, 255U};

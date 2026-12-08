@@ -25,7 +25,7 @@ class Painter;
 // map here; OwnerDrawVariable's per-item measuring is not part of the seam.
 enum class ItemDrawMode : std::uint8_t { normal, owner_draw };
 
-// One item's content to paint (owner decision W-Q6), raised while the
+// One item's content to paint, raised while the
 // control paints, after the item's plate and selection and before its focus
 // cue. `painter` is the control's, borrowed for the call, in the control's
 // local coordinates and clipped to `content`; the handler draws with it and
@@ -34,7 +34,7 @@ enum class ItemDrawMode : std::uint8_t { normal, owner_draw };
 // `stable_id` its identity, borrowed for the call; `column` is the column
 // of a cell in a view with columns (0 for the item's own content, n for its
 // sub-item in column n, as Windows Forms' DrawSubItem), else 0. `states`
-// are the item's anatomy states, and `text` and `font` are the colour and
+// are the item's anatomy states, and `text` and `font` are the color and
 // font the control's default content uses for them, so that owner-drawn
 // text can match. A handler sets `draw_default` to have the control draw
 // its default content over what the handler drew.
@@ -53,8 +53,8 @@ struct GUI_FORMS_API ItemContentPaint final {
     bool draw_default{};
 };
 
-// The text colour `family`'s recipe gives `control` for an item in
-// `states`: the colour a control's default item content is drawn in, which
+// The text color `family`'s recipe gives `control` for an item in
+// `states`: the color a control's default item content is drawn in, which
 // it reports as ItemContentPaint::text.
 [[nodiscard]] GUI_FORMS_API Color item_content_text(const Control& control, ControlVisualRole family,
                                       AnatomyStateSet states) noexcept;

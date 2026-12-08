@@ -101,7 +101,7 @@ enum class DirtyKind : std::uint8_t {
     // for the kinds in its pending touch's `subtree`. Reached by no Dirty
     // value; set by a touch that owes a subtree.
     subtree,
-    // A state mark (stage C, 2.6): the control's published states may have
+    // A state mark: the control's published states may have
     // changed; the settle decides once, from its final state, whether that
     // needs a paint mark, a remembered variant or nothing. Reached by no
     // Dirty value; set by a touch that owes `states`.
@@ -179,7 +179,7 @@ inline constexpr std::size_t frame_bit_count = static_cast<std::size_t>(FrameBit
 // frame_kinds_ keeps one summary bit per frame bit in a byte.
 static_assert(frame_bit_count <= 8U, "FrameBit's summary is one byte");
 
-// What the surface keeps of whether a control is shown (E-1, decision 4),
+// What the surface keeps of whether a control is shown,
 // written where each is known: a control is shown when no hidden bit is set
 // on it or on any ancestor and no out_of_view bit on it.
 enum class ShownBit : std::uint8_t {
@@ -212,7 +212,7 @@ struct GUI_FORMS_API SurfaceFacts final {
     bool active{true};
     // Whether the focused control shows its focus cue.
     bool focus_cue_visible{};
-    // The surface's theme choice (stage C, 2.8): a control's chosen theme is
+    // The surface's theme choice: a control's chosen theme is
     // its nearest own override, else the window's theme override, else the
     // application theme of the window's resources (read live), else the
     // default. Both observed: the window's overrides keep the override (the
@@ -227,7 +227,7 @@ struct GUI_FORMS_API SurfaceFacts final {
     const Record* focused{};
 };
 
-// Whether a subtree mark changes only published states (stage C, 2.6): the
+// Whether a subtree mark changes only published states: the
 // window's activity (activity) or a control's enablement (enablement), so
 // that a descendant whose type follows the framework's states may present
 // a remembered variant instead of running its routine. `none` for every

@@ -125,7 +125,7 @@ gui_forms::PlotAnnotationItem
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 0 supported, 0 deferred, 0 excluded, 4 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 3 supported, 0 deferred, 0 excluded, 1 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -139,15 +139,15 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 0 su
    * - property
      - GUI.Forms-only
      - ``text``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``x``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``y``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``plot_annotation_item_property_entries``

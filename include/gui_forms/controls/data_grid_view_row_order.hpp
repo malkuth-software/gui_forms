@@ -50,12 +50,12 @@ struct GUI_FORMS_API DataGridViewRowPosition final {
 };
 
 
-// The application side of a virtual grid's window mode (owner decision W-5):
+// The application side of a virtual grid's window mode:
 // the application keeps the rows' order, and the grid asks for the IDs at
 // the positions it shows (plus a margin) instead of holding the whole order.
 // Calls arrive on the grid's UI thread; the source may not mutate the grid
-// from inside one. IDs are not empty, valid UTF-8 and unique, as for
-// set_virtual_rows.
+// from inside one. IDs follow the StableId rule (valid_stable_id) and are
+// unique, as for set_virtual_rows.
 class GUI_FORMS_API DataGridViewRowWindowSource {
 public:
     virtual ~DataGridViewRowWindowSource();
@@ -68,7 +68,7 @@ public:
     [[nodiscard]] virtual stxlib::Optional<DataGridViewRowPosition> row_position(const DataGridViewRowId& row) const = 0;
 };
 
-// How a virtual grid holds its rows' order (owner decision W-5). edit: the
+// How a virtual grid holds its rows' order. edit: the
 // grid holds every ID in a chunked order index and the program reports
 // inserts, removals and moves by ID, each costing in proportion to the change.
 // window: the grid holds only the IDs around the rows it shows and asks a
@@ -145,7 +145,7 @@ struct GUI_FORMS_API DataGridViewRowOrderStatistics final {
     std::uint64_t mode_switches{};
 };
 
-// A virtual grid's row order (owner decision W-5), renderer-free: the IDs in
+// A virtual grid's row order, renderer-free: the IDs in
 // presentation order in one of two modes.
 //
 // Edit mode keeps every ID in chunks of at most 2 * chunk_capacity IDs, in
@@ -163,8 +163,8 @@ struct GUI_FORMS_API DataGridViewRowOrderStatistics final {
 // for are not all held, and any reported change discards it. An ID outside
 // the window is asked of the source, one at a time.
 //
-// The order validates what the program reports in edit mode (IDs not empty,
-// valid UTF-8, unique, and present when removed or moved) and throws
+// The order validates what the program reports in edit mode (IDs that
+// follow the StableId rule, unique, and present when removed or moved) and throws
 // std::invalid_argument, changing nothing; in window mode the source is
 // trusted. Single UI thread.
 class GUI_FORMS_API DataGridViewRowOrder final {

@@ -30,7 +30,7 @@ gui_forms::LcdGauge
          How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.
 
       **lamp_color** : ``stxlib::Optional<Color>``
-         The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+         The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
       **lamp_level** : ``double``, read-only
          The lamp's level now, 0 to 1, before the ceiling.
@@ -80,7 +80,7 @@ gui_forms::LcdGauge
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
    .. cpp:function:: double lamp_level() const noexcept
 
@@ -137,7 +137,7 @@ gui_forms::LcdGauge
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
@@ -164,7 +164,7 @@ gui_forms::LcdGauge
 
       *Protected.*
 
-      Overrides ``RangeControl::on_value_changed``: on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      Overrides ``RangeControl::on_value_changed``: on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
@@ -176,7 +176,7 @@ gui_forms::LcdGauge
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 3 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 0 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -194,11 +194,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 5 su
    * - property
      - GUI.Forms-only
      - ``backlight``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_color``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_level``
@@ -214,7 +214,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 5 su
    * - method
      - GUI.Forms-only
      - ``lcd_gauge_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``note_activity``

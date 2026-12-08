@@ -58,6 +58,6 @@ A text color command:
 
 .. code-block:: cpp
 
-   std::shared_ptr<gf::Command> colour = std::make_shared<gf::Command>("doc.colour", "Font colour");
-   std::shared_ptr<gf::ColorCommand> command = std::make_shared<gf::ColorCommand>(colour);
+   std::shared_ptr<gf::Command> color = std::make_shared<gf::Command>("doc.colour", "Font color");
+   std::shared_ptr<gf::ColorCommand> command = std::make_shared<gf::ColorCommand>(color);
    (*command).commit(stxlib::Optional<gf::Color>::of(gf::Color::rgba(192, 0, 0)), "doc.picker");   // dark red, now the first recent color

@@ -101,7 +101,7 @@ def render_page(manifest: dict[str, object]) -> str:
         "",
         "Generated from `manifests/winforms-divergences.json` by",
         "`python3 tools/winforms_divergences.py render`; do not edit. GUI.Forms matches the",
-        "documented observable behaviour of Windows Forms, not its internals or timings, and",
+        "documented observable behavior of Windows Forms, not its internals or timings, and",
         "records every difference here with its reason and the decision behind it.",
         "",
     ]

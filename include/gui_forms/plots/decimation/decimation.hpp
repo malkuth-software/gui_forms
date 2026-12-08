@@ -24,9 +24,9 @@
 //    minimum and maximum come from O(log n) buckets, so a frame costs
 //    O(columns · log n), not O(n). Its envelope equals the linear one
 //    element for element.
-// 4. Occupancy (scatter): one marker per occupied device pixel, centred on
-//    the pixel's centre. Exact for opaque markers of one colour whose
-//    centres are snapped to pixel centres: every point in a pixel draws the
+// 4. Occupancy (scatter): one marker per occupied device pixel, centered on
+//    the pixel's center. Exact for opaque markers of one color whose
+//    centers are snapped to pixel centers: every point in a pixel draws the
 //    same marker.
 // 5. Binning: fixed bins, right-open with the last bin closed; NaN and
 //    out-of-range values counted apart.
@@ -245,8 +245,8 @@ public:
     [[nodiscard]] std::size_t columns() const noexcept { return columns_; }
     [[nodiscard]] std::size_t rows() const noexcept { return rows_; }
 
-    // Writes to `out` one centre per occupied device pixel of `transform`'s
-    // plot, in the order the pixels were first hit, at the pixel's centre in
+    // Writes to `out` one center per occupied device pixel of `transform`'s
+    // plot, in the order the pixels were first hit, at the pixel's center in
     // logical units; points outside the plot or with a NaN coordinate are
     // skipped. The grid must have been reserved at least at the plot's
     // device size (else nothing is written and truncated is set).

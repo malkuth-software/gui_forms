@@ -67,7 +67,7 @@ public:
     /// retains the normal defaults; large-document consumers choose a budget.
     Window(Control::Ptr root, Size client_size, ImageRegistryLimits image_limits);
     /// Shares an application's image registry and theme with every other
-    /// Window constructed with the same resources (stage DK decision 8): an
+    /// Window constructed with the same resources: an
     /// ImageId, an ImageList and the theme hold in all of them, so a control
     /// subtree moved between them keeps its images. Null resources are
     /// std::invalid_argument; resources made on another thread are
@@ -140,7 +140,7 @@ public:
     // Records one live-surface frame the host copied to the screen. Live
     // frames carry no paint receipt; this only counts their cost.
     void notify_live_presented(std::uint64_t duration_nanoseconds, PresentedArea presented);
-    // Called by a host when it attaches this window (stage DP). Throws
+    // Called by a host when it attaches this window. Throws
     // std::invalid_argument when the declared contract version is older than
     // paint_contract_version, or claims version 2 or later without partial
     // present: such a host fails attachment rather than presenting in a
@@ -169,7 +169,7 @@ public:
     // the surface's producer paces to the window's frame source. Once per
     // surface per tick, however many fragments showed it. UI thread.
     void report_live_surface_shown(LiveSurface& surface, std::uint64_t generation) const noexcept;
-    // Content pairing (stage S2, design note section 6): the surface
+    // Content pairing: the surface
     // registered for `control` must next show a frame published with a
     // content tag of at least `content_tag`. Until one is published, the next
     // present tick keeps the previous frame on screen (a pairing wait); the
@@ -207,10 +207,10 @@ public:
     void set_live_surface_idle_waiting(bool waiting);
 
     // Opens `content`, a live detached root, in a native popup window owned
-    // by this window (owner, 2026-11-04; native_popup.hpp), at `bounds` in
+    // by this window, at `bounds` in
     // this window's client area (logical units; each extent 1 to 32768),
     // kept inside the work area of its monitor. Only a true root window has
-    // this capability: a sub-surface is not a Window (owner, 2026-11-05).
+    // this capability: a sub-surface is not a Window.
     // `owner` is a live, visible control of this window; the popup closes
     // when it is gone. When the run cannot open a popup window (no run, a
     // host without popup windows, a host refusal; the token's refusal()
@@ -309,7 +309,7 @@ public:
     // show_toast places `content`, a live control subtree with no parent
     // and in no window (the stock content is Toast), in an overlay owned by
     // `owner` (passive, as a tooltip: a disabled owner may show one),
-    // centred above the bottom of the client area at the size it
+    // centered above the bottom of the client area at the size it
     // measures, for `duration` (zero: until dismissed or hidden). A toast
     // that shows is replaced (dismissed `replaced`). The content takes no
     // focus from the window. When the toast closes, the content leaves the
@@ -338,7 +338,7 @@ public:
     // written; only these are sent to a host, so an unwritten text keeps the
     // title the window opened with.
     [[nodiscard]] WindowChromeFields written_chrome() const noexcept { return written_chrome_; }
-    // The chrome properties the attached host honours (HostServices::
+    // The chrome properties the attached host honors (HostServices::
     // supported_window_chrome); none without a host.
     [[nodiscard]] WindowChromeFields supported_chrome() const noexcept;
     // The chrome properties the host applied at the last request; a written
@@ -360,21 +360,21 @@ public:
     // The note shown now; empty for none. Valid until the next
     // set_title_note.
     [[nodiscard]] const char* title_note() const noexcept;
-    // Draws the window's content with `saturation` of its colour (the
+    // Draws the window's content with `saturation` of its color (the
     // automation's wash while a model drives the window, MCP round 1;
     // ThemeDefinition::model_wash_saturation): 1, the default, draws it as
     // it is and costs nothing; below 1 the root's paint group carries a
-    // saturate colour filter, after the root's own effect (a root effect
-    // with a colour table keeps its own and is not washed). The band, the
-    // window's overlays and its popup windows keep their colour; forced
+    // saturate color filter, after the root's own effect (a root effect
+    // with a color table keeps its own and is not washed). The band, the
+    // window's overlays and its popup windows keep their color; forced
     // high contrast draws no wash. Clamped to [0, 1]; a non-finite value
     // throws std::invalid_argument, changing nothing. The whole window
     // repaints when it changes. UI thread.
     void set_content_wash(double saturation);
     [[nodiscard]] double content_wash() const noexcept;
-    // The automation's AI-mode veil (owner, 2026-11-24), shown while a
-    // model holds control: grey barber-pole stripes, the progress bar's
-    // marching stripes in grey, over the window's control surfaces
+    // The automation's AI-mode veil, shown while a
+    // model holds control: gray barber-pole stripes, the progress bar's
+    // marching stripes in gray, over the window's control surfaces
     // (buttons, fields, lists, scroll bars, tabs, menus, toolbars), never
     // over content (a canvas, an image, a document); and the X cursor over
     // the whole window (SurfaceRoot::model_cursor). The stripes stand
@@ -387,9 +387,9 @@ public:
     // How many frames the veil's stripes have asked for: always 0, since
     // they stand still (kept for the tests that check it).
     [[nodiscard]] std::uint64_t model_veil_frames() const noexcept;
-    // The platform's own window border in `colour`, or the system's colour
-    // for none (HostServices::apply_system_border_colour: Windows 11 colours
-    // its border, other hosts have none to colour). Applied now when a host
+    // The platform's own window border in `colour`, or the system's color
+    // for none (HostServices::apply_system_border_colour: Windows 11 colors
+    // its border, other hosts have none to color). Applied now when a host
     // is attached, and again when one attaches. UI thread.
     void set_system_border_colour(stxlib::Optional<Color> colour);
 
@@ -449,7 +449,7 @@ public:
     // Created framebuffers own their rendering state independently of the host.
     void set_framebuffer_painter(Painter* painter);
     // A picture of a control and its descendants as the window last laid
-    // them out (stage DK phase D3: the drag stamp, owner decision D1): the
+    // them out: the
     // subtree's retained display chunks are replayed, every paint plane in
     // order, into an offscreen framebuffer of the host's own CPU raster at
     // `scale` device pixels per logical unit, and the pixels are registered
@@ -467,7 +467,7 @@ public:
     // ceil(height * scale) pixels and one copy of them into the registry;
     // chunks the replay had to rebuild damage the window for its next paint;
     // at another scale than the window's every control is recorded afresh
-    // at `scale` (exhibit gap E2) and the retained chunks are untouched.
+    // at `scale` and the retained chunks are untouched.
     // The image lives until release_control_snapshot or the window's end.
     // The window is painting while it records and replays, as
     // capture_window says.
@@ -504,7 +504,7 @@ public:
     // window's CPU raster, as capture_window does; the capture owns its
     // pixels (no image is registered, unlike snapshot_control). The
     // in-surface overlays a control of the subtree owns are drawn over it
-    // unless `options` leaves them out (exhibit gap E3); siblings,
+    // unless `options` leaves them out; siblings,
     // ancestors' own paint and other overlays are not drawn. `logical_size` is
     // the area's size. None, changing nothing, while no framebuffer
     // painter is installed (a headless window without an
@@ -523,7 +523,7 @@ public:
     // valid for renderer-neutral inspection; a native host must require it.
     stxlib::Optional<PaintReceipt> paint(
         Painter& painter, Rect requested_damage = {});
-    // Damage-preserving paint (stage DP): one lease and one receipt for a
+    // Damage-preserving paint: one lease and one receipt for a
     // bounded set of rectangles, each painted under its own clip so pixels
     // between them are untouched. Rectangles that overlap or nearly touch are
     // merged first; more than DamageRegion::maximum_rectangles collapse to
@@ -578,7 +578,7 @@ private:
     void apply_window_chrome(WindowChromeFields fields);
     WindowChromeFields written_chrome_{};
     WindowChromeFields applied_chrome_{};
-    // set_system_border_colour's colour, applied on each host attachment.
+    // set_system_border_colour's color, applied on each host attachment.
     stxlib::Optional<Color> system_border_colour_{};
 
     friend class SurfaceRoot;
@@ -586,7 +586,7 @@ private:
     friend class Application;
     Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources,
            Application* application);
-    // The application joined and the neighbours in its window list
+    // The application joined and the neighbors in its window list
     // (Application::join); observers, cleared when either side goes.
     Application* application_{};
     Window* previous_in_application_{};

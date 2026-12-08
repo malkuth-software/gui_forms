@@ -41,16 +41,16 @@ class Painter;
 // The drawn mark of a glyph or indicator part. Marks are engine vocabulary
 // (design language §8.5): a control names the mark, never strokes it.
 // dialog_launcher, more, overflow and customize were admitted with the
-// ribbon plan (owner decision RB-20, §12.8): the dialog launcher of a ribbon
+// ribbon plan: the dialog launcher of a ribbon
 // group, the "more" button of a gallery, the overflow (double chevron) of a
 // strip, and the customize button of a Quick Access Toolbar. pin and
 // dock_shape were admitted with the docking plan (owner decision DK-35,
 // §12.10): a panel's pin, drawn pinned when the part is `checked` and
 // unpinned otherwise, and a docking target's shape, a small window with the
 // region a drop gives the panel filled (PartPaint::dock_region). underline
-// was admitted for links (owner decision, 2026-10-28): a one-unit rule along
-// the bottom edge of the mark's box, in the recipe's glyph colour, which the
-// link families set to their text colour.
+// was admitted for links: a one-unit rule along
+// the bottom edge of the mark's box, in the recipe's glyph color, which the
+// link families set to their text color.
 enum class PartMark : std::uint8_t {
     none,
     check,
@@ -72,7 +72,7 @@ enum class PartMark : std::uint8_t {
     pin,
     dock_shape,
     underline,
-    // DataGridView's row header and error glyphs (owner decision B1-3): the
+    // DataGridView's row header and error glyphs: the
     // dirty row's pencil, the new row's star and the error mark. Provisional
     // drawings in glyph ink; their look is T4's.
     pencil,
@@ -102,7 +102,7 @@ enum class PartMark : std::uint8_t {
     // a row; a pair of beamed quavers; a speaker cone with two sound
     // waves; a ball with three speed lines; and a cog of eight teeth. The
     // `_off` forms draw the figure crossed by a slash from the lower left
-    // to the upper right in the recipe's muted colour (`muted-color`), and
+    // to the upper right in the recipe's muted color (`muted-color`), and
     // the speaker loses its waves. Each is drawn in proportion to the
     // largest square in the box.
     ellipsis,
@@ -137,7 +137,7 @@ enum class PartTextAlignment : std::uint8_t { start, center, end };
 
 // An arc's or a needle's angles (design language 8.5; row 2.5, owner option
 // (a)), in radians clockwise from twelve o'clock, on the circle inscribed in
-// the part's bounds (centred in them, its diameter their shorter side). An
+// the part's bounds (centered in them, its diameter their shorter side). An
 // arc runs from `start` through `sweep` (negative sweeps anticlockwise; at
 // most one turn either way is drawn); a needle points at `start` and reads
 // no sweep.
@@ -146,8 +146,8 @@ struct GUI_FORMS_API PartArc final {
     double sweep{};
 };
 
-// A text part's tone (design language §8.5; owner decision 2026-11-02): an
-// ordinary text is drawn in the recipe's text colour, a secondary one (an
+// A text part's tone: an
+// ordinary text is drawn in the recipe's text color, a secondary one (an
 // item's secondary line, a shortcut, a column of metadata, a hint) in its
 // muted ink. Disabled text of either tone is the theme's disabled text.
 enum class PartTextTone : std::uint8_t { ordinary, secondary };
@@ -197,7 +197,7 @@ struct GUI_FORMS_API PartLightPlanes final {
     engine_light::LampDrive drive{};
     engine_light::LightComposite settings{};
     // The composite is kept by the presenter, per control and part name, in
-    // the presenter's slot of the control's record (stage C, 2.7), not here.
+    // the presenter's slot of the control's record, not here.
 };
 
 // PartPaint::text is lent for one paint call (borrow sanitizer study,
@@ -265,12 +265,12 @@ struct GUI_FORMS_API PartPaint final {
     BorrowedText text{};
     FontSpec font{};
     PartTextAlignment alignment{PartTextAlignment::start};
-    // The text's reading direction (§8.5; owner decision DK-35, J4). A
-    // turned label lies along the part's height, its line centred across the
+    // The text's reading direction. A
+    // turned label lies along the part's height, its line centered across the
     // width; `alignment` then runs from the end reading starts at (the
     // bottom for bottom_to_top, the top for top_to_bottom).
     TextOrientation orientation{TextOrientation::horizontal};
-    // The text's tone: ordinary text in the recipe's text colour, secondary
+    // The text's tone: ordinary text in the recipe's text color, secondary
     // text in its muted ink. Read only with `text`.
     PartTextTone tone{PartTextTone::ordinary};
     // The region the dock_shape mark fills.
@@ -279,7 +279,7 @@ struct GUI_FORMS_API PartPaint final {
     // A focus or preselect ring follows the same shape: a connected
     // segment's square corners, for one.
     stxlib::Optional<double> corner_radius{};
-    // A pointed face (design language §8.5; owner decision 2026-11-02): the
+    // A pointed face: the
     // surface's trailing end is a nose this many units long, its tip at the
     // middle of the right edge, as a raised breadcrumb segment's. Only
     // surface roles read it; none is a rectangle. Hit testing uses the same
@@ -306,52 +306,52 @@ struct GUI_FORMS_API PartPaint final {
     // surface part with an accent is tinted from the ramp over its
     // material; text and mark roles ignore it.
     stxlib::Optional<AccentIndex> accent{};
-    // The colour the part shows as its content (design language 8.5; owner
-    // decision W-7), such as a colour picker's sample, or none. Only the
-    // fill role honours it: a fill with a content colour is painted that
-    // colour, flat, in the part's shape (corner_radius, else square), in
+    // The color the part shows as its content (design language 8.5; owner
+    // decision W-7), such as a color picker's sample, or none. Only the
+    // fill role honors it: a fill with a content color is painted that
+    // color, flat, in the part's shape (corner_radius, else square), in
     // place of the recipe's material; every other role ignores it. A swatch
-    // is therefore a fill inside a well part that frames it. The colour is
+    // is therefore a fill inside a well part that frames it. The color is
     // data, as an image is: it is drawn as given in ordinary and
     // high-contrast presentation alike (the framing well follows the
     // high-contrast recipe, so the sample stays outlined), and when the
     // part is disabled (T2 GIVEN E2-1: a theme styles only what surrounds
     // it, so a disabled swatch shows through its well, edge and label).
     //
-    // A surface part (face or well) with a content colour draws its
-    // material, and the colours its theme rules write as CSS's currentcolor
-    // take the content colour instead of the text colour: a colour picker's
-    // field, spectrum and alpha ramp are gradient rules over the colour
+    // A surface part (face or well) with a content color draws its
+    // material, and the colors its theme rules write as CSS's currentcolor
+    // take the content color instead of the text color: a color picker's
+    // field, spectrum and alpha ramp are gradient rules over the color
     // they show (the ColorPicker parts in the default and familiar themes'
     // content rules). The dark variant's rule does not darken such a
     // part's material. In forced high contrast (owner ruling, W-7: content
     // is data, not chrome) the part keeps those fills inside high
     // contrast's material: its border (or, without one, a 1-unit border in
-    // high contrast's text colour) frames them, and its shadows and glows
+    // high contrast's text color) frames them, and its shadows and glows
     // are dropped. Without the theme engine (no window, or a theme whose
     // rules write no fills for the part), the part draws its recipe and the
-    // colour is not shown.
+    // color is not shown.
     stxlib::Optional<Color> content_color{};
-    // The colours an application authored for this part (design language
-    // 8.5; owner decision T4-1), or none, such as a DataGridView cell
+    // The colors an application authored for this part (design language
+    // 8.5), or none, such as a DataGridView cell
     // style's BackColor and ForeColor. They stand where an inline style's
-    // colours would stand for this one part: over the theme's ordinary
+    // colors would stand for this one part: over the theme's ordinary
     // declarations, under its important ones, and never in high contrast,
-    // where the role's colours stand (§5.8). Unlike the content colour they
+    // where the role's colors stand (§5.8). Unlike the content color they
     // are a look, not data.
     // - The background: a surface role (and an indicator or glyph without a
     //   mark, which paints its ground) paints it flat in place of the
     //   material's fills, keeping the material's border, keylines and
-    //   shadows and the part's shape. A fill with a content colour shows
-    //   the content colour. A disabled part keeps it.
+    //   shadows and the part's shape. A fill with a content color shows
+    //   the content color. A disabled part keeps it.
     // - The foreground: text roles and the caret draw in it, marks are
     //   inked with it and rules (keyline, divider, seam) are drawn in it. A
-    //   disabled part keeps the theme's disabled colours, so disabled stays
-    //   greyed; a theme text colour declared important stands over it for
-    //   text, and a glyph colour declared important for marks.
+    //   disabled part keeps the theme's disabled colors, so disabled stays
+    //   grayed; a theme text color declared important stands over it for
+    //   text, and a glyph color declared important for marks.
     // A rule that chooses a primitive for the part at an important level
     // stands over both; a primitive that draws a theme material takes the
-    // background in its material's fills, and a primitive's own colour
+    // background in its material's fills, and a primitive's own color
     // parameters do not read them.
     stxlib::Optional<Color> authored_background{};
     stxlib::Optional<Color> authored_foreground{};
@@ -371,7 +371,7 @@ struct GUI_FORMS_API PartPaint final {
     std::string_view control_type{};
     // How far past `bounds` the control lets the part be drawn when a theme
     // scales it (T2 GIVEN D5-1, E8), in logical units. The presentational
-    // scale grows the part about its centre only as far as this allows:
+    // scale grows the part about its center only as far as this allows:
     // with none granted, the default, a part never grows. Layout and the
     // part's hit region ignore it.
     Insets granted_overflow{};
@@ -385,27 +385,27 @@ struct GUI_FORMS_API PartPaint final {
     stxlib::Optional<PartArc> arc{};
     // The baked light planes the part is composited from (PartLightPlanes),
     // or none. Such a part is drawn as the bake's light, room · R +
-    // Σ colour · power · L_i toned (engine_light::composite_light_planes),
+    // Σ color · power · L_i toned (engine_light::composite_light_planes),
     // stretched over `bounds` at the window's scale, in place of its recipe
     // and of any primitive a rule would choose: the bake carries the part's
     // whole look, its body included. The composite is transparent where the
     // bake's coverage is 0, so its light never reaches past the part; a
     // part with a corner radius is clipped to that shape as well. The
     // recipe draws the part instead in forced high contrast, where the
-    // role's colours stand, and when no raster of the part's size can be
+    // role's colors stand, and when no raster of the part's size can be
     // made (ornament gives way first).
     stxlib::Optional<PartLightPlanes> light_planes{};
     // A content surface's newest frame (the consumer's picture of a
     // ContentSurface or ContentTextEditor), or none. Only the image role
     // reads it: the frame is composed into `bounds` exactly as given
     // (Painter::draw_live_surface), in ordinary and high-contrast
-    // presentation alike and disabled or not, as a content colour is
+    // presentation alike and disabled or not, as a content color is
     // (GIVEN E2-1); no rule or primitive restyles it. Shared for the call.
     std::shared_ptr<LiveSurface> live_surface{};
     // A text part's turn (D5 ruling of 2026-11-13: text at any angle), in
     // degrees anticlockwise as seen, or 0. The text is laid out in `bounds`
     // as an unturned horizontal line is, then the line turns this far about
-    // the bounds' centre (Painter::draw_rotated_text_utf8), clipped to the
+    // the bounds' center (Painter::draw_rotated_text_utf8), clipped to the
     // rectangle bounding the turned bounds; `orientation` is not read. The
     // caller keeps that rectangle inside the control's paint area, so its
     // damage covers the text. Only text roles read it; a non-finite angle
@@ -422,7 +422,7 @@ struct GUI_FORMS_API PartPaint final {
     std::shared_ptr<const PartRaster> raster{};
     // The control's inputs to the generator its theme selects for the part
     // (texture generators, owner 2026-11-30; engine/part_generator/
-    // part_generator.hpp), or null: the numbers it moves, a colour it was
+    // part_generator.hpp), or null: the numbers it moves, a color it was
     // given and the content it shows. The theme names the generator and
     // its parameters; the window's part table keeps its raster until any of
     // these changes. Read only by a part drawn by a generator (a primitive
@@ -445,19 +445,19 @@ struct GUI_FORMS_API PartPaint final {
 // nothing.
 //
 // What disabled means (owner, 2026-10-20: "a change in font color or control
-// highlighting. greyed out"): a disabled part greys the control's chrome,
-// through the recipes' disabled states: the text colour of labels and
+// highlighting. grayed out"): a disabled part grays the control's chrome,
+// through the recipes' disabled states: the text color of labels and
 // captions, and the highlighting (edge, well, hot and selected plates).
 // Content never changes:
 // - the image role (T2 GIVEN H1-1) is a content picture, such as the docking
 //   stamp's snapshot, drawn exactly as given into `bounds`, never tinted,
 //   dimmed or resized by a theme, disabled or not;
-// - a content colour (GIVEN E2-1) is drawn exactly as given, disabled or
+// - a content color (GIVEN E2-1) is drawn exactly as given, disabled or
 //   not.
 // An icon is chrome, the theme's or the command's symbol, and keeps its
 // disabled treatment: 45 % opacity.
 //
-// The shadow role paints the theme's overlay shadow (owner decision RB-37):
+// The shadow role paints the theme's overlay shadow:
 // `bounds` is the rect of the surface that casts it (a tooltip's face, a
 // menu's panel), with the corner radius of `corner_radius` or else of the
 // `family` recipe, and the shadow falls outside it, down and right. Paint it
@@ -467,14 +467,14 @@ struct GUI_FORMS_API PartPaint final {
 // control that paints a shadow part reports overlay_shadow_outsets from its
 // visual_outsets, so that damage and replay cover the blur.
 //
-// A part without its own authored colours takes the control's
+// A part without its own authored colors takes the control's
 // (Control::set_back_color and set_fore_color): the control's own or
 // inherited foreground, and its own background, or an inherited one on any
 // role but a well.
 GUI_FORMS_API void paint_part(Painter& painter, const Control& control, const PartPaint& part);
 
 namespace detail {
-// paint_part's first step (structure refactor stage B, 2.3): while the
+// paint_part's first step: while the
 // surface root of `control` runs a control's specification and `painter` is
 // that run's recorder (the identity test engine_paint_place makes), the part
 // is stored as an entry of the specification, and true is answered: paint_part
@@ -502,7 +502,7 @@ struct GUI_FORMS_API PartItemIdentity final {
     std::uint64_t revision{};
 };
 
-// An item scope (structure refactor stage C, 2.9): opened by a list's paint
+// An item scope: opened by a list's paint
 // routine around one row, naming the row and its rectangle (in the
 // routine's coordinates). While the routine runs in its surface root's
 // specification, what it specifies inside the scope is that row's item
@@ -553,7 +553,7 @@ private:
 // controls that lay out text by baseline draw it: `part`'s bounds become
 // its line box with the text starting at `origin` (a point on the
 // baseline), at least `width` wide and never narrower than the text, and
-// paint_part draws it. The line box is the one paint_part centres text in,
+// paint_part draws it. The line box is the one paint_part centers text in,
 // so the text lands on `origin` exactly. A part without text draws nothing.
 // A part that carries its text's measurement (PartPaint::measured_text) is
 // not measured again.

@@ -1,7 +1,7 @@
 #pragma once
 
 // Axis: a scale's kind and visible range with its presentation and
-// behaviour (IMGUI_IMPLOT_STUDY B.3, P4), and AxisLink, a group of axes
+// behavior (IMGUI_IMPLOT_STUDY B.3, P4), and AxisLink, a group of axes
 // sharing one range (linked subplots, a plot and its overview).
 //
 // The range is in data units; `inverted` flips the device direction, so the

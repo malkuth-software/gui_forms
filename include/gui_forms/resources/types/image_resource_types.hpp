@@ -23,7 +23,7 @@ enum class ImageResourceEncoding : std::uint8_t {
 };
 
 // The alpha a resource's pixels carry: none (every pixel opaque), straight
-// (colour independent of coverage, as in PNG files) or premultiplied.
+// (color independent of coverage, as in PNG files) or premultiplied.
 enum class ImageAlpha : std::uint8_t {
     opaque,
     straight,

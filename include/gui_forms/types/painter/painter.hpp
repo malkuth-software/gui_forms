@@ -54,7 +54,7 @@ struct GUI_FORMS_API RetainedDrawCache final {
 //   alphas, multiply gives s × (1 − αd) + d × (1 − αs) + s × d, screen
 //   gives s + d − s × d, and both give alpha αs + αd − αs × αd. A theme
 //   rule's `blend` property (blend_property) draws a part through one.
-// - copy (stage T5): the group's image replaces what lies beneath it within
+// - copy: the group's image replaces what lies beneath it within
 //   the group's clipped bounds, transparent pixels included, as Porter-Duff
 //   "source" does; a partly covered edge pixel keeps the rest of what lay
 //   beneath. A window granted a non-opaque backdrop paints its backplane in
@@ -63,9 +63,9 @@ struct GUI_FORMS_API RetainedDrawCache final {
 // - overlay, darken, lighten, color_dodge, color_burn, hard_light,
 //   soft_light, difference and exclusion (capability review, owner
 //   2026-11-16; CSS `mix-blend-mode`): the rest of CSS's separable blend
-//   modes, composited as multiply is: each colour channel
+//   modes, composited as multiply is: each color channel
 //   s × (1 − αd) + d × (1 − αs) + αs × αd × B(d / αd, s / αs), with B the
-//   mode's function of the straight colours as Compositing and Blending
+//   mode's function of the straight colors as Compositing and Blending
 //   Level 1 defines it, and alpha αs + αd − αs × αd. They are appended
 //   after copy so that recorded enumerators keep their values.
 enum class PaintGroupComposite : std::uint8_t {
@@ -107,7 +107,7 @@ inline constexpr PaintGroupComposite paint_group_composite_last = PaintGroupComp
 //   is isolated at any opacity: a group holding a plus group must be, so
 //   that the sum is formed before it meets what lies beneath. A painter
 //   that cannot isolate (no storage) draws the group directly.
-// - `effect` (capability review decision 1, owner 2026-11-16), when set,
+// - `effect`, when set,
 //   filters and masks the group's image before it is composited
 //   (PaintGroupEffect, declared in surface_material/paint_group_effect,
 //   which this header does not include). A group with an effect is
@@ -124,7 +124,7 @@ struct GUI_FORMS_API PaintGroup final {
     std::shared_ptr<const PaintGroupEffect> effect{};
 };
 
-// The deepest groups nest (T2, coordinator decision Q2/Q3). A group begun
+// The deepest groups nest. A group begun
 // deeper is refused by name: it draws without isolation (as clip_rect(bounds)
 // under a save), and the refusal is counted.
 inline constexpr std::size_t maximum_paint_group_depth = 4;
@@ -199,7 +199,7 @@ inline constexpr std::size_t maximum_hatch_squares = 65536U;
 enum class TextTrim : std::uint8_t { cut, ellipsis };
 
 // One run of Painter::draw_text_runs: its baseline origin, its UTF-8 text
-// (lent for the call) and its colour.
+// (lent for the call) and its color.
 struct GUI_FORMS_API TextRun final {
     Point origin{};
     std::string_view text{};
@@ -223,7 +223,7 @@ struct GUI_FORMS_API RotatedTextBox final {
 // extents, or a non-finite angle or anchor, give an empty rectangle at the
 // anchor.
 [[nodiscard]] GUI_FORMS_API Rect rotated_text_bounds(Point anchor, const RotatedTextBox& box) noexcept;
-// The anchor that centres the turned box on `centre` (a label placed by
+// The anchor that centers the turned box on `centre` (a label placed by
 // its middle, such as an axis title along its edge). Non-finite input
 // gives `centre`.
 [[nodiscard]] GUI_FORMS_API Point rotated_text_anchor(Point centre, const RotatedTextBox& box) noexcept;
@@ -314,7 +314,7 @@ struct GUI_FORMS_API SharedPaintPath final {
     PaintPathView path{};
 };
 
-// A gradient's colours prepared by its producer (stx_svg's drawings sample
+// A gradient's colors prepared by its producer (stx_svg's drawings sample
 // them once when they are read): the stops' offsets and, for each span
 // between two stops, ramp_steps + 1 premultiplied BGRA8 words sampled evenly
 // across it (gradient_ramp_steps; one word for a single stop), in whatever
@@ -338,10 +338,10 @@ enum class PreparedGradientKind : std::uint8_t { linear, radial, focal };
 // `radii`; focal as fill_focal_radial_gradient, about `start` with `radii`
 // from `focus`, or with `focus_radius` above 0 from the focal ellipse of
 // focus_radius * `radii` about `focus` (SVG 2's fr: offset t on the ellipse
-// of (focus_radius + t * (1 - focus_radius)) * `radii` centred at
+// of (focus_radius + t * (1 - focus_radius)) * `radii` centered at
 // focus + t * (start - focus), the two-point conical gradient), which must
 // lie strictly inside the end ellipse (focal_circle_inside_ellipse);
-// `spread` beyond. `stops` are the same colours as plain stops (at most
+// `spread` beyond. `stops` are the same colors as plain stops (at most
 // maximum_gradient_stops), for painters that draw from stops.
 struct GUI_FORMS_API PreparedGradientFill final {
     PreparedGradientKind kind{PreparedGradientKind::linear};
@@ -479,10 +479,10 @@ public:
     // minimal painter shows the path's bounding box, never more.
     virtual void clip_path(PaintPathView path, PolygonFillRule rule);
     // clip_path with the clip's coverage already made: a paint list's shaped
-    // clip, rasterised when the list was written (detail::ClipShapeCoverage,
+    // clip, rasterized when the list was written (detail::ClipShapeCoverage,
     // in the device space of a picture at `picture_scale` whose origin is the
     // painter's current origin). A painter may clip by that coverage rather
-    // than rasterise the path again, where its device pixels follow the
+    // than rasterize the path again, where its device pixels follow the
     // picture's one for one, placing it on the nearest whole device pixel as
     // a part raster is placed. The default is clip_path(path, rule).
     virtual void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
@@ -503,7 +503,7 @@ public:
         Rect rect, Point center, Size radii,
         std::span<const GradientStop> stops);
     // fill_radial_gradient with `spread` outside the ellipse: `pad` keeps
-    // the last stop's colour, `repeat` starts the stops again at each
+    // the last stop's color, `repeat` starts the stops again at each
     // further radius (concentric rings, CSS repeating-radial-gradient), and
     // `reflect` runs them back and forth so the rings join without a seam.
     // A spread outside the enumeration draws nothing. The base
@@ -512,15 +512,15 @@ public:
     virtual void fill_radial_gradient_spread(
         Rect rect, Point center, Size radii,
         std::span<const GradientStop> stops, GradientSpreadMode spread);
-    // A radial gradient whose stops start at `focus` instead of the centre
+    // A radial gradient whose stops start at `focus` instead of the center
     // (SVG's fx, fy; a highlight off the middle of a sphere): offset t lies
-    // on the ellipse of radii t * `radii` centred at
+    // on the ellipse of radii t * `radii` centered at
     // focus + t * (center - focus), so 0 is the focus itself and 1 the
     // ellipse of `radii` about `center` (the HTML two-circle gradient from
     // a point to the ellipse), with `spread` beyond. `focus` must lie strictly inside
     // the ellipse; a focus on or outside it, an empty rectangle, radii that
     // are not positive, invalid stops or an unknown spread draw nothing.
-    // The base implementation draws rings, each centred on its point along
+    // The base implementation draws rings, each centered on its point along
     // the focus-to-centre line, padded as fill_radial_gradient's are.
     virtual void fill_focal_radial_gradient(
         Rect rect, Point center, Size radii, Point focus,
@@ -560,7 +560,7 @@ public:
     // A closed polygon through `points` (at least 3, all finite), filled by
     // `rule`.
     virtual void fill_polygon(std::span<const Point> points, Color color, PolygonFillRule rule);
-    // A curved path (paint_path.hpp, exhibit gap E7) filled by `rule`: every
+    // A curved path filled by `rule`: every
     // contour, open ones closed by a straight segment. An invalid path
     // (valid_paint_path) draws nothing. The base implementation flattens
     // the path at paint_path_flattening_tolerance into fixed storage
@@ -596,10 +596,10 @@ public:
     // `upper` and back along `lower`, filled nonzero. A constant baseline
     // is a `lower` of equal points.
     virtual void fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color);
-    // Each rectangle filled in one colour (bars, histogram bins). Empty or
+    // Each rectangle filled in one color (bars, histogram bins). Empty or
     // non-finite rectangles are skipped.
     virtual void fill_rects(std::span<const Rect> rects, Color color);
-    // Each rectangle filled in its own colour: `colors` holds one per
+    // Each rectangle filled in its own color: `colors` holds one per
     // rectangle (heatmap cells drawn as rectangles). Mismatched counts draw
     // nothing.
     virtual void fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors);
@@ -607,19 +607,19 @@ public:
     // (error bars, stems, ticks, grid lines). Segments with a non-finite end
     // are skipped.
     virtual void stroke_segments(std::span<const PaintSegment> segments, const StrokeStyle& style);
-    // A marker centred on each point (scatter, line markers, decorators).
+    // A marker centered on each point (scatter, line markers, decorators).
     // Points with a non-finite coordinate are skipped.
     virtual void draw_markers(std::span<const Point> centers, const MarkerStyle& style);
     // A conic (sweep) gradient over `rect` (piece C9: a hue wheel): the
-    // colour at a point is the stops' colour at the angle about `center`,
+    // color at a point is the stops' color at the angle about `center`,
     // measured clockwise (y down) from `start_degrees` (0 along +x), one
     // full turn from offset 0 to offset 1. Stops as valid_gradient_stops
-    // says; the base implementation fills 90 wedges in the stops' colours.
+    // says; the base implementation fills 90 wedges in the stops' colors.
     virtual void fill_conic_gradient(Rect rect, Point center, double start_degrees,
                                      std::span<const GradientStop> stops);
     // `rect` filled with a checkerboard (piece C7). A cell narrower than one
     // unit, or a rectangle holding more than maximum_checker_cells cells,
-    // fills the rectangle with the average of the two colours instead.
+    // fills the rectangle with the average of the two colors instead.
     virtual void fill_checker(Rect rect, const CheckerPattern& pattern);
     // The grid lines of `pattern` that cross `rect`, clipped to it (piece
     // C17). Refused patterns (valid_grid_pattern) draw nothing.
@@ -629,7 +629,7 @@ public:
     // (valid_hatch_pattern) draw nothing. The base implementation fills
     // the squares as rectangles (every edge snapped as fill_rect's are);
     // past maximum_hatch_squares marked squares it fills the rectangle
-    // with the average of the two colours, as fill_checker does.
+    // with the average of the two colors, as fill_checker does.
     virtual void fill_hatch(Rect rect, const HatchPattern& pattern);
     // A rounded rectangle with each corner rounded by its own radius
     // (piece C1; joined segments round only a row's outer ends). The base
@@ -658,7 +658,7 @@ public:
                                        Color color, TextOrientation orientation);
     // One line of glyph runs a provider shaped earlier (GlyphRunsView, as a
     // paragraph layout fills them), drawn at `origin` (the start of the
-    // baseline, as for draw_text_utf8) in `font`'s size and colour without
+    // baseline, as for draw_text_utf8) in `font`'s size and color without
     // shaping again. A painter whose own engine shaped them, in its current
     // face table (view.source), draws exactly the pixels draw_text_utf8
     // draws for view.text; for any other source, or runs whose glyph
@@ -668,7 +668,7 @@ public:
     // the Skia painter draws the runs.
     virtual void draw_glyph_runs(Point origin, const GlyphRunsView& view, FontSpec font, Color color);
     // Many runs in one font (the flame graph demonstrator's F3), each at its
-    // origin in its colour, in order. The base implementation draws each
+    // origin in its color, in order. The base implementation draws each
     // with draw_text_utf8; a renderer may share the font's setup across
     // them. Each run is as draw_text_utf8 would draw it.
     virtual void draw_text_runs(FontSpec font, std::span<const TextRun> runs);
@@ -797,7 +797,7 @@ public:
     // Draws a valid, unfinished `material` over `bounds`
     // (paint_surface_material calls it after its checks). Painters that can
     // composite part rasters draw it as one (stage T4, owner 2026-11-07: one
-    // rasteriser): the theme engine's material kernel bakes it at the
+    // rasterizer): the theme engine's material kernel bakes it at the
     // painter's display scale and the raster goes on the device pixels
     // nearest the box grown by its outsets, so a material looks the same
     // whether a rule selects it as a part's face or a control paints it.

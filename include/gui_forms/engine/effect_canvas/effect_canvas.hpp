@@ -1,6 +1,6 @@
 #pragma once
 
-// The drawing vocabulary of effect programs (design note §4): every call an
+// The drawing vocabulary of effect programs: every call an
 // effect may make to draw, in part-local logical units (the part's top-left
 // corner is the origin), clipped to the part and its declared outsets. The
 // engine maps to device pixels. Each call declares its cost for the
@@ -118,13 +118,13 @@ public:
     GUI_FORMS_EFFECT_VOCABULARY(6, 2)
     void stroke_line(Point from, Point to, Color color, double width);
     // A linear gradient over `rect` from `start` to `end`; `repeat` repeats
-    // it past them instead of extending its end colours.
+    // it past them instead of extending its end colors.
     GUI_FORMS_EFFECT_VOCABULARY(10, 3)
     void fill_linear_gradient(Rect rect, Point start, Point end, const EffectGradient& gradient,
                               bool repeat);
     GUI_FORMS_EFFECT_VOCABULARY(10, 4)
     void fill_radial_gradient(Rect rect, Point center, Size radii, const EffectGradient& gradient);
-    // A soft round dot: `color` at its centre fading to transparent at
+    // A soft round dot: `color` at its center fading to transparent at
     // `radius` (PlaySuite's mist puffs and glints, drawn source-over).
     GUI_FORMS_EFFECT_VOCABULARY(12, 4)
     void soft_dot(Point center, double radius, Color color);
@@ -146,13 +146,13 @@ public:
     // The area between two polylines of the same count, 2 or more.
     GUI_FORMS_EFFECT_VOCABULARY(140, 2)
     void fill_band(const EffectPoints& upper, const EffectPoints& lower, Color color);
-    // Each of 1 or more rectangles in one colour.
+    // Each of 1 or more rectangles in one color.
     GUI_FORMS_EFFECT_VOCABULARY(72, 1)
     void fill_rects(const EffectRects& rects, Color color);
     // Each of 1 or more segments with `style`'s caps and dashes, no joins.
     GUI_FORMS_EFFECT_VOCABULARY(72, 2)
     void stroke_segments(const EffectSegments& segments, const StrokeStyle& style);
-    // A marker centred on each of 1 or more points (valid_marker_style).
+    // A marker centered on each of 1 or more points (valid_marker_style).
     GUI_FORMS_EFFECT_VOCABULARY(140, 3)
     void draw_markers(const EffectPoints& centers, const MarkerStyle& style);
     // A conic (sweep) gradient over `rect`: one turn clockwise from

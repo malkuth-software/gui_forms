@@ -10,11 +10,11 @@
 //
 // Retained work, from the most to the least expensive:
 // - the data mesh (each surface tessellated or triangulated, each line and
-//   scatter placed in the box) is built when an item, the colours or the
+//   scatter placed in the box) is built when an item, the colors or the
 //   box aspect change, and kept otherwise;
 // - the back panes, grid, axis lines and ticks depend on the view; they are
 //   appended after the data mesh (Mesh::mark and truncate) on each render;
-// - a render rasterises the whole view; the caller renders only when the
+// - a render rasterizes the whole view; the caller renders only when the
 //   view, the size or the data changed (Plot3DView keeps the picture).
 //
 // The box spans -a..a along each axis, a being the box aspect scaled so its
@@ -25,7 +25,7 @@
 // units. Each axis is drawn on the box edge matplotlib's rule chooses (on
 // the panes, towards the viewer) with its ticks; tick and axis labels are
 // returned as overlay entries (labels()) for the caller to draw as themed
-// 2D text, screen-facing by default (owner decision, 2026-11-13).
+// 2D text, screen-facing by default.
 //
 // Failures: add_* validate before they change anything and throw
 // std::invalid_argument (std::bad_alloc when memory runs out); render
@@ -68,7 +68,7 @@ enum class Plot3DProjection : std::uint8_t { perspective, orthographic };
 // - flat: as linear, each triangle flat shaded (matplotlib's look).
 enum class Plot3DInterpolation : std::uint8_t { conv, linear, flat };
 
-// The light on a surface: none (its colours as they are), fixed (from the
+// The light on a surface: none (its colors as they are), fixed (from the
 // upper left of the box, as matplotlib's shade) or headlight (from the eye).
 enum class Plot3DLighting : std::uint8_t { none, fixed, headlight };
 
@@ -135,9 +135,9 @@ struct GUI_FORMS_API Plot3DOptions final {
     }
 };
 
-// The colours the caller resolves from its theme: the panes (translucent,
+// The colors the caller resolves from its theme: the panes (translucent,
 // drawn over the caller's own background), the grid, the axis lines and
-// ticks, and the series colours an item without its own colour takes in
+// ticks, and the series colors an item without its own color takes in
 // turn.
 struct GUI_FORMS_API Plot3DColors final {
     static constexpr std::size_t series_count = 8U;
@@ -171,7 +171,7 @@ struct GUI_FORMS_API Plot3DSurfaceSpec final {
     std::size_t column_stride{1U};
     Plot3DInterpolation interpolation{Plot3DInterpolation::conv};
     BuiltInColormap colormap{BuiltInColormap::viridis};
-    // One colour instead of the colour map over z, when set.
+    // One color instead of the color map over z, when set.
     stxlib::Optional<Color> color{};
     Plot3DLighting lighting{Plot3DLighting::fixed};
     std::string_view label{};
@@ -217,7 +217,7 @@ struct GUI_FORMS_API Plot3DHit final {
     double depth{};
 };
 
-// A label to draw over the picture, centred on `anchor` (logical units from
+// A label to draw over the picture, centered on `anchor` (logical units from
 // the picture's top left). A tick label carries its text; a title's text is
 // options().axis_titles[axis]. `occluded` marks a label whose place on the
 // box is hidden behind data: the caller dims it rather than removing it.

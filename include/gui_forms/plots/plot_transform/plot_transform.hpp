@@ -6,8 +6,8 @@
 // `device_scale` (device pixels per logical unit) places pixel boundaries,
 // for decimation columns and for the snap rule.
 //
-// Snap rule: a stroke of odd device-pixel width is crisp when its centre
-// lies on a device pixel's centre; snap_line() moves a coordinate there.
+// Snap rule: a stroke of odd device-pixel width is crisp when its center
+// lies on a device pixel's center; snap_line() moves a coordinate there.
 //
 // Spans are mapped into caller storage (Point arrays reserved at the
 // decimated maximum, about four per device column, by the caller).
@@ -62,7 +62,7 @@ public:
     // returns the count written (0 when the sizes do not fit). A point with
     // a NaN coordinate stays NaN: it is a gap.
     std::size_t map_points(std::span<const double> xs, std::span<const double> ys, std::span<Point> out) const noexcept;
-    // `coordinate` moved to the nearest device pixel centre for a stroke of
+    // `coordinate` moved to the nearest device pixel center for a stroke of
     // `width` logical units whose device width rounds to an odd number of
     // pixels; to the nearest pixel boundary for an even one.
     [[nodiscard]] double snap_line(double coordinate, double width) const noexcept;

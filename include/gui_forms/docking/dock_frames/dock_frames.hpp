@@ -9,7 +9,7 @@
 
 namespace gui_forms {
 
-// The document frames of the frames presentation (DK decisions 60 to 63):
+// The document frames of the frames presentation:
 // where a frame shows and how the arrangements a Window menu offers lay the
 // frames out (WinForms' LayoutMdi). Renderer-free: the planners read a
 // layout and an area size and give edits; the realizing site applies them.

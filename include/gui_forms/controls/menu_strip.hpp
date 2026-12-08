@@ -93,7 +93,7 @@ public:
         return open_changed_;
     }
 
-    // -- the multiple document interface (DK decisions 60 to 63) --
+    // -- the multiple document interface --
     // The menu the window list joins: the first visible item whose spec sets
     // window_list, or none (WinForms' MdiWindowListItem). The list is read
     // from the attached window's document area (Window::mdi_children) each
@@ -126,7 +126,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(
         std::size_t item) const override;
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;
@@ -156,7 +156,7 @@ public:
         ItemParts parts;
         ItemStates states;
     };
-    // The items currently realized, in paint order (owner decision 5).
+    // The items currently realized, in paint order.
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:

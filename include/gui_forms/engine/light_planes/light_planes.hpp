@@ -22,7 +22,7 @@
 // (notes:experiments/industrial-surfaces/cpp/lamp_keys.cpp, with BFFT's
 // photonic transport) into linear light planes: the room's light, each
 // lamp's light at unit white power, and the coverage. Light adds, so a
-// frame at any lamp brightness and colour is a weighted sum of the planes,
+// frame at any lamp brightness and color is a weighted sum of the planes,
 // composited at run time (panel_lamps.html, composite):
 //
 //     v = room · R + Σ power_i · colour_i · L_i       (premultiplied, linear)
@@ -38,7 +38,7 @@
 // needs GUI.Drawing's raster for its legends, which Core does not link, and
 // costs about 0.8 CPU seconds a dialog key at 240 pixels (the study's bake
 // study, 3.21 s for the four), so a first-use bake is not affordable at
-// launch. Instead each bake is stored grey, its lamps summed and its planes
+// launch. Instead each bake is stored gray, its lamps summed and its planes
 // in binary16 (read_light_plane_store; tools/industrial_surfaces/
 // pack_light_planes.py, which measured CIEDE2000 0.84 at worst on the keys
 // and 1.24 on 0.17% of the jewels' pixels against the float bakes), 755 KB
@@ -48,16 +48,16 @@
 //
 // Tinting after the bake is exact for light that reaches the eye after one
 // interaction with the tinted material: the result is linear in the
-// colour, which is what the lamp planes rely on (the study bakes each lamp
-// at white and colours it here). It is not exact where light bounces
-// inside a tinted body several times (the colour enters as a power); the
+// color, which is what the lamp planes rely on (the study bakes each lamp
+// at white and colors it here). It is not exact where light bounces
+// inside a tinted body several times (the color enters as a power); the
 // study's dialog keys are white plastic and clear acrylic, tinted only by
-// the lamp, so their planes are exact. A coloured body would need a plane
-// per bounce order, or a bake in its colour.
+// the lamp, so their planes are exact. A colored body would need a plane
+// per bounce order, or a bake in its color.
 
 namespace gui_forms::engine_light {
 
-// A lamp's colour, linear RGB at unit power. The study's lamps
+// A lamp's color, linear RGB at unit power. The study's lamps
 // (panel_lamps.html, C): amber, warm white, red (the owner's: [1, 0.12,
 // 0.04]), green, blue and cyan.
 struct GUI_FORMS_API LampColour final {
@@ -73,8 +73,8 @@ inline constexpr LampColour lamp_green{0.16, 1.0, 0.25};
 inline constexpr LampColour lamp_blue{0.10, 0.35, 1.0};
 inline constexpr LampColour lamp_cyan{0.15, 0.85, 1.0};
 
-// A colour given as sRGB, such as a control's lamp colour property, as a
-// lamp's linear colour at unit power: each channel decoded by the sRGB
+// A color given as sRGB, such as a control's lamp color property, as a
+// lamp's linear color at unit power: each channel decoded by the sRGB
 // curve (through STXlib's pow, so every host decodes alike). Alpha is
 // ignored.
 [[nodiscard]] GUI_FORMS_API LampColour lamp_colour_from_srgb(Color colour) noexcept;
@@ -89,7 +89,7 @@ inline constexpr LampColour lamp_cyan{0.15, 0.85, 1.0};
 // Rows run top to bottom, pixels left to right.
 // - `aperture`: for a bake seen through a round hole in its panel (the
 //   study's indicator jewel, whose crown shows through a dot), the hole's
-//   radius as a share of the bake's half-width, centred; 0 for a bake shown
+//   radius as a share of the bake's half-width, centered; 0 for a bake shown
 //   whole (a key). LightShape::jewel and LightShape::pinpoint read it.
 struct GUI_FORMS_API LightPlanes final {
     std::uint32_t width{};
@@ -151,8 +151,8 @@ inline constexpr std::uint32_t light_plane_store_version = 1U;
 // Reads a shipped bake's store (tools/industrial_surfaces/
 // pack_light_planes.py): "GFLP", then little-endian uint32 version,
 // width, height and lamp count, float32 aperture, and then the room plane,
-// each lamp's plane and the coverage plane as IEEE binary16, one grey
-// value a pixel, premultiplied by coverage as baked. Each grey value is
+// each lamp's plane and the coverage plane as IEEE binary16, one gray
+// value a pixel, premultiplied by coverage as baked. Each gray value is
 // read into all three channels of `planes`. The whole buffer is validated
 // before `planes` is replaced (as read_light_planes, and the store's own
 // defects: not_a_store, unsupported_version, aperture_out_of_range); on a
@@ -173,7 +173,7 @@ inline constexpr std::uint32_t light_plane_store_version = 1U;
 // faceted crown), the owner's status lamps (panel_lamps.html, demo.html).
 inline constexpr std::string_view jewel_lamp_bake = "indicator_backed_up";
 
-// A lamp as composited: its colour and its power (0 off, 1 the baked
+// A lamp as composited: its color and its power (0 off, 1 the baked
 // unit; the strike envelope passes through, lamp_power).
 struct GUI_FORMS_API LampDrive final {
     LampColour colour{};
@@ -188,17 +188,17 @@ struct GUI_FORMS_API LampDrive final {
 //   drawn in the rectangle's inscribed circle less a dark rim, the rim the
 //   panel's shadowed edge round the hole (jewel_rim_share of the radius,
 //   darkened 85% toward 0.004 in linear light); transparent outside it;
-// - pinpoint: a status accent (owner, 2026-11-21): the same crown through a
+// - pinpoint: a status accent: the same crown through a
 //   dot pinpoint_core_share of the rectangle's half side, no rim and no
 //   bezel, with the study's halo (place_indicator's: 0.22 · power ·
-//   colour · e^(−b² / (1.2 r²)), b the distance past 0.6 r) lighting
-//   round it in the lamp's colour, all inside the rectangle.
+//   color · e^(−b² / (1.2 r²)), b the distance past 0.6 r) lighting
+//   round it in the lamp's color, all inside the rectangle.
 enum class LightShape : std::uint8_t { whole, jewel, pinpoint };
 
 inline constexpr double jewel_rim_share = 2.0 / 14.0;
 inline constexpr double pinpoint_core_share = 1.0 / 3.0;
 
-// -- the lamp's sparkle (owner, 2026-11-22) -----------------------------------------
+// -- the lamp's sparkle -----------------------------------------
 //
 // A lit jewel may sparkle as a string of Christmas lights does: now and
 // then a small glint catches in one of the crown's facets, swells and
@@ -207,7 +207,7 @@ inline constexpr double pinpoint_core_share = 1.0 / 3.0;
 // second stream's slots half a slot later), chosen by a hash of the seed
 // and the slot: a glint in 55% of slots, starting anywhere it fits, lasting
 // lamp_sparkle_glint_seconds and swelling and fading as sin², at 60% to
-// 100% strength, in one of eight facets round the crown (its centre
+// 100% strength, in one of eight facets round the crown (its center
 // between 30% and 70% of the dot's radius out). So at most two glints a
 // slot, some 1.7 a second and about 0.9 on average, well under three
 // flashes a second (WCAG 2.3.1), each over a few device pixels. The same
@@ -223,7 +223,7 @@ inline constexpr double lamp_sparkle_gain = 0.9;
 inline constexpr double lamp_sparkle_spread_share = 0.07;
 inline constexpr double lamp_sparkle_least_spread = 0.6;
 
-// One glint: its centre in the dot's radii from the dot's centre (x right,
+// One glint: its center in the dot's radii from the dot's center (x right,
 // y down) and its strength now, 0 for none.
 struct GUI_FORMS_API LampGlint final {
     double x{};
@@ -241,12 +241,12 @@ using LampGlints = std::array<LampGlint, lamp_sparkle_streams>;
 
 // The composite's settings, defaulting to the owner's panel_lamps choices:
 // the room at gain 1 and the tone's exposure 1.3. `press_mix` mixes the up
-// bake (0) toward the down bake (1). `filter` is a coloured face over the
+// bake (0) toward the down bake (1). `filter` is a colored face over the
 // bake (dialog_demo.cpp, lamp_light): the room's light crosses it twice,
-// in and out, and a lamp's once, so an unlit coloured lamp shows its tint;
+// in and out, and a lamp's once, so an unlit colored lamp shows its tint;
 // white, the default, leaves the bake as baked. `shape` lays it out.
 // `glints` (lamp_sparkle_glints) sparkle a jewel or a pinpoint's dot, each
-// a soft point of light, whitened from the first drive's colour and scaled
+// a soft point of light, whitened from the first drive's color and scaled
 // by its power (at most 1), added over the toned jewel; a whole bake shows
 // none.
 struct GUI_FORMS_API LightComposite final {
@@ -259,10 +259,10 @@ struct GUI_FORMS_API LightComposite final {
 };
 
 // A jewel lamp's face filter for a lamp of `colour` (IndicatorLamp's and
-// RadioButton's lamp look): the colour scaled to a largest channel of 1,
+// RadioButton's lamp look): the color scaled to a largest channel of 1,
 // mixed 60% from white, so an unlit jewel is tinted glass and a lit one
-// glows in its colour. Only a neutral colour gives clear glass: the
-// study's colours are filters over a white-hot lamp, and its white
+// glows in its color. Only a neutral color gives clear glass: the
+// study's colors are filters over a white-hot lamp, and its white
 // (lamp_white) is warm, so a white jewel is faintly warm.
 [[nodiscard]] GUI_FORMS_API LampColour jewel_filter(LampColour colour) noexcept;
 
@@ -285,7 +285,7 @@ struct GUI_FORMS_API LightPlaneRect final {
 // pixels with their coverage as alpha, transparent where it covers
 // nothing. A jewel or pinpoint shape (LightComposite::shape) reads `up`
 // alone, its 3 × 3 samples a pixel each toned and then averaged, as the
-// study's place_indicator does; its halo takes the first drive's colour
+// study's place_indicator does; its halo takes the first drive's color
 // and power. The planes are sampled bilinearly in linear, premultiplied
 // light, so a 240-pixel bake shown 180 units wide (the owner's choice)
 // is filtered before it is toned; a rectangle the bake's own size reads
@@ -331,7 +331,7 @@ inline constexpr double lamp_cool_seconds = 0.12;
 // have settled: the frames after it change nothing.
 [[nodiscard]] GUI_FORMS_API bool lamp_settled(double seconds) noexcept;
 
-// -- the failing lamp (owner, 2026-11-22) -------------------------------------------
+// -- the failing lamp -------------------------------------------
 //
 // A lamp in a fault flickers and stutters as a failing lamp does: irregular
 // dropouts to near dark, short dim stutters, and uneven recoveries (the
@@ -369,7 +369,7 @@ inline constexpr double lamp_fault_latest_start = 0.08;
 // One lit key's bake parameters, and the values the study baked its dialog
 // keys with (lamp_keys.cpp, the dialog family):
 // - height above the panel as a share of the key's short side: 0.57 there,
-//   an early test value. Relief is contextual (owner, 2026-11-12): each
+//   an early test value. Relief is contextual: each
 //   role takes its own height, a theme parameter, so the baker is given the
 //   role's share and a bake is made per role; nothing here fixes one;
 // - the sides lean in by 3° + 17° × clamp((share − 0.25) / 0.75, 0, 1);
@@ -379,8 +379,8 @@ inline constexpr double lamp_fault_latest_start = 0.08;
 //   frosted back, so the coil is neither invisible nor plainly visible;
 //   CANCEL in white opaque plastic with its lamps deep in the shell;
 // - renders 240 pixels wide, shown 180 logical units wide;
-// - composited with the room at 1 (panel_lamps' colouring).
-// Light is never local (owner, 2026-11-12): a lamp lights its own lens and
+// - composited with the room at 1 (panel_lamps' coloring).
+// Light is never local: a lamp lights its own lens and
 // legend only. The composite keeps it so, writing nothing where the key's
 // coverage is 0, so a bake's spill onto the panel never shows.
 // The baker is run by the integrator (`lamps <dir> 240 dialog`); nothing
@@ -415,13 +415,13 @@ inline constexpr LitKeyBake dialog_key_study_bake{
 // - bezel (bezel_up; it does not press): edge lighting alone, a ring of
 //   the same clear acrylic round a rounded key's border, lit by a coil
 //   that runs round inside it near the outer edge, so its glow falls off
-//   inward; the ring's centre is open (coverage 0), so the face under it
+//   inward; the ring's center is open (coverage 0), so the face under it
 //   shows through; candy's glossy buttons.
 // Buttons vary widely in aspect, and a bake stretched whole distorts its
 // corners and the width of its sides, so these two are laid over a part
 // in nine slices (the light_map primitive): the bake's corners are kept,
 // scaled alike on both axes, its edges stretched along their own axis
-// only, and its centre stretched on both. Each array is the four margins
+// only, and its center stretched on both. Each array is the four margins
 // that hold everything that varies near an edge (the corner cut, the
 // chamfers, a visible sidewall, the ring's hole and its rounding), in the
 // order left, top, right, bottom, as shares of the bake's width (left,
@@ -438,7 +438,7 @@ inline constexpr std::size_t light_slice_bottom = 3U;
 inline constexpr std::array<double, 4> key_bake_slices{0.17, 0.30, 0.17, 0.46};
 // The bezel, seen from straight above: symmetric, its margins wide enough
 // to hold the edge light's whole inward falloff (edge-lit acrylic), so the
-// centre cell is a uniform dim glow that stretches.
+// center cell is a uniform dim glow that stretches.
 // The baker needs 0.117, 0.297, 0.117 and 0.297 for its geometry; the
 // rest of each margin holds the falloff.
 inline constexpr std::array<double, 4> bezel_bake_slices{0.22, 0.42, 0.22, 0.42};
@@ -446,7 +446,7 @@ inline constexpr std::array<double, 4> bezel_bake_slices{0.22, 0.42, 0.22, 0.42}
 // frame the proportions of a scroll thumb: symmetric. Its end margins hold
 // the well's rounded ends and the lamp's; everything across its width varies
 // (the lip, the lens's crown, the lamp's line), so its top and bottom margins
-// meet but for one row, and its centre column stretches it along a thumb of
+// meet but for one row, and its center column stretches it along a thumb of
 // any length.
 inline constexpr std::array<double, 4> slot_bake_slices{0.30, 0.49, 0.30, 0.49};
 // Candy's key body: the illuminated key (lamp_keys.cpp, the `key` style's
@@ -480,7 +480,7 @@ inline constexpr double key_top_radius = 0.0404;
 // A part composited from a bake (PartPaint::light_planes, such as
 // IndicatorLamp's lens) keeps its last composite in one of these, owned by
 // the part's control, so that a repaint with nothing changed (a lamp
-// repainted for a neighbour's damage) draws the kept raster again instead
+// repainted for a neighbor's damage) draws the kept raster again instead
 // of compositing. Every lamp of the bake takes the one drive. It holds the
 // bake it composited, so a bake released elsewhere is never mistaken for a
 // new one at the same address. One thread: the painting one.

@@ -2701,7 +2701,7 @@ gd_result draw_recorder_markers_from_c(gd_handle recorder, const gd_point* cente
 
 gd_result api_recorder_draw_markers(gd_handle recorder, const gd_point* centers, std::uint64_t count,
                                     const gd_marker_style* style) {
-    if (const gd_result counted = check_batch(centers, count, 1U, "markers require 1 or more bounded centres");
+    if (const gd_result counted = check_batch(centers, count, 1U, "markers require 1 or more bounded centers");
         counted != GD_OK) {
         return counted;
     }
@@ -2772,7 +2772,7 @@ gd_result api_contrast_ratio(gd_color first, gd_color second, double* ratio) {
 }
 
 gd_result api_contrasting_text_color(gd_color background, gd_color light, gd_color dark, gd_color* chosen) {
-    if (chosen == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "contrasting text colour requires output");
+    if (chosen == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "contrasting text color requires output");
     return translate(&choose_contrasting_text_color, background, light, dark, chosen);
 }
 
@@ -2956,7 +2956,7 @@ gd_result fill_recorder_rectangles_each_from_c(gd_handle recorder, const gd_rect
 
 gd_result api_recorder_fill_rectangles_each(gd_handle recorder, const gd_rect* rects, const gd_color* colors,
                                             std::uint64_t count) {
-    const char* const each_refusal = "fill rectangles each requires 1 or more bounded rectangles and colours";
+    const char* const each_refusal = "fill rectangles each requires 1 or more bounded rectangles and colors";
     const gd_result rects_counted = check_batch(rects, count, 1U, each_refusal);
     if (rects_counted != GD_OK) {
         return rects_counted;
@@ -2988,7 +2988,7 @@ gd_result fill_recorder_triangles(gui_drawing::GraphicsRecorder& graphics,
     default:
         break;
     }
-    return fail(GD_ERROR_INVALID_ARGUMENT, "shaded triangles require whole finite triangles with a colour per point");
+    return fail(GD_ERROR_INVALID_ARGUMENT, "shaded triangles require whole finite triangles with a color per point");
 }
 
 gd_result fill_recorder_triangles_from_c(gd_handle recorder, const gd_point* points, const gd_color* colors,
@@ -3003,7 +3003,7 @@ gd_result fill_recorder_triangles_from_c(gd_handle recorder, const gd_point* poi
 
 gd_result api_recorder_fill_triangles(gd_handle recorder, const gd_point* points, const gd_color* colors,
                                       std::uint64_t count) {
-    const char* const triangle_refusal = "shaded triangles require 3 through 999,999 points, a colour each";
+    const char* const triangle_refusal = "shaded triangles require 3 through 999,999 points, a color each";
     const gd_result points_counted = check_batch(points, count, 3U, triangle_refusal);
     if (points_counted != GD_OK) {
         return points_counted;

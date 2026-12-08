@@ -35,28 +35,27 @@ private:
     Control::Ptr control_;
 };
 
-// The presentation a view starts from (owner decision DK-15). `strip`:
+// The presentation a view starts from. `strip`:
 // content-sized tabs, scroll and list overflow, mnemonics, no close buttons,
-// selection after a close by neighbour, no live reorder. `document` (DK-31,
-// DK-38, DK-39): close buttons on the selected and hot tabs, shrink then
+// selection after a close by neighbor, no live reorder. `document`: close buttons on the selected and hot tabs, shrink then
 // list overflow, no mnemonics (titles are data), live reorder by dragging,
-// selection after a close by most recent activation. The navigation preset is phase P8's.
+// selection after a close by most recent activation.
 enum class PageViewPreset : std::uint8_t { strip, document };
 
 struct GUI_FORMS_API PageViewOptions final {
     PageViewPreset preset{PageViewPreset::strip};
-    // Pinned tabs (owner decision DK-31) are opt-in.
+    // Pinned tabs are opt-in.
     bool pinning_enabled{false};
     // As PageSetOptions::capacity.
     std::size_t capacity{PageSetLimits::default_capacity};
 };
 
 // The set options a view's options give: pinning and capacity as stated, and
-// the preset's selection after a close (strip: neighbour; document: most
+// the preset's selection after a close (strip: neighbor; document: most
 // recent, owner decision DK-37).
 [[nodiscard]] GUI_FORMS_API PageSetOptions page_set_options(const PageViewOptions& options) noexcept;
 
-// A selected page has no content yet (owner decision DK-16). A handler
+// A selected page has no content yet. A handler
 // supplies it with `set_page_content` (or the set's `set_content`); a page
 // left without content shows an empty content area and is not asked again.
 struct GUI_FORMS_API PageContentRequest final {
@@ -64,11 +63,11 @@ struct GUI_FORMS_API PageContentRequest final {
 };
 
 // A PageStrip over its own PageSet, and a content area showing the selected
-// page's control (owner decisions DK-13 to DK-16), in the strip or document
+// page's control, in the strip or document
 // preset (see PageViewPreset). The preset sets the strip's settings once,
 // when the view is made; they may be changed on the strip afterwards.
 //
-// Closing (owner decision DK-38): the strip raises `page_close_requested`
+// Closing: the strip raises `page_close_requested`
 // for the close button, a middle click, Ctrl+F4 (Cmd+W on macOS: the
 // close_document key command) and the semantic close action; the command
 // is handled anywhere inside the view, as Ctrl+PageDown is.
@@ -135,7 +134,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         // The child strip's bounds.

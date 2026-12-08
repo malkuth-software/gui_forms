@@ -103,7 +103,7 @@ outside:
        std::shared_ptr<gf::Panel> root =
            gf::make_control<gf::Panel>(gf::StableId("picker"));
        std::shared_ptr<gf::Button> button =
-           gf::make_control<gf::Button>(gf::StableId("picker.open"), "Colour");
+           gf::make_control<gf::Button>(gf::StableId("picker.open"), "Color");
        std::shared_ptr<gf::Panel> content =
            gf::make_control<gf::Panel>(gf::StableId("picker.content"));
        std::shared_ptr<gf::TextBox> value =

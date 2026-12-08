@@ -40,7 +40,7 @@ namespace gui_forms {
 // part_generator.hpp): the film, the dots and the glass in one raster,
 // each by its own part's settings (lcd_film.hpp, "one raster a control").
 // The pane gives the generator only what a theme cannot know: its lit
-// dots, the lamp's level and colour. Retained: the window's part table
+// dots, the lamp's level and color. Retained: the window's part table
 // keeps the raster until its theme, size, display scale or those inputs
 // change (never per frame), and panes alike in all of them share one; the
 // dots are set from the text once per change of the text, icons, grid or
@@ -93,7 +93,7 @@ public:
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `backing` is
+    // The parts it publishes, as dot members (see Control::Parts). `backing` is
     // the film, `dots` the grid's active area and `glass` the pane's glass
     // (all three the client area but `dots`).
     struct GUI_FORMS_API Parts final {

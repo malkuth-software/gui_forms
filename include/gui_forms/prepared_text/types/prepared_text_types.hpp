@@ -95,7 +95,7 @@ struct GUI_FORMS_API PreparedTextLimits final {
     static constexpr std::size_t mask_dimension = 4096;
     static constexpr std::size_t mask_bytes = 4U * 1024U * 1024U;
     static constexpr std::size_t mask_owners = 2;
-    // Glyph faces, in bytes (owner, 2026-11-16): each face's glyph store
+    // Glyph faces, in bytes: each face's glyph store
     // (its glyphs in font units, read once for every size) and each
     // rasterization's fitted outlines per face. STXlib takes storage as it
     // is needed and never more than these.

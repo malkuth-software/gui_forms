@@ -177,7 +177,7 @@ struct GUI_FORMS_API ApplicationWindowOptions final {
     // drawn (FirstFrameShowGate, gui_forms/host/windowing/
     // first_frame_show.hpp). After it the window is shown with whatever
     // frame exists. Zero shows at once; longer than
-    // maximum_first_frame_show_ceiling is clamped to it. Honoured by the
+    // maximum_first_frame_show_ceiling is clamped to it. Honored by the
     // macOS and Linux X11 hosts; the Windows host shows at once until it
     // reports presented frames to the gate.
     std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling};
@@ -213,7 +213,7 @@ struct GUI_FORMS_API ApplicationWindow final {
     // window does. For the automation's take and take-back questions, which
     // must answer whatever modal state a model has opened.
     bool outside_modality{};
-    // A floating window (stage DK decisions 1, 10 and 11): owned by the
+    // A floating window: owned by the
     // primary window (owner_id names it; tool_window stays false), no
     // taskbar button, minimized with it, above it only, moved with it and
     // clamped to the work area of the screen it lands on. A floating tool
@@ -260,7 +260,7 @@ struct GUI_FORMS_API ApplicationWindowAtResult final {
 };
 
 /// A weak, thread-affine handle to the windowing of one running
-/// application (stage DK decisions 6 and 7). Obtained from
+/// application. Obtained from
 /// ApplicationWindowHandle::windows(). Requests after the run ends return
 /// after_shutdown; requests from another thread return wrong_thread.
 class GUI_FORMS_API ApplicationWindows final {
@@ -372,7 +372,7 @@ struct GUI_FORMS_API ApplicationCreateResult final {
 /// `create`, owned by the program, and the current application while it
 /// lives. It owns what every window shares: the resources (the image
 /// registry and the theme, compiled once at create), the presentation
-/// defaults, the keyboard-command keys (DK-44) and the tooltip switch.
+/// defaults, the keyboard-command keys and the tooltip switch.
 ///
 /// A top-level Window made on the application's thread while it is current
 /// joins it: it shares its resources (unless given its own) and starts from
@@ -441,7 +441,7 @@ public:
     // attaches, so the host seeds it once and a rebinding in any window
     // holds in all.
     [[nodiscard]] const std::shared_ptr<KeyBindings>& key_bindings() const noexcept { return key_bindings_; }
-    // The program's tooltip switch (owner, 2026-10-28): whether tooltips
+    // The program's tooltip switch: whether tooltips
     // show in every joined window whose own switch is unset
     // (Window::set_tool_tips_shown). On by default. A window reads it when
     // a tooltip would show, so a tooltip that already shows stays until it

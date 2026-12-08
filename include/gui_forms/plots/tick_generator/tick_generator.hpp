@@ -11,13 +11,13 @@
 //   times each decade when a decade is wide enough;
 // - symlog: 0 and ±10^k from the linear width outwards;
 // - time: calendar steps from one second to centuries, in UTC (owner
-//   decision 6: the host zone is a capability, not a default), labelled by
+//   decision 6: the host zone is a capability, not a default), labeled by
 //   the step's unit; spans under two seconds tick as linear seconds;
-// - category: each category position, labelled by its name.
+// - category: each category position, labeled by its name.
 //
 // Labels go through the shared number formatter (number_format.hpp, the
 // invariant culture) and are thinned against measured label widths so that
-// none overlap: only every m-th major is labelled, m from 1, 2, 5, 10, ...
+// none overlap: only every m-th major is labeled, m from 1, 2, 5, 10, ...
 //
 // Values are computed as integer multiples of the step, never accumulated,
 // so a tick at zero is exactly zero. Everything is written into a TickSet
@@ -67,7 +67,7 @@ struct GUI_FORMS_API TickSet final {
     std::array<double, maximum_minor_ticks> minor{};
     std::size_t minor_count{};
     // The major step in the scale's transformed space (decades for log10,
-    // seconds for time), and every how many majors one is labelled.
+    // seconds for time), and every how many majors one is labeled.
     double step{};
     std::size_t label_every{1U};
 
@@ -106,7 +106,7 @@ private:
 
 // How a linear scale's labels are written (the flame graph demonstrator's
 // F8). `number`: plain numbers. `duration`: the axis value times
-// TickRequest::unit_seconds is a duration in seconds, labelled with one SI
+// TickRequest::unit_seconds is a duration in seconds, labeled with one SI
 // unit for the whole set, chosen by the major step in seconds: s for a step
 // of 0.1 s or more, ms from 0.1 ms, µs from 0.1 µs, ns below; the number
 // has the step's decimals in that unit and is followed by a space and the
@@ -139,7 +139,7 @@ enum class TickOutcome : std::uint8_t {
 
 // Fills `out` for `mapping` (its domain is the visible range, its device
 // ends the axis's) with `metrics` measuring labels (null: no thinning by
-// measurement, every major labelled).
+// measurement, every major labeled).
 GUI_FORMS_API TickOutcome generate_ticks(const ScaleMapping& mapping, const TickRequest& request,
                            const TickLabelMetrics* metrics, TickSet& out);
 

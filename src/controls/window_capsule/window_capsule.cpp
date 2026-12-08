@@ -388,7 +388,7 @@ std::vector<SemanticNode> WindowCapsule::semantic_virtual_children() const {
     const std::array<WindowCapsuleSection, 3> sections{WindowCapsuleSection::left, WindowCapsuleSection::help,
                                                        WindowCapsuleSection::right};
     const std::array<std::string_view, 3> suffixes{left_suffix, help_suffix, right_suffix};
-    const std::array<std::string_view, 3> names{"Maximise or minimise", "Help", "Move"};
+    const std::array<std::string_view, 3> names{"Maximize or minimize", "Help", "Move"};
     for (std::size_t index = 0U; index < sections.size(); ++index) {
         SemanticNode node{};
         node.stable_id = std::string(stable_id().value()) + std::string(suffixes[index]);

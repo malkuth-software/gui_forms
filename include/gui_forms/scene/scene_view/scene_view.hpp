@@ -73,9 +73,9 @@ struct GUI_FORMS_API SceneViewTransform final {
 // the pointer: a positive x moves it right).
 [[nodiscard]] GUI_FORMS_API SceneViewTransform scene_panned(const SceneViewTransform& view, Point delta) noexcept;
 
-// The view showing `world` centred in a viewport of `size`, with `margin`
+// The view showing `world` centered in a viewport of `size`, with `margin`
 // view units around it, at the largest zoom in `range` that fits. An empty
-// world rectangle keeps the view's zoom and centres the rectangle; a
+// world rectangle keeps the view's zoom and centers the rectangle; a
 // viewport smaller than twice the margin, or a world rectangle that is not
 // valid_world_rect, returns `view` unchanged.
 [[nodiscard]] GUI_FORMS_API SceneViewTransform scene_framed(const SceneViewTransform& view, const WorldRect& world,

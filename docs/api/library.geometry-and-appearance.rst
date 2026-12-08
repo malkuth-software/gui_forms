@@ -51,15 +51,15 @@ Related types
    * - :cpp:class:`AncestorFacts <gui_forms::AncestorFacts>`
      - One ancestor control as a selector's ancestor compounds read it: borrowed from the control for the resolution.
    * - :cpp:class:`ApplicationColourRole <gui_forms::ApplicationColourRole>`
-     - An application role as the theme compiled it: its name, its fallback built-in role, whether it is a pair (its fallback's shape), and its declarations in sheet order from its last unconditional one (the base colours, where there is one), each later one holding where its condition does.
+     - An application role as the theme compiled it: its name, its fallback built-in role, whether it is a pair (its fallback's shape), and its declarations in sheet order from its last unconditional one (the base colors, where there is one), each later one holding where its condition does.
    * - :cpp:class:`ApplicationColourRoleVariant <gui_forms::ApplicationColourRoleVariant>`
-     - One declaration of an application role's colours: its foreground and, for a pair, its background, where ``media`` holds.
+     - One declaration of an application role's colors: its foreground and, for a pair, its background, where ``media`` holds.
    * - :cpp:class:`AssembledPartMaterial <gui_forms::AssembledPartMaterial>`
      - A part's assembled material (T3 EC1): its recipe's material, the floor, with the winning material fields of the theme's rules in place, and what it was assembled from.
    * - :cpp:class:`AuthoredGradient <gui_forms::AuthoredGradient>`
-     - A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colours meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's centre, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its centre), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colours mix between stops (GradientInterpolation), written first in the gradient's configuration (``linear-gradient(to bottom in srgb, ...)``) and kept on the layer; - ``stops``: at least one, at most maximum_authored_gradient_stops.
+     - A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colors meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's center, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its center), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colors mix between stops (GradientInterpolation), written first in the gradient's configuration (``linear-gradient(to bottom in srgb, ...)``) and kept on the layer; - ``stops``: at least one, at most maximum_authored_gradient_stops.
    * - :cpp:class:`AuthoredGradientStop <gui_forms::AuthoredGradientStop>`
-     - One colour stop.
+     - One color stop.
    * - :cpp:class:`BackdropDeclaration <gui_forms::BackdropDeclaration>`
      - A surface's backdrop as a theme declares it (``backdrop:``): an ordered chain of at most 8 operations over what lies beneath the surface, the first ``length`` of ``steps``.
    * - :cpp:class:`BackdropStep <gui_forms::BackdropStep>`
@@ -67,7 +67,7 @@ Related types
    * - :cpp:class:`BackplaneRegion <gui_forms::BackplaneRegion>`
      - One backplane image's region (E9-B): ``extent`` device pixels at ``scale``, its top-left pixel at ``origin`` in the window's device pixels (the window's logical origin times the scale; possibly fractional).
    * - :cpp:class:`BandDeclaration <gui_forms::BandDeclaration>`
-     - A ``window`` rule's band (owner, 2026-11-08: the window outer band): ``band-width`` (logical units, before device-pixel snapping), ``band-color`` (the rest colour), ``band-lit-color`` and ``band-effect``.
+     - A ``window`` rule's band: ``band-width`` (logical units, before device-pixel snapping), ``band-color`` (the rest color), ``band-lit-color`` and ``band-effect``.
    * - :cpp:class:`BasicControlStyle <gui_forms::BasicControlStyle>`
      - BasicControlStyle retains the compact compatibility palette used by callers that do not select full role recipes.
    * - :cpp:class:`BoundedRange <gui_forms::BoundedRange>`
@@ -85,15 +85,15 @@ Related types
    * - :cpp:class:`CanvasFlow <gui_forms::CanvasFlow>`
      - What moves along a flowing link (the link part at rest): the mark, its speed in world units a second and its pitch in view units.
    * - :cpp:class:`CanvasGrid <gui_forms::CanvasGrid>`
-     - The world grid: minor and major colours, one line width (view units), the minor spacing in world units at zoom 1, and the band of view spacings the shown level keeps to (select_grid_level; its maximum is exactly grid_level_ratio times its minimum).
+     - The world grid: minor and major colors, one line width (view units), the minor spacing in world units at zoom 1, and the band of view spacings the shown level keeps to (select_grid_level; its maximum is exactly grid_level_ratio times its minimum).
    * - :cpp:class:`CanvasItem <gui_forms::CanvasItem>`
      - One item of the canvas (a node, a port or a link) as theme rules address it with ``:item()``: its stable ID (``:item(#n42)``) and classes (``:item(.warning)``).
    * - :cpp:class:`CanvasLine <gui_forms::CanvasLine>`
-     - A link's stroke: its colour and width, its dash and gap (a dash of 0 is solid), and its halo, a wider stroke ``halo_width`` beyond each side drawn under it (0 draws none).
+     - A link's stroke: its color and width, its dash and gap (a dash of 0 is solid), and its halo, a wider stroke ``halo_width`` beyond each side drawn under it (0 draws none).
    * - :cpp:class:`CanvasLook <gui_forms::CanvasLook>`
-     - Every canvas part in every state, as one theme draws them in one colour scheme and contrast.
+     - Every canvas part in every state, as one theme draws them in one color scheme and contrast.
    * - :cpp:class:`CanvasTextureLayer <gui_forms::CanvasTextureLayer>`
-     - One layer of the node canvas's texture (``background-texture``; cp31), composited under the grid at ``contrast``, a fraction in [0, maximum_canvas_texture_contrast]: - ``procedural``: a built-in pattern (ProceduralFill's ``pattern``, ``seed``, ``tile`` in [minimum_procedural_tile, maximum_canvas_texture_tile] logical units and ``strength`` in [0, 1], and for a hatch its ``hatch_style``); the canvas chooses its colours (resolve_canvas_look), so a theme sets its form only; - ``finish``: a surface finish (``finish``, any kind but the glint, in the colours the theme writes); the pattern fields are not read.
+     - One layer of the node canvas's texture (``background-texture``; cp31), composited under the grid at ``contrast``, a fraction in [0, maximum_canvas_texture_contrast]: - ``procedural``: a built-in pattern (ProceduralFill's ``pattern``, ``seed``, ``tile`` in [minimum_procedural_tile, maximum_canvas_texture_tile] logical units and ``strength`` in [0, 1], and for a hatch its ``hatch_style``); the canvas chooses its colors (resolve_canvas_look), so a theme sets its form only; - ``finish``: a surface finish (``finish``, any kind but the glint, in the colors the theme writes); the pattern fields are not read.
    * - :cpp:class:`CanvasTextureLayers <gui_forms::CanvasTextureLayers>`
      - The texture's layers, bottom first: capacity maximum_canvas_texture_layers, ``count`` live (0 is ``none``).
    * - :cpp:class:`CanvasView <gui_forms::CanvasView>`
@@ -167,9 +167,9 @@ Related types
    * - :cpp:class:`EffectCanvasMeter <gui_forms::EffectCanvasMeter>`
      - What one frame's canvas did: device pixels charged against the budget, and the calls refused for the budget or the save depth.
    * - :cpp:class:`EffectColourDeclaration <gui_forms::EffectColourDeclaration>`
-     - One effect colour as the rules resolve it: the role's colour in the part's palette and the role it came from.
+     - One effect color as the rules resolve it: the role's color in the part's palette and the role it came from.
    * - :cpp:class:`EffectColours <gui_forms::EffectColours>`
-     - The colours an effect draws with (EP-4): its part's primary and secondary colour roles as the host control resolves them from its theme and colour scheme (effect_primary_property, effect_secondary_property), or the host's own colours where the theme names none.
+     - The colors an effect draws with (EP-4): its part's primary and secondary color roles as the host control resolves them from its theme and color scheme (effect_primary_property, effect_secondary_property), or the host's own colors where the theme names none.
    * - :cpp:class:`EffectCost <gui_forms::EffectCost>`
      - An effect's per-frame budget: ``fixed`` operations (proved by the plugin's static bound) plus ``per_device_pixel`` operations for each device pixel of the part and its outsets (metered by the canvas, which refuses drawing past it; owner decision 1(a)).
    * - :cpp:class:`EffectDeclaration <gui_forms::EffectDeclaration>`
@@ -251,7 +251,7 @@ Related types
    * - :cpp:class:`FrameGenerateCounts <gui_forms::FrameGenerateCounts>`
      - Counters a painter's ``draw_frame`` adds to when ``FrameBatch::generated`` points at one (null counts nothing): the runs drawn and those sent to worker threads, the items drawn by the kernel and call by call with their commands, the older path's items and commands, the window chunk commands, and the items dropped.
    * - :cpp:class:`GlossColours <gui_forms::GlossColours>`
-     - The colours of a gloss material, top to bottom.
+     - The colors of a gloss material, top to bottom.
    * - :cpp:class:`GradientStop <gui_forms::GradientStop>`
      - GradientStop pairs a normalized monotonic offset with a copied color for retained display-list safety.
    * - :cpp:class:`GridLevel <gui_forms::GridLevel>`
@@ -263,7 +263,7 @@ Related types
    * - :cpp:class:`GuiFormsThemeBuild <gui_forms::GuiFormsThemeBuild>`
      - The built theme and what building it measured.
    * - :cpp:class:`GuiMaterialSeed <gui_forms::GuiMaterialSeed>`
-     - gui.material's accent: the colour its keys' lamps take the hue of (candidate 1's green the reference).
+     - gui.material's accent: the color its keys' lamps take the hue of (candidate 1's green the reference).
    * - :cpp:class:`HatchPattern <gui_forms::HatchPattern>`
      - A hatch: square cells ``cell`` units wide, each divided into hatch_cell_squares by hatch_cell_squares squares, with the corner of a cell at ``anchor`` (so the pattern stays put while the filled rectangle moves).
    * - :cpp:class:`ImageDrawOpacity <gui_forms::ImageDrawOpacity>`
@@ -277,15 +277,15 @@ Related types
    * - :cpp:class:`Insets <gui_forms::Insets>`
      - Insets stores independent logical left, top, right, and bottom extents for margin, padding, damage, and visual outsets.
    * - :cpp:class:`ItemContentPaint <gui_forms::ItemContentPaint>`
-     - One item's content to paint (owner decision W-Q6), raised while the control paints, after the item's plate and selection and before its focus cue.
+     - One item's content to paint, raised while the control paints, after the item's plate and selection and before its focus cue.
    * - :cpp:class:`JoinedSegmentsStyle <gui_forms::JoinedSegmentsStyle>`
-     - How a joined row or column is outlined: one outer edge round the whole group with ``radius`` corners, and one shared seam between neighbours, both ``edge_width`` wide.
+     - How a joined row or column is outlined: one outer edge round the whole group with ``radius`` corners, and one shared seam between neighbors, both ``edge_width`` wide.
    * - :cpp:class:`LampColour <gui_forms::engine_light::LampColour>`
-     - A lamp's colour, linear RGB at unit power.
+     - A lamp's color, linear RGB at unit power.
    * - :cpp:class:`LampDrive <gui_forms::engine_light::LampDrive>`
-     - A lamp as composited: its colour and its power (0 off, 1 the baked unit; the strike envelope passes through, lamp_power).
+     - A lamp as composited: its color and its power (0 off, 1 the baked unit; the strike envelope passes through, lamp_power).
    * - :cpp:class:`LampGlint <gui_forms::engine_light::LampGlint>`
-     - One glint: its centre in the dot's radii from the dot's centre (x right, y down) and its strength now, 0 for none.
+     - One glint: its center in the dot's radii from the dot's center (x right, y down) and its strength now, 0 for none.
    * - :cpp:class:`LcdDotContent <gui_forms::engine_lcd::LcdDotContent>`
      - A pane's lit dots (its text and icons) for lcd_ink, on the grid lcd_grid_shape gives the part's size: lcd_ink draws the ghost lattice of that grid, the dots' shadow and the dots.
    * - :cpp:class:`LcdFilmPlanes <gui_forms::engine_lcd::LcdFilmPlanes>`
@@ -293,7 +293,7 @@ Related types
    * - :cpp:class:`LcdFilmSettings <gui_forms::engine_lcd::LcdFilmSettings>`
      - The backing and the lamp (primitive lcd_film).
    * - :cpp:class:`LcdGaugeGeometry <gui_forms::engine_lcd::LcdGaugeGeometry>`
-     - Where a gauge of ``extent`` device pixels lays its scale and needle, after the study: the pivot centred across, four fifths down; the scale's arc 208 reference pixels out; ``unit`` device pixels per reference pixel, the largest scale at which the study's 560 x 330 fits; ``sweep`` either side of twelve o'clock, in radians.
+     - Where a gauge of ``extent`` device pixels lays its scale and needle, after the study: the pivot centered across, four fifths down; the scale's arc 208 reference pixels out; ``unit`` device pixels per reference pixel, the largest scale at which the study's 560 x 330 fits; ``sweep`` either side of twelve o'clock, in radians.
    * - :cpp:class:`LcdGlassPlanes <gui_forms::engine_lcd::LcdGlassPlanes>`
      - The glass: the share of what lies beneath that its shade takes away, and the light it adds over that (screened: v + (1 - v) x light).
    * - :cpp:class:`LcdGlassSettings <gui_forms::engine_lcd::LcdGlassSettings>`
@@ -305,7 +305,7 @@ Related types
    * - :cpp:class:`LcdInkPlanes <gui_forms::engine_lcd::LcdInkPlanes>`
      - The ink: the ghost lattice's coverage (the pane only), the shadow's coverage before its strength, and the dots (or the gauge's ink) at the dark lamp's soft edge and at the ceiling's softer one.
    * - :cpp:class:`LcdInkSettings <gui_forms::engine_lcd::LcdInkSettings>`
-     - The lattice, the shadow and the dots (primitive lcd_ink); the gauge's smooth ink reads the colour, the shadow and the lamp's terms.
+     - The lattice, the shadow and the dots (primitive lcd_ink); the gauge's smooth ink reads the color, the shadow and the lamp's terms.
    * - :cpp:class:`LcdNeedlePlacement <gui_forms::engine_lcd::LcdNeedlePlacement>`
      - Where lcd_needle's sprite lies on its gauge's face: the face's extent, the sprite's top-left corner on it (device pixels; the part's own extent is the sprite's size), and the glass over both, so the sprite carries the glass the face carries.
    * - :cpp:class:`LcdNeedlePlanes <gui_forms::engine_lcd::LcdNeedlePlanes>`
@@ -323,7 +323,7 @@ Related types
    * - :cpp:class:`LightPlaneCache <gui_forms::engine_light::LightPlaneCache>`
      - The bakes in one directory, then the shipped ones, each read the first time it is asked for and kept: ``<directory>/<name>.f32`` (the baker's float planes), else ``<directory>/<name>.gflp`` (a store), else the shipped store of that name (shipped_light_plane_store).
    * - :cpp:class:`LightPlaneRaster <gui_forms::engine_light::LightPlaneRaster>`
-     - -- a part's kept composite ----------------------------------------------------------------- A part composited from a bake (PartPaint::light_planes, such as IndicatorLamp's lens) keeps its last composite in one of these, owned by the part's control, so that a repaint with nothing changed (a lamp repainted for a neighbour's damage) draws the kept raster again instead of compositing.
+     - -- a part's kept composite ----------------------------------------------------------------- A part composited from a bake (PartPaint::light_planes, such as IndicatorLamp's lens) keeps its last composite in one of these, owned by the part's control, so that a repaint with nothing changed (a lamp repainted for a neighbor's damage) draws the kept raster again instead of compositing.
    * - :cpp:class:`LightPlaneRect <gui_forms::engine_light::LightPlaneRect>`
      - A rectangle of device pixels the planes are stretched over.
    * - :cpp:class:`LightPlanes <gui_forms::engine_light::LightPlanes>`
@@ -333,7 +333,7 @@ Related types
    * - :cpp:class:`LitKeyBake <gui_forms::engine_light::LitKeyBake>`
      - -- the lit keys' bake ------------------------------------------------------------------ One lit key's bake parameters, and the values the study baked its dialog keys with (lamp_keys.cpp, the dialog family): - height above the panel as a share of the key's short side: 0.57 there, an early test value.
    * - :cpp:class:`MarkerStyle <gui_forms::MarkerStyle>`
-     - A marker drawn centred on each point: ``size`` its full width, ``fill`` its inside (ignored by the stroked shapes), ``edge`` its outline (or its lines, for the stroked shapes) ``edge_width`` wide.
+     - A marker drawn centered on each point: ``size`` its full width, ``fill`` its inside (ignored by the stroked shapes), ``edge`` its outline (or its lines, for the stroked shapes) ``edge_width`` wide.
    * - :cpp:class:`MaterialAssemblyContext <gui_forms::MaterialAssemblyContext>`
      - Replaces ``material`` with ``floor`` and the declarations of ``fields`` (the winning declaration of each field, by the field's position, null where none) in place: a part's assembled material (EC1); an ``initial`` declaration keeps the floor's value.
    * - :cpp:class:`MaterialBlocks <gui_forms::MaterialBlocks>`
@@ -347,11 +347,11 @@ Related types
    * - :cpp:class:`MaterialClipPoint <gui_forms::MaterialClipPoint>`
      - A clip path point in the box: x = box.x + x_units + x_fraction \* box.width, and y likewise (a CSS length or percentage of the box).
    * - :cpp:class:`MaterialColourFilter <gui_forms::MaterialColourFilter>`
-     - A material's colour filter: none, or its stages held out of line: one matrix, then optionally one per-channel table (MaterialColourTable).
+     - A material's color filter: none, or its stages held out of line: one matrix, then optionally one per-channel table (MaterialColourTable).
    * - :cpp:class:`MaterialColourStages <gui_forms::MaterialColourStages>`
      - A filter's stages: the matrix, then, if present, the table.
    * - :cpp:class:`MaterialColourTable <gui_forms::MaterialColourTable>`
-     - A per-channel colour table (owner 2026-11-16: feComponentTransfer, the second colour stage after MaterialColourMatrix): each straight channel, quantized once to 8 bits (floor(C × 255 + 0.5)), is looked up in its channel's 256 entries, an entry e giving e / 255.
+     - A per-channel color table (owner 2026-11-16: feComponentTransfer, the second color stage after MaterialColourMatrix): each straight channel, quantized once to 8 bits (floor(C × 255 + 0.5)), is looked up in its channel's 256 entries, an entry e giving e / 255.
    * - :cpp:class:`MaterialCornerRadii <gui_forms::MaterialCornerRadii>`
      - A material's four corner radii (E9.6, CSS ``border-*-radius``), in logical units: top-left, top-right, bottom-right and bottom-left.
    * - :cpp:class:`MaterialDeclaration <gui_forms::MaterialDeclaration>`
@@ -361,7 +361,7 @@ Related types
    * - :cpp:class:`MaterialFillLayer <gui_forms::MaterialFillLayer>`
      - MaterialFillLayer is one renderer-neutral solid, gradient, or image recipe with explicit coordinate space, spread/wrap, source geometry, scale, and opacity.
    * - :cpp:class:`MaterialGlow <gui_forms::MaterialGlow>`
-     - A soft coloured emission of the material's box (E9-C): the box grown by ``spread`` on every side and blurred by ``blur_radius`` (σ = blur_radius / 2, as a shadow's), centred on the box.
+     - A soft colored emission of the material's box (E9-C): the box grown by ``spread`` on every side and blurred by ``blur_radius`` (σ = blur_radius / 2, as a shadow's), centered on the box.
    * - :cpp:class:`MaterialImagePosition <gui_forms::MaterialImagePosition>`
      - An image layer's position (CSS ``background-position``): each axis's fraction is the layer's image_anchor, of the room the box leaves around one tile, and its units its image_offset.
    * - :cpp:class:`MaterialImageSize <gui_forms::MaterialImageSize>`
@@ -371,9 +371,9 @@ Related types
    * - :cpp:class:`MaterialMaskLayer <gui_forms::MaterialMaskLayer>`
      - One layer of a material's mask (E9.6, CSS ``mask-image`` with its longhands): a solid, gradient or image fill, read by ``mode`` and joined to the layers beneath by ``composite``.
    * - :cpp:class:`MaterialOverlay <gui_forms::MaterialOverlay>`
-     - An image composited over the finished face (``overlay-image``, owner 2026-11-29), such as candy's baked window light: not a fill, so the material primitive never rasterises it and it weighs nothing in the bake budget or the slicing.
+     - An image composited over the finished face (``overlay-image``, owner 2026-11-29), such as candy's baked window light: not a fill, so the material primitive never rasterizes it and it weighs nothing in the bake budget or the slicing.
    * - :cpp:class:`MaterialReflection <gui_forms::MaterialReflection>`
-     - A reflection (stage T5, C7; owner T5-Q14, T5-Q15): ``source`` within the part's box, mirrored about the box's ``edge``, ``gap`` logical units beyond it, for ``reach`` units, faded by a linear opacity from ``start_opacity`` next to the edge to ``end_opacity`` at the far end.
+     - A reflection: ``source`` within the part's box, mirrored about the box's ``edge``, ``gap`` logical units beyond it, for ``reach`` units, faded by a linear opacity from ``start_opacity`` next to the edge to ``end_opacity`` at the far end.
    * - :cpp:class:`MaterialRimRelief <gui_forms::MaterialRimRelief>`
      - A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline.
    * - :cpp:class:`MaterialShadow <gui_forms::MaterialShadow>`
@@ -381,7 +381,7 @@ Related types
    * - :cpp:class:`MaterialTransferFunction <gui_forms::MaterialTransferFunction>`
      - One channel's transfer, as SVG's ``feFuncR``, ``feFuncG``, ``feFuncB`` and ``feFuncA``, on a straight channel C in [0, 1] with the result clamped to [0, 1]: ``identity`` gives C; ``table`` interpolates linearly between 2 to 32 ``values``; ``discrete`` steps through 1 to 32 ``values``; ``linear`` gives ``slope × C + intercept``; ``gamma`` gives ``amplitude × C^exponent + offset``, through STXlib's pow so the bits match on every host.
    * - :cpp:class:`MaterialTransform <gui_forms::MaterialTransform>`
-     - A material's own linear transform (theme ``transform: rotate() | scale()``, owner 2026-11-16) about its box's centre: a point p of the face is drawn at c + L (p - c), where c is the centre and L maps (x, y) to (xx x + xy y, yx x + yy y).
+     - A material's own linear transform (theme ``transform: rotate() | scale()``, owner 2026-11-16) about its box's center: a point p of the face is drawn at c + L (p - c), where c is the center and L maps (x, y) to (xx x + xy y, yx x + yy y).
    * - :cpp:class:`MediaCondition <gui_forms::MediaCondition>`
      - A rule's media condition (EC3): every feature it names must hold for the window, and an unnamed feature always holds, so the default condition holds everywhere.
    * - :cpp:class:`MediaFacts <gui_forms::MediaFacts>`
@@ -413,7 +413,7 @@ Related types
    * - :cpp:class:`PaintGroupMaskClip <gui_forms::PaintGroupMaskClip>`
      - A clip: the union of its shapes' coverage.
    * - :cpp:class:`PaintGroupMaskGradient <gui_forms::PaintGroupMaskGradient>`
-     - A shape's gradient fill (in place of its colour when ``ramp`` has an owner): as PreparedGradientFill's geometry, in the gradient's own space, which ``map`` takes to the shape's space.
+     - A shape's gradient fill (in place of its color when ``ramp`` has an owner): as PreparedGradientFill's geometry, in the gradient's own space, which ``map`` takes to the shape's space.
    * - :cpp:class:`PaintGroupMaskShape <gui_forms::PaintGroupMaskShape>`
      - One shape: its path through ``map`` under ``rule``, painted (in a layer) with ``colour`` or ``gradient`` at ``opacity``; in a clip only its coverage counts.
    * - :cpp:class:`PaintGroupSupport <gui_forms::PaintGroupSupport>`
@@ -429,7 +429,7 @@ Related types
    * - :cpp:class:`ParameterValidation <gui_forms::ParameterValidation>`
      - The first defect found and the index of the parameter it concerns.
    * - :cpp:class:`PartArc <gui_forms::PartArc>`
-     - An arc's or a needle's angles (design language 8.5; row 2.5, owner option (a)), in radians clockwise from twelve o'clock, on the circle inscribed in the part's bounds (centred in them, its diameter their shorter side).
+     - An arc's or a needle's angles (design language 8.5; row 2.5, owner option (a)), in radians clockwise from twelve o'clock, on the circle inscribed in the part's bounds (centered in them, its diameter their shorter side).
    * - :cpp:class:`PartCornerRadii <gui_forms::PartCornerRadii>`
      - The four corners' radii of a shape drawn in a box, in the box's units: top-left, top-right, bottom-right and bottom-left.
    * - :cpp:class:`PartGeneratorContent <gui_forms::PartGeneratorContent>`
@@ -443,7 +443,7 @@ Related types
    * - :cpp:class:`PartItemIdentity <gui_forms::PartItemIdentity>`
      - One row or item of a list, as its routine names it to a PartItemScope (stage C, 2.9): the row's index, or a stable identity the list keeps per item, and the list's item or model revision where it has one (else 0).
    * - :cpp:class:`PartItemScope <gui_forms::PartItemScope>`
-     - An item scope (structure refactor stage C, 2.9): opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates).
+     - An item scope: opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates).
    * - :cpp:class:`PartKey <gui_forms::PartKey>`
      - A painted part's identity from frame to frame (T2 GIVEN H3-1), which lets the engine keep a record for it: its states and when it entered them, its transitions, its preparation and its cached raster.
    * - :cpp:class:`PartLightPlanes <gui_forms::PartLightPlanes>`
@@ -475,9 +475,9 @@ Related types
    * - :cpp:class:`PartTransitionChannel <gui_forms::PartTransitionChannel>`
      - One property's transition on a part (E7): an engine property or the parameter at ``parameter``, the machine and the state of it the part was last painted in (state none when the part's states matched none), and the property's motion value, made the first time the part is painted with the transition.
    * - :cpp:class:`PerceptualPalette <gui_forms::PerceptualPalette>`
-     - A derived palette for one colour scheme.
+     - A derived palette for one color scheme.
    * - :cpp:class:`PerceptualSeed <gui_forms::PerceptualSeed>`
-     - One colour a seeded theme is derived from (the user picks it, as in Plan Paint), and the derivation's parameters.
+     - One color a seeded theme is derived from (the user picks it, as in Plan Paint), and the derivation's parameters.
    * - :cpp:class:`PerceptualThemeBuild <gui_forms::PerceptualThemeBuild>`
      - A seeded theme's build (build_perceptual_theme): the theme and what building it measured, the palettes it was derived from, its relations checked against them, the sheets written from them (kept with the build: the theme's compiled rules came from them) and the readable depth report.
    * - :cpp:class:`Point <gui_forms::Point>`
@@ -485,7 +485,7 @@ Related types
    * - :cpp:class:`PointerOverlay <gui_forms::PointerOverlay>`
      - How a primitive behind the overlay seam is composited (E9-A, owner 2026-10-22: the seam serves the sheen only).
    * - :cpp:class:`PreparedGradientFill <gui_forms::PreparedGradientFill>`
-     - A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius \* ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t \* (1 - focus_radius)) \* ``radii`` centred at focus + t \* (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond.
+     - A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius \* ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t \* (1 - focus_radius)) \* ``radii`` centered at focus + t \* (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond.
    * - :cpp:class:`PreparedGradientRamp <gui_forms::PreparedGradientRamp>`
      - A gradient's colors prepared once by its producer (as stx_svg's drawings are when read): the stops' ``offsets``, and for each span between two stops 65 premultiplied BGRA8 words sampled evenly across it (one word for a single stop), in the interpolation space the producer chose.
    * - :cpp:class:`PresentationState <gui_forms::PresentationState>`
@@ -559,15 +559,15 @@ Related types
    * - :cpp:class:`SheetDepth <gui_forms::SheetDepth>`
      - Everything a sheet declares about depth; empty for a sheet that uses none of it, which compiles as it did before.
    * - :cpp:class:`SheetLayerTag <gui_forms::SheetLayerTag>`
-     - ``layer: <layer>`` in a ``:family()`` rule, or ``layer(<layer>)`` after a palette role's colours: the family or role named, kebab case.
+     - ``layer: <layer>`` in a ``:family()`` rule, or ``layer(<layer>)`` after a palette role's colors: the family or role named, kebab case.
    * - :cpp:class:`SheetReservedColour <gui_forms::SheetReservedColour>`
-     - ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a colour the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
+     - ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a color the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
    * - :cpp:class:`SheetSeed <gui_forms::SheetSeed>`
-     - ``@seed { accent: <colour>; elevation-step: <number>; gold: <colour>; gold-margin: <degrees>; }``: the theme is derived from one colour, as lodestone is (PerceptualSeed); the sheet's own rules stand over it.
+     - ``@seed { accent: <color>; elevation-step: <number>; gold: <color>; gold-margin: <degrees>; }``: the theme is derived from one color, as lodestone is (PerceptualSeed); the sheet's own rules stand over it.
    * - :cpp:class:`SheetStockIcon <gui_forms::SheetStockIcon>`
      - A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6).
    * - :cpp:class:`SheetStructure <gui_forms::SheetStructure>`
-     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
+     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
    * - :cpp:class:`Size <gui_forms::Size>`
      - Size is a renderer-neutral logical width and height.
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
@@ -575,7 +575,7 @@ Related types
    * - :cpp:class:`String <gui_forms::String>`
      - GUI.Forms' text type for public records whose text sits inside a ``stxlib::Optional`` (such as :cpp:class:`PieSliceSelection <gui_forms::PieSliceSelection>`, :cpp:class:`TaskDialogResult <gui_forms::TaskDialogResult>` and :cpp:class:`DockPanelId <gui_forms::DockPanelId>`), over ``stxlib::Utf8String``; everywhere else the API uses ``std::string``.
    * - :cpp:class:`StrokeStyle <gui_forms::StrokeStyle>`
-     - A stroke's colour, width, joins, caps and dashes, in the painter's current coordinates.
+     - A stroke's color, width, joins, caps and dashes, in the painter's current coordinates.
    * - :cpp:class:`StrokeTrim <gui_forms::StrokeTrim>`
      - The part of a path a stroke keeps (Lottie's and ThorVG's trim path): ``start`` and ``end`` are fractions of the path's whole length (every contour end to end, paint_path_length), each in [0, 1], and either may be the larger: the kept part runs from the smaller to the larger.
    * - :cpp:class:`stxlib <stxlib>`
@@ -585,7 +585,7 @@ Related types
    * - :cpp:class:`TextLanguage <gui_forms::TextLanguage>`
      - The language text is written in, as an OpenType language system tag: four letters as one number, the first highest ('K','O','R',' ' for Korean; text_language makes one).
    * - :cpp:class:`TextRun <gui_forms::TextRun>`
-     - One run of Painter::draw_text_runs: its baseline origin, its UTF-8 text (lent for the call) and its colour.
+     - One run of Painter::draw_text_runs: its baseline origin, its UTF-8 text (lent for the call) and its color.
    * - :cpp:class:`Theme <gui_forms::Theme>`
      - Theme is an immutable validated role/state recipe table plus structural spacing, geometry, typography, and motion tokens; it resolves logical visual context without exposing renderer or platform objects.
    * - :cpp:class:`Theme::PartQuery <gui_forms::Theme::PartQuery>`
@@ -603,7 +603,7 @@ Related types
    * - :cpp:class:`ThemeDefinition <gui_forms::ThemeDefinition>`
      - ThemeDefinition is one named, complete compatibility palette, role/state material matrix, and structural-token set.
    * - :cpp:class:`ThemeDepthLayerRow <gui_forms::ThemeDepthLayerRow>`
-     - One ground layer in one scheme: its representative family (the first family on the layer, in ControlVisualRole order), the colour its resting face makes over the layers behind it (back over white paper, surface over back, the rest over surface), its ink, the face's perceived lightness (Y^0.55), the step from the layer behind it, the face's OKLab chroma (atmospheric order: greyer further back), and the ink's contrast.
+     - One ground layer in one scheme: its representative family (the first family on the layer, in ControlVisualRole order), the color its resting face makes over the layers behind it (back over white paper, surface over back, the rest over surface), its ink, the face's perceived lightness (Y^0.55), the step from the layer behind it, the face's OKLab chroma (atmospheric order: grayer further back), and the ink's contrast.
    * - :cpp:class:`ThemeDepthReading <gui_forms::ThemeDepthReading>`
      - What read_theme_depth found.
    * - :cpp:class:`ThemeEngine <gui_forms::ThemeEngine>`
@@ -613,7 +613,7 @@ Related types
    * - :cpp:class:`ThemeGeometryTokens <gui_forms::ThemeGeometryTokens>`
      - ThemeGeometryTokens centralizes control heights, touch targets, splitter geometry, navigation extents, and compact breakpoint.
    * - :cpp:class:`ThemeItem <gui_forms::ThemeItem>`
-     - An application colour role's colours where some media facts hold (Theme::application_role, Control::theme_role_colours): its foreground, its background for a pair (the foreground's plate for a single role), the built-in role it falls back to and whether it is a pair.
+     - An application color role's colors where some media facts hold (Theme::application_role, Control::theme_role_colours): its foreground, its background for a pair (the foreground's plate for a single role), the built-in role it falls back to and whether it is a pair.
    * - :cpp:class:`ThemeLibrary <gui_forms::ThemeLibrary>`
      - The installed theme packages an ``@import`` may name (D2): each verified whole when installed (its manifest, every file's hash, and every ``@import`` of its sheet listed in its manifest), and found by its name.
    * - :cpp:class:`ThemeMotionTokens <gui_forms::ThemeMotionTokens>`
@@ -645,7 +645,7 @@ Related types
    * - :cpp:class:`ThemeValidation <gui_forms::ThemeValidation>`
      - What validating theme packages found (validate_theme_packages): whether they compile, and every finding, warnings included.
    * - :cpp:class:`ThemeWindowBackdrop <gui_forms::ThemeWindowBackdrop>`
-     - The theme's window backdrop (stage T5, owner decision T5-Q8, option 1): what a window showing the theme asks the compositor for, and the base its backplane is drawn from over each backdrop the window may be granted (notes:planning/stages/T5-compositor/PLAN.md §4.1).
+     - The theme's window backdrop: what a window showing the theme asks the compositor for, and the base its backplane is drawn from over each backdrop the window may be granted (notes:planning/stages/T5-compositor/PLAN.md §4.1).
    * - :cpp:class:`UnkeptPartAssembly <gui_forms::UnkeptPartAssembly>`
      - One of a window's assemblies for parts that keep none of their own (a part without a record, and every part's derived dark variant): the assembly, the role whose dark variant darkened it (none for a light assembly) and whether it holds one yet.
    * - :cpp:class:`UserThemeFiles <gui_forms::UserThemeFiles>`
@@ -710,7 +710,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   An application role as the theme compiled it: its name, its fallback built-in role, whether it is a pair (its fallback's shape), and its declarations in sheet order from its last unconditional one (the base colours, where there is one), each later one holding where its condition does. A role without an unconditional declaration carries its fallback's declarations before its own.
+   An application role as the theme compiled it: its name, its fallback built-in role, whether it is a pair (its fallback's shape), and its declarations in sheet order from its last unconditional one (the base colors, where there is one), each later one holding where its condition does. A role without an unconditional declaration carries its fallback's declarations before its own.
 
    .. cpp:member:: std::string name
 
@@ -728,7 +728,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   One declaration of an application role's colours: its foreground and, for a pair, its background, where ``media`` holds.
+   One declaration of an application role's colors: its foreground and, for a pair, its background, where ``media`` holds.
 
    .. cpp:member:: MediaCondition media
 
@@ -764,7 +764,7 @@ Related types
 
    .. cpp:member:: double em
 
-      The part's em and text colour, where a field reads them (T3 P8c); else 0 and transparent black.
+      The part's em and text color, where a field reads them (T3 P8c); else 0 and transparent black.
 
    .. cpp:member:: Color current_colour
 
@@ -778,7 +778,7 @@ Related types
 
    ``#include <gui_forms/theme/authored_gradient/authored_gradient.hpp>`` (:src:`source <include/gui_forms/theme/authored_gradient/authored_gradient.hpp>`)
 
-   A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colours meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's centre, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its centre), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colours mix between stops (GradientInterpolation), written first in the gradient's configuration (``linear-gradient(to bottom in srgb, ...)``) and kept on the layer; - ``stops``: at least one, at most maximum_authored_gradient_stops.
+   A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colors meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's center, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its center), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colors mix between stops (GradientInterpolation), written first in the gradient's configuration (``linear-gradient(to bottom in srgb, ...)``) and kept on the layer; - ``stops``: at least one, at most maximum_authored_gradient_stops.
 
    .. cpp:member:: MaterialFillKind kind
 
@@ -836,7 +836,7 @@ Related types
 
    ``#include <gui_forms/theme/authored_gradient/authored_gradient.hpp>`` (:src:`source <include/gui_forms/theme/authored_gradient/authored_gradient.hpp>`)
 
-   One colour stop. ``position``, when ``positioned``, is along the gradient: - linear: a fraction of the gradient line plus logical units along it; - radial: a fraction of the gradient ray (the horizontal radius) plus logical units along it; - conic: a fraction of a turn (``units`` is 0). A stop without a position is placed as CSS places it.
+   One color stop. ``position``, when ``positioned``, is along the gradient: - linear: a fraction of the gradient line plus logical units along it; - radial: a fraction of the gradient ray (the horizontal radius) plus logical units along it; - conic: a fraction of a turn (``units`` is 0). A stop without a position is placed as CSS places it.
 
    .. cpp:member:: Color colour
 
@@ -900,7 +900,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   A ``window`` rule's band (owner, 2026-11-08: the window outer band): ``band-width`` (logical units, before device-pixel snapping), ``band-color`` (the rest colour), ``band-lit-color`` and ``band-effect``. Each field is set only by its own declaration; the cascade takes each field from the last matching rule that sets it.
+   A ``window`` rule's band: ``band-width`` (logical units, before device-pixel snapping), ``band-color`` (the rest color), ``band-lit-color`` and ``band-effect``. Each field is set only by its own declaration; the cascade takes each field from the last matching rule that sets it.
 
 
    .. rubric:: Properties
@@ -1086,7 +1086,7 @@ Related types
 
    .. cpp:member:: Color accent
 
-      The messenger lavender's purple, the dye a flavour not following the host takes (owner 2026-11-29). Default: ``{Color::rgba(0x66, 0x41, 0xbf)}``.
+      The messenger lavender's purple, the dye a flavour not following the host takes. Default: ``{Color::rgba(0x66, 0x41, 0xbf)}``.
 
    .. cpp:member:: double tint_strength
 
@@ -1102,7 +1102,7 @@ Related types
 
    ``#include <gui_forms/engine/canvas_look/canvas_look.hpp>`` (:src:`source <include/gui_forms/engine/canvas_look/canvas_look.hpp>`)
 
-   A filled and outlined canvas part (the background, a node, its header, a port, a lamp, the marquee): its area, its line, the line's width and its corner radius, in view units. A transparent colour or a zero width draws nothing of that half.
+   A filled and outlined canvas part (the background, a node, its header, a port, a lamp, the marquee): its area, its line, the line's width and its corner radius, in view units. A transparent color or a zero width draws nothing of that half.
 
    .. cpp:member:: Color fill
 
@@ -1138,7 +1138,7 @@ Related types
 
    ``#include <gui_forms/engine/canvas_look/canvas_look.hpp>`` (:src:`source <include/gui_forms/engine/canvas_look/canvas_look.hpp>`)
 
-   The world grid: minor and major colours, one line width (view units), the minor spacing in world units at zoom 1, and the band of view spacings the shown level keeps to (select_grid_level; its maximum is exactly grid_level_ratio times its minimum). ``minor_shown`` is false in forced high contrast, which draws the major lines alone, with no fade.
+   The world grid: minor and major colors, one line width (view units), the minor spacing in world units at zoom 1, and the band of view spacings the shown level keeps to (select_grid_level; its maximum is exactly grid_level_ratio times its minimum). ``minor_shown`` is false in forced high contrast, which draws the major lines alone, with no fade.
 
    .. cpp:member:: Color minor
 
@@ -1164,7 +1164,7 @@ Related types
 
    ``#include <gui_forms/engine/canvas_look/canvas_look.hpp>`` (:src:`source <include/gui_forms/engine/canvas_look/canvas_look.hpp>`)
 
-   One item of the canvas (a node, a port or a link) as theme rules address it with ``:item()``: its stable ID (``:item(#n42)``) and classes (``:item(.warning)``). A socket's data type is an item class on its port and on the links it carries, conventionally ``socket-<type>`` (``node-canvas::part(port):item(.socket-float)``), so a theme colours by data type. Both views are borrowed for the call.
+   One item of the canvas (a node, a port or a link) as theme rules address it with ``:item()``: its stable ID (``:item(#n42)``) and classes (``:item(.warning)``). A socket's data type is an item class on its port and on the links it carries, conventionally ``socket-<type>`` (``node-canvas::part(port):item(.socket-float)``), so a theme colors by data type. Both views are borrowed for the call.
 
    .. cpp:member:: std::string_view id
 
@@ -1176,7 +1176,7 @@ Related types
 
    ``#include <gui_forms/engine/canvas_look/canvas_look.hpp>`` (:src:`source <include/gui_forms/engine/canvas_look/canvas_look.hpp>`)
 
-   A link's stroke: its colour and width, its dash and gap (a dash of 0 is solid), and its halo, a wider stroke ``halo_width`` beyond each side drawn under it (0 draws none). Lengths in view units.
+   A link's stroke: its color and width, its dash and gap (a dash of 0 is solid), and its halo, a wider stroke ``halo_width`` beyond each side drawn under it (0 draws none). Lengths in view units.
 
    .. cpp:member:: Color colour
 
@@ -1198,7 +1198,7 @@ Related types
 
    ``#include <gui_forms/engine/canvas_look/canvas_look.hpp>`` (:src:`source <include/gui_forms/engine/canvas_look/canvas_look.hpp>`)
 
-   Every canvas part in every state, as one theme draws them in one colour scheme and contrast. ``texture`` holds the theme's procedural and finish layers, bottom first, each with its contrast clamped (layers of contrast 0 are dropped); none where the theme sets none, and always in forced high contrast. ``titles`` are the header's title ink by node state. The marquee is its area (``marquee``) and its dashed outline (``marquee_outline``; no halo). A plain value: copy it, keep it, compare it.
+   Every canvas part in every state, as one theme draws them in one color scheme and contrast. ``texture`` holds the theme's procedural and finish layers, bottom first, each with its contrast clamped (layers of contrast 0 are dropped); none where the theme sets none, and always in forced high contrast. ``titles`` are the header's title ink by node state. The marquee is its area (``marquee``) and its dashed outline (``marquee_outline``; no halo). A plain value: copy it, keep it, compare it.
 
    .. cpp:member:: CanvasArea background
 
@@ -1238,7 +1238,7 @@ Related types
 
    .. cpp:member:: CanvasArea focus
 
-      The focus ring: its line colour, width (at least minimum_canvas_focus_width) and the radius it adds to the item's corners; its fill is clear.
+      The focus ring: its line color, width (at least minimum_canvas_focus_width) and the radius it adds to the item's corners; its fill is clear.
 
    .. cpp:member:: CanvasLine knife
 
@@ -1254,7 +1254,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   One layer of the node canvas's texture (``background-texture``; cp31), composited under the grid at ``contrast``, a fraction in [0, maximum_canvas_texture_contrast]: - ``procedural``: a built-in pattern (ProceduralFill's ``pattern``, ``seed``, ``tile`` in [minimum_procedural_tile, maximum_canvas_texture_tile] logical units and ``strength`` in [0, 1], and for a hatch its ``hatch_style``); the canvas chooses its colours (resolve_canvas_look), so a theme sets its form only; - ``finish``: a surface finish (``finish``, any kind but the glint, in the colours the theme writes); the pattern fields are not read.
+   One layer of the node canvas's texture (``background-texture``; cp31), composited under the grid at ``contrast``, a fraction in [0, maximum_canvas_texture_contrast]: - ``procedural``: a built-in pattern (ProceduralFill's ``pattern``, ``seed``, ``tile`` in [minimum_procedural_tile, maximum_canvas_texture_tile] logical units and ``strength`` in [0, 1], and for a hatch its ``hatch_style``); the canvas chooses its colors (resolve_canvas_look), so a theme sets its form only; - ``finish``: a surface finish (``finish``, any kind but the glint, in the colors the theme writes); the pattern fields are not read.
 
    .. cpp:member:: CanvasTextureSource source
 
@@ -1600,7 +1600,7 @@ Related types
 
    ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
 
-   Where one resolved field came from (T4 cascade spec, item 5). ``authored`` is whether a rule set it; where none did, the built-in recipe's value stands, at ``built_in`` in the built-in layer. ``source`` and ``selector`` are the winning rule's provenance and selector, which belong to the compiled rules (this table, or the facts' inline style or user theme) and are null where no rule set the field; ``origin`` is a colour's (ColourOrigin, none for a value that is not a colour).
+   Where one resolved field came from (T4 cascade spec, item 5). ``authored`` is whether a rule set it; where none did, the built-in recipe's value stands, at ``built_in`` in the built-in layer. ``source`` and ``selector`` are the winning rule's provenance and selector, which belong to the compiled rules (this table, or the facts' inline style or user theme) and are null where no rule set the field; ``origin`` is a color's (ColourOrigin, none for a value that is not a color).
 
    .. cpp:member:: bool authored
 
@@ -1716,7 +1716,7 @@ Related types
 
    .. cpp:member:: std::array<CascadeLevel, recipe_field_count> levels
 
-      The cascade level of each winning declaration's rule, by the same position; built_in where ``fields`` holds null. An authored colour (PartPaint::authored_foreground) stands under the important ones.
+      The cascade level of each winning declaration's rule, by the same position; built_in where ``fields`` holds null. An authored color (PartPaint::authored_foreground) stands under the important ones.
 
    .. cpp:member:: std::array<const RecipeDeclaration*, recipe_field_count> named_part_fields
 
@@ -1756,7 +1756,7 @@ Related types
 
    .. cpp:member:: std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins
 
-      Where each colour parameter's winning declaration took its colour (EC4), by the parameter's position; none for a default.
+      Where each color parameter's winning declaration took its color (EC4), by the parameter's position; none for a default.
 
    .. cpp:member:: std::uint64_t inputs_read
 
@@ -1788,7 +1788,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<EffectColourDeclaration> effect_primary
 
-      The part's effect colours (effect_primary_property, effect_secondary_property): the last matching rule's of each, or none.
+      The part's effect colors (effect_primary_property, effect_secondary_property): the last matching rule's of each, or none.
 
    .. cpp:member:: stxlib::Optional<EffectColourDeclaration> effect_secondary
 
@@ -1882,7 +1882,7 @@ Related types
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
-   A node canvas part's paint as a theme sets it (RecipeField::fill_colour to flow_spacing, and RecipeField::stroke_width as ``stroke_width``; cp31), each unset where no rule sets it: resolve_canvas_look (gui_forms/theme/canvas_look) then takes the stock value it states for the part. Lengths are logical units, the grid's spacing world units, the flow's speed world units a second. The forced high-contrast records set the colours: the plate, the state's edge and the focus colour. ``texture`` holds no layer for ``background-texture: none``.
+   A node canvas part's paint as a theme sets it (RecipeField::fill_colour to flow_spacing, and RecipeField::stroke_width as ``stroke_width``; cp31), each unset where no rule sets it: resolve_canvas_look (gui_forms/theme/canvas_look) then takes the stock value it states for the part. Lengths are logical units, the grid's spacing world units, the flow's speed world units a second. The forced high-contrast records set the colors: the plate, the state's edge and the focus color. ``texture`` holds no layer for ``background-texture: none``.
 
    .. cpp:member:: stxlib::Optional<Color> fill
 
@@ -1964,7 +1964,7 @@ Related types
 
    .. cpp:member:: std::array<ControlVisualRecipe, control_surface_state_count> dark
 
-      The dark variant's records (stage T4 phase 5): derived from the ordinary and selected ones when the theme asks for a derived dark variant (ThemeDefinition::dark_variant), kept as written when it asks for an authored one, otherwise copies of them. Theme::create fills them; authored values are replaced.
+      The dark variant's records: derived from the ordinary and selected ones when the theme asks for a derived dark variant (ThemeDefinition::dark_variant), kept as written when it asks for an authored one, otherwise copies of them. Theme::create fills them; authored values are replaced.
 
    .. cpp:member:: std::array<ControlVisualRecipe, control_surface_state_count> dark_selected
 
@@ -2048,7 +2048,7 @@ Related types
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
-   A part's metrics and shape as a theme sets them (RecipeField::block_size to edge_shadow_colour), each unset where no rule sets it: the control then keeps its own metric and the part its rectangle. Lengths are logical units; a taper, flare or edge shadow of zero draws nothing. A part's stripe pattern (RecipeField::stripe_pitch to stripe_reduced_motion; the barber pole, owner rulings of 2026-11-11), each unset where no rule sets it, when the stripe effect keeps its own value: pitch auto (the fill's inner thickness, at least 8), a pale share of 0.4, 45 degrees, a backward lean travelling forward at 0.8 pitches a second, the fill as the theme paints it under translucent pale bands, a gloss over opaque stripe colours, and still bands under reduced motion. A pitch of 0 is ``auto``.
+   A part's metrics and shape as a theme sets them (RecipeField::block_size to edge_shadow_colour), each unset where no rule sets it: the control then keeps its own metric and the part its rectangle. Lengths are logical units; a taper, flare or edge shadow of zero draws nothing. A part's stripe pattern (RecipeField::stripe_pitch to stripe_reduced_motion; the barber pole, owner rulings of 2026-11-11), each unset where no rule sets it, when the stripe effect keeps its own value: pitch auto (the fill's inner thickness, at least 8), a pale share of 0.4, 45 degrees, a backward lean travelling forward at 0.8 pitches a second, the fill as the theme paints it under translucent pale bands, a gloss over opaque stripe colors, and still bands under reduced motion. A pitch of 0 is ``auto``.
 
    .. cpp:member:: stxlib::Optional<double> pitch
 
@@ -2108,7 +2108,7 @@ Related types
 
    .. cpp:member:: bool dark
 
-      The window prefers the dark colour scheme (PresentationSettings:: colour_scheme, stage T4 phase 5). A theme with a derived dark variant resolves its dark records; high contrast wins over it.
+      The window prefers the dark color scheme (PresentationSettings:: colour_scheme, stage T4 phase 5). A theme with a derived dark variant resolves its dark records; high contrast wins over it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2172,11 +2172,11 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> fill_text
 
-      The text's colour where it lies over a fill (``fill-text-color``, the value bar study's section 3.6), if the theme sets one; none, the built-in recipes' value, draws such text in the fill's own selected text colour.
+      The text's color where it lies over a fill (``fill-text-color``, the value bar study's section 3.6), if the theme sets one; none, the built-in recipes' value, draws such text in the fill's own selected text color.
 
    .. cpp:member:: double stroke_width
 
-      The dial parts and the scrim (row 2.5; owner option (a)): an arc's thickness and a needle's width at its hub, in logical units (0 to maximum_recipe_stroke_width); the needle's outline; and the colour, its alpha the opacity, a scrim covers what lies behind with. Default: ``{4.0}``.
+      The dial parts and the scrim (row 2.5; owner option (a)): an arc's thickness and a needle's width at its hub, in logical units (0 to maximum_recipe_stroke_width); the needle's outline; and the color, its alpha the opacity, a scrim covers what lies behind with. Default: ``{4.0}``.
 
    .. cpp:member:: NeedleShape needle_shape
 
@@ -2488,7 +2488,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   One effect colour as the rules resolve it: the role's colour in the part's palette and the role it came from.
+   One effect color as the rules resolve it: the role's color in the part's palette and the role it came from.
 
    .. cpp:member:: Color colour
 
@@ -2500,7 +2500,7 @@ Related types
 
    ``#include <gui_forms/engine/effect/effect.hpp>`` (:src:`source <include/gui_forms/engine/effect/effect.hpp>`)
 
-   The colours an effect draws with (EP-4): its part's primary and secondary colour roles as the host control resolves them from its theme and colour scheme (effect_primary_property, effect_secondary_property), or the host's own colours where the theme names none. An effect varies their alpha for its own layers; it does not name colours of its own. Transparent black when the host supplies none.
+   The colors an effect draws with (EP-4): its part's primary and secondary color roles as the host control resolves them from its theme and color scheme (effect_primary_property, effect_secondary_property), or the host's own colors where the theme names none. An effect varies their alpha for its own layers; it does not name colors of its own. Transparent black when the host supplies none.
 
    .. cpp:member:: Color primary
 
@@ -2690,7 +2690,7 @@ Related types
 
    .. cpp:function:: void set_colours(EffectColours colours) noexcept
 
-      The colours the next frames are given (EffectFrame::colours); the host sets them before each paint. Kept across attach and detach.
+      The colors the next frames are given (EffectFrame::colors); the host sets them before each paint. Kept across attach and detach.
 
    .. cpp:function:: double transition() const noexcept
 
@@ -3324,7 +3324,7 @@ Related types
 
    ``#include <gui_forms/surface_material/finish_fill/finish_fill.hpp>`` (:src:`source <include/gui_forms/surface_material/finish_fill/finish_fill.hpp>`)
 
-   One finish's parameters. The defaults are the study's: its paint (#2f6e6c, a teal), its dust (#bdb6a8), a light from 125 degrees (counter-clockwise from the right) at 38 degrees above the surface, and ambient 0.32. - ``seed`` chooses the noise; equal parameters give equal bytes. - ``grain`` multiplies every feature's size, and the relief with it, so that a coarser finish keeps its slopes; within [0.5, 4]. - ``paint`` is the finish's colour; ``secondary`` the dust's (dusty matte, sand cast) or the weft's (cloth). Both are drawn opaque: their alpha is not read; the fill layer's opacity composites the finish. - For the glint, ``secondary`` is the metal's colour (the presets' own are listed with them), ``paint`` the coat's (painted sand alone draws it), ``gloss`` scales the glints' energy and ``grain`` the facets and specks; the light, ambient and relief are the preset's fitted geometry. - The light's azimuth is a whole number of degrees in [0, 359] and its elevation one in [0, 90]: the kernel reads each degree's cosine and sine from a table, never libm. - ``ambient`` in [0, 1]; ``relief`` and ``gloss`` scale the finish's own relief and sheen, within [0, 4].
+   One finish's parameters. The defaults are the study's: its paint (#2f6e6c, a teal), its dust (#bdb6a8), a light from 125 degrees (counter-clockwise from the right) at 38 degrees above the surface, and ambient 0.32. - ``seed`` chooses the noise; equal parameters give equal bytes. - ``grain`` multiplies every feature's size, and the relief with it, so that a coarser finish keeps its slopes; within [0.5, 4]. - ``paint`` is the finish's color; ``secondary`` the dust's (dusty matte, sand cast) or the weft's (cloth). Both are drawn opaque: their alpha is not read; the fill layer's opacity composites the finish. - For the glint, ``secondary`` is the metal's color (the presets' own are listed with them), ``paint`` the coat's (painted sand alone draws it), ``gloss`` scales the glints' energy and ``grain`` the facets and specks; the light, ambient and relief are the preset's fitted geometry. - The light's azimuth is a whole number of degrees in [0, 359] and its elevation one in [0, 90]: the kernel reads each degree's cosine and sine from a table, never libm. - ``ambient`` in [0, 1]; ``relief`` and ``gloss`` scale the finish's own relief and sheen, within [0, 4].
 
    .. cpp:member:: FinishKind kind
 
@@ -3606,7 +3606,7 @@ Related types
 
    ``#include <gui_forms/surface_material/presets/material_presets.hpp>`` (:src:`source <include/gui_forms/surface_material/presets/material_presets.hpp>`)
 
-   The colours of a gloss material, top to bottom. The defaults are a pale blue gloss.
+   The colors of a gloss material, top to bottom. The defaults are a pale blue gloss.
 
    .. cpp:member:: Color top
 
@@ -3680,7 +3680,7 @@ Related types
 
    ``#include <gui_forms/types/paint_marks/paint_marks.hpp>`` (:src:`source <include/gui_forms/types/paint_marks/paint_marks.hpp>`)
 
-   A world-aligned grid (piece C17; the node canvas's blueprint background): lines ``spacing`` units apart through ``origin``, the point where world (0, 0) lies in the painter's current coordinates, so the lines move with a pan; every ``major_every``-th line counted from the origin (1: every line) is a major line in ``major``, the others are minor lines in ``minor``. Lines are ``line_width`` wide, centred on their positions.
+   A world-aligned grid (piece C17; the node canvas's blueprint background): lines ``spacing`` units apart through ``origin``, the point where world (0, 0) lies in the painter's current coordinates, so the lines move with a pan; every ``major_every``-th line counted from the origin (1: every line) is a major line in ``major``, the others are minor lines in ``minor``. Lines are ``line_width`` wide, centered on their positions.
 
    .. cpp:member:: Point origin
 
@@ -3730,7 +3730,7 @@ Related types
 
    ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
 
-   gui.material's accent: the colour its keys' lamps take the hue of (candidate 1's green the reference). It colours the lamps alone; the materials are candidate 1's neutrals.
+   gui.material's accent: the color its keys' lamps take the hue of (candidate 1's green the reference). It colors the lamps alone; the materials are candidate 1's neutrals.
 
    .. cpp:member:: Color accent
 
@@ -3862,7 +3862,7 @@ Related types
 
    ``#include <gui_forms/theme/owner_draw/owner_draw.hpp>`` (:src:`source <include/gui_forms/theme/owner_draw/owner_draw.hpp>`)
 
-   One item's content to paint (owner decision W-Q6), raised while the control paints, after the item's plate and selection and before its focus cue. ``painter`` is the control's, borrowed for the call, in the control's local coordinates and clipped to ``content``; the handler draws with it and does not keep it. ``content`` is the item's content rectangle in local coordinates. ``index`` is the item's position in the control's model and ``stable_id`` its identity, borrowed for the call; ``column`` is the column of a cell in a view with columns (0 for the item's own content, n for its sub-item in column n, as Windows Forms' DrawSubItem), else 0. ``states`` are the item's anatomy states, and ``text`` and ``font`` are the colour and font the control's default content uses for them, so that owner-drawn text can match. A handler sets ``draw_default`` to have the control draw its default content over what the handler drew. A handler paints only: it must not change, dispose or re-parent the control, or anything else in its window, while the event is raised.
+   One item's content to paint, raised while the control paints, after the item's plate and selection and before its focus cue. ``painter`` is the control's, borrowed for the call, in the control's local coordinates and clipped to ``content``; the handler draws with it and does not keep it. ``content`` is the item's content rectangle in local coordinates. ``index`` is the item's position in the control's model and ``stable_id`` its identity, borrowed for the call; ``column`` is the column of a cell in a view with columns (0 for the item's own content, n for its sub-item in column n, as Windows Forms' DrawSubItem), else 0. ``states`` are the item's anatomy states, and ``text`` and ``font`` are the color and font the control's default content uses for them, so that owner-drawn text can match. A handler sets ``draw_default`` to have the control draw its default content over what the handler drew. A handler paints only: it must not change, dispose or re-parent the control, or anything else in its window, while the event is raised.
 
    .. cpp:member:: Painter& painter
 
@@ -3888,7 +3888,7 @@ Related types
 
    ``#include <gui_forms/types/paint_recipes/paint_recipes.hpp>`` (:src:`source <include/gui_forms/types/paint_recipes/paint_recipes.hpp>`)
 
-   How a joined row or column is outlined: one outer edge round the whole group with ``radius`` corners, and one shared seam between neighbours, both ``edge_width`` wide.
+   How a joined row or column is outlined: one outer edge round the whole group with ``radius`` corners, and one shared seam between neighbors, both ``edge_width`` wide.
 
    .. cpp:member:: double radius
 
@@ -3908,7 +3908,7 @@ Related types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   A lamp's colour, linear RGB at unit power. The study's lamps (panel_lamps.html, C): amber, warm white, red (the owner's: [1, 0.12, 0.04]), green, blue and cyan.
+   A lamp's color, linear RGB at unit power. The study's lamps (panel_lamps.html, C): amber, warm white, red (the owner's: [1, 0.12, 0.04]), green, blue and cyan.
 
    .. cpp:member:: double red
 
@@ -3922,7 +3922,7 @@ Related types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   A lamp as composited: its colour and its power (0 off, 1 the baked unit; the strike envelope passes through, lamp_power).
+   A lamp as composited: its color and its power (0 off, 1 the baked unit; the strike envelope passes through, lamp_power).
 
    .. cpp:member:: LampColour colour
 
@@ -3934,7 +3934,7 @@ Related types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   One glint: its centre in the dot's radii from the dot's centre (x right, y down) and its strength now, 0 for none.
+   One glint: its center in the dot's radii from the dot's center (x right, y down) and its strength now, 0 for none.
 
    .. cpp:member:: double x
 
@@ -3979,7 +3979,7 @@ Related types
 
    ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
 
-   Each plane is extent.width x extent.height floats, row by row. The backing in the room's light (linear in the study's tone units) and the lamp's field times the film's grain (the lamp's light at unit colour and unit backlight is lamp_field x lamp colour).
+   Each plane is extent.width x extent.height floats, row by row. The backing in the room's light (linear in the study's tone units) and the lamp's field times the film's grain (the lamp's light at unit color and unit backlight is lamp_field x lamp color).
 
    .. cpp:member:: std::vector<float> red
 
@@ -3999,7 +3999,7 @@ Related types
 
    .. cpp:member:: Color base
 
-      The reflector's colour in the room's light. Default: ``{Color::rgba(184, 196, 175)}``.
+      The reflector's color in the room's light. Default: ``{Color::rgba(184, 196, 175)}``.
 
    .. cpp:member:: double sheen
 
@@ -4043,7 +4043,7 @@ Related types
 
    .. cpp:member:: Color lamp_colour
 
-      The lamp: its colour, its ceiling (at most maximum_lcd_lamp_ceiling), its field (a floor, a rise toward the lower edge reaching ``lamp_reach`` of the height, four soft hot spots ``lamp_spot_width`` of the width wide, and a fall ``lamp_corner`` into the upper corners), and how much of the room's light the lit lamp outshines. Default: ``{aqua_lamp}``.
+      The lamp: its color, its ceiling (at most maximum_lcd_lamp_ceiling), its field (a floor, a rise toward the lower edge reaching ``lamp_reach`` of the height, four soft hot spots ``lamp_spot_width`` of the width wide, and a fall ``lamp_corner`` into the upper corners), and how much of the room's light the lit lamp outshines. Default: ``{aqua_lamp}``.
 
    .. cpp:member:: double lamp_ceiling
 
@@ -4099,7 +4099,7 @@ Related types
 
    ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
 
-   Where a gauge of ``extent`` device pixels lays its scale and needle, after the study: the pivot centred across, four fifths down; the scale's arc 208 reference pixels out; ``unit`` device pixels per reference pixel, the largest scale at which the study's 560 x 330 fits; ``sweep`` either side of twelve o'clock, in radians.
+   Where a gauge of ``extent`` device pixels lays its scale and needle, after the study: the pivot centered across, four fifths down; the scale's arc 208 reference pixels out; ``unit`` device pixels per reference pixel, the largest scale at which the study's 560 x 330 fits; ``sweep`` either side of twelve o'clock, in radians.
 
    .. cpp:member:: double pivot_x
 
@@ -4149,7 +4149,7 @@ Related types
 
    .. cpp:member:: double window
 
-      Glass B: its peak, its centre and half-size as shares of the pane (across and down), its lean (the reflection on a tilted face: the panes move one half-width across per ``window_lean`` heights), the mullion's and the transom's half-widths (shares of the half-sizes), its blur (a sigma, logical units), how much dimmer its far end is, and the faint wash toward the top. Default: ``{0.15}``.
+      Glass B: its peak, its center and half-size as shares of the pane (across and down), its lean (the reflection on a tilted face: the panes move one half-width across per ``window_lean`` heights), the mullion's and the transom's half-widths (shares of the half-sizes), its blur (a sigma, logical units), how much dimmer its far end is, and the faint wash toward the top. Default: ``{0.15}``.
 
    .. cpp:member:: double window_x
 
@@ -4287,11 +4287,11 @@ Related types
 
    ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
 
-   The lattice, the shadow and the dots (primitive lcd_ink); the gauge's smooth ink reads the colour, the shadow and the lamp's terms.
+   The lattice, the shadow and the dots (primitive lcd_ink); the gauge's smooth ink reads the color, the shadow and the lamp's terms.
 
    .. cpp:member:: Color ink
 
-      The dots' colour and opacity in the room's light. Default: ``{Color::rgba(19, 24, 22)}``.
+      The dots' color and opacity in the room's light. Default: ``{Color::rgba(19, 24, 22)}``.
 
    .. cpp:member:: double ink_opacity
 
@@ -4603,7 +4603,7 @@ Related types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   The composite's settings, defaulting to the owner's panel_lamps choices: the room at gain 1 and the tone's exposure 1.3. ``press_mix`` mixes the up bake (0) toward the down bake (1). ``filter`` is a coloured face over the bake (dialog_demo.cpp, lamp_light): the room's light crosses it twice, in and out, and a lamp's once, so an unlit coloured lamp shows its tint; white, the default, leaves the bake as baked. ``shape`` lays it out. ``glints`` (lamp_sparkle_glints) sparkle a jewel or a pinpoint's dot, each a soft point of light, whitened from the first drive's colour and scaled by its power (at most 1), added over the toned jewel; a whole bake shows none.
+   The composite's settings, defaulting to the owner's panel_lamps choices: the room at gain 1 and the tone's exposure 1.3. ``press_mix`` mixes the up bake (0) toward the down bake (1). ``filter`` is a colored face over the bake (dialog_demo.cpp, lamp_light): the room's light crosses it twice, in and out, and a lamp's once, so an unlit colored lamp shows its tint; white, the default, leaves the bake as baked. ``shape`` lays it out. ``glints`` (lamp_sparkle_glints) sparkle a jewel or a pinpoint's dot, each a soft point of light, whitened from the first drive's color and scaled by its power (at most 1), added over the toned jewel; a whole bake shows none.
 
    .. cpp:member:: double room
 
@@ -4662,7 +4662,7 @@ Related types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   -- a part's kept composite ----------------------------------------------------------------- A part composited from a bake (PartPaint::light_planes, such as IndicatorLamp's lens) keeps its last composite in one of these, owned by the part's control, so that a repaint with nothing changed (a lamp repainted for a neighbour's damage) draws the kept raster again instead of compositing. Every lamp of the bake takes the one drive. It holds the bake it composited, so a bake released elsewhere is never mistaken for a new one at the same address. One thread: the painting one.
+   -- a part's kept composite ----------------------------------------------------------------- A part composited from a bake (PartPaint::light_planes, such as IndicatorLamp's lens) keeps its last composite in one of these, owned by the part's control, so that a repaint with nothing changed (a lamp repainted for a neighbor's damage) draws the kept raster again instead of compositing. Every lamp of the bake takes the one drive. It holds the bake it composited, so a bake released elsewhere is never mistaken for a new one at the same address. One thread: the painting one.
 
 
    .. rubric:: Properties
@@ -4708,7 +4708,7 @@ Related types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   One bake's planes, ``width`` × ``height`` pixels: - ``room``: the room's light, three floats a pixel (red, green, blue), premultiplied by coverage; - ``lamps``: ``lamp_count`` planes of the same shape, one after another, each lamp alone at unit white power; - ``coverage``: one float a pixel in [0, 1], the share of the pixel the key covers. Rows run top to bottom, pixels left to right. - ``aperture``: for a bake seen through a round hole in its panel (the study's indicator jewel, whose crown shows through a dot), the hole's radius as a share of the bake's half-width, centred; 0 for a bake shown whole (a key). LightShape::jewel and LightShape::pinpoint read it.
+   One bake's planes, ``width`` × ``height`` pixels: - ``room``: the room's light, three floats a pixel (red, green, blue), premultiplied by coverage; - ``lamps``: ``lamp_count`` planes of the same shape, one after another, each lamp alone at unit white power; - ``coverage``: one float a pixel in [0, 1], the share of the pixel the key covers. Rows run top to bottom, pixels left to right. - ``aperture``: for a bake seen through a round hole in its panel (the study's indicator jewel, whose crown shows through a dot), the hole's radius as a share of the bake's half-width, centered; 0 for a bake shown whole (a key). LightShape::jewel and LightShape::pinpoint read it.
 
    .. cpp:member:: std::uint32_t width
 
@@ -4740,7 +4740,7 @@ Related types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   -- the lit keys' bake ------------------------------------------------------------------ One lit key's bake parameters, and the values the study baked its dialog keys with (lamp_keys.cpp, the dialog family): - height above the panel as a share of the key's short side: 0.57 there, an early test value. Relief is contextual (owner, 2026-11-12): each role takes its own height, a theme parameter, so the baker is given the role's share and a bake is made per role; nothing here fixes one; - the sides lean in by 3° + 17° × clamp((share − 0.25) / 0.75, 0, 1); - the sides are the key's own plastic; - the control camera tilted 16° toward the viewer; - OK lit as the ANTI-ICE caption: clear acrylic, its one coil just above a frosted back, so the coil is neither invisible nor plainly visible; CANCEL in white opaque plastic with its lamps deep in the shell; - renders 240 pixels wide, shown 180 logical units wide; - composited with the room at 1 (panel_lamps' colouring). Light is never local (owner, 2026-11-12): a lamp lights its own lens and legend only. The composite keeps it so, writing nothing where the key's coverage is 0, so a bake's spill onto the panel never shows. The baker is run by the integrator (``lamps <dir> 240 dialog``); nothing at run time reads these but the display width.
+   -- the lit keys' bake ------------------------------------------------------------------ One lit key's bake parameters, and the values the study baked its dialog keys with (lamp_keys.cpp, the dialog family): - height above the panel as a share of the key's short side: 0.57 there, an early test value. Relief is contextual: each role takes its own height, a theme parameter, so the baker is given the role's share and a bake is made per role; nothing here fixes one; - the sides lean in by 3° + 17° × clamp((share − 0.25) / 0.75, 0, 1); - the sides are the key's own plastic; - the control camera tilted 16° toward the viewer; - OK lit as the ANTI-ICE caption: clear acrylic, its one coil just above a frosted back, so the coil is neither invisible nor plainly visible; CANCEL in white opaque plastic with its lamps deep in the shell; - renders 240 pixels wide, shown 180 logical units wide; - composited with the room at 1 (panel_lamps' coloring). Light is never local: a lamp lights its own lens and legend only. The composite keeps it so, writing nothing where the key's coverage is 0, so a bake's spill onto the panel never shows. The baker is run by the integrator (``lamps <dir> 240 dialog``); nothing at run time reads these but the display width.
 
    .. cpp:member:: double height_share
 
@@ -4758,7 +4758,7 @@ Related types
 
    ``#include <gui_forms/types/paint_marks/paint_marks.hpp>`` (:src:`source <include/gui_forms/types/paint_marks/paint_marks.hpp>`)
 
-   A marker drawn centred on each point: ``size`` its full width, ``fill`` its inside (ignored by the stroked shapes), ``edge`` its outline (or its lines, for the stroked shapes) ``edge_width`` wide. A transparent colour or a zero edge width draws nothing of that part.
+   A marker drawn centered on each point: ``size`` its full width, ``fill`` its inside (ignored by the stroked shapes), ``edge`` its outline (or its lines, for the stroked shapes) ``edge_width`` wide. A transparent color or a zero edge width draws nothing of that part.
 
    .. cpp:member:: MarkerShape shape
 
@@ -4782,7 +4782,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   Replaces ``material`` with ``floor`` and the declarations of ``fields`` (the winning declaration of each field, by the field's position, null where none) in place: a part's assembled material (EC1); an ``initial`` declaration keeps the floor's value. The fills are composed when any fill field is declared: the colour layer (the declared colour, else the floor's bottom layer when it is solid) under the image layers (the declared ones, each authored gradient resolved for ``box``, else the floor's others), which take the declared blend modes, and whose image fills take the declared sizes (resolved for ``box``), then repetitions, then positions; a colour of alpha 0 adds no layer, and with no layer at all the fill is one transparent solid. More than SurfaceMaterial::maximum_fill_layers is no material. The corners are composed when any is declared: each is its declaration's, else the floor's (its corner_radii's, else its corner_radius); four equal corners are corner_radius alone, and others corner_radii, with corner_radius the smallest (the built-in path rounds every corner by it). The glows take the declared placements; a mask's authored gradient is resolved for ``box``. The border's edges are assembled together when any of their fields is declared: each starts as the floor's (its single edge, else its uniform border; an edge the floor lacks has the default MaterialBorder's width and colour and is not drawn), takes its declared style, width and colour, and is drawn unless its style is none or its width 0. Four equal edges are drawn as one uniform border, which keeps a dash and rounded corners, and unequal ones as single edges, which a material admits only with square corners (valid_surface_material); an edge drawn as two lines (MaterialEdgeLines) is not a border edge but its two keylines, after the declared ones. A border image is the top fill layer, and the border (its edges and their lines) is not drawn, as CSS draws a border image in place of the border's style. ``box`` is the part's box in logical units: relative corners are fractions of its shorter side. What a part gives its material's relative values (P8c): its em, and its text colour, which CSS's currentcolor names.
+   Replaces ``material`` with ``floor`` and the declarations of ``fields`` (the winning declaration of each field, by the field's position, null where none) in place: a part's assembled material (EC1); an ``initial`` declaration keeps the floor's value. The fills are composed when any fill field is declared: the color layer (the declared color, else the floor's bottom layer when it is solid) under the image layers (the declared ones, each authored gradient resolved for ``box``, else the floor's others), which take the declared blend modes, and whose image fills take the declared sizes (resolved for ``box``), then repetitions, then positions; a color of alpha 0 adds no layer, and with no layer at all the fill is one transparent solid. More than SurfaceMaterial::maximum_fill_layers is no material. The corners are composed when any is declared: each is its declaration's, else the floor's (its corner_radii's, else its corner_radius); four equal corners are corner_radius alone, and others corner_radii, with corner_radius the smallest (the built-in path rounds every corner by it). The glows take the declared placements; a mask's authored gradient is resolved for ``box``. The border's edges are assembled together when any of their fields is declared: each starts as the floor's (its single edge, else its uniform border; an edge the floor lacks has the default MaterialBorder's width and color and is not drawn), takes its declared style, width and color, and is drawn unless its style is none or its width 0. Four equal edges are drawn as one uniform border, which keeps a dash and rounded corners, and unequal ones as single edges, which a material admits only with square corners (valid_surface_material); an edge drawn as two lines (MaterialEdgeLines) is not a border edge but its two keylines, after the declared ones. A border image is the top fill layer, and the border (its edges and their lines) is not drawn, as CSS draws a border image in place of the border's style. ``box`` is the part's box in logical units: relative corners are fractions of its shorter side. What a part gives its material's relative values (P8c): its em, and its text color, which CSS's currentcolor names.
 
    .. cpp:member:: double em
 
@@ -4832,7 +4832,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   Single edges (CSS border-color with differing sides). On a square box each is a band along its edge; on a rounded one (corner_radius above 0, every present edge the same width) they draw as one ring, each pixel in the colour of the edge it lies nearest (split along 45-degree lines from the corners, as CSS splits a rounded box's edge colours), and the material's keylines draw as rings the same way.
+   Single edges (CSS border-color with differing sides). On a square box each is a band along its edge; on a rounded one (corner_radius above 0, every present edge the same width) they draw as one ring, each pixel in the color of the edge it lies nearest (split along 45-degree lines from the corners, as CSS splits a rounded box's edge colors), and the material's keylines draw as rings the same way.
 
 
    .. rubric:: Properties
@@ -4906,7 +4906,7 @@ Related types
 
    ``#include <gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`` (:src:`source <include/gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`)
 
-   A material's colour filter: none, or its stages held out of line: one matrix, then optionally one per-channel table (MaterialColourTable). Every recipe of every theme holds a SurfaceMaterial, so stages held inline would grow a theme definition by tens of kilobytes; this holder is one pointer. It owns its stages; a copy copies them, a move leaves the source empty, and two filters are equal when both are empty or their stages are equal.
+   A material's color filter: none, or its stages held out of line: one matrix, then optionally one per-channel table (MaterialColourTable). Every recipe of every theme holds a SurfaceMaterial, so stages held inline would grow a theme definition by tens of kilobytes; this holder is one pointer. It owns its stages; a copy copies them, a move leaves the source empty, and two filters are equal when both are empty or their stages are equal.
 
 
    .. rubric:: Construction
@@ -4961,7 +4961,7 @@ Related types
 
    ``#include <gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`` (:src:`source <include/gui_forms/surface_material/colour_matrix/colour_matrix.hpp>`)
 
-   A per-channel colour table (owner 2026-11-16: feComponentTransfer, the second colour stage after MaterialColourMatrix): each straight channel, quantized once to 8 bits (floor(C × 255 + 0.5)), is looked up in its channel's 256 entries, an entry e giving e / 255. Red's levels first, then green's, blue's and alpha's. The identity by default. The table is made once, from transfer functions evaluated at each level; drawing it is a lookup, the same on every host.
+   A per-channel color table (owner 2026-11-16: feComponentTransfer, the second color stage after MaterialColourMatrix): each straight channel, quantized once to 8 bits (floor(C × 255 + 0.5)), is looked up in its channel's 256 entries, an entry e giving e / 255. Red's levels first, then green's, blue's and alpha's. The identity by default. The table is made once, from transfer functions evaluated at each level; drawing it is a lookup, the same on every host.
 
 
    .. rubric:: Methods
@@ -4976,7 +4976,7 @@ Related types
 
    .. cpp:function:: static MaterialColourTable duotone(Color dark, Color light) noexcept
 
-      Duotone's table (after MaterialColourMatrix::luminance()): levels 0 to 255 from ``dark`` to ``light``, interpolated in linear light as every gradient is; alpha kept, the colours' own alpha not read.
+      Duotone's table (after MaterialColourMatrix::luminance()): levels 0 to 255 from ``dark`` to ``light``, interpolated in linear light as every gradient is; alpha kept, the colors' own alpha not read.
 
    .. cpp:function:: MaterialColourTable then(const MaterialColourTable& after) const noexcept
 
@@ -5020,7 +5020,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   One material field a rule sets and its value. Only the members ``field`` names are read; the others stay empty: - background_colour: ``colour``, a solid layer under the image layers; - fills: the image layers (gradients, images, patterns), bottom first, at most SurfaceMaterial::maximum_fill_layers, empty for none; and ``gradients``, empty, or one per layer: a gradient as a sheet wrote it (T3 P6b), resolved for the part's box when the material is assembled, in place of its layer; an entry of kind ``solid`` keeps its layer as written; - fill_blend_modes: ``blend_modes``, in CSS's order (the top image layer's first), repeated over the image layers as CSS repeats a short list; empty for normal; - fill_positions, fill_sizes, fill_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, in the same order and repeated the same way, read by the image fills (not a nine-patch) among the image layers: a gradient layer covers the box; - shadows, glows, keylines: the lists; - glow_placements: ``glow_placements``, in the glows' order, repeated over them as CSS repeats a short list (``glow-placement``); - an edge's style: ``border_style``, empty for none (CSS's ``none``), and ``edge_lines``; its width: ``number``, 0 for none; its colour: ``colour``; - border_image: ``border_image``, a nine-patch image fill, empty for none; - a corner: ``number``, its radius in logical units, or, with ``relative``, a fraction of the box's shorter side (CSS's percentage, R2-11), resolved when the material is assembled for a part; - colour_filter: ``colour_filter``; drop_shadow: ``drop_shadow``, empty for none; mask: ``masks``, the mask's layers, bottom first, at most SurfaceMaterial::maximum_mask_layers, empty for none, and ``gradients``, empty or one per layer, as for the fills; - mask_modes, mask_composites: ``mask_modes`` and ``mask_composites``, in CSS's order (the top layer's first), repeated over the mask's layers; - mask_positions, mask_sizes, mask_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, likewise, read by an image layer; - filter_blur and finish: ``number``; - reflection: ``reflection``, empty for none (stage T5, C7); - seat: ``number``, the part's height above its panel in logical units (negative: sunk into it), or, with ``relative``, a fraction of the box's shorter side, and ``colour``, its shadow's; 0 for none. Resolved when the material is assembled (seat_shadows). - gradient_dither: ``dither`` (MaterialDither, ``gradient-dither``); - transform: ``transform`` (MaterialTransform), the identity for none; - clip_path: ``clip_path`` (MaterialClipPath), empty for none; - rim_relief: ``rim_relief`` (MaterialRimRelief, its colours not read), empty for none; rim_shade and rim_light: ``colour``; - overlay_image: ``fills``, the one image layer (an image resource's tiled layer at its own size), empty for none, with one entry each in ``image_positions``, ``image_sizes`` and ``blend_modes``, placed for the part's box when the material is assembled (SurfaceMaterial::overlay). ``initial``, set, is CSS's ``initial``: the field keeps the floor's value, and the declaration still wins over those beneath it; its value members are not read.
+   One material field a rule sets and its value. Only the members ``field`` names are read; the others stay empty: - background_colour: ``colour``, a solid layer under the image layers; - fills: the image layers (gradients, images, patterns), bottom first, at most SurfaceMaterial::maximum_fill_layers, empty for none; and ``gradients``, empty, or one per layer: a gradient as a sheet wrote it (T3 P6b), resolved for the part's box when the material is assembled, in place of its layer; an entry of kind ``solid`` keeps its layer as written; - fill_blend_modes: ``blend_modes``, in CSS's order (the top image layer's first), repeated over the image layers as CSS repeats a short list; empty for normal; - fill_positions, fill_sizes, fill_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, in the same order and repeated the same way, read by the image fills (not a nine-patch) among the image layers: a gradient layer covers the box; - shadows, glows, keylines: the lists; - glow_placements: ``glow_placements``, in the glows' order, repeated over them as CSS repeats a short list (``glow-placement``); - an edge's style: ``border_style``, empty for none (CSS's ``none``), and ``edge_lines``; its width: ``number``, 0 for none; its color: ``colour``; - border_image: ``border_image``, a nine-patch image fill, empty for none; - a corner: ``number``, its radius in logical units, or, with ``relative``, a fraction of the box's shorter side (CSS's percentage, R2-11), resolved when the material is assembled for a part; - colour_filter: ``colour_filter``; drop_shadow: ``drop_shadow``, empty for none; mask: ``masks``, the mask's layers, bottom first, at most SurfaceMaterial::maximum_mask_layers, empty for none, and ``gradients``, empty or one per layer, as for the fills; - mask_modes, mask_composites: ``mask_modes`` and ``mask_composites``, in CSS's order (the top layer's first), repeated over the mask's layers; - mask_positions, mask_sizes, mask_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, likewise, read by an image layer; - filter_blur and finish: ``number``; - reflection: ``reflection``, empty for none; - seat: ``number``, the part's height above its panel in logical units (negative: sunk into it), or, with ``relative``, a fraction of the box's shorter side, and ``colour``, its shadow's; 0 for none. Resolved when the material is assembled (seat_shadows). - gradient_dither: ``dither`` (MaterialDither, ``gradient-dither``); - transform: ``transform`` (MaterialTransform), the identity for none; - clip_path: ``clip_path`` (MaterialClipPath), empty for none; - rim_relief: ``rim_relief`` (MaterialRimRelief, its colors not read), empty for none; rim_shade and rim_light: ``colour``; - overlay_image: ``fills``, the one image layer (an image resource's tiled layer at its own size), empty for none, with one entry each in ``image_positions``, ``image_sizes`` and ``blend_modes``, placed for the part's box when the material is assembled (SurfaceMaterial::overlay). ``initial``, set, is CSS's ``initial``: the field keeps the floor's value, and the declaration still wins over those beneath it; its value members are not read.
 
    .. cpp:member:: MaterialField field
 
@@ -5086,15 +5086,15 @@ Related types
 
    .. cpp:member:: ColourOrigin origin
 
-      Where the declaration's colours came from (EC4).
+      Where the declaration's colors came from (EC4).
 
    .. cpp:member:: std::vector<double> em_lengths
 
-      Its lengths in em (T3 P8c, owner decision D4): empty, or one coefficient for each length material_declaration_lengths lists, in its order; each length is its value plus the part's em times its coefficient (add_material_em).
+      Its lengths in em: empty, or one coefficient for each length material_declaration_lengths lists, in its order; each length is its value plus the part's em times its coefficient (add_material_em).
 
    .. cpp:member:: std::vector<std::uint16_t> current_colours
 
-      Its colours that are CSS's currentcolor (P8c): positions, increasing, among the colours material_declaration_colours lists; each takes the part's text colour when the material is assembled.
+      Its colors that are CSS's currentcolor (P8c): positions, increasing, among the colors material_declaration_colours lists; each takes the part's text color when the material is assembled.
 
 .. cpp:namespace:: gui_forms
 
@@ -5237,7 +5237,7 @@ Related types
 
    .. cpp:member:: GradientInterpolation interpolation
 
-      How a gradient layer mixes its colours between two stops (theme language ``in srgb``): the material kernel mixes ``stops`` in this space, exactly. Painter's gradient fills, which a minimal painter's layers draw, mix in linear light: there an sRGB-mixed layer is drawn through expand_srgb_stops (linear_light_stops.hpp). Default: ``{GradientInterpolation::linear_light}``.
+      How a gradient layer mixes its colors between two stops (theme language ``in srgb``): the material kernel mixes ``stops`` in this space, exactly. Painter's gradient fills, which a minimal painter's layers draw, mix in linear light: there an sRGB-mixed layer is drawn through expand_srgb_stops (linear_light_stops.hpp). Default: ``{GradientInterpolation::linear_light}``.
 
    .. cpp:member:: ImageId image
 
@@ -5269,7 +5269,7 @@ Related types
 
    .. cpp:member:: bool focused
 
-      A radial gradient's focus (owner, 2026-11-16: the focal radial gradient reaches the theme language), read when ``focused``: position 0 lies at ``focus``, in the layer's coordinate space, and offset t is the ellipse of radii t × radii centred at focus + t × (center − focus), as Painter::fill_focal_radial_gradient draws. The focus lies strictly inside the ellipse (focus_inside_ellipse).
+      A radial gradient's focus (owner, 2026-11-16: the focal radial gradient reaches the theme language), read when ``focused``: position 0 lies at ``focus``, in the layer's coordinate space, and offset t is the ellipse of radii t × radii centered at focus + t × (center − focus), as Painter::fill_focal_radial_gradient draws. The focus lies strictly inside the ellipse (focus_inside_ellipse).
 
    .. cpp:member:: Point focus
 
@@ -5293,7 +5293,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   A soft coloured emission of the material's box (E9-C): the box grown by ``spread`` on every side and blurred by ``blur_radius`` (σ = blur_radius / 2, as a shadow's), centred on the box. The engine's material bake adds it as light, each premultiplied channel at most 1: - ``under``, to the outer shadows beneath it, with the fills drawn over it. - ``over``, to the finished face (after its keylines), within the box's coverage. paint_surface_material adds them so too where it bakes through the kernel. A minimal painter's layers composite each as an outer shadow at no offset (an over glow clipped to the face, after the keylines): that is source-over, not added, so its under glow differs where it lies over a shadow and its over glow is the dimmer. Its reach, spread + 2 × blur_radius (where its blur is below one 8-bit step), is at most SurfaceMaterial::maximum_glow_reach in both placements, so that an under glow stays within the part's granted overflow; an over glow lies within the box and needs no overflow.
+   A soft colored emission of the material's box (E9-C): the box grown by ``spread`` on every side and blurred by ``blur_radius`` (σ = blur_radius / 2, as a shadow's), centered on the box. The engine's material bake adds it as light, each premultiplied channel at most 1: - ``under``, to the outer shadows beneath it, with the fills drawn over it. - ``over``, to the finished face (after its keylines), within the box's coverage. paint_surface_material adds them so too where it bakes through the kernel. A minimal painter's layers composite each as an outer shadow at no offset (an over glow clipped to the face, after the keylines): that is source-over, not added, so its under glow differs where it lies over a shadow and its over glow is the dimmer. Its reach, spread + 2 × blur_radius (where its blur is below one 8-bit step), is at most SurfaceMaterial::maximum_glow_reach in both placements, so that an under glow stays within the part's granted overflow; an over glow lies within the box and needs no overflow.
 
    .. cpp:member:: Color color
 
@@ -5381,7 +5381,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   An image composited over the finished face (``overlay-image``, owner 2026-11-29), such as candy's baked window light: not a fill, so the material primitive never rasterises it and it weighs nothing in the bake budget or the slicing. The theme engine records it as one painter image draw after the part's raster or built-in recipe, within the part's box, clipped to its rounded outline, joined to the face by ``blend`` (an isolated paint group with that composite where it is not normal). Placed as one tile of a background layer is: its size is image_pixel_size / image_scale logical units, its top-left corner at ``image_anchor`` of the room the box leaves around it (fractions in [0, 1] across and down) plus ``image_offset`` in logical units; with ``stretch`` it covers the box (CSS ``100% 100%``). Drawn once, never tiled. paint_surface_material and the material primitive draw none of it.
+   An image composited over the finished face (``overlay-image``, owner 2026-11-29), such as candy's baked window light: not a fill, so the material primitive never rasterizes it and it weighs nothing in the bake budget or the slicing. The theme engine records it as one painter image draw after the part's raster or built-in recipe, within the part's box, clipped to its rounded outline, joined to the face by ``blend`` (an isolated paint group with that composite where it is not normal). Placed as one tile of a background layer is: its size is image_pixel_size / image_scale logical units, its top-left corner at ``image_anchor`` of the room the box leaves around it (fractions in [0, 1] across and down) plus ``image_offset`` in logical units; with ``stretch`` it covers the box (CSS ``100% 100%``). Drawn once, never tiled. paint_surface_material and the material primitive draw none of it.
 
    .. cpp:member:: ImageId image
 
@@ -5407,7 +5407,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   A reflection (stage T5, C7; owner T5-Q14, T5-Q15): ``source`` within the part's box, mirrored about the box's ``edge``, ``gap`` logical units beyond it, for ``reach`` units, faded by a linear opacity from ``start_opacity`` next to the edge to ``end_opacity`` at the far end. gap + reach is at most SurfaceMaterial::maximum_reflection_reach, within the part's granted overflow; reach is above 0 and both opacities lie in [0, 1]. The reflection is composited beneath what the face drew past that edge (its outer shadows and glows). The engine's material primitive draws it, and omits it under high contrast and reduced transparency (T5-Q16); the built-in path, paint_surface_material, draws none.
+   A reflection: ``source`` within the part's box, mirrored about the box's ``edge``, ``gap`` logical units beyond it, for ``reach`` units, faded by a linear opacity from ``start_opacity`` next to the edge to ``end_opacity`` at the far end. gap + reach is at most SurfaceMaterial::maximum_reflection_reach, within the part's granted overflow; reach is above 0 and both opacities lie in [0, 1]. The reflection is composited beneath what the face drew past that edge (its outer shadows and glows). The engine's material primitive draws it, and omits it under high contrast and reduced transparency (T5-Q16); the built-in path, paint_surface_material, draws none.
 
    .. cpp:member:: MaterialEdge edge
 
@@ -5435,7 +5435,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units inside the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill colour toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent colour is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. ``band`` lies in (0, SurfaceMaterial::maximum_rim_band], ``strength`` in [0, 1].
+   A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units inside the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill color toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent color is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. ``band`` lies in (0, SurfaceMaterial::maximum_rim_band], ``strength`` in [0, 1].
 
    .. cpp:member:: MaterialRimReliefMode mode
 
@@ -5455,7 +5455,7 @@ Related types
 
    .. cpp:member:: std::optional<Color> face
 
-      The face colour the steps mix from; absent, the face's first coloured fill. The theme engine sets it when it paints a large part's wash apart from the bake (lift_material_wash), so the rim still mixes from the wash it lies on.
+      The face color the steps mix from; absent, the face's first colored fill. The theme engine sets it when it paints a large part's wash apart from the bake (lift_material_wash), so the rim still mixes from the wash it lies on.
 
 .. cpp:namespace:: gui_forms
 
@@ -5525,7 +5525,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   A material's own linear transform (theme ``transform: rotate() | scale()``, owner 2026-11-16) about its box's centre: a point p of the face is drawn at c + L (p - c), where c is the centre and L maps (x, y) to (xx x + xy y, yx x + yy y). The identity by default. Both paths draw it as a transform group (Painter::begin_transform) cut to the box grown by its visual outsets, so the turned or scaled face never paints outside what the part already damages. Valid when every entry is finite and at most maximum_entry in size, and the determinant is at least minimum_paint_transform_determinant in size.
+   A material's own linear transform (theme ``transform: rotate() | scale()``, owner 2026-11-16) about its box's center: a point p of the face is drawn at c + L (p - c), where c is the center and L maps (x, y) to (xx x + xy y, yx x + yy y). The identity by default. Both paths draw it as a transform group (Painter::begin_transform) cut to the box grown by its visual outsets, so the turned or scaled face never paints outside what the part already damages. Valid when every entry is finite and at most maximum_entry in size, and the determinant is at least minimum_paint_transform_determinant in size.
 
 
    .. rubric:: Properties
@@ -5610,7 +5610,7 @@ Related types
 
    ``#include <gui_forms/engine/motion_clock/motion_clock.hpp>`` (:src:`source <include/gui_forms/engine/motion_clock/motion_clock.hpp>`)
 
-   One window's motion clock (T2 plan, MotionClock; GIVEN D1-1). The window owns it; it observes the window. It holds at most one frame request, armed only while some value it holds has not settled, however many values move; the request is disconnected once the last one settles, so a window at rest schedules no frames. Execution: every member runs on the window's UI thread. Frames, settling and the listeners' damage all happen inside the window's frame poll. Event order on a frame: each value enlisted before the frame starts is advanced to the frame's time, in the order of its record's slot (the same for the same sequence of starts and releases); a value that settles is released before its listener runs; then the owner is invalidated as the value declared, then its listener runs. Values started by a listener are first advanced on the next frame. A listener that throws is counted as a frame callback fault; its value jumps to its end. Ending motion (all by name): - finish_all: reduced motion turned on (GIVEN D2-1) or the window occluded or minimized (GIVEN D4-1). Every value jumps to its end and its listener runs once, with the cause. While either holds, a new move jumps to its end at once and nothing is scheduled. - release_owner: a control left the window. Its values jump to their ends without listeners. - cancel: the window closes (or cancels its frame requests). Every value jumps to its end without listeners, and the request is disconnected. A record is named by its handle; a stale handle (its record released) is rejected, so a value whose owner has gone is never advanced. Ambient effects (T2 plan, phase E7; design language §9.4) share the same request. The engine enlists a part with an ambient effect while it draws it; on each frame at least the effect's frame interval after its last, the part's extent repaints. An effect whose part was not repainted since its last frame (the part is no longer shown) is dropped, so an effect can never keep a window painting by itself. finish_all and cancel drop every effect too; finish_all repaints each part once, at its static pose. A control hosting an effect program (a progress bar's stripes or bubbles) enlists itself the same way (enlist_control_ambient): on each frame due, its on_ambient_frame advances and invalidates it, and a control that was not painted since its last frame is dropped. The clock observes it: one that died or left the window is dropped unasked. finish_all and stop park the controls (each repaints once, at its still pose, under finish_all); repaint_parked repaints them when ambient motion may resume, and their paints enlist them again.
+   One window's motion clock (T2 plan, MotionClock; GIVEN D1-1). The window owns it; it observes the window. It holds at most one frame request, armed only while some value it holds has not settled, however many values move; the request is disconnected once the last one settles, so a window at rest schedules no frames. Execution: every member runs on the window's UI thread. Frames, settling and the listeners' damage all happen inside the window's frame poll. Event order on a frame: each value enlisted before the frame starts is advanced to the frame's time, in the order of its record's slot (the same for the same sequence of starts and releases); a value that settles is released before its listener runs; then the owner is invalidated as the value declared, then its listener runs. Values started by a listener are first advanced on the next frame. A listener that throws is counted as a frame callback fault; its value jumps to its end. Ending motion (all by name): - finish_all: reduced motion turned on (GIVEN D2-1) or the window occluded or minimized (GIVEN D4-1). Every value jumps to its end and its listener runs once, with the cause. While either holds, a new move jumps to its end at once and nothing is scheduled. - release_owner: a control left the window. Its values jump to their ends without listeners. - cancel: the window closes (or cancels its frame requests). Every value jumps to its end without listeners, and the request is disconnected. A record is named by its handle; a stale handle (its record released) is rejected, so a value whose owner has gone is never advanced. Ambient effects share the same request. The engine enlists a part with an ambient effect while it draws it; on each frame at least the effect's frame interval after its last, the part's extent repaints. An effect whose part was not repainted since its last frame (the part is no longer shown) is dropped, so an effect can never keep a window painting by itself. finish_all and cancel drop every effect too; finish_all repaints each part once, at its static pose. A control hosting an effect program (a progress bar's stripes or bubbles) enlists itself the same way (enlist_control_ambient): on each frame due, its on_ambient_frame advances and invalidates it, and a control that was not painted since its last frame is dropped. The clock observes it: one that died or left the window is dropped unasked. finish_all and stop park the controls (each repaints once, at its still pose, under finish_all); repaint_parked repaints them when ambient motion may resume, and their paints enlist them again.
 
 
    .. rubric:: Construction
@@ -5928,7 +5928,7 @@ Related types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A paint group (T2 plan, E7; owner, 2026-10-21: "there are other things that group layer may be needed for"): commands drawn as one image, then composited once. - ``bounds``, in the current coordinates when the group begins, limits the group. It is given up front so that a painter sizes its storage once: nothing the group draws outside ``bounds`` (or outside the clip in force at its beginning) is shown. - ``opacity`` in [0, 1] multiplies the group's whole image. Below 1 the group is isolated: its commands draw into a transparent premultiplied image the size of its clipped bounds, which is composited once at ``opacity`` by ``composite``, so overlapping commands never show through one another. At 1 (or above) the commands draw directly under clip_rect(bounds), which is exactly what isolation would give for source-over. At 0 (or NaN) nothing is drawn. - A group whose ``composite`` is not source-over, or that sets ``isolated``, is isolated at any opacity: a group holding a plus group must be, so that the sum is formed before it meets what lies beneath. A painter that cannot isolate (no storage) draws the group directly. - ``effect`` (capability review decision 1, owner 2026-11-16), when set, filters and masks the group's image before it is composited (PaintGroupEffect, declared in surface_material/paint_group_effect, which this header does not include). A group with an effect is isolated at any opacity, and its image reaches past ``bounds`` by the effect's reach (paint_group_effect_reach): its commands are still limited to ``bounds``, and the blur spreads into the margin. An invalid effect (valid_paint_group_effect) is ignored and counted as a group refusal. Shared read-only: a recording keeps it alive.
+   A paint group (T2 plan, E7; owner, 2026-10-21: "there are other things that group layer may be needed for"): commands drawn as one image, then composited once. - ``bounds``, in the current coordinates when the group begins, limits the group. It is given up front so that a painter sizes its storage once: nothing the group draws outside ``bounds`` (or outside the clip in force at its beginning) is shown. - ``opacity`` in [0, 1] multiplies the group's whole image. Below 1 the group is isolated: its commands draw into a transparent premultiplied image the size of its clipped bounds, which is composited once at ``opacity`` by ``composite``, so overlapping commands never show through one another. At 1 (or above) the commands draw directly under clip_rect(bounds), which is exactly what isolation would give for source-over. At 0 (or NaN) nothing is drawn. - A group whose ``composite`` is not source-over, or that sets ``isolated``, is isolated at any opacity: a group holding a plus group must be, so that the sum is formed before it meets what lies beneath. A painter that cannot isolate (no storage) draws the group directly. - ``effect``, when set, filters and masks the group's image before it is composited (PaintGroupEffect, declared in surface_material/paint_group_effect, which this header does not include). A group with an effect is isolated at any opacity, and its image reaches past ``bounds`` by the effect's reach (paint_group_effect_reach): its commands are still limited to ``bounds``, and the blur spreads into the margin. An invalid effect (valid_paint_group_effect) is ignored and counted as a group refusal. Shared read-only: a recording keeps it alive.
 
    .. cpp:member:: Rect bounds
 
@@ -6006,7 +6006,7 @@ Related types
 
    ``#include <gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp>`` (:src:`source <include/gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp>`)
 
-   A shape's gradient fill (in place of its colour when ``ramp`` has an owner): as PreparedGradientFill's geometry, in the gradient's own space, which ``map`` takes to the shape's space.
+   A shape's gradient fill (in place of its color when ``ramp`` has an owner): as PreparedGradientFill's geometry, in the gradient's own space, which ``map`` takes to the shape's space.
 
    .. cpp:member:: PreparedGradientKind kind
 
@@ -6160,7 +6160,7 @@ Related types
 
    ``#include <gui_forms/engine/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/engine/part_painting/part_painting.hpp>`)
 
-   An arc's or a needle's angles (design language 8.5; row 2.5, owner option (a)), in radians clockwise from twelve o'clock, on the circle inscribed in the part's bounds (centred in them, its diameter their shorter side). An arc runs from ``start`` through ``sweep`` (negative sweeps anticlockwise; at most one turn either way is drawn); a needle points at ``start`` and reads no sweep.
+   An arc's or a needle's angles (design language 8.5; row 2.5, owner option (a)), in radians clockwise from twelve o'clock, on the circle inscribed in the part's bounds (centered in them, its diameter their shorter side). An arc runs from ``start`` through ``sweep`` (negative sweeps anticlockwise; at most one turn either way is drawn); a needle points at ``start`` and reads no sweep.
 
    .. cpp:member:: double start
 
@@ -6234,7 +6234,7 @@ Related types
 
    ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
 
-   What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for. Each generator defines its own; the part's record owns it and drops it with the record. A generator recognises its own by its ``kind``.
+   What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for. Each generator defines its own; the part's record owns it and drops it with the record. A generator recognizes its own by its ``kind``.
 
 
    .. rubric:: Extension points
@@ -6253,7 +6253,7 @@ Related types
 
    ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
 
-   A part's hit region (T1's hand-off): its shape in its bounds, never less than the minimum target. A point hits when it lies in the bounds and either inside the shape or inside the minimum target centred in the bounds (clipped to them), so a hit region may exceed what is drawn but never falls below the minimum.
+   A part's hit region (T1's hand-off): its shape in its bounds, never less than the minimum target. A point hits when it lies in the bounds and either inside the shape or inside the minimum target centered in the bounds (clipped to them), so a hit region may exceed what is drawn but never falls below the minimum.
 
    .. cpp:member:: Rect bounds
 
@@ -6277,7 +6277,7 @@ Related types
 
    ``#include <gui_forms/engine/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/engine/part_painting/part_painting.hpp>`)
 
-   An item scope (structure refactor stage C, 2.9): opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates). While the routine runs in its surface root's specification, what it specifies inside the scope is that row's item piece, replayed at its place in the control's sequence; a scroll that moves rows (Control::mark_items_moved, and no other paint mark) lets the routine keep a row it specified before, unchanged, at its new place: PartItemScope scope(painter, \*this, PartItemIdentity{row, 0U}, bounds); if (scope.keep()) continue; keep() is true only then, for a row whose piece exists and was specified wholly inside the clips in force and lies wholly inside them again, at the same extent. keep() decides: it appends the kept piece, so it is asked once, before anything is drawn inside the scope (asked after, it answers false; under published checking it fails fast). A routine that never asks draws the row, which is then specified in the control's own block: a row is never both kept and drawn. The routine and its delegates draw at the control's coordinates as before: the scope moves nothing. On any other painter (the immediate path, a print, a capture at another scale), with item pieces off, inside another scope, or for a control in no surface, the scope does nothing and keep() is false. ``control`` names the row's control (its surface root's specification is the one written); the piece belongs to the control whose routine runs. Scopes do not nest. Not copied or moved.
+   An item scope: opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates). While the routine runs in its surface root's specification, what it specifies inside the scope is that row's item piece, replayed at its place in the control's sequence; a scroll that moves rows (Control::mark_items_moved, and no other paint mark) lets the routine keep a row it specified before, unchanged, at its new place: PartItemScope scope(painter, \*this, PartItemIdentity{row, 0U}, bounds); if (scope.keep()) continue; keep() is true only then, for a row whose piece exists and was specified wholly inside the clips in force and lies wholly inside them again, at the same extent. keep() decides: it appends the kept piece, so it is asked once, before anything is drawn inside the scope (asked after, it answers false; under published checking it fails fast). A routine that never asks draws the row, which is then specified in the control's own block: a row is never both kept and drawn. The routine and its delegates draw at the control's coordinates as before: the scope moves nothing. On any other painter (the immediate path, a print, a capture at another scale), with item pieces off, inside another scope, or for a control in no surface, the scope does nothing and keep() is false. ``control`` names the row's control (its surface root's specification is the one written); the piece belongs to the control whose routine runs. Scopes do not nest. Not copied or moved.
 
 
    .. rubric:: Construction
@@ -6405,11 +6405,11 @@ Related types
 
    .. cpp:member:: TextOrientation orientation
 
-      The text's reading direction (§8.5; owner decision DK-35, J4). A turned label lies along the part's height, its line centred across the width; ``alignment`` then runs from the end reading starts at (the bottom for bottom_to_top, the top for top_to_bottom). Default: ``{TextOrientation::horizontal}``.
+      The text's reading direction. A turned label lies along the part's height, its line centered across the width; ``alignment`` then runs from the end reading starts at (the bottom for bottom_to_top, the top for top_to_bottom). Default: ``{TextOrientation::horizontal}``.
 
    .. cpp:member:: PartTextTone tone
 
-      The text's tone: ordinary text in the recipe's text colour, secondary text in its muted ink. Read only with ``text``. Default: ``{PartTextTone::ordinary}``.
+      The text's tone: ordinary text in the recipe's text color, secondary text in its muted ink. Read only with ``text``. Default: ``{PartTextTone::ordinary}``.
 
    .. cpp:member:: DockShapeRegion dock_region
 
@@ -6423,7 +6423,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<double> point
 
-      A pointed face (design language §8.5; owner decision 2026-11-02): the surface's trailing end is a nose this many units long, its tip at the middle of the right edge, as a raised breadcrumb segment's. Only surface roles read it; none is a rectangle. Hit testing uses the same shape (pointed_face_contains).
+      A pointed face: the surface's trailing end is a nose this many units long, its tip at the middle of the right edge, as a raised breadcrumb segment's. Only surface roles read it; none is a rectangle. Hit testing uses the same shape (pointed_face_contains).
 
    .. cpp:member:: bool point_leading
 
@@ -6443,11 +6443,11 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> content_color
 
-      The colour the part shows as its content (design language 8.5; owner decision W-7), such as a colour picker's sample, or none. Only the fill role honours it: a fill with a content colour is painted that colour, flat, in the part's shape (corner_radius, else square), in place of the recipe's material; every other role ignores it. A swatch is therefore a fill inside a well part that frames it. The colour is data, as an image is: it is drawn as given in ordinary and high-contrast presentation alike (the framing well follows the high-contrast recipe, so the sample stays outlined), and when the part is disabled (T2 GIVEN E2-1: a theme styles only what surrounds it, so a disabled swatch shows through its well, edge and label). A surface part (face or well) with a content colour draws its material, and the colours its theme rules write as CSS's currentcolor take the content colour instead of the text colour: a colour picker's field, spectrum and alpha ramp are gradient rules over the colour they show (the ColorPicker parts in the default and familiar themes' content rules). The dark variant's rule does not darken such a part's material. In forced high contrast (owner ruling, W-7: content is data, not chrome) the part keeps those fills inside high contrast's material: its border (or, without one, a 1-unit border in high contrast's text colour) frames them, and its shadows and glows are dropped. Without the theme engine (no window, or a theme whose rules write no fills for the part), the part draws its recipe and the colour is not shown.
+      The color the part shows as its content (design language 8.5; owner decision W-7), such as a color picker's sample, or none. Only the fill role honors it: a fill with a content color is painted that color, flat, in the part's shape (corner_radius, else square), in place of the recipe's material; every other role ignores it. A swatch is therefore a fill inside a well part that frames it. The color is data, as an image is: it is drawn as given in ordinary and high-contrast presentation alike (the framing well follows the high-contrast recipe, so the sample stays outlined), and when the part is disabled (T2 GIVEN E2-1: a theme styles only what surrounds it, so a disabled swatch shows through its well, edge and label). A surface part (face or well) with a content color draws its material, and the colors its theme rules write as CSS's currentcolor take the content color instead of the text color: a color picker's field, spectrum and alpha ramp are gradient rules over the color they show (the ColorPicker parts in the default and familiar themes' content rules). The dark variant's rule does not darken such a part's material. In forced high contrast (owner ruling, W-7: content is data, not chrome) the part keeps those fills inside high contrast's material: its border (or, without one, a 1-unit border in high contrast's text color) frames them, and its shadows and glows are dropped. Without the theme engine (no window, or a theme whose rules write no fills for the part), the part draws its recipe and the color is not shown.
 
    .. cpp:member:: stxlib::Optional<Color> authored_background
 
-      The colours an application authored for this part (design language 8.5; owner decision T4-1), or none, such as a DataGridView cell style's BackColor and ForeColor. They stand where an inline style's colours would stand for this one part: over the theme's ordinary declarations, under its important ones, and never in high contrast, where the role's colours stand (§5.8). Unlike the content colour they are a look, not data. - The background: a surface role (and an indicator or glyph without a mark, which paints its ground) paints it flat in place of the material's fills, keeping the material's border, keylines and shadows and the part's shape. A fill with a content colour shows the content colour. A disabled part keeps it. - The foreground: text roles and the caret draw in it, marks are inked with it and rules (keyline, divider, seam) are drawn in it. A disabled part keeps the theme's disabled colours, so disabled stays greyed; a theme text colour declared important stands over it for text, and a glyph colour declared important for marks. A rule that chooses a primitive for the part at an important level stands over both; a primitive that draws a theme material takes the background in its material's fills, and a primitive's own colour parameters do not read them.
+      The colors an application authored for this part (design language 8.5), or none, such as a DataGridView cell style's BackColor and ForeColor. They stand where an inline style's colors would stand for this one part: over the theme's ordinary declarations, under its important ones, and never in high contrast, where the role's colors stand (§5.8). Unlike the content color they are a look, not data. - The background: a surface role (and an indicator or glyph without a mark, which paints its ground) paints it flat in place of the material's fills, keeping the material's border, keylines and shadows and the part's shape. A fill with a content color shows the content color. A disabled part keeps it. - The foreground: text roles and the caret draw in it, marks are inked with it and rules (keyline, divider, seam) are drawn in it. A disabled part keeps the theme's disabled colors, so disabled stays grayed; a theme text color declared important stands over it for text, and a glyph color declared important for marks. A rule that chooses a primitive for the part at an important level stands over both; a primitive that draws a theme material takes the background in its material's fills, and a primitive's own color parameters do not read them.
 
    .. cpp:member:: stxlib::Optional<Color> authored_foreground
 
@@ -6461,7 +6461,7 @@ Related types
 
    .. cpp:member:: Insets granted_overflow
 
-      How far past ``bounds`` the control lets the part be drawn when a theme scales it (T2 GIVEN D5-1, E8), in logical units. The presentational scale grows the part about its centre only as far as this allows: with none granted, the default, a part never grows. Layout and the part's hit region ignore it.
+      How far past ``bounds`` the control lets the part be drawn when a theme scales it (T2 GIVEN D5-1, E8), in logical units. The presentational scale grows the part about its center only as far as this allows: with none granted, the default, a part never grows. Layout and the part's hit region ignore it.
 
    .. cpp:member:: stxlib::Optional<Size> measured_text
 
@@ -6473,15 +6473,15 @@ Related types
 
    .. cpp:member:: stxlib::Optional<PartLightPlanes> light_planes
 
-      The baked light planes the part is composited from (PartLightPlanes), or none. Such a part is drawn as the bake's light, room · R + Σ colour · power · L_i toned (engine_light::composite_light_planes), stretched over ``bounds`` at the window's scale, in place of its recipe and of any primitive a rule would choose: the bake carries the part's whole look, its body included. The composite is transparent where the bake's coverage is 0, so its light never reaches past the part; a part with a corner radius is clipped to that shape as well. The recipe draws the part instead in forced high contrast, where the role's colours stand, and when no raster of the part's size can be made (ornament gives way first).
+      The baked light planes the part is composited from (PartLightPlanes), or none. Such a part is drawn as the bake's light, room · R + Σ color · power · L_i toned (engine_light::composite_light_planes), stretched over ``bounds`` at the window's scale, in place of its recipe and of any primitive a rule would choose: the bake carries the part's whole look, its body included. The composite is transparent where the bake's coverage is 0, so its light never reaches past the part; a part with a corner radius is clipped to that shape as well. The recipe draws the part instead in forced high contrast, where the role's colors stand, and when no raster of the part's size can be made (ornament gives way first).
 
    .. cpp:member:: std::shared_ptr<LiveSurface> live_surface
 
-      A content surface's newest frame (the consumer's picture of a ContentSurface or ContentTextEditor), or none. Only the image role reads it: the frame is composed into ``bounds`` exactly as given (Painter::draw_live_surface), in ordinary and high-contrast presentation alike and disabled or not, as a content colour is (GIVEN E2-1); no rule or primitive restyles it. Shared for the call.
+      A content surface's newest frame (the consumer's picture of a ContentSurface or ContentTextEditor), or none. Only the image role reads it: the frame is composed into ``bounds`` exactly as given (Painter::draw_live_surface), in ordinary and high-contrast presentation alike and disabled or not, as a content color is (GIVEN E2-1); no rule or primitive restyles it. Shared for the call.
 
    .. cpp:member:: double text_angle
 
-      A text part's turn (D5 ruling of 2026-11-13: text at any angle), in degrees anticlockwise as seen, or 0. The text is laid out in ``bounds`` as an unturned horizontal line is, then the line turns this far about the bounds' centre (Painter::draw_rotated_text_utf8), clipped to the rectangle bounding the turned bounds; ``orientation`` is not read. The caller keeps that rectangle inside the control's paint area, so its damage covers the text. Only text roles read it; a non-finite angle draws no text.
+      A text part's turn (D5 ruling of 2026-11-13: text at any angle), in degrees anticlockwise as seen, or 0. The text is laid out in ``bounds`` as an unturned horizontal line is, then the line turns this far about the bounds' center (Painter::draw_rotated_text_utf8), clipped to the rectangle bounding the turned bounds; ``orientation`` is not read. The caller keeps that rectangle inside the control's paint area, so its damage covers the text. Only text roles read it; a non-finite angle draws no text.
 
    .. cpp:member:: std::shared_ptr<const PartRaster> raster
 
@@ -6489,7 +6489,7 @@ Related types
 
    .. cpp:member:: const PartGeneratorInputs* generator
 
-      The control's inputs to the generator its theme selects for the part (texture generators, owner 2026-11-30; engine/part_generator/ part_generator.hpp), or null: the numbers it moves, a colour it was given and the content it shows. The theme names the generator and its parameters; the window's part table keeps its raster until any of these changes. Read only by a part drawn by a generator (a primitive a rule selects) with a key; ignored otherwise. Borrowed for the call.
+      The control's inputs to the generator its theme selects for the part (texture generators, owner 2026-11-30; engine/part_generator/ part_generator.hpp), or null: the numbers it moves, a color it was given and the content it shows. The theme names the generator and its parameters; the window's part table keeps its raster until any of these changes. Read only by a part drawn by a generator (a primitive a rule selects) with a key; ignored otherwise. Borrowed for the call.
 
 .. cpp:namespace:: gui_forms
 
@@ -6713,7 +6713,7 @@ Related types
 
    ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
 
-   A derived palette for one colour scheme.
+   A derived palette for one color scheme.
 
    .. cpp:member:: bool dark
 
@@ -6741,7 +6741,7 @@ Related types
 
    .. cpp:member:: Color accent_edge
 
-      The accent's edge at rest, hot and pressed: each face moved until it stands 3:1 against every layer's resting ground, so a filled control's outline holds where its face alone would not (a mid blue on a dark layer). A focused accent control's ring is its text (on_accent): the focus colour is the accent, which would vanish on its face.
+      The accent's edge at rest, hot and pressed: each face moved until it stands 3:1 against every layer's resting ground, so a filled control's outline holds where its face alone would not (a mid blue on a dark layer). A focused accent control's ring is its text (on_accent): the focus color is the accent, which would vanish on its face.
 
    .. cpp:member:: Color accent_hover_edge
 
@@ -6767,7 +6767,7 @@ Related types
 
    .. cpp:member:: Color seed_accent
 
-      The user's colour as given, and whether the derivation moved its hue off the resolved gold.
+      The user's color as given, and whether the derivation moved its hue off the resolved gold.
 
    .. cpp:member:: bool accent_moved_off_gold
 
@@ -6777,11 +6777,11 @@ Related types
 
    ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
 
-   One colour a seeded theme is derived from (the user picks it, as in Plan Paint), and the derivation's parameters.
+   One color a seeded theme is derived from (the user picks it, as in Plan Paint), and the derivation's parameters.
 
    .. cpp:member:: Color accent
 
-      The user's colour: the accent's hue and, where contrast allows, its exact value. Default: ``{Color::rgba(47, 105, 190)}``.
+      The user's color: the accent's hue and, where contrast allows, its exact value. Default: ``{Color::rgba(47, 105, 190)}``.
 
    .. cpp:member:: Color reserved_gold
 
@@ -6797,7 +6797,7 @@ Related types
 
    .. cpp:member:: bool follows_host
 
-      Whether the theme built from this seed follows the host's accent (ThemeAccentSeeding::follows_host): true for the default seed and the host's own, false for a colour a program or its user chose. Default: ``{true}``.
+      Whether the theme built from this seed follows the host's accent (ThemeAccentSeeding::follows_host): true for the default seed and the host's own, false for a color a program or its user chose. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -6841,7 +6841,7 @@ Related types
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
-   How a primitive behind the overlay seam is composited (E9-A, owner 2026-10-22: the seam serves the sheen only). Its raster is ``size``, in logical units, baked once per (size, state, scale) and never per pointer position; the engine composites it with its centre across at the part-local pointer, its top at the part's top, clipped to the part's shape, and damages only the part's extent when the pointer moves within it. While the pointer is not over the part, and always under reduced motion, its centre rests at ``rest`` times the part's width. It follows the part's presentational scale as a face does: baked at the scaled size at rest, and stretched with the face while the scale moves.
+   How a primitive behind the overlay seam is composited (E9-A, owner 2026-10-22: the seam serves the sheen only). Its raster is ``size``, in logical units, baked once per (size, state, scale) and never per pointer position; the engine composites it with its center across at the part-local pointer, its top at the part's top, clipped to the part's shape, and damages only the part's extent when the pointer moves within it. While the pointer is not over the part, and always under reduced motion, its center rests at ``rest`` times the part's width. It follows the part's presentational scale as a face does: baked at the scaled size at rest, and stretched with the face while the scale moves.
 
    .. cpp:member:: Size size
 
@@ -6853,7 +6853,7 @@ Related types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius \* ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t \* (1 - focus_radius)) \* ``radii`` centred at focus + t \* (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond. ``stops`` are the same colours as plain stops (at most maximum_gradient_stops), for painters that draw from stops.
+   A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius \* ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t \* (1 - focus_radius)) \* ``radii`` centered at focus + t \* (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond. ``stops`` are the same colors as plain stops (at most maximum_gradient_stops), for painters that draw from stops.
 
    .. cpp:member:: PreparedGradientKind kind
 
@@ -6901,7 +6901,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   One state of a part's presentational state machine (E7; design language §9.6). The machine is in the first of its states whose ``when`` states the part's published states all include (an empty ``when`` always matches), and moves its property to ``target``. A part whose states match none rests at the property's own value: its cascade value, or 1 for opacity. When the machine enters this state from another, or the part first appears in it, ``enter_from``, if set, stands the property at that value first; this is how a part fades in when it appears (the docking tiles, T2 GIVEN C2-1). Otherwise every move starts from the value shown, so a transition retargets and never restarts. A state of another machine of the property (another rule's) is another state: a part arriving in this state from it enters it (T3 P7b, an animation in a rule of its own). ``stops`` (E9.6, multi-stop @keyframes), at most maximum_motion_stops, make the move into this state pass each stop's value at its offset of the duration, offsets strictly increasing within (0, 1), values within the property's range; they need a timed curve. They play when the move into the state begins: on entering it from another state, or on appearing in it from ``enter_from``. A part that appears in the state without an entry value stands at its target, as before. An animated parameter shows each stop at its nearest keyframe level, as any moving value (E7r). The machine is presentational only: it reads the published states and writes nothing back, so it can neither create an observable state nor delay behaviour. ``target_em`` and ``enter_from_em`` (T3 P8c, owner decision D4) are em coefficients, as each stop's value_em: the value is the number plus the part's em times its coefficient. Only a translation's and a number parameter's machine takes them.
+   One state of a part's presentational state machine (E7; design language §9.6). The machine is in the first of its states whose ``when`` states the part's published states all include (an empty ``when`` always matches), and moves its property to ``target``. A part whose states match none rests at the property's own value: its cascade value, or 1 for opacity. When the machine enters this state from another, or the part first appears in it, ``enter_from``, if set, stands the property at that value first; this is how a part fades in when it appears (the docking tiles, T2 GIVEN C2-1). Otherwise every move starts from the value shown, so a transition retargets and never restarts. A state of another machine of the property (another rule's) is another state: a part arriving in this state from it enters it (T3 P7b, an animation in a rule of its own). ``stops`` (E9.6, multi-stop @keyframes), at most maximum_motion_stops, make the move into this state pass each stop's value at its offset of the duration, offsets strictly increasing within (0, 1), values within the property's range; they need a timed curve. They play when the move into the state begins: on entering it from another state, or on appearing in it from ``enter_from``. A part that appears in the state without an entry value stands at its target, as before. An animated parameter shows each stop at its nearest keyframe level, as any moving value (E7r). The machine is presentational only: it reads the published states and writes nothing back, so it can neither create an observable state nor delay behavior. ``target_em`` and ``enter_from_em`` are em coefficients, as each stop's value_em: the value is the number plus the part's em times its coefficient. Only a translation's and a number parameter's machine takes them.
 
    .. cpp:member:: std::vector<AnatomyState> when
 
@@ -6987,7 +6987,7 @@ Related types
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
-   One declared parameter. A number must lie in [minimum, maximum]. A colour's alpha scales whatever the primitive uses the colour for. A choice is one of ``choices`` (snake_case, each once), by position; ``default_number`` is the default choice's position. An ``animated`` parameter is one a transition drives from frame to frame, such as the bulge's amplitude during the ribbon's rise. A primitive's preparation never reads it, so changing it never makes a preparation stale (see PrimitivePreparation).
+   One declared parameter. A number must lie in [minimum, maximum]. A color's alpha scales whatever the primitive uses the color for. A choice is one of ``choices`` (snake_case, each once), by position; ``default_number`` is the default choice's position. An ``animated`` parameter is one a transition drives from frame to frame, such as the bulge's amplitude during the ribbon's rise. A primitive's preparation never reads it, so changing it never makes a preparation stale (see PrimitivePreparation).
 
    .. cpp:member:: std::string_view name
 
@@ -7013,7 +7013,7 @@ Related types
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
-   One parameter's value. ``number`` is read for a number parameter and ``colour`` for a colour parameter.
+   One parameter's value. ``number`` is read for a number parameter and ``colour`` for a color parameter.
 
    .. cpp:member:: PrimitiveParameterKind kind
 
@@ -7155,7 +7155,7 @@ Related types
 
    ``#include <gui_forms/surface_material/procedural_fill/procedural_fill.hpp>`` (:src:`source <include/gui_forms/surface_material/procedural_fill/procedural_fill.hpp>`)
 
-   One procedural fill's parameters. The pattern is generated per display scale from these alone, in integer arithmetic, so that its bytes are the same on every host; each scale is generated, never resampled from another. - ``seed`` chooses the noise; equal parameters give equal bytes. - ``tile`` is the pattern's repeat in logical units: the side of its square tile, round(tile × scale) device pixels, within [2, 256]; a pinstripe's period. The fresco covers the box and does not read it. - ``strength`` in [0, 1] scales how far the figure departs from the ground; for the fresco, its blooms' opacity. - The ground is the pattern's base colour, and what the fill draws, as a solid, until its pattern is ready; the figure is its contrasting colour (fibres, grain, stripes, streaks); the fresco also reads ``accent``, its gradient's last stop, and ``bloom``, whose alpha is its blooms' peak opacity.
+   One procedural fill's parameters. The pattern is generated per display scale from these alone, in integer arithmetic, so that its bytes are the same on every host; each scale is generated, never resampled from another. - ``seed`` chooses the noise; equal parameters give equal bytes. - ``tile`` is the pattern's repeat in logical units: the side of its square tile, round(tile × scale) device pixels, within [2, 256]; a pinstripe's period. The fresco covers the box and does not read it. - ``strength`` in [0, 1] scales how far the figure departs from the ground; for the fresco, its blooms' opacity. - The ground is the pattern's base color, and what the fill draws, as a solid, until its pattern is ready; the figure is its contrasting color (fibres, grain, stripes, streaks); the fresco also reads ``accent``, its gradient's last stop, and ``bloom``, whose alpha is its blooms' peak opacity.
 
    .. cpp:member:: ProceduralPattern pattern
 
@@ -7267,7 +7267,7 @@ Related types
 
    .. cpp:member:: std::uint64_t image_variant_bakes
 
-      Image faces' sized variants (owner, 2026-10-22): made from their images, lent from those held, and held now. Each is made once while it is held; a theme change or a change to the window's images drops them all.
+      Image faces' sized variants: made from their images, lent from those held, and held now. Each is made once while it is held; a theme change or a change to the window's images drops them all.
 
    .. cpp:member:: std::uint64_t image_variant_hits
 
@@ -7291,7 +7291,7 @@ Related types
 
    .. cpp:member:: std::uint64_t backplane_bakes
 
-      The window's backplane images (E9-B, owner 2026-10-22): made, lent from those held, and held now; those of them the window's renderer replayed whole (stage T5, C6); and the backplane commands their making skipped. Without a renderer that replays, the core bakes a backplane image from the window's backplane material and the backplane plane's engine part rasters alone (option 1), so text and other commands drawn in the backplane plane are absent from glass; each one is counted here every time an image is made over it. A replayed image skips nothing.
+      The window's backplane images: made, lent from those held, and held now; those of them the window's renderer replayed whole; and the backplane commands their making skipped. Without a renderer that replays, the core bakes a backplane image from the window's backplane material and the backplane plane's engine part rasters alone (option 1), so text and other commands drawn in the backplane plane are absent from glass; each one is counted here every time an image is made over it. A replayed image skips nothing.
 
    .. cpp:member:: std::uint64_t backplane_hits
 
@@ -7387,7 +7387,7 @@ Related types
 
    .. cpp:member:: ColourOrigin origin
 
-      Where the declaration's colour came from (EC4).
+      Where the declaration's color came from (EC4).
 
    .. cpp:member:: std::vector<double> em_lengths
 
@@ -7395,11 +7395,11 @@ Related types
 
    .. cpp:member:: bool inherit
 
-      CSS's ``inherit`` on the text colour (P8c, owner decision D7): the parent control's cascade result, resolved at paint.
+      CSS's ``inherit`` on the text color: the parent control's cascade result, resolved at paint.
 
    .. cpp:member:: bool current_colour
 
-      Whether ``colour`` is CSS's currentcolor: the control's text colour.
+      Whether ``colour`` is CSS's currentcolor: the control's text color.
 
    .. cpp:member:: FontRole font_role
 
@@ -7489,7 +7489,7 @@ Related types
 
    .. cpp:member:: std::string name
 
-      The family (kebab case) or the reserved colour's name.
+      The family (kebab case) or the reserved color's name.
 
 .. cpp:namespace:: gui_forms
 
@@ -7519,11 +7519,11 @@ Related types
 
    .. cpp:function:: bool important_text() const noexcept
 
-      Whether the text colour was declared at an important level (CascadeLevel::important_user_theme or above), where it stands over a part's authored foreground (owner decision T4-1).
+      Whether the text color was declared at an important level (CascadeLevel::important_user_theme or above), where it stands over a part's authored foreground.
 
    .. cpp:function:: bool important_glyph() const noexcept
 
-      Whether the glyph colour was declared at an important level, where it stands over a part's authored foreground for the marks it inks.
+      Whether the glyph color was declared at an important level, where it stands over a part's authored foreground for the marks it inks.
 
 .. cpp:namespace:: gui_forms
 
@@ -7640,7 +7640,7 @@ Related types
 
    .. cpp:member:: ColourOrigin origin
 
-      A colour parameter's origin (EC4).
+      A color parameter's origin (EC4).
 
    .. cpp:member:: double number_em
 
@@ -7860,7 +7860,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   ``layer: <layer>`` in a ``:family()`` rule, or ``layer(<layer>)`` after a palette role's colours: the family or role named, kebab case.
+   ``layer: <layer>`` in a ``:family()`` rule, or ``layer(<layer>)`` after a palette role's colors: the family or role named, kebab case.
 
    .. cpp:member:: std::string name
 
@@ -7874,7 +7874,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a colour the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
+   ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a color the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
 
    .. cpp:member:: std::string name
 
@@ -7888,7 +7888,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   ``@seed { accent: <colour>; elevation-step: <number>; gold: <colour>; gold-margin: <degrees>; }``: the theme is derived from one colour, as lodestone is (PerceptualSeed); the sheet's own rules stand over it.
+   ``@seed { accent: <color>; elevation-step: <number>; gold: <color>; gold-margin: <degrees>; }``: the theme is derived from one color, as lodestone is (PerceptualSeed); the sheet's own rules stand over it.
 
    .. cpp:member:: Color accent
 
@@ -7914,7 +7914,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6). The use decides how the file is read: an SVG named here is read as vectors that take the icon's colours, while the same file named by an image property (``background-image``, ``border-image``) is drawn in its own colours. ``grid`` is 16, 20 or 24, ``solid`` the style (outline where false), ``name`` the icon's name and ``resource`` the manifest's resource name.
+   A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6). The use decides how the file is read: an SVG named here is read as vectors that take the icon's colors, while the same file named by an image property (``background-image``, ``border-image``) is drawn in its own colors. ``grid`` is 16, 20 or 24, ``solid`` the style (outline where false), ``name`` the icon's name and ``resource`` the manifest's resource name.
 
    .. cpp:member:: std::uint32_t grid
 
@@ -7934,7 +7934,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
+   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
 
    .. cpp:member:: bool dotted_focus
 
@@ -8105,7 +8105,7 @@ Related types
 
    ``#include <gui_forms/types/paint_marks/paint_marks.hpp>`` (:src:`source <include/gui_forms/types/paint_marks/paint_marks.hpp>`)
 
-   A stroke's colour, width, joins, caps and dashes, in the painter's current coordinates. ``dash_count`` of the ``dashes`` are live, alternately on and off lengths; 0 (or an odd count, which is refused as solid) draws solid. ``dash_phase`` shifts the pattern's start along the stroke (an effect moving it on the motion clock animates the dashes, piece C13). ``trim`` keeps part of a stroked path (paint_path.hpp, StrokeTrim; the default keeps it whole): Painter::stroke_path cuts the path in the core with trim_paint_path at stroke_trim_tolerance, so every painter strokes the same sub-path, and the dashes then run along the kept part from its start. The other stroke calls (stroke_polyline, stroke_segments) draw their whole geometry whatever the trim.
+   A stroke's color, width, joins, caps and dashes, in the painter's current coordinates. ``dash_count`` of the ``dashes`` are live, alternately on and off lengths; 0 (or an odd count, which is refused as solid) draws solid. ``dash_phase`` shifts the pattern's start along the stroke (an effect moving it on the motion clock animates the dashes, piece C13). ``trim`` keeps part of a stroked path (paint_path.hpp, StrokeTrim; the default keeps it whole): Painter::stroke_path cuts the path in the core with trim_paint_path at stroke_trim_tolerance, so every painter strokes the same sub-path, and the dashes then run along the kept part from its start. The other stroke calls (stroke_polyline, stroke_segments) draw their whole geometry whatever the trim.
 
    .. cpp:member:: Color color
 
@@ -8261,7 +8261,7 @@ Related types
 
    .. cpp:member:: MaterialColourFilter colour_filter
 
-      The part filters (E9.6, CSS ``filter``), applied to the baked raster in this order: the colour filter to each pixel, then the drop shadow beneath, then the blur over the whole. A theme's filter list lowers to that order. The engine's material primitive draws them; the built-in path, paint_surface_material, draws none of them, and the window's backplane image draws only the colour filter.
+      The part filters (E9.6, CSS ``filter``), applied to the baked raster in this order: the color filter to each pixel, then the drop shadow beneath, then the blur over the whole. A theme's filter list lowers to that order. The engine's material primitive draws them; the built-in path, paint_surface_material, draws none of them, and the window's backplane image draws only the color filter.
 
    .. cpp:member:: stxlib::Optional<MaterialDropShadow> drop_shadow
 
@@ -8295,7 +8295,7 @@ Related types
 
    .. cpp:member:: double stucco
 
-      A gradient's transitions drawn as a coarse ordered dither, in cells of this many logical units (``gradient-stucco``, owner 2026-11-29): where two stops meet, the deeper colour scatters over the lighter one in square cells by a 4 x 4 Bayer threshold, instead of blending smoothly, as a dry-brush edge breaks one wash into another. 0 draws gradients smooth. From 0 to maximum_stucco.
+      A gradient's transitions drawn as a coarse ordered dither, in cells of this many logical units: where two stops meet, the deeper color scatters over the lighter one in square cells by a 4 x 4 Bayer threshold, instead of blending smoothly, as a dry-brush edge breaks one wash into another. 0 draws gradients smooth. From 0 to maximum_stucco.
 
    .. cpp:member:: std::optional<MaterialRimRelief> rim_relief
 
@@ -8321,7 +8321,7 @@ Related types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   One run of Painter::draw_text_runs: its baseline origin, its UTF-8 text (lent for the call) and its colour.
+   One run of Painter::draw_text_runs: its baseline origin, its UTF-8 text (lent for the call) and its color.
 
    .. cpp:member:: Point origin
 
@@ -8401,7 +8401,7 @@ Related types
 
    .. cpp:function:: ResolvedFont resolve_font(const Control& control, FontSpec own) const noexcept
 
-      ``control``'s primary text font (T4 fonts): ``own``, the font it holds, with the font fields (RecipeField::font_family to letter_spacing) of the theme's rules matching it at rest in place: no part, the region role, and the states of a default ControlVisualContext. Forced high contrast keeps them: they are not colours. An em size is of ``own``'s size, an em spacing of the resolved size. Where the fields make no font valid_font_spec admits, or a size outside minimum_rule_font_size to maximum_rule_font_size, it is ``own`` with no field themed.
+      ``control``'s primary text font (T4 fonts): ``own``, the font it holds, with the font fields (RecipeField::font_family to letter_spacing) of the theme's rules matching it at rest in place: no part, the region role, and the states of a default ControlVisualContext. Forced high contrast keeps them: they are not colors. An em size is of ``own``'s size, an em spacing of the resolved size. Where the fields make no font valid_font_spec admits, or a size outside minimum_rule_font_size to maximum_rule_font_size, it is ``own`` with no field themed.
 
    .. cpp:function:: ResolvedFont resolve_font(const Control& control, FontSpec own, std::string_view part, AnatomyStateSet states) const noexcept
 
@@ -8409,11 +8409,11 @@ Related types
 
    .. cpp:function:: bool declares_clarity(const Control& control) const noexcept
 
-      Whether the rules matching ``control`` at rest (its type, classes and stable ID, no part or role, the window's media and the control's user theme and inline style) declare it clear (owner decision 2026-11-04): ``background: transparent``, a background colour of alpha 0 and no visible background layer, so that the surface's backdrop shows through it. A colour or layer left to the floor is not clear.
+      Whether the rules matching ``control`` at rest (its type, classes and stable ID, no part or role, the window's media and the control's user theme and inline style) declare it clear: ``background: transparent``, a background color of alpha 0 and no visible background layer, so that the surface's backdrop shows through it. A color or layer left to the floor is not clear.
 
    .. cpp:function:: stxlib::Optional<BackdropChain> window_backdrop_chain(const Window& window) const noexcept
 
-      The backdrop chain the rules selecting ``window`` declare (``window { backdrop: ... }``, owner decisions 2026-11-05): the winning ``backdrop:`` among the theme's and the user theme's rules, matched against the window's media and its root control's classes and stable ID, lowered operation by operation. A role colour in tint() is the colour the matching rules give it under the window's scheme. Nullopt where no rule declares one or the winner is ``none``. ``popup`` rules are not read here: they wait for native popup windows (stage T5).
+      The backdrop chain the rules selecting ``window`` declare (``window { backdrop: ... }``, owner decisions 2026-11-05): the winning ``backdrop:`` among the theme's and the user theme's rules, matched against the window's media and its root control's classes and stable ID, lowered operation by operation. A role color in tint() is the color the matching rules give it under the window's scheme. Nullopt where no rule declares one or the winner is ``none``. ``popup`` rules are not read here: they wait for native popup windows.
 
    .. cpp:function:: BandDeclaration window_band(const Window& window) const noexcept
 
@@ -8429,11 +8429,11 @@ Related types
 
    .. cpp:function:: Color accent(AccentIndex index) const noexcept
 
-      The ramp colour for an accent index; an index past the end of the ramp wraps around it.
+      The ramp color for an accent index; an index past the end of the ramp wraps around it.
 
    .. cpp:function:: const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept
 
-      The overlay shadow's layers (owner decision RB-37) for ordinary or high-contrast presentation; empty when the theme casts none.
+      The overlay shadow's layers for ordinary or high-contrast presentation; empty when the theme casts none.
 
    .. cpp:function:: stxlib::Optional<ImageId> icon_override(std::string_view identifier) const noexcept
 
@@ -8445,7 +8445,7 @@ Related types
 
    .. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(std::string_view name, const MediaFacts& facts) const noexcept
 
-      The colours of the application colour role ``name`` (lowercase, as the sheet's ``color-roles`` declares it) where ``facts`` hold: its last declaration whose condition holds. Under forced colours with no ``forced-colors`` declaration of its own, its fallback role's high-contrast pair. None where the theme declares no such role.
+      The colors of the application color role ``name`` (lowercase, as the sheet's ``color-roles`` declares it) where ``facts`` hold: its last declaration whose condition holds. Under forced colors with no ``forced-colors`` declaration of its own, its fallback role's high-contrast pair. None where the theme declares no such role.
 
 .. cpp:namespace:: gui_forms
 
@@ -8487,7 +8487,7 @@ Related types
 
    .. cpp:member:: bool follows_host
 
-      Whether the theme takes the host's accent; false for a theme built from a colour the program or its user chose.
+      Whether the theme takes the host's accent; false for a theme built from a color the program or its user chose.
 
 .. cpp:namespace:: gui_forms
 
@@ -8563,7 +8563,7 @@ Related types
 
    .. cpp:member:: SystemColourHints system_colours
 
-      The host's colour hints the sheets' env() reads (T4 theme variants), as compiled: a theme compiled again reads new hints. Empty, every env() reads its fallback. ApplicationResources::compile_theme_package and compile_user_theme pass the resources' (system_colour_hints) where these are empty.
+      The host's color hints the sheets' env() reads (T4 theme variants), as compiled: a theme compiled again reads new hints. Empty, every env() reads its fallback. ApplicationResources::compile_theme_package and compile_user_theme pass the resources' (system_colour_hints) where these are empty.
 
    .. cpp:member:: ThemeBase base
 
@@ -8631,7 +8631,7 @@ Related types
 
    .. cpp:member:: std::vector<Color> accent_ramp
 
-      At least one colour; Theme::create refuses an empty ramp. Default: ``{provisional_accent_ramp()}``.
+      At least one color; Theme::create refuses an empty ramp. Default: ``{provisional_accent_ramp()}``.
 
    .. cpp:member:: std::vector<MaterialShadow> overlay_shadow
 
@@ -8651,27 +8651,27 @@ Related types
 
    .. cpp:member:: ThemeWindowBackdrop window_backdrop
 
-      The backdrop request and backplane bases (stage T5). Empty by default: an opaque window, drawn as before.
+      The backdrop request and backplane bases. Empty by default: an opaque window, drawn as before.
 
    .. cpp:member:: ThemeDarkVariant dark_variant
 
-      The dark variant (stage T4 phase 5). None by default. Default: ``{ThemeDarkVariant::none}``.
+      The dark variant. None by default. Default: ``{ThemeDarkVariant::none}``.
 
    .. cpp:member:: ColourSchemeSet colour_schemes
 
-      The colour schemes the theme has variants for (T4 theme variants): light alone by default. A window in a scheme its theme lacks shows GUI.Forms' own theme in that scheme (Window::theme_fallback). A sheet declaring ``color-scheme`` (rules.colour_schemes) replaces it when the theme is made.
+      The color schemes the theme has variants for (T4 theme variants): light alone by default. A window in a scheme its theme lacks shows GUI.Forms' own theme in that scheme (Window::theme_fallback). A sheet declaring ``color-scheme`` (rules.colour_schemes) replaces it when the theme is made.
 
    .. cpp:member:: std::vector<StockIconReplacement> stock_icons
 
-      Stock icon variants the theme draws its own way (exhibit gap E10): each replaces the built-in drawing of its icon (a name in stock_icon_names, a style and a size) wherever that variant is shown. Theme::create refuses a replacement without vectors or of an unknown name. Empty by default: every icon keeps the built-in drawing.
+      Stock icon variants the theme draws its own way: each replaces the built-in drawing of its icon (a name in stock_icon_names, a style and a size) wherever that variant is shown. Theme::create refuses a replacement without vectors or of an unknown name. Empty by default: every icon keeps the built-in drawing.
 
    .. cpp:member:: double model_wash_saturation
 
-      How much colour a window keeps while a model drives it (the automation's wash, MCP round 1; Window::set_content_wash): 0 is grey, 1 is no wash. Clamped to [0, 1] where it is used. Default: ``{0.12}``.
+      How much color a window keeps while a model drives it (the automation's wash, MCP round 1; Window::set_content_wash): 0 is gray, 1 is no wash. Clamped to [0, 1] where it is used. Default: ``{0.12}``.
 
    .. cpp:member:: ThemeAccentSeeding accent_seeding
 
-      A theme derived from an accent (lodestone, candy; owner 2026-11-29): which derivation, candy's tint strength, and whether it follows the host's accent. ApplicationResources rebuilds such a program theme from the accent the host reports, when it first reports one and at each change (system_colour_hints_changed), so the theme is the shade of its derivation nearest the system accent. ``none`` for every other theme.
+      A theme derived from an accent: which derivation, candy's tint strength, and whether it follows the host's accent. ApplicationResources rebuilds such a program theme from the accent the host reports, when it first reports one and at each change (system_colour_hints_changed), so the theme is the shade of its derivation nearest the system accent. ``none`` for every other theme.
 
 .. cpp:namespace:: gui_forms
 
@@ -8679,7 +8679,7 @@ Related types
 
    ``#include <gui_forms/theme/perception/theme_depth.hpp>`` (:src:`source <include/gui_forms/theme/perception/theme_depth.hpp>`)
 
-   One ground layer in one scheme: its representative family (the first family on the layer, in ControlVisualRole order), the colour its resting face makes over the layers behind it (back over white paper, surface over back, the rest over surface), its ink, the face's perceived lightness (Y^0.55), the step from the layer behind it, the face's OKLab chroma (atmospheric order: greyer further back), and the ink's contrast. ``sampled`` is false when the face cannot be sampled (an image, a pattern or a finish) or no family sits on the layer.
+   One ground layer in one scheme: its representative family (the first family on the layer, in ControlVisualRole order), the color its resting face makes over the layers behind it (back over white paper, surface over back, the rest over surface), its ink, the face's perceived lightness (Y^0.55), the step from the layer behind it, the face's OKLab chroma (atmospheric order: grayer further back), and the ink's contrast. ``sampled`` is false when the face cannot be sampled (an image, a pattern or a finish) or no family sits on the layer.
 
    .. cpp:member:: SheetDepthLayer layer
 
@@ -8721,7 +8721,7 @@ Related types
 
    .. cpp:member:: std::vector<SheetLayerTag> family_layers
 
-      The families the sheet placed on a layer itself, the roles it tagged (``layer()``), and its reserved colours, as the sheet declared them.
+      The families the sheet placed on a layer itself, the roles it tagged (``layer()``), and its reserved colors, as the sheet declared them.
 
    .. cpp:member:: std::vector<SheetLayerTag> role_layers
 
@@ -8872,7 +8872,7 @@ Related types
 
    ``#include <gui_forms/theme/theme/theme.hpp>`` (:src:`source <include/gui_forms/theme/theme/theme.hpp>`)
 
-   An application colour role's colours where some media facts hold (Theme::application_role, Control::theme_role_colours): its foreground, its background for a pair (the foreground's plate for a single role), the built-in role it falls back to and whether it is a pair. The item a part is resolved for (cp31; Theme::resolve's item form): its stable ID and classes, as ``:item(#id.class)`` selects them. Both views are borrowed for the call. An empty ID and no classes is no item.
+   An application color role's colors where some media facts hold (Theme::application_role, Control::theme_role_colours): its foreground, its background for a pair (the foreground's plate for a single role), the built-in role it falls back to and whether it is a pair. The item a part is resolved for (cp31; Theme::resolve's item form): its stable ID and classes, as ``:item(#id.class)`` selects them. Both views are borrowed for the call. An empty ID and no classes is no item.
 
    .. cpp:member:: std::string_view id
 
@@ -8971,11 +8971,11 @@ Related types
 
    .. cpp:function:: ThemeOverrideCheck set_role_colour(ColourRole role, Color foreground, stxlib::Optional<Color> background = {})
 
-      Redefines a colour role: ``foreground`` alone for a single role, ``foreground`` on ``background`` for a paired one (colour_role_paired). Setting a role again replaces its colours in place.
+      Redefines a color role: ``foreground`` alone for a single role, ``foreground`` on ``background`` for a paired one (colour_role_paired). Setting a role again replaces its colors in place.
 
    .. cpp:function:: ThemeOverrideCheck set_colour(const ThemeOverrideTarget& target, ThemeOverrideProperty property, Color colour)
 
-      Sets a colour property (background_colour, border_colour or text_colour) for ``target``. Setting the same target and property again replaces the value in place.
+      Sets a color property (background_colour, border_colour or text_colour) for ``target``. Setting the same target and property again replaces the value in place.
 
    .. cpp:function:: ThemeOverrideCheck set_length(const ThemeOverrideTarget& target, ThemeOverrideProperty property, double value)
 
@@ -9143,7 +9143,7 @@ Related types
 
    .. cpp:member:: std::vector<MaterialDeclaration> content_effect
 
-      A control rule's content effect (owner 2026-11-16): what a rule with no part, role or surface writes as ``filter`` and ``mask-*``, a filter and mask on the control and its descendants together (Control::set_content_effect). Material declarations of the content effect's fields only (content_effect_field), at most one per field; empty for none.
+      A control rule's content effect: what a rule with no part, role or surface writes as ``filter`` and ``mask-*``, a filter and mask on the control and its descendants together (Control::set_content_effect). Material declarations of the content effect's fields only (content_effect_field), at most one per field; empty for none.
 
    .. cpp:member:: RuleProvenance provenance
 
@@ -9167,11 +9167,11 @@ Related types
 
    .. cpp:member:: stxlib::Optional<ColourSchemeSet> colour_schemes
 
-      The colour schemes the sheet declares (``:root { color-scheme: ... }``, T4 theme variants), or none where it declares none. Theme::create takes a declared set as the theme's (ThemeDefinition::colour_schemes).
+      The color schemes the sheet declares (``:root { color-scheme: ... }``, T4 theme variants), or none where it declares none. Theme::create takes a declared set as the theme's (ThemeDefinition::colour_schemes).
 
    .. cpp:member:: std::vector<ApplicationColourRole> application_roles
 
-      The application colour roles the sheet declares (``color-roles``), in declaration order; at most maximum_application_colour_roles.
+      The application color roles the sheet declares (``color-roles``), in declaration order; at most maximum_application_colour_roles.
 
    .. cpp:member:: SheetDepth depth
 
@@ -9287,7 +9287,7 @@ Related types
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
-   The theme's window backdrop (stage T5, owner decision T5-Q8, option 1): what a window showing the theme asks the compositor for, and the base its backplane is drawn from over each backdrop the window may be granted (notes:planning/stages/T5-compositor/PLAN.md §4.1).
+   The theme's window backdrop: what a window showing the theme asks the compositor for, and the base its backplane is drawn from over each backdrop the window may be granted (notes:planning/stages/T5-compositor/PLAN.md §4.1).
 
 
    .. rubric:: Methods
@@ -11936,7 +11936,7 @@ Functions, constants and aliases
 
 .. cpp:function:: CanvasLook resolve_canvas_look(const Theme& theme, const Control& canvas, ControlVisualContext context)
 
-   Resolves every canvas part of ``canvas`` from ``theme`` (Theme::resolve with the part's name and node_canvas_control_id as the control type, so the rules match the canvas's classes and stable ID: the grid variants ``paper``, ``blue``, ``green`` and ``grey`` are classes). ``context`` carries the canvas's colour scheme and contrast (Control::visual_context); each part is resolved in its own states over it. - A field no rule sets takes the stock value the part table states, coloured from the theme's basic style. - Dark: where the theme derives its dark variant (ThemeDarkVariant:: derived), every colour is mapped by the dark colour rule by what it paints (the canvas as a well, nodes and ports as stock faces, headers as chrome, lines as lines, selection cues as cues, titles as ink, and the colours that carry state as signals, which keep their hue: a lamp on stays green, in error red, off neutral; an accepted drop green, a rejected one red; an invalid link red); a theme with an authored dark variant keeps its rules' colours and maps only the stock values. The texture screens instead of multiplying (CanvasTextureBlend). - Forced high contrast: no rule applies (the engine's pass); areas take the plate, lines the state's edge, a selected link a two-unit halo in the focus colour; minor grid lines and the marquee's fill are clear and there is no texture. Reads the theme only; the result owns everything it holds.
+   Resolves every canvas part of ``canvas`` from ``theme`` (Theme::resolve with the part's name and node_canvas_control_id as the control type, so the rules match the canvas's classes and stable ID: the grid variants ``paper``, ``blue``, ``green`` and ``grey`` are classes). ``context`` carries the canvas's color scheme and contrast (Control::visual_context); each part is resolved in its own states over it. - A field no rule sets takes the stock value the part table states, colored from the theme's basic style. - Dark: where the theme derives its dark variant (ThemeDarkVariant:: derived), every color is mapped by the dark color rule by what it paints (the canvas as a well, nodes and ports as stock faces, headers as chrome, lines as lines, selection cues as cues, titles as ink, and the colors that carry state as signals, which keep their hue: a lamp on stays green, in error red, off neutral; an accepted drop green, a rejected one red; an invalid link red); a theme with an authored dark variant keeps its rules' colors and maps only the stock values. The texture screens instead of multiplying (CanvasTextureBlend). - Forced high contrast: no rule applies (the engine's pass); areas take the plate, lines the state's edge, a selected link a two-unit halo in the focus color; minor grid lines and the marquee's fill are clear and there is no texture. Reads the theme only; the result owns everything it holds.
 
 .. cpp:function:: CanvasLook resolve_canvas_look(const Theme& theme, const Control& canvas, ControlVisualContext context, const CanvasItem& item)
 
@@ -11952,7 +11952,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void paint_canvas_background(Painter& painter, const Control& canvas, const CanvasLook& look, Rect area, CanvasView view)
 
-   The canvas background of ``canvas`` over ``area``: the region's colour, then each texture layer, then the grid (the level select_grid_level chooses for ``view.zoom``, one fill_grid_pattern pass with the level's fade). - A procedural layer is a baked pattern, never an image: a material of the one procedural fill canvas_texture_fill makes, baked by the theme engine (ThemeEngine::paint_material_blocks, record ``texture.<index>``). Its tiles are anchored at world (0, 0) and stay at the tile's logical size at every zoom, so the grain stays sharp. - A finish layer is the layer's finish, in its theme's colours, as a property of the world: evaluated at world device pixels at the window's scale times the zoom, from the window's world finish tiles (ThemeEngine::paint_finish_tiles, record ``texture.<index>``), so it is continuous everywhere, with no period and no seam between tiles, and pans and zooms with the canvas. - Each layer is drawn in one multiply or screen group, as the look's texture_blend says, at the layer's clamped contrast. - Cost: a procedural layer is baked once per change of the look or the window's scale, its pattern generated in an idle frame; a finish tile is painted in an idle frame, once per tile, scale and zoom, and kept while the window's finish tile budget allows (panning reuses them, a new zoom paints new ones; until then the place shows no finish). Each paint draws, per layer, one raster per block or tile meeting the area. A view that is not placed (a non-finite origin or zoom, or a zoom not above 0) draws the colour alone.
+   The canvas background of ``canvas`` over ``area``: the region's color, then each texture layer, then the grid (the level select_grid_level chooses for ``view.zoom``, one fill_grid_pattern pass with the level's fade). - A procedural layer is a baked pattern, never an image: a material of the one procedural fill canvas_texture_fill makes, baked by the theme engine (ThemeEngine::paint_material_blocks, record ``texture.<index>``). Its tiles are anchored at world (0, 0) and stay at the tile's logical size at every zoom, so the grain stays sharp. - A finish layer is the layer's finish, in its theme's colors, as a property of the world: evaluated at world device pixels at the window's scale times the zoom, from the window's world finish tiles (ThemeEngine::paint_finish_tiles, record ``texture.<index>``), so it is continuous everywhere, with no period and no seam between tiles, and pans and zooms with the canvas. - Each layer is drawn in one multiply or screen group, as the look's texture_blend says, at the layer's clamped contrast. - Cost: a procedural layer is baked once per change of the look or the window's scale, its pattern generated in an idle frame; a finish tile is painted in an idle frame, once per tile, scale and zoom, and kept while the window's finish tile budget allows (panning reuses them, a new zoom paints new ones; until then the place shows no finish). Each paint draws, per layer, one raster per block or tile meeting the area. A view that is not placed (a non-finite origin or zoom, or a zoom not above 0) draws the color alone.
 
 .. cpp:function:: void paint_canvas_node(Painter& painter, const CanvasLook& look, Rect body, double header_height, CanvasNodeState state)
 
@@ -12028,7 +12028,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double minimum_canvas_focus_width
 
-   The keyboard focus cue (the ``focus`` part) is a shape, not only a colour: a ring at least minimum_canvas_focus_width units wide, drawn canvas_focus_gap units outside the focused node or port, so it shows where a hue difference alone would not (forced high contrast, colour blindness, a theme whose focus colour is near its line colour). Value: ``2.0``.
+   The keyboard focus cue (the ``focus`` part) is a shape, not only a color: a ring at least minimum_canvas_focus_width units wide, drawn canvas_focus_gap units outside the focused node or port, so it shows where a hue difference alone would not (forced high contrast, color blindness, a theme whose focus color is near its line color). Value: ``2.0``.
 
 .. cpp:var:: constexpr double canvas_focus_gap
 
@@ -12062,7 +12062,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr Color effect_faded(Color color, double factor) noexcept
 
-   A colour with its alpha scaled by ``factor``, clamped to [0, 1].
+   A color with its alpha scaled by ``factor``, clamped to [0, 1].
 
 .. cpp:function:: constexpr std::string_view effect_time_model_name(EffectTimeModel model) noexcept
 
@@ -12250,7 +12250,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr Color aqua_lamp
 
-   The default lamp colours: aqua (the owner's choice) and green ("green is also good"). Value: ``Color::rgba(107, 219, 214)``.
+   The default lamp colors: aqua (the owner's choice) and green ("green is also good"). Value: ``Color::rgba(107, 219, 214)``.
 
 .. cpp:var:: constexpr Color green_lamp
 
@@ -12258,7 +12258,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t lcd_backlight_input
 
-   The positions of the LCD generators' numbers (PartGeneratorInputs): the backlight now (lcd_backlight's value, the lamp's level under the film's ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it, and the backlight's share of it softens the dots), and the needle's value (0 to 1 of the sweep; lcd_needle only), and the seed that places the film's grain and mottle and the glass's haze (a whole number below 2^32; 0 where none is given; the controls give one seed for all, so identical controls draw identical faces and share them). The inputs' colour is the lamp's (the control's lamp_color, else the film's lamp_colour), read by lcd_film and lcd_ink. lcd_film reads an LcdStackContent, lcd_ink an LcdDotContent or an LcdInkMaskContent, lcd_needle an LcdNeedlePlacement. Value: ``0U``.
+   The positions of the LCD generators' numbers (PartGeneratorInputs): the backlight now (lcd_backlight's value, the lamp's level under the film's ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it, and the backlight's share of it softens the dots), and the needle's value (0 to 1 of the sweep; lcd_needle only), and the seed that places the film's grain and mottle and the glass's haze (a whole number below 2^32; 0 where none is given; the controls give one seed for all, so identical controls draw identical faces and share them). The inputs' color is the lamp's (the control's lamp_color, else the film's lamp_colour), read by lcd_film and lcd_ink. lcd_film reads an LcdStackContent, lcd_ink an LcdDotContent or an LcdInkMaskContent, lcd_needle an LcdNeedlePlacement. Value: ``0U``.
 
 .. cpp:var:: constexpr std::size_t lcd_ceiling_input
 
@@ -12294,7 +12294,7 @@ Functions, constants and aliases
 
 .. cpp:function:: LampColour lamp_colour_from_srgb(Color colour) noexcept
 
-   A colour given as sRGB, such as a control's lamp colour property, as a lamp's linear colour at unit power: each channel decoded by the sRGB curve (through STXlib's pow, so every host decodes alike). Alpha is ignored.
+   A color given as sRGB, such as a control's lamp color property, as a lamp's linear color at unit power: each channel decoded by the sRGB curve (through STXlib's pow, so every host decodes alike). Alpha is ignored.
 
 .. cpp:function:: LightPlanesDefect read_light_planes(std::span<const std::byte> bytes, LightPlanes& planes)
 
@@ -12302,7 +12302,7 @@ Functions, constants and aliases
 
 .. cpp:function:: LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, LightPlanes& planes)
 
-   Reads a shipped bake's store (tools/industrial_surfaces/ pack_light_planes.py): "GFLP", then little-endian uint32 version, width, height and lamp count, float32 aperture, and then the room plane, each lamp's plane and the coverage plane as IEEE binary16, one grey value a pixel, premultiplied by coverage as baked. Each grey value is read into all three channels of ``planes``. The whole buffer is validated before ``planes`` is replaced (as read_light_planes, and the store's own defects: not_a_store, unsupported_version, aperture_out_of_range); on a defect ``planes`` is left as it was. Throws std::bad_alloc when the planes cannot be stored (``planes`` left as it was).
+   Reads a shipped bake's store (tools/industrial_surfaces/ pack_light_planes.py): "GFLP", then little-endian uint32 version, width, height and lamp count, float32 aperture, and then the room plane, each lamp's plane and the coverage plane as IEEE binary16, one gray value a pixel, premultiplied by coverage as baked. Each gray value is read into all three channels of ``planes``. The whole buffer is validated before ``planes`` is replaced (as read_light_planes, and the store's own defects: not_a_store, unsupported_version, aperture_out_of_range); on a defect ``planes`` is left as it was. Throws std::bad_alloc when the planes cannot be stored (``planes`` left as it was).
 
 .. cpp:function:: std::span<const std::byte> shipped_light_plane_store(std::string_view name) noexcept
 
@@ -12318,11 +12318,11 @@ Functions, constants and aliases
 
 .. cpp:function:: LampColour jewel_filter(LampColour colour) noexcept
 
-   A jewel lamp's face filter for a lamp of ``colour`` (IndicatorLamp's and RadioButton's lamp look): the colour scaled to a largest channel of 1, mixed 60% from white, so an unlit jewel is tinted glass and a lit one glows in its colour. Only a neutral colour gives clear glass: the study's colours are filters over a white-hot lamp, and its white (lamp_white) is warm, so a white jewel is faintly warm.
+   A jewel lamp's face filter for a lamp of ``colour`` (IndicatorLamp's and RadioButton's lamp look): the color scaled to a largest channel of 1, mixed 60% from white, so an unlit jewel is tinted glass and a lit one glows in its color. Only a neutral color gives clear glass: the study's colors are filters over a white-hot lamp, and its white (lamp_white) is warm, so a white jewel is faintly warm.
 
 .. cpp:function:: std::size_t composite_light_planes(const LightPlanes& up, const LightPlanes& down, std::span<const LampDrive> drives, const LightComposite& settings, LightPlaneRect rect, const PartRasterView& destination) noexcept
 
-   Composites ``up`` and ``down`` (the same bake for a key that is not pressed) with one drive per lamp over ``rect`` in ``destination`` (premultiplied BGRA8), writing every pixel of ``rect`` inside the destination: the key's pixels with their coverage as alpha, transparent where it covers nothing. A jewel or pinpoint shape (LightComposite::shape) reads ``up`` alone, its 3 × 3 samples a pixel each toned and then averaged, as the study's place_indicator does; its halo takes the first drive's colour and power. The planes are sampled bilinearly in linear, premultiplied light, so a 240-pixel bake shown 180 units wide (the owner's choice) is filtered before it is toned; a rectangle the bake's own size reads each plane pixel exactly. Returns the pixels written; none when the two bakes' shapes or lamp counts differ, ``drives`` holds fewer than the lamp count, ``rect`` is empty or its far edge overflows, or ``destination``'s shape does not fit its buffer (validate_raster_view).
+   Composites ``up`` and ``down`` (the same bake for a key that is not pressed) with one drive per lamp over ``rect`` in ``destination`` (premultiplied BGRA8), writing every pixel of ``rect`` inside the destination: the key's pixels with their coverage as alpha, transparent where it covers nothing. A jewel or pinpoint shape (LightComposite::shape) reads ``up`` alone, its 3 × 3 samples a pixel each toned and then averaged, as the study's place_indicator does; its halo takes the first drive's color and power. The planes are sampled bilinearly in linear, premultiplied light, so a 240-pixel bake shown 180 units wide (the owner's choice) is filtered before it is toned; a rectangle the bake's own size reads each plane pixel exactly. Returns the pixels written; none when the two bakes' shapes or lamp counts differ, ``drives`` holds fewer than the lamp count, ``rect`` is empty or its far edge overflows, or ``destination``'s shape does not fit its buffer (validate_raster_view).
 
 .. cpp:function:: double lamp_power(bool on, double seconds, bool reduced_motion) noexcept
 
@@ -12412,7 +12412,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t lamp_sparkle_streams
 
-   -- the lamp's sparkle (owner, 2026-11-22) ----------------------------------------- A lit jewel may sparkle as a string of Christmas lights does: now and then a small glint catches in one of the crown's facets, swells and fades. It is slow, small and deterministic: lamp_sparkle_streams streams each hold at most one glint in a slot of lamp_sparkle_slot_seconds (the second stream's slots half a slot later), chosen by a hash of the seed and the slot: a glint in 55% of slots, starting anywhere it fits, lasting lamp_sparkle_glint_seconds and swelling and fading as sin², at 60% to 100% strength, in one of eight facets round the crown (its centre between 30% and 70% of the dot's radius out). So at most two glints a slot, some 1.7 a second and about 0.9 on average, well under three flashes a second (WCAG 2.3.1), each over a few device pixels. The same seed and time always give the same glints, so captures and tests repeat. The caller leaves the glints out under reduced motion. Value: ``2U``.
+   -- the lamp's sparkle ----------------------------------------- A lit jewel may sparkle as a string of Christmas lights does: now and then a small glint catches in one of the crown's facets, swells and fades. It is slow, small and deterministic: lamp_sparkle_streams streams each hold at most one glint in a slot of lamp_sparkle_slot_seconds (the second stream's slots half a slot later), chosen by a hash of the seed and the slot: a glint in 55% of slots, starting anywhere it fits, lasting lamp_sparkle_glint_seconds and swelling and fading as sin², at 60% to 100% strength, in one of eight facets round the crown (its center between 30% and 70% of the dot's radius out). So at most two glints a slot, some 1.7 a second and about 0.9 on average, well under three flashes a second (WCAG 2.3.1), each over a few device pixels. The same seed and time always give the same glints, so captures and tests repeat. The caller leaves the glints out under reduced motion. Value: ``2U``.
 
 .. cpp:var:: constexpr double lamp_sparkle_slot_seconds
 
@@ -12458,7 +12458,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double lamp_fault_slot_seconds
 
-   -- the failing lamp (owner, 2026-11-22) ------------------------------------------- A lamp in a fault flickers and stutters as a failing lamp does: irregular dropouts to near dark, short dim stutters, and uneven recoveries (the filament catching part way, then creeping back). It is deterministic: the same seed and the same time since the fault began always give the same power, so captures and tests repeat; nothing is drawn at random per frame. The timeline is cut into slots of lamp_fault_slot_seconds. Each slot holds at most one event, chosen by a hash of the seed and the slot's index: - none (40%): the lamp stays lit; - a dropout (35%): near dark (3% to 10%) for 50 to 180 ms, then back to a partial level (40% to 80%) at once and on to full with a time constant of 30 to 150 ms; - a dim stutter (25%): down to 35% to 60% for 30 to 80 ms, then back with a time constant of 20 to 60 ms. An event starts at most lamp_fault_latest_start into its slot, so two events start at least 0.6 − 0.08 = 0.52 s apart: any one second holds at most two, under the three flashes a second of the photosensitive seizure guidance (WCAG 2.3.1), small as the lamp is. A recovery may run into the next slot; the power is the lower of the two slots' events. Value: ``0.6``.
+   -- the failing lamp ------------------------------------------- A lamp in a fault flickers and stutters as a failing lamp does: irregular dropouts to near dark, short dim stutters, and uneven recoveries (the filament catching part way, then creeping back). It is deterministic: the same seed and the same time since the fault began always give the same power, so captures and tests repeat; nothing is drawn at random per frame. The timeline is cut into slots of lamp_fault_slot_seconds. Each slot holds at most one event, chosen by a hash of the seed and the slot's index: - none (40%): the lamp stays lit; - a dropout (35%): near dark (3% to 10%) for 50 to 180 ms, then back to a partial level (40% to 80%) at once and on to full with a time constant of 30 to 150 ms; - a dim stutter (25%): down to 35% to 60% for 30 to 80 ms, then back with a time constant of 20 to 60 ms. An event starts at most lamp_fault_latest_start into its slot, so two events start at least 0.6 − 0.08 = 0.52 s apart: any one second holds at most two, under the three flashes a second of the photosensitive seizure guidance (WCAG 2.3.1), small as the lamp is. A recovery may run into the next slot; the power is the lower of the two slots' events. Value: ``0.6``.
 
 .. cpp:var:: constexpr double lamp_fault_latest_start
 
@@ -12470,7 +12470,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t light_slice_left
 
-   -- the legend-free bakes, laid in nine slices ------------------------------------------- Two bakes carry no legend, so a control draws its own text over them (the baker's ``lit`` family, ``lamps <dir> 240 lit``): - key (key_up, key_down): the dialog OK key's body, bezel and illumination (clear acrylic, one sparse coil over a frosted back), with no legend; gui.material's illuminated buttons; - bezel (bezel_up; it does not press): edge lighting alone, a ring of the same clear acrylic round a rounded key's border, lit by a coil that runs round inside it near the outer edge, so its glow falls off inward; the ring's centre is open (coverage 0), so the face under it shows through; candy's glossy buttons. Buttons vary widely in aspect, and a bake stretched whole distorts its corners and the width of its sides, so these two are laid over a part in nine slices (the light_map primitive): the bake's corners are kept, scaled alike on both axes, its edges stretched along their own axis only, and its centre stretched on both. Each array is the four margins that hold everything that varies near an edge (the corner cut, the chamfers, a visible sidewall, the ring's hole and its rounding), in the order left, top, right, bottom, as shares of the bake's width (left, right) and height (top, bottom). The baker computes the margins its geometry needs (lamp_keys.cpp, required_slices) and refuses to write a bake whose margins exceed these, so the two cannot drift apart. Value: ``0U``.
+   -- the legend-free bakes, laid in nine slices ------------------------------------------- Two bakes carry no legend, so a control draws its own text over them (the baker's ``lit`` family, ``lamps <dir> 240 lit``): - key (key_up, key_down): the dialog OK key's body, bezel and illumination (clear acrylic, one sparse coil over a frosted back), with no legend; gui.material's illuminated buttons; - bezel (bezel_up; it does not press): edge lighting alone, a ring of the same clear acrylic round a rounded key's border, lit by a coil that runs round inside it near the outer edge, so its glow falls off inward; the ring's center is open (coverage 0), so the face under it shows through; candy's glossy buttons. Buttons vary widely in aspect, and a bake stretched whole distorts its corners and the width of its sides, so these two are laid over a part in nine slices (the light_map primitive): the bake's corners are kept, scaled alike on both axes, its edges stretched along their own axis only, and its center stretched on both. Each array is the four margins that hold everything that varies near an edge (the corner cut, the chamfers, a visible sidewall, the ring's hole and its rounding), in the order left, top, right, bottom, as shares of the bake's width (left, right) and height (top, bottom). The baker computes the margins its geometry needs (lamp_keys.cpp, required_slices) and refuses to write a bake whose margins exceed these, so the two cannot drift apart. Value: ``0U``.
 
 .. cpp:var:: constexpr std::size_t light_slice_top
 
@@ -12490,11 +12490,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::array<double, 4> bezel_bake_slices
 
-   The bezel, seen from straight above: symmetric, its margins wide enough to hold the edge light's whole inward falloff (edge-lit acrylic), so the centre cell is a uniform dim glow that stretches. The baker needs 0.117, 0.297, 0.117 and 0.297 for its geometry; the rest of each margin holds the falloff. Value: ``{0.22, 0.42, 0.22, 0.42}``.
+   The bezel, seen from straight above: symmetric, its margins wide enough to hold the edge light's whole inward falloff (edge-lit acrylic), so the center cell is a uniform dim glow that stretches. The baker needs 0.117, 0.297, 0.117 and 0.297 for its geometry; the rest of each margin holds the falloff. Value: ``{0.22, 0.42, 0.22, 0.42}``.
 
 .. cpp:var:: constexpr std::array<double, 4> slot_bake_slices
 
-   The lit slot (lamp_keys.cpp, make_slot), seen from straight above through a frame the proportions of a scroll thumb: symmetric. Its end margins hold the well's rounded ends and the lamp's; everything across its width varies (the lip, the lens's crown, the lamp's line), so its top and bottom margins meet but for one row, and its centre column stretches it along a thumb of any length. Value: ``{0.30, 0.49, 0.30, 0.49}``.
+   The lit slot (lamp_keys.cpp, make_slot), seen from straight above through a frame the proportions of a scroll thumb: symmetric. Its end margins hold the well's rounded ends and the lamp's; everything across its width varies (the lip, the lens's crown, the lamp's line), so its top and bottom margins meet but for one row, and its center column stretches it along a thumb of any length. Value: ``{0.30, 0.49, 0.30, 0.49}``.
 
 .. cpp:var:: constexpr std::array<double, 4> candy_bake_slices
 
@@ -12546,7 +12546,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool same_generator_inputs(const PartGeneratorInputs& left, const PartGeneratorInputs& right) noexcept
 
-   Whether a raster drawn for ``left`` is a raster for ``right``: the same numbers, colour, sharing and content (the same object, or contents of one kind equal by value). ``moving`` is not compared.
+   Whether a raster drawn for ``left`` is a raster for ``right``: the same numbers, color, sharing and content (the same object, or contents of one kind equal by value). ``moving`` is not compared.
 
 .. cpp:var:: constexpr std::size_t maximum_part_generator_numbers
 
@@ -12570,11 +12570,11 @@ Functions, constants and aliases
 
 .. cpp:function:: void paint_part(Painter& painter, const Control& control, const PartPaint& part)
 
-   Paints one part of ``control`` by its role (see PartPaint), through the engine of the control's effective theme. Roles that draw nothing of their own (region, edge, perimeter, sheen) are no-ops: the material of the surface they belong to draws them. An empty or non-finite ``bounds`` paints nothing. What disabled means (owner, 2026-10-20: "a change in font color or control highlighting. greyed out"): a disabled part greys the control's chrome, through the recipes' disabled states: the text colour of labels and captions, and the highlighting (edge, well, hot and selected plates). Content never changes: - the image role (T2 GIVEN H1-1) is a content picture, such as the docking stamp's snapshot, drawn exactly as given into ``bounds``, never tinted, dimmed or resized by a theme, disabled or not; - a content colour (GIVEN E2-1) is drawn exactly as given, disabled or not. An icon is chrome, the theme's or the command's symbol, and keeps its disabled treatment: 45 % opacity. The shadow role paints the theme's overlay shadow (owner decision RB-37): ``bounds`` is the rect of the surface that casts it (a tooltip's face, a menu's panel), with the corner radius of ``corner_radius`` or else of the ``family`` recipe, and the shadow falls outside it, down and right. Paint it before the surface. Only surfaces that really overlap content cast it; a control's own contact shadow stays in its material. Nothing is painted where the theme casts no overlay shadow (high contrast, by default). A control that paints a shadow part reports overlay_shadow_outsets from its visual_outsets, so that damage and replay cover the blur. A part without its own authored colours takes the control's (Control::set_back_color and set_fore_color): the control's own or inherited foreground, and its own background, or an inherited one on any role but a well.
+   Paints one part of ``control`` by its role (see PartPaint), through the engine of the control's effective theme. Roles that draw nothing of their own (region, edge, perimeter, sheen) are no-ops: the material of the surface they belong to draws them. An empty or non-finite ``bounds`` paints nothing. What disabled means (owner, 2026-10-20: "a change in font color or control highlighting. grayed out"): a disabled part grays the control's chrome, through the recipes' disabled states: the text color of labels and captions, and the highlighting (edge, well, hot and selected plates). Content never changes: - the image role (T2 GIVEN H1-1) is a content picture, such as the docking stamp's snapshot, drawn exactly as given into ``bounds``, never tinted, dimmed or resized by a theme, disabled or not; - a content color (GIVEN E2-1) is drawn exactly as given, disabled or not. An icon is chrome, the theme's or the command's symbol, and keeps its disabled treatment: 45 % opacity. The shadow role paints the theme's overlay shadow: ``bounds`` is the rect of the surface that casts it (a tooltip's face, a menu's panel), with the corner radius of ``corner_radius`` or else of the ``family`` recipe, and the shadow falls outside it, down and right. Paint it before the surface. Only surfaces that really overlap content cast it; a control's own contact shadow stays in its material. Nothing is painted where the theme casts no overlay shadow (high contrast, by default). A control that paints a shadow part reports overlay_shadow_outsets from its visual_outsets, so that damage and replay cover the blur. A part without its own authored colors takes the control's (Control::set_back_color and set_fore_color): the control's own or inherited foreground, and its own background, or an inherited one on any role but a well.
 
 .. cpp:function:: void paint_text_part_at(Painter& painter, const Control& control, PartPaint part, Point origin, double width)
 
-   A text part (label, caption or content) placed by its baseline, as controls that lay out text by baseline draw it: ``part``'s bounds become its line box with the text starting at ``origin`` (a point on the baseline), at least ``width`` wide and never narrower than the text, and paint_part draws it. The line box is the one paint_part centres text in, so the text lands on ``origin`` exactly. A part without text draws nothing. A part that carries its text's measurement (PartPaint::measured_text) is not measured again.
+   A text part (label, caption or content) placed by its baseline, as controls that lay out text by baseline draw it: ``part``'s bounds become its line box with the text starting at ``origin`` (a point on the baseline), at least ``width`` wide and never narrower than the text, and paint_part draws it. The line box is the one paint_part centers text in, so the text lands on ``origin`` exactly. A part without text draws nothing. A part that carries its text's measurement (PartPaint::measured_text) is not measured again.
 
 .. cpp:function:: bool pointed_face_contains(Rect bounds, double point, Point position) noexcept
 
@@ -12618,7 +12618,7 @@ Functions, constants and aliases
 
 .. cpp:function:: double shape_coverage(PartShape shape, Rect box, double scale, std::int64_t x, std::int64_t y) noexcept
 
-   How much of the device pixel (x, y) ``shape`` covers when drawn in ``box`` (logical units) at ``scale`` device pixels per unit, from 0 to 1: one half minus the signed distance of the pixel's centre in device pixels, clamped. The same inputs give the same coverage on every host.
+   How much of the device pixel (x, y) ``shape`` covers when drawn in ``box`` (logical units) at ``scale`` device pixels per unit, from 0 to 1: one half minus the signed distance of the pixel's center in device pixels, clamped. The same inputs give the same coverage on every host.
 
 .. cpp:function:: bool part_hit(const PartHitRegion& region, Point point) noexcept
 
@@ -12680,7 +12680,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t finish_tile_apron
 
-   The world pixels a tile's raster carries beyond its square on every side (owner, 2026-11-22: a grid showed where tiles met): its raster is finish_tile_raster_side pixels square, its first pixel world pixel (c \* side - apron, r \* side - apron), and neighbours overlap by twice the apron. Drawn in order, each tile covers the edge of the one before with the same world pixels, so a tile edge that is not composited whole (a raster resampled at another scale, whose edge pixels read transparent texels beyond it; an antialiased edge between device pixels; a corner rounded to the other pixel) never shows the surface beneath. Value: ``2U``.
+   The world pixels a tile's raster carries beyond its square on every side (owner, 2026-11-22: a grid showed where tiles met): its raster is finish_tile_raster_side pixels square, its first pixel world pixel (c \* side - apron, r \* side - apron), and neighbors overlap by twice the apron. Drawn in order, each tile covers the edge of the one before with the same world pixels, so a tile edge that is not composited whole (a raster resampled at another scale, whose edge pixels read transparent texels beyond it; an antialiased edge between device pixels; a corner rounded to the other pixel) never shows the surface beneath. Value: ``2U``.
 
 .. cpp:var:: constexpr std::uint32_t finish_tile_raster_side
 
@@ -12770,11 +12770,11 @@ Functions, constants and aliases
 
 .. cpp:function:: MediaFacts window_media_facts(const SurfaceRoot& window) noexcept
 
-   What ``window`` (a window or a sub-surface) is to a rule's media condition (EC3): its presentation settings' colour scheme, high contrast and reduced motion, and its scale.
+   What ``window`` (a window or a sub-surface) is to a rule's media condition (EC3): its presentation settings' color scheme, high contrast and reduced motion, and its scale.
 
 .. cpp:function:: TextRole resolved_text_role(const Control& control, FontDeclaration font)
 
-   The text role a part of ``control`` whose cascade gave it ``font`` has (T3 P8c): the font's role, or, where it is ``inherit`` (owner decision D7), the parent control's own: the font its rules give the control itself, followed up the tree while that inherits too, and ui at the root.
+   The text role a part of ``control`` whose cascade gave it ``font`` has (T3 P8c): the font's role, or, where it is ``inherit``, the parent control's own: the font its rules give the control itself, followed up the tree while that inherits too, and ui at the root.
 
 .. cpp:function:: double text_role_em(const Control& control, TextRole role) noexcept
 
@@ -12840,7 +12840,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept
 
-   Whether ``effect`` is valid: a finite blur from 0 to the cap, and colour stages and masks a material could hold (valid_surface_material), with no image mask layer, and a valid vector mask where one is set.
+   Whether ``effect`` is valid: a finite blur from 0 to the cap, and color stages and masks a material could hold (valid_surface_material), with no image mask layer, and a valid vector mask where one is set.
 
 .. cpp:function:: double paint_group_effect_reach(const PaintGroupEffect& effect) noexcept
 
@@ -12872,7 +12872,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Insets surface_material_visual_outsets(const SurfaceMaterial& material, Size box) noexcept
 
-   How far a material drawn over a box of ``box`` reaches outside it, transform included: the box grown by the untransformed reach, turned and scaled about its centre, bounds what the material paints, and these outsets cover that bound. With the identity they are the untransformed reach. For a transform, each horizontal outset is max(\|xx\|, 1) A + \|xy\| B - w / 2 and each vertical one \|yx\| A + max(\|yy\|, 1) B - h / 2 (at least the untransformed outset), where A = w / 2 + the larger horizontal reach and B = h / 2 + the larger vertical reach: never less than the exact transformed bound, exact for a scale of at least 1 without rotation, and never smaller for a larger box, so a caller that knows only a box enclosing the material's (a control's arranged box around a glyph) may pass that.
+   How far a material drawn over a box of ``box`` reaches outside it, transform included: the box grown by the untransformed reach, turned and scaled about its center, bounds what the material paints, and these outsets cover that bound. With the identity they are the untransformed reach. For a transform, each horizontal outset is max(\|xx\|, 1) A + \|xy\| B - w / 2 and each vertical one \|yx\| A + max(\|yy\|, 1) B - h / 2 (at least the untransformed outset), where A = w / 2 + the larger horizontal reach and B = h / 2 + the larger vertical reach: never less than the exact transformed bound, exact for a scale of at least 1 without rotation, and never smaller for a larger box, so a caller that knows only a box enclosing the material's (a control's arranged box around a glyph) may pass that.
 
 .. cpp:function:: Rect surface_material_paint_bounds(Rect box, const SurfaceMaterial& material) noexcept
 
@@ -12908,7 +12908,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void begin_surface_material_shape(Painter& painter, Rect bounds, const SurfaceMaterial& material, PaintPath& scratch)
 
-   Begins drawing a material of ``bounds`` through its shape, when it has one (surface_material_shaped); otherwise does nothing. In order: a save, a clip to surface_material_paint_bounds(bounds, material) (the transformed bound, so a scaled or turned face widens what it paints rather than being cut), the transform group of its transform about the box's centre (bounded, in the group's own coordinates, by the box grown by the untransformed reach), then a save and the clip path resolved into ``scratch`` inside the group. end_surface_material_shape, given the same material, undoes them in reverse order; draw the material between the two. The painter's state is as it was once both have run. ``scratch`` is storage the caller reuses; it is only read while the clip is set.
+   Begins drawing a material of ``bounds`` through its shape, when it has one (surface_material_shaped); otherwise does nothing. In order: a save, a clip to surface_material_paint_bounds(bounds, material) (the transformed bound, so a scaled or turned face widens what it paints rather than being cut), the transform group of its transform about the box's center (bounded, in the group's own coordinates, by the box grown by the untransformed reach), then a save and the clip path resolved into ``scratch`` inside the group. end_surface_material_shape, given the same material, undoes them in reverse order; draw the material between the two. The painter's state is as it was once both have run. ``scratch`` is storage the caller reuses; it is only read while the clip is set.
 
 .. cpp:function:: void end_surface_material_shape(Painter& painter, const SurfaceMaterial& material)
 
@@ -12922,11 +12922,11 @@ Functions, constants and aliases
 
 .. cpp:function:: SurfaceMaterial finished_surface_material(const SurfaceMaterial& material)
 
-   The material ``material.finish`` describes, with a finish of 0 (E9.6): the first fill's colours at 0, 0.5 and 1 along it (a solid fill's colour throughout) are rebuilt as the gloss's four vertical stops, keeping the fill's blend mode, its top half lifted and its break darkened, and a white shine keyline is added under the top edge, inside the border. A material whose finish is 0 is returned as it is. ``material`` must be valid (valid_surface_material); gloss_material is unchanged and is not finish 1 over its colours.
+   The material ``material.finish`` describes, with a finish of 0 (E9.6): the first fill's colors at 0, 0.5 and 1 along it (a solid fill's color throughout) are rebuilt as the gloss's four vertical stops, keeping the fill's blend mode, its top half lifted and its break darkened, and a white shine keyline is added under the top edge, inside the border. A material whose finish is 0 is returned as it is. ``material`` must be valid (valid_surface_material); gloss_material is unchanged and is not finish 1 over its colors.
 
 .. cpp:var:: constexpr double gloss_break_start
 
-   Where the gloss gradient breaks, as fractions of the face's height from its top: the colour steps from above_break to below_break between them. Value: ``0.48``.
+   Where the gloss gradient breaks, as fractions of the face's height from its top: the color steps from above_break to below_break between them. Value: ``0.48``.
 
 .. cpp:var:: constexpr double gloss_break_end
 
@@ -12934,7 +12934,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double finish_lift
 
-   The surface finish's constants (E9.6, owner 2026-10-23), provisional until the owner's eye at the gate: at finish f, the face's top half is lifted towards white by finish_lift \* f, the colour just below the break is darkened by finish_break_darkening \* f, and the shine keyline's alpha is finish_shine_alpha \* f. Value: ``0.25``.
+   The surface finish's constants, provisional until the owner's eye at the gate: at finish f, the face's top half is lifted towards white by finish_lift \* f, the color just below the break is darkened by finish_break_darkening \* f, and the shine keyline's alpha is finish_shine_alpha \* f. Value: ``0.25``.
 
 .. cpp:var:: constexpr double finish_break_darkening
 
@@ -12978,15 +12978,15 @@ Functions, constants and aliases
 
 .. cpp:function:: void resolve_authored_gradient(const AuthoredGradient& gradient, Size box, MaterialFillLayer& layer)
 
-   Writes a valid ``gradient``, for a part's box ``box`` in logical units, into ``layer``, which is reset first: its kind, geometry, spread, stops and interpolation (a gradient's, as written: the engine mixes the written stops in that space, so none are added for it), the other fields at MaterialFillLayer's defaults. A fixed gradient (authored_gradient_fixed) ignores ``box``. The layer: - places the stops as CSS does: a first stop without a position at 0, a last one at 1, a stop before an earlier one at the earlier one, the others evenly between their neighbours; - for a gradient that does not repeat, keeps the stops within the drawn range and adds the colours at its ends, interpolated in the gradient's space as the engine interpolates (interpolate_gradient: straight colour, rounded to 8 bits, at most half a step from the exact colour); - for a repeating one, scales its geometry to the span from the first stop to the last; a radial one's stops are rotated to begin at its centre (or focus). A reflecting one draws spread ``reflect``, except a radial one whose periods do not begin at its centre: that one draws twice the period, the stops then their mirror image, rotated so, with spread ``repeat``. A span of 0 draws CSS's average colour, a solid; - separates coincident stops (CSS's hard stops) by 2^-20 of the gradient, which the layer's validity requires: under a tenth of a device pixel on a gradient shorter than 100,000 device pixels; - is a solid for a single stop; - keeps a focus (resolved as the centre is) only where it lies strictly inside the resolved ellipse for this box; elsewhere the gradient is drawn about its centre.
+   Writes a valid ``gradient``, for a part's box ``box`` in logical units, into ``layer``, which is reset first: its kind, geometry, spread, stops and interpolation (a gradient's, as written: the engine mixes the written stops in that space, so none are added for it), the other fields at MaterialFillLayer's defaults. A fixed gradient (authored_gradient_fixed) ignores ``box``. The layer: - places the stops as CSS does: a first stop without a position at 0, a last one at 1, a stop before an earlier one at the earlier one, the others evenly between their neighbors; - for a gradient that does not repeat, keeps the stops within the drawn range and adds the colors at its ends, interpolated in the gradient's space as the engine interpolates (interpolate_gradient: straight color, rounded to 8 bits, at most half a step from the exact color); - for a repeating one, scales its geometry to the span from the first stop to the last; a radial one's stops are rotated to begin at its center (or focus). A reflecting one draws spread ``reflect``, except a radial one whose periods do not begin at its center: that one draws twice the period, the stops then their mirror image, rotated so, with spread ``repeat``. A span of 0 draws CSS's average color, a solid; - separates coincident stops (CSS's hard stops) by 2^-20 of the gradient, which the layer's validity requires: under a tenth of a device pixel on a gradient shorter than 100,000 device pixels; - is a solid for a single stop; - keeps a focus (resolved as the center is) only where it lies strictly inside the resolved ellipse for this box; elsewhere the gradient is drawn about its center.
 
 .. cpp:var:: constexpr std::size_t maximum_authored_gradient_stops
 
-   The most stops one gradient may have: resolving adds at most two, the colours at the ends of a clipped or rotated stop list. Value: ``maximum_gradient_stops - 2U``.
+   The most stops one gradient may have: resolving adds at most two, the colors at the ends of a clipped or rotated stop list. Value: ``maximum_gradient_stops - 2U``.
 
 .. cpp:var:: constexpr std::size_t maximum_reflecting_radial_stops
 
-   The most stops a reflecting radial gradient may have: when its periods do not begin at its centre, it is resolved as a repeating gradient of twice the period, the stops and their mirror image, begun part way in (two stops more), which must fit maximum_gradient_stops. Value: ``(maximum_gradient_stops - 2U) / 2U``.
+   The most stops a reflecting radial gradient may have: when its periods do not begin at its center, it is resolved as a repeating gradient of twice the period, the stops and their mirror image, begun part way in (two stops more), which must fit maximum_gradient_stops. Value: ``(maximum_gradient_stops - 2U) / 2U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -13056,11 +13056,11 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept
 
-   The theme's dark floor sheet (``<id>/floor-dark.css``), whose records the theme's dark colour scheme resolves (ThemeDarkVariant::authored). Static storage; empty for a light-only theme and for ``count``.
+   The theme's dark floor sheet (``<id>/floor-dark.css``), whose records the theme's dark color scheme resolves (ThemeDarkVariant::authored). Static storage; empty for a light-only theme and for ``count``.
 
 .. cpp:function:: PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed)
 
-   The ``lodestone`` theme from ``seed``, light and dark: derived, written as sheets, built as the familiar themes are, and checked. Built when the seed changes (a user's colour choice), never per frame. Every relation holds for any seed (the derivation's construction; tests/ perception_tests); a broken one is reported in ``relations`` and ``report`` and does not refuse the theme.
+   The ``lodestone`` theme from ``seed``, light and dark: derived, written as sheets, built as the familiar themes are, and checked. Built when the seed changes (a user's color choice), never per frame. Every relation holds for any seed (the derivation's construction; tests/ perception_tests); a broken one is reported in ``relations`` and ``report`` and does not refuse the theme.
 
 .. cpp:function:: PerceptualThemeBuild build_candy_theme(const CandySeed& seed)
 
@@ -13076,7 +13076,7 @@ Functions, constants and aliases
 
 .. cpp:function:: CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept
 
-   A candy flavour from the host's accent, at ``tint_strength``: the host's accent colours candy as Windows' accent colours its chrome.
+   A candy flavour from the host's accent, at ``tint_strength``: the host's accent colors candy as Windows' accent colors its chrome.
 
 .. cpp:function:: GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept
 
@@ -13098,7 +13098,7 @@ Functions, constants and aliases
 
 .. cpp:function:: const ThemeDefinition& gui_forms_theme_definition()
 
-   The floor: Plan Paint's action plate for push buttons, the gold active tool for selected ones, recessed wells for entry fields and choices, near-white stock (#F4F4F5) for windows and panels, flat command members at rest, and enabled text colours that meet the contrast gate (4.5:1) on every face (disabled text is exempt). Its recipes are the floor sheet's (gui_forms_floor_sheet), evaluated once on the first call (thread-safe) over the C++ structure (owner option 1) and kept for the process: the reference stays valid until exit (S3). Id ``gui-forms``; its rules are empty.
+   The floor: Plan Paint's action plate for push buttons, the gold active tool for selected ones, recessed wells for entry fields and choices, near-white stock (#F4F4F5) for windows and panels, flat command members at rest, and enabled text colors that meet the contrast gate (4.5:1) on every face (disabled text is exempt). Its recipes are the floor sheet's (gui_forms_floor_sheet), evaluated once on the first call (thread-safe) over the C++ structure (owner option 1) and kept for the process: the reference stays valid until exit (S3). Id ``gui-forms``; its rules are empty.
 
 .. cpp:function:: std::string_view gui_forms_floor_sheet() noexcept
 
@@ -13106,7 +13106,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view gui_forms_light_sheet() noexcept
 
-   The light sheet's source text (``gui-forms/light.css`` in diagnostics): the colour roles of design language §5.4 and the rules for parts the engine paints. Static storage.
+   The light sheet's source text (``gui-forms/light.css`` in diagnostics): the color roles of design language §5.4 and the rules for parts the engine paints. Static storage.
 
 .. cpp:function:: const GuiFormsThemeBuild& gui_forms_theme_build()
 
@@ -13136,7 +13136,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double maximum_motion_overshoot
 
-   The largest overshoot a spring or the overshoot easing shows, as a fraction of the distance travelled (the 8 % starting token). A larger request is clamped to it. Value: ``0.08``.
+   The largest overshoot a spring or the overshoot easing shows, as a fraction of the distance traveled (the 8 % starting token). A larger request is clamped to it. Value: ``0.08``.
 
 .. cpp:var:: constexpr double motion_settle_tolerance
 
@@ -13168,7 +13168,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Color item_content_text(const Control& control, ControlVisualRole family, AnatomyStateSet states) noexcept
 
-   The text colour ``family``'s recipe gives ``control`` for an item in ``states``: the colour a control's default item content is drawn in, which it reports as ItemContentPaint::text.
+   The text color ``family``'s recipe gives ``control`` for an item in ``states``: the color a control's default item content is drawn in, which it reports as ItemContentPaint::text.
 
 .. cpp:function:: bool raise_item_content_paint(Event<ItemContentPaint&>& event, ItemContentPaint& item)
 
@@ -13184,7 +13184,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Color comfortable_text_on(Color ground, Color hue_source) noexcept
 
-   The text colour for ``ground`` with the hue of ``hue_source``: dark text on a light ground at the comfort target, light text on a dark ground by the lightness law up to the green-on-black limit, both at least 4.5:1, at HSL saturation 35 % (25 % for reds).
+   The text color for ``ground`` with the hue of ``hue_source``: dark text on a light ground at the comfort target, light text on a dark ground by the lightness law up to the green-on-black limit, both at least 4.5:1, at HSL saturation 35 % (25 % for reds).
 
 .. cpp:function:: PerceptualPalette derive_perceptual_palette(const PerceptualSeed& seed, bool dark)
 
@@ -13196,13 +13196,13 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string perceptual_depth_report(const PerceptualPalette& light, const PerceptualPalette& dark, const std::vector<RelationRow>& rows)
 
-   A readable depth report: per scheme, a table of the layers (colour, perceived lightness, step, ink and contrast), then each relation with its measure and verdict.
+   A readable depth report: per scheme, a table of the layers (color, perceived lightness, step, ink and contrast), then each relation with its measure and verdict.
 
 .. cpp:function:: OklchColour oklch_of(Color colour) noexcept
 
 .. cpp:function:: Color colour_from_oklch(const OklchColour& colour) noexcept
 
-   The sRGB colour nearest ``colour`` at its lightness and hue: its chroma, or as much as sRGB holds there.
+   The sRGB color nearest ``colour`` at its lightness and hue: its chroma, or as much as sRGB holds there.
 
 .. cpp:function:: Color mix_in_oklab(Color first, Color second, double amount) noexcept
 
@@ -13214,7 +13214,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string colour_hex(Color colour)
 
-   The colour as ``#rrggbb`` (alpha not written).
+   The color as ``#rrggbb`` (alpha not written).
 
 .. cpp:var:: constexpr double perceived_lightness_exponent
 
@@ -13264,7 +13264,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string theme_depth_report(const ThemeDepthReading& reading)
 
-   The reading as text: per scheme a table of the layers, then every relation row with its measure, bounds and verdict, then the sheet's tags and reserved colours (each with the theme's nearest layer ground).
+   The reading as text: per scheme a table of the layers, then every relation row with its measure, bounds and verdict, then the sheet's tags and reserved colors (each with the theme's nearest layer ground).
 
 .. cpp:function:: std::string_view sheet_depth_layer_name(SheetDepthLayer layer) noexcept
 
@@ -13276,7 +13276,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::span<const ControlAnatomy> stock_control_anatomies() noexcept
 
-   The anatomies of the stock controls (stage T4, phase 3): every control type of the control schema (``manifests/control-schema.json``), in schema order, generated into the core by ``tools/stock_anatomies.py`` so that a sheet the core compiles may name stock control types, parts and states without the controls library. Static storage: the spans stay valid for the life of the program (ControlAnatomy). An application compiling a theme package passes these, and its own controls' anatomies, as ThemeCompileOptions::controls.
+   The anatomies of the stock controls: every control type of the control schema (``manifests/control-schema.json``), in schema order, generated into the core by ``tools/stock_anatomies.py`` so that a sheet the core compiles may name stock control types, parts and states without the controls library. Static storage: the spans stay valid for the life of the program (ControlAnatomy). An application compiling a theme package passes these, and its own controls' anatomies, as ThemeCompileOptions::controls.
 
 .. cpp:namespace:: gui_forms
 
@@ -13304,11 +13304,11 @@ Functions, constants and aliases
 
 .. cpp:function:: ThemeCompileResult compile_theme_package(const ThemePackage& package, const ThemeLibrary& library, ImageRegistry& images, const ThemeCompileOptions& options)
 
-   Compiles ``package`` with its ``@import`` closure among ``library``'s packages (one cascade: imported sheets first, and the later definition of a colour role or ``@keyframes`` wins) onto the built-in professional theme. Its image resources are loaded into ``images`` and owned by the compiled theme: each is removed from ``images`` when the last theme holding it is released, so replacing or dropping a theme removes its images. Themes compiled through one library that load the same bytes into one registry share one image. A refusal leaves none of its own. The package itself need not be installed. Compiles through one library, and the release of their themes, are not safe to run concurrently.
+   Compiles ``package`` with its ``@import`` closure among ``library``'s packages (one cascade: imported sheets first, and the later definition of a color role or ``@keyframes`` wins) onto the built-in professional theme. Its image resources are loaded into ``images`` and owned by the compiled theme: each is removed from ``images`` when the last theme holding it is released, so replacing or dropping a theme removes its images. Themes compiled through one library that load the same bytes into one registry share one image. A refusal leaves none of its own. The package itself need not be installed. Compiles through one library, and the release of their themes, are not safe to run concurrently.
 
 .. cpp:function:: ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library, ImageRegistry& images, const ThemeCompileOptions& options)
 
-   Compiles an application's theme (APP_WINDOW_RULES_DESIGN.md section A): ``options.base``, then ``packages`` in their order, each with its ``@import`` closure among ``library``'s packages, as one cascade, so a later package overrides an earlier one and may read its colour roles. A package another imports again keeps its earlier place. The theme is named after the last package, or is the base alone, under the base's id, when ``packages`` is empty. Every package is verified before any is compiled; two of one name, or more than maximum_theme_packages, are refused (E601), and the findings name each package's files. The combined sheets are bounded as one closure's are (1 MiB). Images are owned as compile_theme_package's are; compile_theme_package is the one-package case.
+   Compiles an application's theme (APP_WINDOW_RULES_DESIGN.md section A): ``options.base``, then ``packages`` in their order, each with its ``@import`` closure among ``library``'s packages, as one cascade, so a later package overrides an earlier one and may read its color roles. A package another imports again keeps its earlier place. The theme is named after the last package, or is the base alone, under the base's id, when ``packages`` is empty. Every package is verified before any is compiled; two of one name, or more than maximum_theme_packages, are refused (E601), and the findings name each package's files. The combined sheets are bounded as one closure's are (1 MiB). Images are owned as compile_theme_package's are; compile_theme_package is the one-package case.
 
 .. cpp:function:: ThemeValidation validate_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library, const ThemeCompileOptions& options)
 
@@ -13392,7 +13392,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool colour_role_paired(ColourRole role) noexcept
 
-   Whether the role is a pair (a foreground on a background) rather than a single colour.
+   Whether the role is a pair (a foreground on a background) rather than a single color.
 
 .. cpp:function:: bool application_colour_role_name_valid(std::string_view name) noexcept
 
@@ -13422,11 +13422,11 @@ Functions, constants and aliases
 
 .. cpp:function:: ColourPosition material_field_colour_position(MaterialField field) noexcept
 
-   Where the field's colours are drawn (EC4): the background colour and the fills are a fill, the border colours and keylines an edge; every other field none.
+   Where the field's colors are drawn (EC4): the background color and the fills are a fill, the border colors and keylines an edge; every other field none.
 
 .. cpp:function:: void material_declaration_lengths(const MaterialDeclaration& declaration, std::vector<double>& lengths)
 
-   The lengths of ``declaration`` in logical units, into ``lengths`` (cleared first), in a fixed order: its number where it is a length (a border width, a corner's radius that is not relative, the filter's blur); each authored gradient's centre, radii and stop positions (their units); the image positions' and the image sizes' units; each shadow's offset, blur and spread; each glow's blur and spread; each keyline's width and inset; the drop shadow's offset and blur; the reflection's gap and reach; the rim relief's band.
+   The lengths of ``declaration`` in logical units, into ``lengths`` (cleared first), in a fixed order: its number where it is a length (a border width, a corner's radius that is not relative, the filter's blur); each authored gradient's center, radii and stop positions (their units); the image positions' and the image sizes' units; each shadow's offset, blur and spread; each glow's blur and spread; each keyline's width and inset; the drop shadow's offset and blur; the reflection's gap and reach; the rim relief's band.
 
 .. cpp:function:: void set_material_declaration_lengths(MaterialDeclaration& declaration, std::span<const double> lengths) noexcept
 
@@ -13438,7 +13438,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void material_declaration_colours(const MaterialDeclaration& declaration, std::vector<Color>& colours)
 
-   The colours of ``declaration``, into ``colours`` (cleared first), in a fixed order: its colour; each authored gradient's stop colours; each shadow's, glow's and keyline's colour; the drop shadow's.
+   The colors of ``declaration``, into ``colours`` (cleared first), in a fixed order: its color; each authored gradient's stop colors; each shadow's, glow's and keyline's color; the drop shadow's.
 
 .. cpp:function:: void set_material_declaration_colours(MaterialDeclaration& declaration, std::span<const Color> colours) noexcept
 
@@ -13454,13 +13454,13 @@ Functions, constants and aliases
 
 .. cpp:function:: void assemble_material(const SurfaceMaterial& floor, const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box, MaterialAssemblyContext context, SurfaceMaterial& material)
 
-   With ``context``, each declaration's em lengths are first added at the part's em (add_material_em) and its current colours set (set_material_current_colour); the overload without it assembles at an em of 0, its current colours as written.
+   With ``context``, each declaration's em lengths are first added at the part's em (add_material_em) and its current colors set (set_material_current_colour); the overload without it assembles at an em of 0, its current colors as written.
 
 .. cpp:function:: void assemble_material(const SurfaceMaterial& floor, const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box, SurfaceMaterial& material)
 
 .. cpp:function:: bool content_effect_field(MaterialField field) noexcept
 
-   Whether ``field`` is one a control's content effect takes (ThemeRule::content_effect): the colour filter, the filter blur, the mask's layers and their modes and composites. A drop shadow and the image placement longhands are not.
+   Whether ``field`` is one a control's content effect takes (ThemeRule::content_effect): the color filter, the filter blur, the mask's layers and their modes and composites. A drop shadow and the image placement longhands are not.
 
 .. cpp:function:: bool material_fields_read_em(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept
 
@@ -13468,7 +13468,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool material_fields_read_current_colour(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept
 
-   Whether assembling ``fields`` reads the part's text colour: a declaration with current colours.
+   Whether assembling ``fields`` reads the part's text color: a declaration with current colors.
 
 .. cpp:function:: bool material_fields_read_box(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept
 
@@ -13480,7 +13480,7 @@ Functions, constants and aliases
 
 .. cpp:function:: ColourPosition recipe_field_colour_position(RecipeField field) noexcept
 
-   Where the field's colour is drawn (EC4): the text, muted text and glyph colours are text, and the outline and default outline colours edges; every other field none.
+   Where the field's color is drawn (EC4): the text, muted text and glyph colors are text, and the outline and default outline colors edges; every other field none.
 
 .. cpp:function:: void recipe_declaration_lengths(const RecipeDeclaration& declaration, std::vector<double>& lengths)
 
@@ -13492,7 +13492,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool current_colours_fit(const MaterialDeclaration& declaration)
 
-   Whether a declaration's current_colours are increasing positions among its colours: the rules drop it otherwise.
+   Whether a declaration's current_colours are increasing positions among its colors: the rules drop it otherwise.
 
 .. cpp:function:: bool em_lengths_fit(const MaterialDeclaration& declaration)
 
@@ -13534,7 +13534,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_application_colour_roles
 
-   Application colour roles (owner request 2026-11-09, the product ports): roles a theme package declares beside the built-in ones, for colours its program means, such as ``syntax-keyword``. A sheet declares them in an unconditional ``:root`` block, :root { color-roles: syntax-keyword from ink-on-paper, ... } each with the built-in role it falls back to, which also gives its meaning: a pair or a single colour, and the colour forced high contrast shows for it unless the sheet declares a ``forced-colors`` variant. Its colours are then declared like a built-in role's, in ``:root`` and under ``@media (prefers-color-scheme: dark)`` or ``(forced-colors: active)``; a role without an unconditional declaration of its own starts from its fallback's declarations, its own after them. Rules read it with role(), and program code through Theme::application_role or Control::theme_role_colours. Names are 1 to 64 characters of lowercase ASCII letters, digits and '-', the first a letter, none a built-in role's; at most maximum_application_colour_roles in one theme. Value: ``32U``.
+   Application color roles (owner request 2026-11-09, the product ports): roles a theme package declares beside the built-in ones, for colors its program means, such as ``syntax-keyword``. A sheet declares them in an unconditional ``:root`` block, :root { color-roles: syntax-keyword from ink-on-paper, ... } each with the built-in role it falls back to, which also gives its meaning: a pair or a single color, and the color forced high contrast shows for it unless the sheet declares a ``forced-colors`` variant. Its colors are then declared like a built-in role's, in ``:root`` and under ``@media (prefers-color-scheme: dark)`` or ``(forced-colors: active)``; a role without an unconditional declaration of its own starts from its fallback's declarations, its own after them. Rules read it with role(), and program code through Theme::application_role or Control::theme_role_colours. Names are 1 to 64 characters of lowercase ASCII letters, digits and '-', the first a letter, none a built-in role's; at most maximum_application_colour_roles in one theme. Value: ``32U``.
 
 .. cpp:var:: constexpr std::size_t maximum_application_colour_role_name
 
@@ -13558,7 +13558,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::string_view scale_property
 
-   The engine's presentational scale (T2 GIVEN D5-1, E8): the part drawn at this multiple of its size about its centre, within the overflow its control grants (PartPaint::granted_overflow), its hit region and layout unchanged. Like opacity it is no atom and no parameter; only a transition sets it, and a part without one is drawn at 1. It is a capability: the built-in rules never use it, and a part granted no overflow never grows. Value: ``"scale"``.
+   The engine's presentational scale (T2 GIVEN D5-1, E8): the part drawn at this multiple of its size about its center, within the overflow its control grants (PartPaint::granted_overflow), its hit region and layout unchanged. Like opacity it is no atom and no parameter; only a transition sets it, and a part without one is drawn at 1. It is a capability: the built-in rules never use it, and a part granted no overflow never grows. Value: ``"scale"``.
 
 .. cpp:var:: constexpr double minimum_presentational_scale
 
@@ -13590,7 +13590,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::string_view effect_property
 
-   The effect a part draws (effect programs, design note section 7): a declaration of this property whose value is a registered effect's name (snake_case, as EffectDeclaration::name spells it) selects that effect for the part, and the name ``none`` (effect_none_name) selects none. Like blend it is no atom and no primitive parameter, and a rule that declares it needs no primitive; the last matching rule that declares it wins. The rules check only the name's form: the control hosting the part checks the effect against its registry when it attaches it (the effect's parent type, its budget and its verification record), and a refused effect leaves the part to its primitive alone (EffectSelectionOutcome). Value: ``"effect"``.
+   The effect a part draws: a declaration of this property whose value is a registered effect's name (snake_case, as EffectDeclaration::name spells it) selects that effect for the part, and the name ``none`` (effect_none_name) selects none. Like blend it is no atom and no primitive parameter, and a rule that declares it needs no primitive; the last matching rule that declares it wins. The rules check only the name's form: the control hosting the part checks the effect against its registry when it attaches it (the effect's parent type, its budget and its verification record), and a refused effect leaves the part to its primitive alone (EffectSelectionOutcome). Value: ``"effect"``.
 
 .. cpp:var:: constexpr std::string_view effect_none_name
 
@@ -13598,7 +13598,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::string_view effect_primary_property
 
-   The colours a part's effect draws with (EP-4, theme-variants direction): a primary and a secondary colour role, never a literal, so that an effect follows the theme's palette in each colour scheme (the rule copies the palette's media variants make) and the forced high-contrast pass remaps it by its role. A declaration of either holds a colour whose origin is a role (ColourSource::role); the last matching rule that declares each wins. Like effect_property, neither needs a primitive. A part whose rules declare none takes its host control's own colours. Value: ``"effect_primary"``.
+   The colors a part's effect draws with (EP-4, theme-variants direction): a primary and a secondary color role, never a literal, so that an effect follows the theme's palette in each color scheme (the rule copies the palette's media variants make) and the forced high-contrast pass remaps it by its role. A declaration of either holds a color whose origin is a role (ColourSource::role); the last matching rule that declares each wins. Like effect_property, neither needs a primitive. A part whose rules declare none takes its host control's own colors. Value: ``"effect_primary"``.
 
 .. cpp:var:: constexpr std::string_view effect_secondary_property
 
@@ -13642,7 +13642,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr Color default_seat_colour
 
-   The seat's shadow colour when the sheet gives none. Value: ``Color::rgba(0, 0, 0, 77)``.
+   The seat's shadow color when the sheet gives none. Value: ``Color::rgba(0, 0, 0, 77)``.
 
 .. cpp:var:: constexpr double seat_light_run
 
@@ -13810,7 +13810,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t animated_keyframe_levels
 
-   Keyframes (E7r, owner 2026-10-22: 8 to 12). While an animated parameter's transition runs, the part shows the nearest of this many levels evenly spaced over the parameter's declared range, each baked once and shared; settled, it shows its exact value. When a transition starts, the levels it will pass are baked at once: at most this many bakes, each within the animated budget above, so that none is baked while it runs. Value: ``10U``.
+   Keyframes. While an animated parameter's transition runs, the part shows the nearest of this many levels evenly spaced over the parameter's declared range, each baked once and shared; settled, it shows its exact value. When a transition starts, the levels it will pass are baked at once: at most this many bakes, each within the animated budget above, so that none is baked while it runs. Value: ``10U``.
 
 .. cpp:var:: constexpr std::size_t maximum_ambient_loop_frames
 
@@ -13842,19 +13842,19 @@ Functions, constants and aliases
 
 .. cpp:function:: ControlRoleRecipes derive_dark_recipes(ControlRoleRecipes recipes, ControlVisualRole family)
 
-   The dark pass (stage T4 phase 5; design language 5.8 rule 3): ``recipes`` with its dark and dark_selected records derived from its ordinary and selected ones by the dark colour rule, for a family of role ``family``. Geometry, cues and structure are kept; every colour is mapped by what it paints (a face by its family: stock, well, chrome or accent; text, lines, cues, highlights and shades by their own rules), so the light stays upper left and inset stays inset.
+   The dark pass: ``recipes`` with its dark and dark_selected records derived from its ordinary and selected ones by the dark color rule, for a family of role ``family``. Geometry, cues and structure are kept; every color is mapped by what it paints (a face by its family: stock, well, chrome or accent; text, lines, cues, highlights and shades by their own rules), so the light stays upper left and inset stays inset.
 
 .. cpp:function:: Color high_contrast_colour(ColourOrigin origin, ColourPosition position, ControlSurfaceState state, bool selected) noexcept
 
-   The colour forced high contrast draws in place of one a theme declared (T3 EC4, owner decision D3 of 2026-10-28), for a part in ``state``, ``selected`` or not, from the same palette as derive_high_contrast_recipes: - a literal, by its position: a fill takes the state's plate, an edge its edge and text its text (a selected part's: a white plate and black text); a colour with no position takes the plate; - a role's colour, by its side: a foreground takes the text, or the edge in an edge position, and a background the plate; a single role of the relief ramp (and ``shadow``) takes the plate and a line the edge; except that the disabled roles' foregrounds take the disabled state's text or edge, ``invalid-ink-on-tint``'s foreground the invalid edge, ``focus`` and ``selection-line`` the hot edge, and the selection and on-accent pairs black on white, as a selected part. The forced high-contrast pass that draws with it is T3 P9's (EC6).
+   The color forced high contrast draws in place of one a theme declared (T3 EC4, owner decision D3 of 2026-10-28), for a part in ``state``, ``selected`` or not, from the same palette as derive_high_contrast_recipes: - a literal, by its position: a fill takes the state's plate, an edge its edge and text its text (a selected part's: a white plate and black text); a color with no position takes the plate; - a role's color, by its side: a foreground takes the text, or the edge in an edge position, and a background the plate; a single role of the relief ramp (and ``shadow``) takes the plate and a line the edge; except that the disabled roles' foregrounds take the disabled state's text or edge, ``invalid-ink-on-tint``'s foreground the invalid edge, ``focus`` and ``selection-line`` the hot edge, and the selection and on-accent pairs black on white, as a selected part. The forced high-contrast pass that draws with it is T3 P9's (EC6).
 
 .. cpp:function:: inline std::vector<Color> provisional_accent_ramp()
 
-   The accent ramp a theme offers parts that carry an AccentIndex (design language 8.5). Provisional: six translucent tints (amber, green, violet, orange, red, teal) laid over a part's material, until the default theme (stage T4) defines its own ramp and the engine (T2) its tint.
+   The accent ramp a theme offers parts that carry an AccentIndex (design language 8.5). Provisional: six translucent tints (amber, green, violet, orange, red, teal) laid over a part's material, until the default theme defines its own ramp and the engine (T2) its tint.
 
 .. cpp:function:: inline std::vector<MaterialShadow> provisional_overlay_shadow()
 
-   The overlay shadow (owner decision RB-37, design language 12.9; the E4 level of 3.4 scaled to small overlays): a soft shadow cast down and right, away from the one upper-left light, by surfaces that really overlap content (tooltips, overlays, menus). The ``shadow`` part role paints it around the casting surface. Two layers, in the units of MaterialShadow (blur is a CSS blur radius): a wide soft layer and a close contact layer, each offset right by at most half its drop (3.3). Provisional starting tokens until the default theme (stage T4) owns them.
+   The overlay shadow (owner decision RB-37, design language 12.9; the E4 level of 3.4 scaled to small overlays): a soft shadow cast down and right, away from the one upper-left light, by surfaces that really overlap content (tooltips, overlays, menus). The ``shadow`` part role paints it around the casting surface. Two layers, in the units of MaterialShadow (blur is a CSS blur radius): a wide soft layer and a close contact layer, each offset right by at most half its drop (3.3). Provisional starting tokens until the default theme owns them.
 
 .. cpp:var:: constexpr std::size_t control_visual_role_count
 
@@ -13912,7 +13912,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t part_raster_bytes_per_pixel
 
-   Bytes in one pixel: blue, green, red, alpha in that memory order (BGRA8, the one pixel format of every surface and raster), each colour premultiplied by alpha (blue, green and red never exceed alpha). Value: ``4``.
+   Bytes in one pixel: blue, green, red, alpha in that memory order (BGRA8, the one pixel format of every surface and raster), each color premultiplied by alpha (blue, green and red never exceed alpha). Value: ``4``.
 
 .. cpp:namespace:: gui_forms
 
@@ -13932,7 +13932,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr Color interpolate_linear_light(Color from, Color to, std::uint32_t weight) noexcept
 
-   The colour ``weight`` of the way from ``from`` to ``to`` (straight alpha in, straight alpha out), interpolated premultiplied in linear light: a stop fading to transparent fades the other stop's colour, never towards black. A weight of 0 is ``from`` and one of linear_light_weight_one or more ``to``, exactly; equal colours give that colour. A result whose alpha is zero is transparent black. Alpha is rounded to the nearest byte, halves up.
+   The color ``weight`` of the way from ``from`` to ``to`` (straight alpha in, straight alpha out), interpolated premultiplied in linear light: a stop fading to transparent fades the other stop's color, never towards black. A weight of 0 is ``from`` and one of linear_light_weight_one or more ``to``, exactly; equal colors give that color. A result whose alpha is zero is transparent black. Alpha is rounded to the nearest byte, halves up.
 
 .. cpp:function:: constexpr Color interpolate_srgb(Color from, Color to, std::uint32_t weight) noexcept
 
@@ -13940,11 +13940,11 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr Color interpolate_gradient(Color from, Color to, std::uint32_t weight, GradientInterpolation space) noexcept
 
-   The colour ``weight`` of the way from ``from`` to ``to`` in ``space``: the engine's mixing of a gradient's two neighbouring stops.
+   The color ``weight`` of the way from ``from`` to ``to`` in ``space``: the engine's mixing of a gradient's two neighboring stops.
 
 .. cpp:var:: constexpr std::uint32_t linear_light_weight_one
 
-   The interpolation weight of the second colour, in 1/65536: 0 the first colour, linear_light_weight_one the second. Value: ``65536U``.
+   The interpolation weight of the second color, in 1/65536: 0 the first color, linear_light_weight_one the second. Value: ``65536U``.
 
 .. cpp:var:: constexpr std::size_t maximum_linear_light_stops
 
@@ -13956,11 +13956,11 @@ Functions, constants and aliases
 
 .. cpp:function:: std::size_t expand_linear_light_stops(stxlib::View<GradientStop> stops, stxlib::MutableView<GradientStop> expanded) noexcept
 
-   For a renderer that interpolates its stops in sRGB-encoded space (Skia's gradient shaders, set to premultiplied sRGB interpolation): writes into ``expanded`` the stops of ``stops`` with stops added between each two of different colour, so that interpolating the expanded stops in sRGB follows interpolating ``stops`` in linear light. Returns the number written. Between two stops, the span is halved where its middle colour (exact, by interpolate_linear_light) differs from the premultiplied sRGB chord of its ends by more than half a step in any colour channel, at most eight times deep; added stops lie strictly between the two and keep their order, so hard stops (two at one offset), solid spans and the spread outside [0, 1] are kept. A black-to-white span takes 17 stops, red to blue 29; sampled at 1001 points the expanded gradient stays within 1.3 steps of the exact colour (half a step of which is the exact colour's own rounding). Stops are added only while ``expanded`` keeps room for every remaining original stop, from the first span on; with maximum_linear_light_stops of room only gradients of very many contrasting stops reach that bound, and their later spans then follow less closely. Writes nothing and returns 0 when ``stops`` is empty or ``expanded`` is shorter than ``stops``. ``stops`` and ``expanded`` must not overlap.
+   For a renderer that interpolates its stops in sRGB-encoded space (Skia's gradient shaders, set to premultiplied sRGB interpolation): writes into ``expanded`` the stops of ``stops`` with stops added between each two of different color, so that interpolating the expanded stops in sRGB follows interpolating ``stops`` in linear light. Returns the number written. Between two stops, the span is halved where its middle color (exact, by interpolate_linear_light) differs from the premultiplied sRGB chord of its ends by more than half a step in any color channel, at most eight times deep; added stops lie strictly between the two and keep their order, so hard stops (two at one offset), solid spans and the spread outside [0, 1] are kept. A black-to-white span takes 17 stops, red to blue 29; sampled at 1001 points the expanded gradient stays within 1.3 steps of the exact color (half a step of which is the exact color's own rounding). Stops are added only while ``expanded`` keeps room for every remaining original stop, from the first span on; with maximum_linear_light_stops of room only gradients of very many contrasting stops reach that bound, and their later spans then follow less closely. Writes nothing and returns 0 when ``stops`` is empty or ``expanded`` is shorter than ``stops``. ``stops`` and ``expanded`` must not overlap.
 
 .. cpp:function:: std::size_t expand_srgb_stops(stxlib::View<GradientStop> stops, stxlib::MutableView<GradientStop> expanded) noexcept
 
-   The reverse, for a renderer that interpolates its stops in linear light (a Painter's gradient fills) drawing a gradient written to mix in sRGB (GradientInterpolation::srgb): writes into ``expanded`` the stops of ``stops`` with stops added between each two of different colour, so that interpolating the expanded stops in linear light follows interpolating ``stops`` in sRGB (interpolate_srgb). A span is halved, the added stop the sRGB colour at its middle (exact, by interpolate_srgb), where at any of its quarters the linear-light ramp of its ends differs from the exact premultiplied sRGB ramp by more than one step in any colour channel, at most eight times deep. Black to white takes 19 stops, red to blue 27; sampled at 1001 points the expanded gradient stays within 1.3 steps of the exact sRGB ramp. Otherwise as expand_linear_light_stops, with the same bound on room and the same refusals. Its one caller is the material layers a minimal painter draws (Painter::draw_surface_material's base), which take no interpolation space: the engine's material kernel mixes a layer's own stops in its space, exactly.
+   The reverse, for a renderer that interpolates its stops in linear light (a Painter's gradient fills) drawing a gradient written to mix in sRGB (GradientInterpolation::srgb): writes into ``expanded`` the stops of ``stops`` with stops added between each two of different color, so that interpolating the expanded stops in linear light follows interpolating ``stops`` in sRGB (interpolate_srgb). A span is halved, the added stop the sRGB color at its middle (exact, by interpolate_srgb), where at any of its quarters the linear-light ramp of its ends differs from the exact premultiplied sRGB ramp by more than one step in any color channel, at most eight times deep. Black to white takes 19 stops, red to blue 27; sampled at 1001 points the expanded gradient stays within 1.3 steps of the exact sRGB ramp. Otherwise as expand_linear_light_stops, with the same bound on room and the same refusals. Its one caller is the material layers a minimal painter draws (Painter::draw_surface_material's base), which take no interpolation space: the engine's material kernel mixes a layer's own stops in its space, exactly.
 
 .. cpp:namespace:: gui_forms
 
@@ -13974,7 +13974,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::size_t marker_outline(MarkerShape shape, Point center, double size, std::array<Point, maximum_marker_vertices>& vertices) noexcept
 
-   Fills ``vertices`` with the outline of a filled, non-circular marker of ``size`` centred on ``center``, clockwise in y-down coordinates, and returns how many it wrote; 0 for the circle and the stroked shapes, or when ``size`` is not finite and positive.
+   Fills ``vertices`` with the outline of a filled, non-circular marker of ``size`` centered on ``center``, clockwise in y-down coordinates, and returns how many it wrote; 0 for the circle and the stroked shapes, or when ``size`` is not finite and positive.
 
 .. cpp:function:: std::size_t marker_lines(MarkerShape shape, Point center, double size, std::array<PaintSegment, maximum_marker_lines>& lines) noexcept
 
@@ -13996,7 +13996,7 @@ Functions, constants and aliases
 
 .. cpp:function:: GridPattern grid_pattern_at_level(const GridLevel& level, Point origin, Color minor, Color major, double line_width) noexcept
 
-   The pattern for a chosen level, majors every 4 minor lines, so a level's major lines are the next coarser level's minor lines. Minor lines fade in over the first half of the band (alpha scaled by 2 × fade) and turn toward ``major`` over the second (colour interpolated by 2 × fade − 1), so at fade 1 they look as the majors they become at the next level: nothing pops as the zoom crosses a level.
+   The pattern for a chosen level, majors every 4 minor lines, so a level's major lines are the next coarser level's minor lines. Minor lines fade in over the first half of the band (alpha scaled by 2 × fade) and turn toward ``major`` over the second (color interpolated by 2 × fade − 1), so at fade 1 they look as the majors they become at the next level: nothing pops as the zoom crosses a level.
 
 .. cpp:var:: constexpr std::size_t maximum_dash_intervals
 
@@ -14080,7 +14080,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_measured_curve_chords
 
-   Path length and trimming (owner, 2026-11-16: trim paths in the core). Both measure a path on chords, in + - \* /, sqrt and STXlib's hypot only, so the same path and tolerance give the same bits on every host. The chord counts are fixed by the geometry: a Bezier curve takes Wang's count for ``tolerance`` (at most maximum_measured_curve_chords), an arc enough equal angular steps that no chord's sagitta exceeds ``tolerance`` and none turns more than a quarter (at most maximum_measured_arc_chords). These are counts of their own, finer for arcs than flatten_paint_path's. Value: ``1024U``.
+   Path length and trimming. Both measure a path on chords, in + - \* /, sqrt and STXlib's hypot only, so the same path and tolerance give the same bits on every host. The chord counts are fixed by the geometry: a Bezier curve takes Wang's count for ``tolerance`` (at most maximum_measured_curve_chords), an arc enough equal angular steps that no chord's sagitta exceeds ``tolerance`` and none turns more than a quarter (at most maximum_measured_arc_chords). These are counts of their own, finer for arcs than flatten_paint_path's. Value: ``1024U``.
 
 .. cpp:var:: constexpr std::size_t maximum_measured_arc_chords
 
@@ -14112,7 +14112,7 @@ Functions, constants and aliases
 
 .. cpp:function:: double wcag_contrast_ratio(Color first, Color second) noexcept
 
-   The WCAG 2 contrast ratio of two colours' sRGB channels, from 1 (equal) to 21 (black on white). Alpha is ignored: composite a translucent colour first.
+   The WCAG 2 contrast ratio of two colors' sRGB channels, from 1 (equal) to 21 (black on white). Alpha is ignored: composite a translucent color first.
 
 .. cpp:function:: Color contrasting_text_color(Color background, Color light, Color dark) noexcept
 
@@ -14120,7 +14120,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void paint_text_over_fill(Painter& painter, Rect track, Rect fill, Point origin, std::string_view text, FontSpec font, Color text_color, Color on_fill_color)
 
-   Piece C4: one run of text drawn twice under complementary clips, in ``on_fill_color`` where it lies over ``fill`` and in ``text_color`` over the rest of ``track`` (a value bar's or progress bar's centred label). The fill part is ``fill`` within ``track``; the rest is at most four bands of ``track`` around it, which share the fill part's edges exactly, so every pixel of the run is drawn once. ``origin`` is the baseline start, as draw_text_utf8 takes it; text outside ``track`` is clipped. Usually ``on_fill_color = contrasting_text_color(fill colour, light, dark)``.
+   Piece C4: one run of text drawn twice under complementary clips, in ``on_fill_color`` where it lies over ``fill`` and in ``text_color`` over the rest of ``track`` (a value bar's or progress bar's centered label). The fill part is ``fill`` within ``track``; the rest is at most four bands of ``track`` around it, which share the fill part's edges exactly, so every pixel of the run is drawn once. ``origin`` is the baseline start, as draw_text_utf8 takes it; text outside ``track`` is clipped. Usually ``on_fill_color = contrasting_text_color(fill colour, light, dark)``.
 
 .. cpp:function:: JoinedSegmentPosition joined_segment_position(std::size_t index, std::size_t count) noexcept
 
@@ -14128,11 +14128,11 @@ Functions, constants and aliases
 
 .. cpp:function:: PaintCornerRadii joined_segment_radii(JoinedSegmentPosition position, JoinAxis axis, double radius) noexcept
 
-   The corner radii a segment at ``position`` takes: ``radius`` on its outer corners and 0 on the corners it shares with a neighbour.
+   The corner radii a segment at ``position`` takes: ``radius`` on its outer corners and 0 on the corners it shares with a neighbor.
 
 .. cpp:function:: void paint_joined_segments(Painter& painter, std::span<const Rect> segments, std::span<const Color> faces, JoinAxis axis, const JoinedSegmentsStyle& style)
 
-   Draws a joined row or column: each segment's face in its colour (``faces`` holds one per segment) with joined_segment_radii, then one seam centred in the gap between each pair of neighbours, then the outer edge round the segments' union. ``segments`` lie in order along ``axis``; a count mismatch, no segments, or a non-finite or negative radius or width draws nothing.
+   Draws a joined row or column: each segment's face in its color (``faces`` holds one per segment) with joined_segment_radii, then one seam centered in the gap between each pair of neighbors, then the outer edge round the segments' union. ``segments`` lie in order along ``axis``; a count mismatch, no segments, or a non-finite or negative radius or width draws nothing.
 
 .. cpp:namespace:: gui_forms
 
@@ -14196,7 +14196,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Point rotated_text_anchor(Point centre, const RotatedTextBox& box) noexcept
 
-   The anchor that centres the turned box on ``centre`` (a label placed by its middle, such as an axis title along its edge). Non-finite input gives ``centre``.
+   The anchor that centers the turned box on ``centre`` (a label placed by its middle, such as an axis title along its edge). Non-finite input gives ``centre``.
 
 .. cpp:function:: bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept
 
@@ -14208,7 +14208,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_paint_group_depth
 
-   The deepest groups nest (T2, coordinator decision Q2/Q3). A group begun deeper is refused by name: it draws without isolation (as clip_rect(bounds) under a save), and the refusal is counted. Value: ``4``.
+   The deepest groups nest. A group begun deeper is refused by name: it draws without isolation (as clip_rect(bounds) under a save), and the refusal is counted. Value: ``4``.
 
 .. cpp:var:: constexpr double minimum_paint_transform_determinant
 
@@ -14232,7 +14232,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t gradient_ramp_steps
 
-   A gradient's colours prepared by its producer (stx_svg's drawings sample them once when they are read): the stops' offsets and, for each span between two stops, ramp_steps + 1 premultiplied BGRA8 words sampled evenly across it (gradient_ramp_steps; one word for a single stop), in whatever interpolation space the producer chose. Borrowed from ``owner``, which keeps them alive and unchanged. Value: ``64U``.
+   A gradient's colors prepared by its producer (stx_svg's drawings sample them once when they are read): the stops' offsets and, for each span between two stops, ramp_steps + 1 premultiplied BGRA8 words sampled evenly across it (gradient_ramp_steps; one word for a single stop), in whatever interpolation space the producer chose. Borrowed from ``owner``, which keeps them alive and unchanged. Value: ``64U``.
 
 .. cpp:namespace:: gui_forms
 

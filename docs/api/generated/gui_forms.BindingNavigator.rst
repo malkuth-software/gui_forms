@@ -213,7 +213,7 @@ gui_forms::BindingNavigator
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
@@ -227,7 +227,7 @@ gui_forms::BindingNavigator
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``BindingNavigator``. Members declared here and by the counterpart: 10 supported, 2 deferred, 2 excluded, 5 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``BindingNavigator``. Members declared here and by the counterpart: 11 supported, 2 deferred, 2 excluded, 4 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -249,7 +249,7 @@ Counterpart: ``BindingNavigator``. Members declared here and by the counterpart:
    * - property
      - ``BindingSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CountItem``
      - none

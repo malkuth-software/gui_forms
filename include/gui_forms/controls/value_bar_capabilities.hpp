@@ -118,7 +118,7 @@ struct ValueBarPresentationCapability {
     }
 };
 
-// The name shown at the bar's start, its value at the end (Blender's "Samples  64"); empty centres the value.
+// The name shown at the bar's start, its value at the end (Blender's "Samples  64"); empty centers the value.
 template <typename Declaring>
 struct ValueBarLabelCapability {
     GUI_FORMS_LOCALIZABLE(label) PropertyCell<std::string, ValueBarLabelCapability<Declaring>> label{};

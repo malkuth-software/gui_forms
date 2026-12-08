@@ -17,7 +17,7 @@ namespace gui_forms {
 // A push button. A button that marks a dangerous or irreversible action
 // sets `danger` (skeudoindustrial surfaces, follow-up 5): its parts take the
 // custom state `danger`, a warning mark leads its content (the cue that does
-// not rest on colour), and a theme that styles the state, such as the
+// not rest on color), and a theme that styles the state, such as the
 // default theme's `button::part(face):state(danger)`, lights the face from
 // inside. The lit face pulses slowly and gently over the plain face
 // (danger_glow_floor to full, over danger_glow_period, at
@@ -47,7 +47,7 @@ public:
     [[nodiscard]] Insets visual_outsets() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;

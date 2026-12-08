@@ -1,6 +1,6 @@
 #pragma once
 
-// The sweep scope's effect program (effect programs design note, section 8):
+// The sweep scope's effect program:
 // the level's trace and the sweep line crossing it. Its part is the scope's
 // plot.
 
@@ -17,7 +17,7 @@ class EffectRegistry;
 
 // What the scope's effect may read: a snapshot taken when the frame runs.
 // Geometry is in plot-local logical units (the plot's top-left corner is the
-// origin); colours come from the scope's theme.
+// origin); colors come from the scope's theme.
 template <>
 struct EffectView<SweepScope> final {
     static constexpr std::string_view parent_name{"sweep_scope"};

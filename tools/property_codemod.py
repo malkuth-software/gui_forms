@@ -537,7 +537,7 @@ def shared_header(shared_config):
     out.append("// The template is only the assign shape: what a write does lives in each")
     out.append("// declaring class's hooks, and a family's initial value is given by its")
     out.append("// bundle's constructor. Nothing generic may treat having a capability as")
-    out.append("// having a behaviour.")
+    out.append("// having a behavior.")
     text = "\n".join(out) + "\n"
     for prop in shared_config["properties"]:
         text += capability_text(prop, True)
@@ -895,15 +895,16 @@ def header_block(config, final_class=False):
     if virtuals and final_class:
         lines += ["protected:",
                   "    // on_<property>_changed runs after a changed write's store and touch and",
-                  "    // raises the change event (the class is final: nothing overrides it in",
-                  "    // C++). Only the properties with a Windows Forms On<Property>Changed",
-                  "    // have one.",
+                  "    // raises the property's change event, if it has one; otherwise it does",
+                  "    // nothing (the class is final: nothing overrides it in C++). Only the",
+                  "    // properties with a Windows Forms On<Property>Changed have one.",
                   *virtuals, ""]
     elif virtuals:
         lines += ["protected:",
                   "    // on_<property>_changed runs after a changed write's store and touch and",
-                  "    // raises the change event; an override calls the base. Only the",
-                  "    // properties with a Windows Forms On<Property>Changed have one.",
+                  "    // raises the property's change event, if it has one; an override calls",
+                  "    // the base. Only the properties with a Windows Forms On<Property>Changed",
+                  "    // have one.",
                   *virtuals, ""]
     if not config["properties"]:
         # A family of hand entries only (extra_entries) has no cells, so no

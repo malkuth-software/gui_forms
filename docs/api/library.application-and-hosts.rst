@@ -115,7 +115,7 @@ Related types
    * - :cpp:class:`HostColorDialogResult <gui_forms::HostColorDialogResult>`
      - HostColorDialogResult carries accepted/canceled outcome and portable RGBA.
    * - :cpp:class:`HostCompositorEvent <gui_forms::HostCompositorEvent>`
-     - The host's compositor and preference state (stage T5): reported once after attach and again whenever it changes (capability compositor_notifications).
+     - The host's compositor and preference state: reported once after attach and again whenever it changes (capability compositor_notifications).
    * - :cpp:class:`HostContextRequestEvent <gui_forms::HostContextRequestEvent>`
      - The platform asked for a context menu (owner's mouse-event rule): Windows WM_CONTEXTMENU (after the right button's release, or Shift+F10 and the Menu key), macOS menuForEvent: (the right button's press, or a Control-click).
    * - :cpp:class:`HostDesktopNotificationEvent <gui_forms::HostDesktopNotificationEvent>`
@@ -155,7 +155,7 @@ Related types
    * - :cpp:class:`HostImage <gui_forms::HostImage>`
      - An owned host-service image, premultiplied BGRA8 like HostImageView.
    * - :cpp:class:`HostImageView <gui_forms::HostImageView>`
-     - A borrowed, top-to-bottom, premultiplied BGRA8 sRGB image: blue, green, red, alpha in memory, each colour channel at most its alpha, as every framebuffer and raster holds pixels.
+     - A borrowed, top-to-bottom, premultiplied BGRA8 sRGB image: blue, green, red, alpha in memory, each color channel at most its alpha, as every framebuffer and raster holds pixels.
    * - :cpp:class:`HostInputSettingsEvent <gui_forms::HostInputSettingsEvent>`
      - The platform's input settings that controls read (stage W, ListView label editing): reported after attach and again whenever the system setting changes.
    * - :cpp:class:`HostLocale <gui_forms::HostLocale>`
@@ -187,7 +187,7 @@ Related types
    * - :cpp:class:`HostResizeEvent <gui_forms::HostResizeEvent>`
      - HostResizeEvent carries a validated logical client extent for an attached session.
    * - :cpp:class:`HostSafeInsetsEvent <gui_forms::HostSafeInsetsEvent>`
-     - The edges of the client area the host or the device hides, in logical units (stage VA; capability safe_insets, host protocol version 16): reported after attach and whenever they change.
+     - The edges of the client area the host or the device hides, in logical units: reported after attach and whenever they change.
    * - :cpp:class:`HostSaveFileDialogRequest <gui_forms::HostSaveFileDialogRequest>`
      - HostSaveFileDialogRequest declares portable title/location/name/default extension/filter and overwrite policy.
    * - :cpp:class:`HostScaleEvent <gui_forms::HostScaleEvent>`
@@ -209,7 +209,7 @@ Related types
    * - :cpp:class:`HostTrayIconEvent <gui_forms::HostTrayIconEvent>`
      - What the user did to a notification-area icon, reported on the UI thread: the ``icon_id`` and the ``action`` (click, double click, the context gesture, or a click on or close of its balloon notification).
    * - :cpp:class:`HostTrayIconId <gui_forms::HostTrayIconId>`
-     - The identity of one notification-area icon (owner decision V3-1): assigned by HostServices::add_tray_icon from 1 and never reused by that HostServices; zero is no icon.
+     - The identity of one notification-area icon: assigned by HostServices::add_tray_icon from 1 and never reused by that HostServices; zero is no icon.
    * - :cpp:class:`HostTrayIconRequest <gui_forms::HostTrayIconRequest>`
      - Notification-area (system tray) icons.
    * - :cpp:class:`HostTrayIconResult <gui_forms::HostTrayIconResult>`
@@ -221,7 +221,7 @@ Related types
    * - :cpp:class:`HostTrayMenuResult <gui_forms::HostTrayMenuResult>`
      - The chosen row's identity, or empty when the menu was dismissed.
    * - :cpp:class:`HostTrayNotificationRequest <gui_forms::HostTrayNotificationRequest>`
-     - Notification text from a tray icon: a title of at most 63 bytes and text of at most 255 bytes of UTF-8, shown for about ``timeout_milliseconds`` where the platform honours a timeout (zero leaves it to the platform).
+     - Notification text from a tray icon: a title of at most 63 bytes and text of at most 255 bytes of UTF-8, shown for about ``timeout_milliseconds`` where the platform honors a timeout (zero leaves it to the platform).
    * - :cpp:class:`HostWindowAdmission <gui_forms::HostWindowAdmission>`
      - What ``HostWindowing::admit`` returns to a host adapter before it creates a native window: the ``status`` (a refused admission changes nothing) and the window's run identity when admitted.
    * - :cpp:class:`HostWindowAtResult <gui_forms::HostWindowAtResult>`
@@ -263,7 +263,7 @@ Related types
    * - :cpp:class:`Splashscreen <gui_forms::Splashscreen>`
      - One shown splashscreen, owned by the program.
    * - :cpp:class:`SplashscreenOptions <gui_forms::SplashscreenOptions>`
-     - A splashscreen (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part S; a Splash of kind splashscreen) shown before Application::create, while the program loads: a borderless window centred on the primary monitor that takes no input.
+     - A splashscreen (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part S; a Splash of kind splashscreen) shown before Application::create, while the program loads: a borderless window centered on the primary monitor that takes no input.
    * - :cpp:class:`SplashscreenResult <gui_forms::SplashscreenResult>`
      - What ``Splashscreen::show`` returns: an ``error`` (:cpp:enumerator:`SplashscreenError::none <gui_forms::SplashscreenError::none>` on success) and the shown splashscreen, owned by the caller.
    * - :cpp:class:`SurfaceApplicationOptions <gui_forms::host::SurfaceApplicationOptions>`
@@ -271,7 +271,7 @@ Related types
    * - :cpp:class:`SurfaceApplicationWindow <gui_forms::host::SurfaceApplicationWindow>`
      - One window entry of a single-surface host: the form of :cpp:class:`ApplicationWindow <gui_forms::ApplicationWindow>` whose windows GUI.Forms' own window manager draws as layers of one surface.
    * - :cpp:class:`SurfaceHostOptions <gui_forms::host::SurfaceHostOptions>`
-     - The windows of a single-surface host (owner decision, 2026-11-15): the browser now, a framebuffer appliance later, any host with one surface.
+     - The windows of a single-surface host: the browser now, a framebuffer appliance later, any host with one surface.
    * - :cpp:class:`ThemeChoice <gui_forms::ThemeChoice>`
      - The theme a command line chooses, as ``read_theme_command_line`` reads it: ``unspecified`` when no ``--theme`` is given, ``built_in`` for ``--theme built-in`` (no user theme), or ``named`` with the theme's ``name``.
    * - :cpp:class:`ThemeCommandLine <gui_forms::ThemeCommandLine>`
@@ -285,7 +285,7 @@ Related types
    * - :cpp:class:`ThemeRequestReport <gui_forms::ThemeRequestReport>`
      - What a request did, kept by the resources it was settled on.
    * - :cpp:class:`UserThemeCandidate <gui_forms::UserThemeCandidate>`
-     - One theme found: compiled, or refused with its diagnostics (a list shows it greyed out).
+     - One theme found: compiled, or refused with its diagnostics (a list shows it grayed out).
    * - :cpp:class:`UserThemeFolders <gui_forms::UserThemeFolders>`
      - Where a scan reads: the folder beside the program (read-only, shipped with it) and the user's own; an empty path is a folder not read.
    * - :cpp:class:`UserThemeScan <gui_forms::UserThemeScan>`
@@ -293,9 +293,9 @@ Related types
    * - :cpp:class:`WindowBackdropConditions <gui_forms::WindowBackdropConditions>`
      - The window-side conditions a grant depends on besides the host's state.
    * - :cpp:class:`WindowBackdropGrant <gui_forms::WindowBackdropGrant>`
-     - What a window was given: the first entry of its request the host can honour now, or ``opaque``.
+     - What a window was given: the first entry of its request the host can honor now, or ``opaque``.
    * - :cpp:class:`WindowBackdropRequest <gui_forms::WindowBackdropRequest>`
-     - A window's backdrop request (owner decisions T5-Q3 and T5-Q5): the preferred backdrop, then up to two fallbacks, tried in order; ``opaque`` always follows them.
+     - A window's backdrop request: the preferred backdrop, then up to two fallbacks, tried in order; ``opaque`` always follows them.
    * - :cpp:class:`WindowChromeHit <gui_forms::WindowChromeHit>`
      - What ``resolve_window_chrome_hit`` finds at a client point for the host's non-client decision: the ``role`` (client, or an authored drag region), the stable ID of the control hit, and the drag region it matched.
    * - :cpp:class:`WindowChromeRegionValidation <gui_forms::WindowChromeRegionValidation>`
@@ -452,7 +452,7 @@ Related types
 
    .. cpp:member:: HostWindowFloating floating
 
-      A floating window (stage DK decisions 1, 10 and 11): owned by the primary window (owner_id names it; tool_window stays false), no taskbar button, minimized with it, above it only, moved with it and clamped to the work area of the screen it lands on. A floating tool also hides while the application is inactive; a floating document does not. The policy decides when the window is on screen; show and hide on its handle say whether it is wanted. See HostWindowKindTraits. Default: ``{HostWindowFloating::none}``.
+      A floating window: owned by the primary window (owner_id names it; tool_window stays false), no taskbar button, minimized with it, above it only, moved with it and clamped to the work area of the screen it lands on. A floating tool also hides while the application is inactive; a floating document does not. The policy decides when the window is on screen; show and hide on its handle say whether it is wanted. See HostWindowKindTraits. Default: ``{HostWindowFloating::none}``.
 
    .. cpp:member:: stxlib::Optional<HostPopupPlacement> popup
 
@@ -562,11 +562,11 @@ Related types
 
    .. cpp:member:: bool dark_scheme
 
-      The host's colour-scheme preference (T4 theme variants): dark where the user chose dark applications; false where the host has no such setting. A window follows it only while its application's automatic colour scheme is on (ApplicationResources::set_automatic_colour_scheme).
+      The host's color-scheme preference (T4 theme variants): dark where the user chose dark applications; false where the host has no such setting. A window follows it only while its application's automatic color scheme is on (ApplicationResources::set_automatic_colour_scheme).
 
    .. cpp:member:: SystemColourHints system_colours
 
-      The host's accent and text-selection colours, empty where it reports none: hints a theme's env() may read (SystemColourHints).
+      The host's accent and text-selection colors, empty where it reports none: hints a theme's env() may read (SystemColourHints).
 
 .. cpp:namespace:: gui_forms
 
@@ -923,11 +923,11 @@ Related types
 
    .. cpp:member:: KeyMap key_map
 
-      The keys this host's convention gives the named keyboard commands (owner decision DK-30, interview G5-1): host data, not core policy. The first HostSession of an application seeds the application's KeyBindings with it (owner decision DK-44); the application's rebindings stay over it. Default: ``{pc_key_map()}``.
+      The keys this host's convention gives the named keyboard commands (owner decision DK-30, interview G5-1): host data, not core policy. The first HostSession of an application seeds the application's KeyBindings with it; the application's rebindings stay over it. Default: ``{pc_key_map()}``.
 
    .. cpp:member:: HostLocale locale
 
-      The platform's locale (exhibit gap E11): what the host read when it reports HostCapability::locale, else the portable default. The first HostSession of an application seeds the application's locale with it (ApplicationResources::locale) unless the program set one. Default: ``{portable_host_locale()}``.
+      The platform's locale: what the host read when it reports HostCapability::locale, else the portable default. The first HostSession of an application seeds the application's locale with it (ApplicationResources::locale) unless the program set one. Default: ``{portable_host_locale()}``.
 
    .. cpp:member:: WindowCornerShapes window_corner_shapes
 
@@ -1037,7 +1037,7 @@ Related types
 
    .. cpp:member:: bool query_only
 
-      A question, not a request: observers hear it and may cancel, and the result reports close_allowed, but an allowed query authorizes nothing and the session stays in its phase. A host asks this way before a quit closes anything, so a quit another window then refuses leaves every window that agreed live and closable (A-gf-host-02-F1).
+      A question, not a request: observers hear it and may cancel, and the result reports close_allowed, but an allowed query authorizes nothing and the session stays in its phase. A host asks this way before a quit closes anything, so a quit another window then refuses leaves every window that agreed live and closable.
 
 .. cpp:namespace:: gui_forms
 
@@ -1075,7 +1075,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   The host's compositor and preference state (stage T5): reported once after attach and again whenever it changes (capability compositor_notifications). Each report's generation is later than the last; a report whose opaque backdrop is not supported is refused as invalid_payload.
+   The host's compositor and preference state: reported once after attach and again whenever it changes (capability compositor_notifications). Each report's generation is later than the last; a report whose opaque backdrop is not supported is refused as invalid_payload.
 
    .. cpp:member:: CompositorState state
 
@@ -1379,7 +1379,7 @@ Related types
 
    ``#include <gui_forms/host/image/host_image.hpp>`` (:src:`source <include/gui_forms/host/image/host_image.hpp>`)
 
-   A borrowed, top-to-bottom, premultiplied BGRA8 sRGB image: blue, green, red, alpha in memory, each colour channel at most its alpha, as every framebuffer and raster holds pixels. Row padding is permitted; the final row does not require trailing padding. The producer retains ownership and keeps the bytes alive for the whole call.
+   A borrowed, top-to-bottom, premultiplied BGRA8 sRGB image: blue, green, red, alpha in memory, each color channel at most its alpha, as every framebuffer and raster holds pixels. Row padding is permitted; the final row does not require trailing padding. The producer retains ownership and keeps the bytes alive for the whole call.
 
    .. cpp:member:: std::uint32_t width
 
@@ -1497,7 +1497,7 @@ Related types
 
    .. cpp:member:: bool right_align
 
-      Windows Forms' MessageBoxOptions: the text aligned to the right, and read right to left (with the caption and the box mirrored where the host can). Presentation only: an adapter that cannot honour one shows the box as without it (see show_message_box).
+      Windows Forms' MessageBoxOptions: the text aligned to the right, and read right to left (with the caption and the box mirrored where the host can). Presentation only: an adapter that cannot honor one shows the box as without it (see show_message_box).
 
    .. cpp:member:: bool rtl_reading
 
@@ -1717,7 +1717,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   The edges of the client area the host or the device hides, in logical units (stage VA; capability safe_insets, host protocol version 16): reported after attach and whenever they change. The window's root slot keeps clear of them (SurfaceRoot::set_safe_insets). Refused as invalid_geometry unless valid_safe_insets holds.
+   The edges of the client area the host or the device hides, in logical units: reported after attach and whenever they change. The window's root slot keeps clear of them (SurfaceRoot::set_safe_insets). Refused as invalid_geometry unless valid_safe_insets holds.
 
    .. cpp:member:: SafeInsets insets
 
@@ -2064,7 +2064,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   The identity of one notification-area icon (owner decision V3-1): assigned by HostServices::add_tray_icon from 1 and never reused by that HostServices; zero is no icon. A distinct type, so it cannot be confused with a window, runtime or request identity, or with a host's own native icon number.
+   The identity of one notification-area icon: assigned by HostServices::add_tray_icon from 1 and never reused by that HostServices; zero is no icon. A distinct type, so it cannot be confused with a window, runtime or request identity, or with a host's own native icon number.
 
 
    .. rubric:: Properties
@@ -2147,7 +2147,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   Notification text from a tray icon: a title of at most 63 bytes and text of at most 255 bytes of UTF-8, shown for about ``timeout_milliseconds`` where the platform honours a timeout (zero leaves it to the platform).
+   Notification text from a tray icon: a title of at most 63 bytes and text of at most 255 bytes of UTF-8, shown for about ``timeout_milliseconds`` where the platform honors a timeout (zero leaves it to the platform).
 
    .. cpp:member:: std::string title
 
@@ -2329,7 +2329,7 @@ Related types
 
    .. cpp:member:: std::uint64_t size_clamped_frames
 
-      The visible-area guarantee (stage VA, decision 7): reported frames of primary, standard and tool windows larger than the work area of their monitor (and not covering its whole frame, as a full-screen window does) for which a smaller frame was requested, and those the window kept because the request was refused or did not take (a minimum size larger than the work area).
+      The visible-area guarantee: reported frames of primary, standard and tool windows larger than the work area of their monitor (and not covering its whole frame, as a full-screen window does) for which a smaller frame was requested, and those the window kept because the request was refused or did not take (a minimum size larger than the work area).
 
    .. cpp:member:: std::uint64_t unfit_frames
 
@@ -2697,7 +2697,7 @@ Related types
 
    ``#include <gui_forms/application/splashscreen/splashscreen.hpp>`` (:src:`source <include/gui_forms/application/splashscreen/splashscreen.hpp>`)
 
-   A splashscreen (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part S; a Splash of kind splashscreen) shown before Application::create, while the program loads: a borderless window centred on the primary monitor that takes no input. It is the program's artwork plus one status line and an optional progress bar in fixed built-in styling, with no sheet (owner, 2026-11-08: Q-S1 (a)); a minimal paint path of its own draws them with the bundled control face through the host's CPU raster (no theme, controls or layout), so that it shows before the theme is compiled.
+   A splashscreen (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part S; a Splash of kind splashscreen) shown before Application::create, while the program loads: a borderless window centered on the primary monitor that takes no input. It is the program's artwork plus one status line and an optional progress bar in fixed built-in styling, with no sheet (owner, 2026-11-08: Q-S1 (a)); a minimal paint path of its own draws them with the bundled control face through the host's CPU raster (no theme, controls or layout), so that it shows before the theme is compiled.
 
    .. cpp:member:: constexpr std::size_t maximum_text_bytes
 
@@ -2789,7 +2789,7 @@ Related types
 
    ``#include <gui_forms/platform/surface_host.hpp>`` (:src:`source <include/gui_forms/platform/surface_host.hpp>`)
 
-   The windows of a single-surface host (owner decision, 2026-11-15): the browser now, a framebuffer appliance later, any host with one surface. GUI.Forms' own window manager (src/host/surface/) makes every window of the run a layer of that surface: the primary window fills it; owned, tool and floating windows have a frame it draws, with a title bar and minimise, maximise and close boxes, and can be moved, resized, minimised to a tab along the surface's bottom edge, maximised and restored; popups and menus are placed as the program puts them; modal windows block the windows beneath them. The host supplies only the surface, its input and a present call. The options mirror LinuxHostOptions and are published the same way, on the run's thread.
+   The windows of a single-surface host: the browser now, a framebuffer appliance later, any host with one surface. GUI.Forms' own window manager (src/host/surface/) makes every window of the run a layer of that surface: the primary window fills it; owned, tool and floating windows have a frame it draws, with a title bar and minimize, maximize and close boxes, and can be moved, resized, minimized to a tab along the surface's bottom edge, maximized and restored; popups and menus are placed as the program puts them; modal windows block the windows beneath them. The host supplies only the surface, its input and a present call. The options mirror LinuxHostOptions and are published the same way, on the run's thread.
 
    .. cpp:member:: std::string title
 
@@ -2797,7 +2797,7 @@ Related types
 
    .. cpp:member:: Size initial_size
 
-      A primary window takes the surface's size; other windows open at this client size, centred over their owner. Default: ``{1120.0, 680.0}``.
+      A primary window takes the surface's size; other windows open at this client size, centered over their owner. Default: ``{1120.0, 680.0}``.
 
    .. cpp:member:: Size minimum_size
 
@@ -2813,7 +2813,7 @@ Related types
 
    .. cpp:member:: bool minimizable
 
-      Whether a framed window shows a minimise box. Default: ``{true}``.
+      Whether a framed window shows a minimize box. Default: ``{true}``.
 
    .. cpp:member:: std::function<void(std::function<void()> show, std::function<void()> hide)> visibility_ready
 
@@ -2965,7 +2965,7 @@ Related types
 
    ``#include <gui_forms/application/user_themes/user_themes.hpp>`` (:src:`source <include/gui_forms/application/user_themes/user_themes.hpp>`)
 
-   One theme found: compiled, or refused with its diagnostics (a list shows it greyed out).
+   One theme found: compiled, or refused with its diagnostics (a list shows it grayed out).
 
    .. cpp:member:: std::string name
 
@@ -3031,7 +3031,7 @@ Related types
 
    ``#include <gui_forms/host/compositor/window_backdrop.hpp>`` (:src:`source <include/gui_forms/host/compositor/window_backdrop.hpp>`)
 
-   What a window was given: the first entry of its request the host can honour now, or ``opaque``. ``reason`` explains the preferred entry; it is ``granted`` only when the preferred entry was granted.
+   What a window was given: the first entry of its request the host can honor now, or ``opaque``. ``reason`` explains the preferred entry; it is ``granted`` only when the preferred entry was granted.
 
    .. cpp:member:: WindowBackdrop requested
 
@@ -3055,7 +3055,7 @@ Related types
 
    ``#include <gui_forms/host/compositor/window_backdrop.hpp>`` (:src:`source <include/gui_forms/host/compositor/window_backdrop.hpp>`)
 
-   A window's backdrop request (owner decisions T5-Q3 and T5-Q5): the preferred backdrop, then up to two fallbacks, tried in order; ``opaque`` always follows them. Built with the factories; a request is valid when it has one to three entries, none repeated, and ``opaque`` only as the last.
+   A window's backdrop request: the preferred backdrop, then up to two fallbacks, tried in order; ``opaque`` always follows them. Built with the factories; a request is valid when it has one to three entries, none repeated, and ``opaque`` only as the last.
 
 
    .. rubric:: Properties
@@ -4502,7 +4502,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Rect fit_to_work_area(Rect outer, Rect work_area) noexcept
 
-   The visible-area guarantee for windows (stage VA, decision 7): ``outer`` made no wider and no taller than ``work_area``, then moved the least distance that puts it inside (clamp_to_work_area). A rectangle that already fits only moves.
+   The visible-area guarantee for windows: ``outer`` made no wider and no taller than ``work_area``, then moved the least distance that puts it inside (clamp_to_work_area). A rectangle that already fits only moves.
 
 .. cpp:namespace:: gui_forms::host
 
@@ -4558,7 +4558,7 @@ Functions, constants and aliases
 
 .. cpp:type:: WebHostOptions = SurfaceHostOptions
 
-   The browser host (Emscripten; owner decisions, 2026-11-15). The program runs on a worker thread (the page is linked with PROXY_TO_PTHREAD), so its event loop, nested modal loops included, blocks there as on a desktop, while the page's main thread keeps the browser's events, the canvas and WebGL2. The canvas (the element ``#gui-forms-canvas``, unless the page sets Module.guiFormsCanvas) is the one surface of GUI.Forms' window manager (surface_host.hpp): every window of the run is a layer the manager composes into it on the CPU, and the page shows the result as one WebGL2 texture. What a page cannot do is reported, not imitated (web_capabilities): no accessibility publication yet, no window frames outside the canvas, no tray, no sound cues, no clipboard images, no frame capture, no folder dialog. The open-file dialog is the browser's file chooser (files are copied into the program's file system under /web/files/<request>/); the save dialog is the browser's save chooser where it has one and a download otherwise, made when the program closes the file it wrote at the path the dialog returned. Message boxes are drawn by the host. The window types are the single-surface host's (surface_host.hpp).
+   The browser host. The program runs on a worker thread (the page is linked with PROXY_TO_PTHREAD), so its event loop, nested modal loops included, blocks there as on a desktop, while the page's main thread keeps the browser's events, the canvas and WebGL2. The canvas (the element ``#gui-forms-canvas``, unless the page sets Module.guiFormsCanvas) is the one surface of GUI.Forms' window manager (surface_host.hpp): every window of the run is a layer the manager composes into it on the CPU, and the page shows the result as one WebGL2 texture. What a page cannot do is reported, not imitated (web_capabilities): no accessibility publication yet, no window frames outside the canvas, no tray, no sound cues, no clipboard images, no frame capture, no folder dialog. The open-file dialog is the browser's file chooser (files are copied into the program's file system under /web/files/<request>/); the save dialog is the browser's save chooser where it has one and a download otherwise, made when the program closes the file it wrote at the path the dialog returned. Message boxes are drawn by the host. The window types are the single-surface host's (surface_host.hpp).
 
 .. cpp:type:: WebApplicationWindow = SurfaceApplicationWindow
 

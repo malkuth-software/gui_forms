@@ -24,16 +24,16 @@ namespace gui_forms {
 // gradient padded and a conic gradient as a solid of its first stop.
 // How a fill layer joins the layers beneath it (E9.6, CSS
 // `background-blend-mode`): source-over, multiply or screen, on
-// premultiplied colour. A material whose fills all use `normal` draws them
+// premultiplied color. A material whose fills all use `normal` draws them
 // as before; one with another mode first gathers its fills into one face,
 // apart from the shadows beneath, as CSS blends background layers only with
 // one another. paint_surface_material blends them so too where it bakes
 // through the kernel; a minimal painter's layers draw every layer
 // source-over.
 //
-// The rest of CSS's separable modes (capability review, owner 2026-11-16)
+// The rest of CSS's separable modes
 // follow screen, each joining as multiply does with its own function of
-// the straight colours (PaintGroupComposite gives the formula), in the
+// the straight colors (PaintGroupComposite gives the formula), in the
 // kernel's precision.
 enum class MaterialBlendMode : std::uint8_t {
     normal,
@@ -57,7 +57,7 @@ enum class MaterialFillKind : std::uint8_t {
     solid, linear_gradient, radial_gradient, image, conic_gradient,
     // A built-in pattern generated per display scale (E10): `procedural`.
     procedural,
-    // A surface finish (skeudoindustrial surfaces, phase 1): painted per
+    // A surface finish: painted per
     // device pixel from its position and parameters, with no bitmap, by
     // the material primitive's bake: `finish`.
     finish,
@@ -66,7 +66,7 @@ enum class MaterialFillKind : std::uint8_t {
 // (image_scale, image_anchor, image_offset); as a nine-patch; `single`,
 // that one tile alone, placed as a tile is, with nothing around it (E9.6,
 // CSS `background-repeat: no-repeat`); `mirror`, tiled with every other
-// tile reflected so neighbours join without a seam; or `extend`, the one
+// tile reflected so neighbors join without a seam; or `extend`, the one
 // tile with its edge pixels extended to the box's edges (theme language
 // `background-repeat: mirror | extend`, owner 2026-11-16). A mirrored or
 // extended tile's source pixels map as ImagePatternWrap's mirror and clamp.
@@ -94,7 +94,7 @@ struct GUI_FORMS_API MaterialFillLayer final {
     Size radii{0.5, 0.5};
     std::vector<GradientStop> stops;
     GradientSpreadMode spread{GradientSpreadMode::pad};
-    // How a gradient layer mixes its colours between two stops (theme
+    // How a gradient layer mixes its colors between two stops (theme
     // language `in srgb`): the material kernel mixes `stops` in this space,
     // exactly. Painter's gradient fills, which a minimal painter's layers
     // draw, mix in linear light: there an sRGB-mixed layer is drawn through
@@ -119,7 +119,7 @@ struct GUI_FORMS_API MaterialFillLayer final {
     // A radial gradient's focus (owner, 2026-11-16: the focal radial
     // gradient reaches the theme language), read when `focused`: position
     // 0 lies at `focus`, in the layer's coordinate space, and offset t is
-    // the ellipse of radii t × radii centred at focus + t × (center −
+    // the ellipse of radii t × radii centered at focus + t × (center −
     // focus), as Painter::fill_focal_radial_gradient draws. The focus lies
     // strictly inside the ellipse (focus_inside_ellipse).
     bool focused{};

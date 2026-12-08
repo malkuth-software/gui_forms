@@ -203,7 +203,7 @@ public:
     [[nodiscard]] DockPanelLocation locate(const DockPanelId& panel) const;
     // The document area of the main site.
     [[nodiscard]] DockNodeId document_area() const noexcept;
-    // The root-level item whose pin governs a panel (DK decision 28): the
+    // The root-level item whose pin governs a panel: the
     // panel's stack when it is a tool stack of the main site outside the
     // document area, or auto-hidden; none otherwise.
     [[nodiscard]] stxlib::Optional<DockNodeId> pin_owner(const DockPanelId& panel) const;
@@ -232,7 +232,7 @@ public:
     // then replaces the layout with it as one transaction (one generation,
     // one change). Registered descriptors and restrictions are kept.
     // Unknown attributes and elements are kept and written back by
-    // write_xml (DockLayoutState::unknown_fields; DK decision 48).
+    // write_xml.
     DockRestoreResult restore_xml(std::string_view xml, const DockRestoreOptions& options);
 
     [[nodiscard]] Event<const DockLayoutChange&>& changed() noexcept;

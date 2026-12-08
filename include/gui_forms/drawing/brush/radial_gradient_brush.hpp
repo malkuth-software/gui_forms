@@ -8,23 +8,23 @@
 namespace gui_drawing {
 
 // A radial gradient (owner, 2026-11-16: added to the drawing table before
-// the seal). The colour at a point is the blend's colour at the offset t
-// whose circle passes through it: the circle of radius t * radius centred
+// the seal). The color at a point is the blend's color at the offset t
+// whose circle passes through it: the circle of radius t * radius centered
 // at focus + t * (center - focus). Position 0 is the focus, position 1 the
-// circle of `radius` about `center`; with the focus at the centre (the
-// default) t is the distance from the centre over the radius. The circle
-// may be an ellipse (set_radii, owner 2026-11-16): `radius` across and
+// circle of `radius` about `center`; with the focus at the center (the
+// default) t is the distance from the center over the radius. The circle
+// may be an ellipse: `radius` across and
 // `radius_y` down, every circle above then the ellipse of those radii
 // scaled by t. Past
 // position 1 the wrap mode repeats the blend (tile), reflects it (the three
-// flips) or holds its last colour (clamp, the default). The blend holds 2
-// through 4096 colours at ascending positions from 0 to 1, as
+// flips) or holds its last color (clamp, the default). The blend holds 2
+// through 4096 colors at ascending positions from 0 to 1, as
 // LinearGradientBrush::set_interpolation_colors requires; the default is
-// `center_color` to `edge_color`. Colours interpolate premultiplied, in
+// `center_color` to `edge_color`. Colors interpolate premultiplied, in
 // sRGB-encoded values, as every gradient does (the blending rule).
 class GUI_FORMS_API RadialGradientBrush final : public Brush {
 public:
-    // Throws std::invalid_argument for a centre that is not finite, a
+    // Throws std::invalid_argument for a center that is not finite, a
     // radius that is not positive and at most 1,000,000, or a wrap mode
     // outside the enumeration.
     RadialGradientBrush(PointF center, double radius, Color center_color, Color edge_color,
@@ -35,7 +35,7 @@ public:
     // unchanged).
     void set_focus(PointF focus);
     // Makes the edge an ellipse of `radius_x` across and `radius_y` down
-    // about the centre (each positive, at most 1,000,000). Throws
+    // about the center (each positive, at most 1,000,000). Throws
     // std::invalid_argument, the brush unchanged, for a radius out of range
     // or when the focus would not lie strictly inside the new ellipse.
     void set_radii(double radius_x, double radius_y);

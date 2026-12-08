@@ -25,7 +25,7 @@ inline constexpr FrameInterval motion_duration_ceiling = std::chrono::millisecon
 inline constexpr FrameInterval follow_time_constant = std::chrono::milliseconds(75);
 
 // The largest overshoot a spring or the overshoot easing shows, as a
-// fraction of the distance travelled (the 8 % starting token). A larger
+// fraction of the distance traveled (the 8 % starting token). A larger
 // request is clamped to it.
 inline constexpr double maximum_motion_overshoot = 0.08;
 

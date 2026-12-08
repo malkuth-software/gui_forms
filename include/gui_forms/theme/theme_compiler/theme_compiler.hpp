@@ -1,6 +1,6 @@
 #pragma once
 
-// Theme packages compiled into themes (stage T3, PLAN.md P10): the one
+// Theme packages compiled into themes: the one
 // public seam of the theme language. A package is a `theme.json` manifest
 // and the files it lists, given as bytes; nothing is read from a file
 // system or a network. Compiling a package gives a Theme, or a refusal with
@@ -93,19 +93,19 @@ private:
     std::unique_ptr<State> state_;
 };
 
-// The built-in theme a program theme is compiled onto (stage T4 phase 6):
+// The built-in theme a program theme is compiled onto:
 // its recipes are the floor every rule the sheets leave unset falls back
 // to.
 // - windows_professional: the stock Windows-familiar theme,
-//   `windows-professional` (owner, 2026-11-10): its floor's recipes, light
+//   `windows-professional`: its floor's recipes, light
 //   and authored dark, and its parts sheet (named
 //   `windows-professional/parts.css` in diagnostics) placed first in the
 //   cascade, so the package's sheets override it.
 // - gui_forms: GUI.Forms' own theme, `gui-forms`: its recipes, and its light
 //   sheet (gui_forms_light_sheet(), named `gui-forms/light.css` in
 //   diagnostics) placed first in the cascade, so the package's sheets
-//   override it and may read its colour roles; its dark variant is derived
-//   by rule, so the package's colours, written in light terms, darken by the
+//   override it and may read its color roles; its dark variant is derived
+//   by rule, so the package's colors, written in light terms, darken by the
 //   same rule in a dark window.
 enum class ThemeBase : std::uint8_t { windows_professional, gui_forms };
 
@@ -126,7 +126,7 @@ struct GUI_FORMS_API ThemeCompileOptions final {
     // The program icons a user theme may replace (ApplicationResources::
     // icon_declarations); a package compiles no icons.
     std::span<const IconDeclaration> icons{};
-    // The host's colour hints the sheets' env() reads (T4 theme variants),
+    // The host's color hints the sheets' env() reads (T4 theme variants),
     // as compiled: a theme compiled again reads new hints. Empty, every
     // env() reads its fallback. ApplicationResources::compile_theme_package
     // and compile_user_theme pass the resources' (system_colour_hints)
@@ -205,7 +205,7 @@ private:
 
 // Compiles `package` with its `@import` closure among `library`'s packages
 // (one cascade: imported sheets first, and the later definition of a
-// colour role or `@keyframes` wins) onto the built-in professional theme.
+// color role or `@keyframes` wins) onto the built-in professional theme.
 // Its image resources are loaded into `images` and owned by the compiled
 // theme: each is removed from `images` when the last theme holding it is
 // released, so replacing or dropping a theme removes its images. Themes
@@ -223,7 +223,7 @@ inline constexpr std::size_t maximum_theme_packages = 16U;
 // Compiles an application's theme (APP_WINDOW_RULES_DESIGN.md section A):
 // `options.base`, then `packages` in their order, each with its `@import`
 // closure among `library`'s packages, as one cascade, so a later package
-// overrides an earlier one and may read its colour roles. A package
+// overrides an earlier one and may read its color roles. A package
 // another imports again keeps its earlier place. The theme is named after
 // the last package, or is the base alone, under the base's id, when
 // `packages` is empty. Every package is verified before any is compiled;

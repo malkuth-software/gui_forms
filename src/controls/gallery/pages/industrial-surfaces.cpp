@@ -228,7 +228,7 @@ void IndustrialSurfacesPage::on_theme_changed(bool on) {
     if (!theme) return;
     preview.set_theme_override(std::move(theme));
     (*document_.gallery_industrial_preview_state).text =
-        "Pale mint keys in orange peel over grey-green, blue-green hammertone wells: GOST 319, 365 and 397.";
+        "Pale mint keys in orange peel over gray-green, blue-green hammertone wells: GOST 319, 365 and 397.";
 }
 
 void add_industrial_surfaces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context) {

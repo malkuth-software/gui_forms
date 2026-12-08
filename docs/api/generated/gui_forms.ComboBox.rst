@@ -564,7 +564,7 @@ gui_forms::ComboBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -653,7 +653,7 @@ gui_forms::ComboBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supported, 15 deferred, 13 excluded, 17 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ComboBox``. Members declared here and by the counterpart: 30 supported, 15 deferred, 13 excluded, 7 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -671,15 +671,15 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supp
    * - property
      - ``AutoCompleteCustomSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCompleteMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCompleteSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DataSource``
      - none
@@ -695,15 +695,15 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supp
    * - property
      - ``DropDownStyle``
      - ``drop_down_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``DropDownWidth``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DroppedDown``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FlatStyle``
      - none
@@ -723,7 +723,7 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supp
    * - property
      - ``MaxDropDownItems``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MaxLength``
      - ``editor``
@@ -731,7 +731,7 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supp
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``PreferredHeight``
      - none
@@ -879,7 +879,7 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supp
    * - property
      - GUI.Forms-only
      - ``drop_down_filter``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``drop_down_items``
@@ -887,7 +887,7 @@ Counterpart: ``ComboBox``. Members declared here and by the counterpart: 20 supp
    * - property
      - GUI.Forms-only
      - ``placeholder_text``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Control.Text``
      - ``text``

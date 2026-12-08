@@ -24,7 +24,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// The edited colour; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
+// The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
 template <typename Declaring>
 struct ColorValueEditorValueCapability {
     PropertyView<Color, ColorValueEditorValueCapability<Declaring>> value;
@@ -41,7 +41,7 @@ struct ColorValueEditorValueCapability {
     }
 };
 
-// The width of the colour swatch before the text, 12 to 96 (std::invalid_argument otherwise).
+// The width of the color swatch before the text, 12 to 96 (std::invalid_argument otherwise).
 template <typename Declaring>
 struct ColorValueEditorSwatchWidthCapability {
     PropertyCell<double, ColorValueEditorSwatchWidthCapability<Declaring>> swatch_width{30.0};

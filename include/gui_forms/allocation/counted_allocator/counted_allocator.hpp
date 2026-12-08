@@ -25,7 +25,7 @@ namespace gui_forms::detail {
 
 template <typename Value, AllocationSubsystem Subsystem>
 // Not final: libstdc++'s std::vector derives from its allocator (the empty
-// base optimisation), and a final allocator cannot be its base.
+// base optimization), and a final allocator cannot be its base.
 class CountedAllocator {
 public:
     using value_type = Value;

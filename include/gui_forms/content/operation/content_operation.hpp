@@ -39,7 +39,7 @@ inline constexpr std::chrono::milliseconds default_content_termination_grace{250
 inline constexpr std::chrono::milliseconds maximum_content_termination_grace{10000};
 
 // What a content program sees on its own thread: the sink it publishes
-// through and the stop it should honour. Valid for the duration of
+// through and the stop it should honor. Valid for the duration of
 // ContentProgram::run, on that thread only.
 class GUI_FORMS_API ContentContext final {
 public:

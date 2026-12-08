@@ -2,7 +2,7 @@
 
 // Capturing without a host window (owner request 2026-11-11, the theme
 // palette): a window or a control tree laid out and painted through the
-// CPU raster every host paints with, at a chosen scale, colour scheme and
+// CPU raster every host paints with, at a chosen scale, color scheme and
 // contrast, into pixels the caller owns (WindowCapture: premultiplied
 // BGRA8, encode_window_capture_png for a PNG). Nothing is shown, activated
 // or focused on screen, so a palette or a test runs in the background.
@@ -139,7 +139,7 @@ struct GUI_FORMS_API OffscreenCaptureOptions final {
     // Device pixels per logical unit, in (0, 8]. The window is laid out at
     // this scale for the capture, as a host lays it out on such a display.
     double scale{1.0};
-    // The colour scheme drawn; none keeps the window's.
+    // The color scheme drawn; none keeps the window's.
     stxlib::Optional<ColourScheme> colour_scheme{};
     // Forced high contrast; none keeps the window's.
     stxlib::Optional<bool> high_contrast{};

@@ -83,7 +83,7 @@ public:
     [[nodiscard]] SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `well` is the
+    // The parts it publishes, as dot members (see Control::Parts). `well` is the
     // field's ground, `icon` the search mark, `content` the inner editor's
     // slot, `actuator` the clear mark (absent while the field is empty; hot
     // and pressed as the pointer is), `activity` the busy strip (absent
@@ -175,9 +175,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_text_changed();
 
 private:
