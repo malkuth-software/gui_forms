@@ -45,6 +45,7 @@ gui_forms::LcdGauge
          The needle's angle now, in radians from straight up (negative to the left), over the theme's sweep.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``face``, the film; ``scale``, the arc's box; ``needle``, the hub's box; and ``glass``, the glass over the whole.
 
    :Inherited:
 
@@ -63,7 +64,7 @@ gui_forms::LcdGauge
       * - :cpp:func:`note_activity <gui_forms::LcdGauge::note_activity>`
         - Something happened worth seeing: a timed lamp lights again.
       * - :cpp:func:`lcd_gauge_property_entries <gui_forms::LcdGauge::lcd_gauge_property_entries>`
-        -  
+        - The property table of :cpp:class:`LcdGauge <gui_forms::LcdGauge>`: :cpp:class:`GaugeBase <gui_forms::GaugeBase>`'s entries, then its own two, :cpp:member:`backlight <gui_forms::LcdGauge::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdGauge::lamp_color>`.
 
 
    .. rubric:: Construction
@@ -99,6 +100,8 @@ gui_forms::LcdGauge
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``face``, the film; ``scale``, the arc's box; ``needle``, the hub's box; and ``glass``, the glass over the whole.
+
 
    .. rubric:: Methods
 
@@ -108,34 +111,64 @@ gui_forms::LcdGauge
 
    .. cpp:function:: static const std::array<PropertyEntry, lcd_gauge_property_count>& lcd_gauge_property_entries() noexcept
 
+      The property table of :cpp:class:`LcdGauge <gui_forms::LcdGauge>`: :cpp:class:`GaugeBase <gui_forms::GaugeBase>`'s entries, then its own two, :cpp:member:`backlight <gui_forms::LcdGauge::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdGauge::lamp_color>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void on_value_changed() override
 
       *Protected.*
 
+      Overrides ``RangeControl::on_value_changed``: on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t lcd_gauge_property_count
 

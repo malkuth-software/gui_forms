@@ -1,12 +1,13 @@
 The help topic pane: one help page on paper, with its title over a rule,
 collapsible sections under topic bars, callouts, links and PNG images,
-tables, definition lists, code coloured by token, signatures and linked
+tables, definition lists, code colored by token, signatures and linked
 cards, with find in page.
 
 The book shows a `HelpPageModel` and scrolls vertically. It never opens a
-link itself: it raises `link_activated`, and its owner decides; a
-`HelpBookViewer` handles topic and popup links and offers external ones to
-the application. A `HelpBookSystem` docks a book beside a program's window.
+link itself: it raises `link_activated`, and the control or program that
+handles the event decides; a `HelpBookViewer` handles topic and popup links and offers external ones to
+the application. A `HelpBookSystem` docks a book beside a program's window. It takes the place of the topic
+pane of the HTML Help viewer that Windows Forms' `Help` class opens.
 
 Parameters
 ----------
@@ -40,6 +41,16 @@ find_position
 layout_passes
     How many times the screen layout has been made, for tests that prove a
     pointer move, a hover or a re-arrange lays nothing out.
+parts
+    The book's parts, in local coordinates with the scroll applied:
+    ScrollableControl's parts (``scrollable``); ``paper``, the whole
+    client area; ``title`` (absent without a title), ``rule`` and ``body``;
+    ``close`` while `close_visible`, hot under the pointer; and, for each
+    content part (``code_span``, ``code_block``, ``signature``,
+    ``signature_bar``, ``table_header``, ``table_cell``, ``card``,
+    ``find_match`` and the syntax parts ``keyword`` to ``directive``), its
+    first laid instance, absent when the page has none. The topic bars and
+    links are items (``topic_bar``, ``expander``, ``link_text``).
 
 Events
 ------
@@ -56,7 +67,7 @@ section_toggled
 link_hovered
     Raised when the pointer moves onto a link or off every link, with a
     `HelpLinkHover`: the page, the link's index or none, and its kind,
-    target and fragment, for an owner's status bar. It costs no layout.
+    target and fragment, for a status bar. It costs no layout.
 
 Methods
 -------
@@ -72,8 +83,12 @@ scroll_to_anchor
     Scrolls so the anchored block is at the top, opening the sections around
     it; false when no block has the anchor.
 set_section_open
-    Opens or closes a collapsible section; `section_open` says whether one
-    is open.
+    Opens or closes a collapsible section by its index, lays the page out
+    again and raises `section_toggled`; nothing for an index past the
+    page's sections or a section already in that state.
+section_open
+    Whether the collapsible section at an index is open; false for an index
+    past the page's sections.
 set_images
     Sets the PNG resources a body may show (``![alt](name.png)``), as
     `HelpBookImage` records: the name in the body, the registered image and
@@ -82,8 +97,12 @@ set_highlight
     Sets the words to mark with the search highlight, folded with
     `fold_help_text`.
 set_visited
-    Sets the topic targets shown as visited links; `mark_visited` adds one
-    and `visited` asks about one.
+    Sets the topic targets shown as visited links.
+mark_visited
+    Adds one topic target to the visited set and repaints; nothing when it
+    is already there.
+visited
+    Whether a topic target is in the visited set.
 move_focus
     Moves keyboard focus to the next or previous stop; false past the end.
 activate_link
@@ -108,8 +127,13 @@ find
     Marks every match of a query in the page's text (ASCII case folded
     unless matching case), makes the first the current one and scrolls it
     into view, opening the sections around it; returns the number of
-    matches. `find_next` and `find_previous` move the current match, wrapping
-    at the ends, and `clear_find` drops the marks.
+    matches. `find_next` makes the next match current, wrapping at the end.
+find_previous
+    Makes the previous match current, wrapping from the first to the last,
+    and scrolls it into view, opening the sections around it. Nothing when
+    there are no matches.
+clear_find
+    Drops every find mark: `find_count` and `find_position` become 0.
 
 See Also
 --------
@@ -136,8 +160,8 @@ The paper's look is the theme's: the parts ``paper``, ``title``, ``rule``,
 ``card`` (hot under the pointer) and ``find_match`` (the current match in
 the current state); the syntax parts ``keyword``, ``type``, ``function``,
 ``string``, ``number``, ``comment`` and ``directive``; and the topic
-items' ``topic_bar`` and ``expander``. Until a theme gives rules for them,
-they are drawn with the tool-tip family (the paper), the menu-item family
+items' ``topic_bar`` and ``expander``. Where the theme gives no rules for
+them, they are drawn with the tool-tip family (the paper), the menu-item family
 (topic bars), the card family (callouts, cells and cards), the panel family
 (header cells and code chips), the selection family (find marks) and the
 link families.

@@ -7,7 +7,7 @@
  * and on hover or tap draws only the trace layer. All CSS is scoped under
  * .od-root; the script defines no globals and makes no network requests.
  * A data-theme="light" or "dark" attribute on the mount element or any
- * ancestor overrides the reader's colour-scheme preference.
+ * ancestor overrides the reader's color-scheme preference.
  */
 (function () {
   "use strict";

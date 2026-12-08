@@ -66,8 +66,17 @@ gui_forms::FlagsValueEditor
          wider than the window. An open list is rebuilt at the new width.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+         them; ``content``, the text area showing the combination's label;
+         ``divider``, the line before the button; ``drop_down``, the button at the
+         right, 24 units wide; and ``disclosure``, its chevron.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+         plus ``open`` while the list is shown and ``closed`` otherwise, and
+         ``invalid`` or ``pending`` while ``visual_status`` is
+         :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
       **agrees_with_itself** : ``bool``, read-only
          Whether the drop-down's state agrees with itself (state hunt): open, its overlay is in the window with its list; closed, nothing is lifted into a Popup.
@@ -98,7 +107,7 @@ gui_forms::FlagsValueEditor
       :widths: 35 65
 
       * - :cpp:func:`flags_value_editor_property_entries <gui_forms::FlagsValueEditor::flags_value_editor_property_entries>`
-        -  
+        - The property table of :cpp:class:`FlagsValueEditor <gui_forms::FlagsValueEditor>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own four, ``enumeration_name``, ``flag_names``, ``none_name`` and ``checked_flags``.
 
    .. seealso::
 
@@ -112,7 +121,7 @@ gui_forms::FlagsValueEditor
          Edits the properties of a control, using this editor for flags.
 
       :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>`
-         The editor :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>` uses for colours.
+         The editor :cpp:class:`PropertyGrid <gui_forms::PropertyGrid>` uses for colors.
 
    .. rubric:: Notes
 
@@ -238,7 +247,18 @@ gui_forms::FlagsValueEditor
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, ``face`` and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes
+      them; ``content``, the text area showing the combination's label;
+      ``divider``, the line before the button; ``drop_down``, the button at the
+      right, 24 units wide; and ``disclosure``, its chevron.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+      plus ``open`` while the list is shown and ``closed`` otherwise, and
+      ``invalid`` or ``pending`` while ``visual_status`` is
+      :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
    .. cpp:function:: bool agrees_with_itself() const noexcept
 
@@ -263,46 +283,91 @@ gui_forms::FlagsValueEditor
 
    .. cpp:function:: static const std::array<PropertyEntry, flags_value_editor_property_count>& flags_value_editor_property_entries() noexcept
 
+      The property table of :cpp:class:`FlagsValueEditor <gui_forms::FlagsValueEditor>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its
+      own four, ``enumeration_name``, ``flag_names``, ``none_name`` and
+      ``checked_flags``.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view action_value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t flags_value_editor_property_count
 

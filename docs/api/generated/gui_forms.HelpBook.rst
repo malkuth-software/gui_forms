@@ -13,15 +13,16 @@ gui_forms::HelpBook
 
    ``#include <gui_forms/controls/help_book.hpp>`` (:src:`source <include/gui_forms/controls/help_book.hpp>`)
 
-   The help topic pane: one help page on paper, with its title over a rule, collapsible sections under topic bars, callouts, links and PNG images, tables, definition lists, code coloured by token, signatures and linked cards, with find in page.
+   The help topic pane: one help page on paper, with its title over a rule, collapsible sections under topic bars, callouts, links and PNG images, tables, definition lists, code colored by token, signatures and linked cards, with find in page.
 
    .. gf-preview:: controls/help_book
       :alt: A HelpBook as the stock specimen shows it, in the windows-professional theme.
 
    The book shows a :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>` and scrolls vertically. It never opens a
-   link itself: it raises :cpp:func:`link_activated <gui_forms::HelpBook::link_activated>`, and its owner decides; a
-   :cpp:class:`HelpBookViewer <gui_forms::HelpBookViewer>` handles topic and popup links and offers external ones to
-   the application. A :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>` docks a book beside a program's window.
+   link itself: it raises :cpp:func:`link_activated <gui_forms::HelpBook::link_activated>`, and the control or program that
+   handles the event decides; a :cpp:class:`HelpBookViewer <gui_forms::HelpBookViewer>` handles topic and popup links and offers external ones to
+   the application. A :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>` docks a book beside a program's window. It takes the place of the topic
+   pane of the HTML Help viewer that Windows Forms' ``Help`` class opens.
 
    *Status:* provisional.
 
@@ -67,6 +68,15 @@ gui_forms::HelpBook
          pointer move, a hover or a re-arrange lays nothing out.
 
       **parts** : ``Parts``, read-only
+         The book's parts, in local coordinates with the scroll applied:
+         ScrollableControl's parts (``scrollable``); ``paper``, the whole
+         client area; ``title`` (absent without a title), ``rule`` and ``body``;
+         ``close`` while :cpp:func:`close_visible <gui_forms::HelpBook::close_visible>`, hot under the pointer; and, for each
+         content part (``code_span``, ``code_block``, ``signature``,
+         ``signature_bar``, ``table_header``, ``table_cell``, ``card``,
+         ``find_match`` and the syntax parts ``keyword`` to ``directive``), its
+         first laid instance, absent when the page has none. The topic bars and
+         links are items (``topic_bar``, ``expander``, ``link_text``).
 
    :Events:
 
@@ -86,7 +96,7 @@ gui_forms::HelpBook
       **link_hovered** : ``Event<const HelpLinkHover&>``
          Raised when the pointer moves onto a link or off every link, with a
          :cpp:class:`HelpLinkHover <gui_forms::HelpLinkHover>`: the page, the link's index or none, and its kind,
-         target and fragment, for an owner's status bar. It costs no layout.
+         target and fragment, for a status bar. It costs no layout.
 
    :Inherited:
 
@@ -107,19 +117,19 @@ gui_forms::HelpBook
       * - :cpp:func:`scroll_to_anchor <gui_forms::HelpBook::scroll_to_anchor>`
         - Scrolls so the anchored block is at the top, opening the sections around it; false when no block has the anchor.
       * - :cpp:func:`section_open <gui_forms::HelpBook::section_open>`
-        -  
+        - Whether the collapsible section at an index is open; false for an index past the page's sections.
       * - :cpp:func:`find <gui_forms::HelpBook::find>`
         - Marks every match of a query in the page's text (ASCII case folded unless matching case), makes the first the current one and scrolls it into view, opening the sections around it; returns the number of matches.
       * - :cpp:func:`find_next <gui_forms::HelpBook::find_next>`
         - Makes the next (or previous) match current, wrapping, and scrolls to it.
       * - :cpp:func:`find_previous <gui_forms::HelpBook::find_previous>`
-        -  
+        - Makes the previous match current, wrapping from the first to the last, and scrolls it into view, opening the sections around it.
       * - :cpp:func:`clear_find <gui_forms::HelpBook::clear_find>`
-        -  
+        - Drops every find mark: :cpp:func:`find_count <gui_forms::HelpBook::find_count>` and :cpp:func:`find_position <gui_forms::HelpBook::find_position>` become 0.
       * - :cpp:func:`mark_visited <gui_forms::HelpBook::mark_visited>`
-        -  
+        - Adds one topic target to the visited set and repaints; nothing when it is already there.
       * - :cpp:func:`visited <gui_forms::HelpBook::visited>`
-        -  
+        - Whether a topic target is in the visited set.
       * - :cpp:func:`move_focus <gui_forms::HelpBook::move_focus>`
         - Moves keyboard focus to the next or previous stop; false past the end.
       * - :cpp:func:`activate_link <gui_forms::HelpBook::activate_link>`
@@ -137,13 +147,13 @@ gui_forms::HelpBook
       * - :cpp:func:`paint_print_band <gui_forms::HelpBook::paint_print_band>`
         - Paints a band of the print layout, from a top to a height in content coordinates, at an origin on a painter, clipped to the band.
       * - :cpp:func:`set_section_open <gui_forms::HelpBook::set_section_open>`
-        - Opens or closes a collapsible section; :cpp:func:`section_open <gui_forms::HelpBook::section_open>` says whether one is open.
+        - Opens or closes a collapsible section by its index, lays the page out again and raises :cpp:func:`section_toggled <gui_forms::HelpBook::section_toggled>`; nothing for an index past the page's sections or a section already in that state.
       * - :cpp:func:`set_images <gui_forms::HelpBook::set_images>`
         - Sets the PNG resources a body may show (``![alt](name.png)``), as :cpp:class:`HelpBookImage <gui_forms::HelpBookImage>` records: the name in the body, the registered image and its size.
       * - :cpp:func:`set_highlight <gui_forms::HelpBook::set_highlight>`
         - Sets the words to mark with the search highlight, folded with ``fold_help_text``.
       * - :cpp:func:`set_visited <gui_forms::HelpBook::set_visited>`
-        - Sets the topic targets shown as visited links; :cpp:func:`mark_visited <gui_forms::HelpBook::mark_visited>` adds one and :cpp:func:`visited <gui_forms::HelpBook::visited>` asks about one.
+        - Sets the topic targets shown as visited links.
 
    .. seealso::
 
@@ -175,8 +185,8 @@ gui_forms::HelpBook
    ``card`` (hot under the pointer) and ``find_match`` (the current match in
    the current state); the syntax parts ``keyword``, ``type``, ``function``,
    ``string``, ``number``, ``comment`` and ``directive``; and the topic
-   items' ``topic_bar`` and ``expander``. Until a theme gives rules for them,
-   they are drawn with the tool-tip family (the paper), the menu-item family
+   items' ``topic_bar`` and ``expander``. Where the theme gives no rules for
+   them, they are drawn with the tool-tip family (the paper), the menu-item family
    (topic bars), the card family (callouts, cells and cards), the panel family
    (header cells and code chips), the selection family (find marks) and the
    link families.
@@ -242,6 +252,16 @@ gui_forms::HelpBook
 
    .. cpp:function:: Parts parts() const
 
+      The book's parts, in local coordinates with the scroll applied:
+      ScrollableControl's parts (``scrollable``); ``paper``, the whole
+      client area; ``title`` (absent without a title), ``rule`` and ``body``;
+      ``close`` while :cpp:func:`close_visible <gui_forms::HelpBook::close_visible>`, hot under the pointer; and, for each
+      content part (``code_span``, ``code_block``, ``signature``,
+      ``signature_bar``, ``table_header``, ``table_cell``, ``card``,
+      ``find_match`` and the syntax parts ``keyword`` to ``directive``), its
+      first laid instance, absent when the page has none. The topic bars and
+      links are items (``topic_bar``, ``expander``, ``link_text``).
+
 
    .. rubric:: Events
 
@@ -265,7 +285,7 @@ gui_forms::HelpBook
 
       Raised when the pointer moves onto a link or off every link, with a
       :cpp:class:`HelpLinkHover <gui_forms::HelpLinkHover>`: the page, the link's index or none, and its kind,
-      target and fragment, for an owner's status bar. It costs no layout.
+      target and fragment, for a status bar. It costs no layout.
 
 
    .. rubric:: Methods
@@ -289,13 +309,15 @@ gui_forms::HelpBook
 
    .. cpp:function:: bool section_open(std::size_t section) const
 
+      Whether the collapsible section at an index is open; false for an index
+      past the page's sections.
+
    .. cpp:function:: std::size_t find(std::string_view query, bool match_case)
 
       Marks every match of a query in the page's text (ASCII case folded
       unless matching case), makes the first the current one and scrolls it
       into view, opening the sections around it; returns the number of
-      matches. :cpp:func:`find_next <gui_forms::HelpBook::find_next>` and :cpp:func:`find_previous <gui_forms::HelpBook::find_previous>` move the current match, wrapping
-      at the ends, and :cpp:func:`clear_find <gui_forms::HelpBook::clear_find>` drops the marks.
+      matches. :cpp:func:`find_next <gui_forms::HelpBook::find_next>` makes the next match current, wrapping at the end.
 
    .. cpp:function:: void find_next()
 
@@ -303,11 +325,22 @@ gui_forms::HelpBook
 
    .. cpp:function:: void find_previous()
 
+      Makes the previous match current, wrapping from the first to the last,
+      and scrolls it into view, opening the sections around it. Nothing when
+      there are no matches.
+
    .. cpp:function:: void clear_find()
+
+      Drops every find mark: :cpp:func:`find_count <gui_forms::HelpBook::find_count>` and :cpp:func:`find_position <gui_forms::HelpBook::find_position>` become 0.
 
    .. cpp:function:: void mark_visited(std::string_view target)
 
+      Adds one topic target to the visited set and repaints; nothing when it
+      is already there.
+
    .. cpp:function:: bool visited(std::string_view target) const noexcept
+
+      Whether a topic target is in the visited set.
 
    .. cpp:function:: bool move_focus(bool forward)
 
@@ -349,8 +382,9 @@ gui_forms::HelpBook
 
    .. cpp:function:: void set_section_open(std::size_t section, bool open)
 
-      Opens or closes a collapsible section; :cpp:func:`section_open <gui_forms::HelpBook::section_open>` says whether one
-      is open.
+      Opens or closes a collapsible section by its index, lays the page out
+      again and raises :cpp:func:`section_toggled <gui_forms::HelpBook::section_toggled>`; nothing for an index past the
+      page's sections or a section already in that state.
 
    .. cpp:function:: void set_images(std::vector<HelpBookImage> images)
 
@@ -365,77 +399,142 @@ gui_forms::HelpBook
 
    .. cpp:function:: void set_visited(std::vector<std::string> targets)
 
-      Sets the topic targets shown as visited links; :cpp:func:`mark_visited <gui_forms::HelpBook::mark_visited>` adds one
-      and :cpp:func:`visited <gui_forms::HelpBook::visited>` asks about one.
+      Sets the topic targets shown as visited links.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: bool paints_scrolled_content() const noexcept override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::paints_scrolled_content``: True for a control that paints content of its own at the scroll position (a text box's lines), which a copy of its children's pixels would not move: its scrolls repaint the viewport. False by default: the scroll position moves only the children this class arranges.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
 .. rubric:: Windows Forms correspondence
 

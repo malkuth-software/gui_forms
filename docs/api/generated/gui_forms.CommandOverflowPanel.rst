@@ -57,7 +57,7 @@ gui_forms::CommandOverflowPanel
          have specs. The value is dropped when the child leaves.
 
       **group_gap** : ``double``, default ``0.0``
-         Space between neighbouring groups that are shown, and between the last
+         Space between neighboring groups that are shown, and between the last
          group and the actuator. It must be finite and between 0 and 256.
 
       **overflow_actuator** : ``Control::Ptr``
@@ -90,11 +90,11 @@ gui_forms::CommandOverflowPanel
       :widths: 35 65
 
       * - :cpp:func:`overflow_child_property_entries <gui_forms::CommandOverflowPanel::overflow_child_property_entries>`
-        -  
+        - The child property table: one entry, :cpp:member:`group_spec <gui_forms::CommandOverflowPanel::group_spec>`, the property the panel provides to each direct child, as Windows Forms extender properties do.
       * - :cpp:func:`clear_overflow_actuator <gui_forms::CommandOverflowPanel::clear_overflow_actuator>`
         - Turns the actuator back into an ordinary child.
       * - :cpp:func:`command_overflow_panel_property_entries <gui_forms::CommandOverflowPanel::command_overflow_panel_property_entries>`
-        -  
+        - The property table of :cpp:class:`CommandOverflowPanel <gui_forms::CommandOverflowPanel>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own one, :cpp:member:`group_gap <gui_forms::CommandOverflowPanel::group_gap>`.
 
    .. seealso::
 
@@ -119,7 +119,7 @@ gui_forms::CommandOverflowPanel
    priority order, each only while the remaining minimum widths still do not
    fit. Once a group collapses, the actuator's width and one gap are reserved
    at the right end and the groups are fitted again into the space that is
-   left. Without an actuator, collapsed groups are simply hidden and
+   left. Without an actuator, collapsed groups are hidden and
    :cpp:func:`layout_snapshot <gui_forms::CommandOverflowPanel::layout_snapshot>` reports overflow.
 
    Collapse never changes a group's ``visible`` property. A collapsed group and a
@@ -212,7 +212,7 @@ gui_forms::CommandOverflowPanel
 
    .. cpp:member:: double group_gap
 
-      Space between neighbouring groups that are shown, and between the last
+      Space between neighboring groups that are shown, and between the last
       group and the actuator. It must be finite and between 0 and 256.
 
    .. cpp:function:: Control::Ptr overflow_actuator() const noexcept
@@ -241,30 +241,58 @@ gui_forms::CommandOverflowPanel
 
    .. cpp:function:: static const std::array<ChildPropertyEntry, overflow_child_property_count>& overflow_child_property_entries() noexcept
 
+      The child property table: one entry, :cpp:member:`group_spec <gui_forms::CommandOverflowPanel::group_spec>`, the property the
+      panel provides to each direct child, as Windows Forms extender
+      properties do. ``.form`` files and property tools read and write
+      :cpp:member:`group_spec <gui_forms::CommandOverflowPanel::group_spec>` through it; ``child_property_table`` returns it.
+
    .. cpp:function:: void clear_overflow_actuator()
 
       Turns the actuator back into an ordinary child.
 
    .. cpp:function:: static const std::array<PropertyEntry, command_overflow_panel_property_count>& command_overflow_panel_property_entries() noexcept
 
+      The property table of :cpp:class:`CommandOverflowPanel <gui_forms::CommandOverflowPanel>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then
+      its own one, :cpp:member:`group_gap <gui_forms::CommandOverflowPanel::group_gap>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: std::span<const ChildPropertyEntry> child_property_table() const noexcept override
 
+      Overrides ``Control::child_property_table``: The properties this type provides to its direct children (attached properties: study sections 10 and 15.4), stored here per child. Empty by default; a container returns its constant child table (join_property_tables puts a base's entries first).
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void child_leaving(const Control& child) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::child_leaving``: Called by remove_child and by the child's disposal while ``child`` is still this control's child, just before it leaves: a container erases what it stores for the child (its child property values), so a child added again starts from the defaults. It may not mutate the tree.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t overflow_child_property_count
 

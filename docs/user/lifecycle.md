@@ -1,11 +1,10 @@
-# Lifecycle
+# GUI.Forms window lifecycle
 
 GUI.Forms keeps four lifetimes apart on purpose: a control's retained
 identity, a window's host session, the native window the platform creates,
 and (for compatibility consumers on Windows) a leased native handle. Each has
 its own state machine, its own events and its own conformance tests, and the
-same portable trace is produced by every host. The full contract is recorded
-in ADR-014; this page is the working summary.
+same portable trace is produced by every host.
 
 ## Four identities
 
@@ -30,10 +29,11 @@ constructed → attached → close_authorized → closed → shutdown
 
 - `constructed → attached` on exactly one accepted attach event.
 - `attached` accepts resize, scale, display, activation, occlusion, input and
-  drag events, and a close request. A cancelled close stays `attached`.
+  drag events, and a close request. A canceled close stays `attached`.
 - An allowed close moves to `close_authorized`; input is suppressed from then
   on. A forced or native close may go straight to `closed`.
-- `closed` synchronously revokes dispatcher work, frame requests, pointer
+- `closed` synchronously revokes work posted to the window's
+  {term}`dispatcher`, frame requests, pointer
   capture and drag state. Only `shutdown` is accepted afterwards.
 - `shutdown` is terminal and detaches host services.
 
@@ -74,14 +74,10 @@ order, with `XMapRaised` as its presentation step.
 
 ## Attachment is a separate axis
 
-Controls move through `detached → attaching → attached → detaching →
-detached`, with `disposed` terminal, independently of the host phases. A
-control attaches when its subtree joins a window's root and detaches when
-removed; it never creates or destroys anything native. Attachment hooks are
-transactional: structural mutation during a notification is rejected, and a
-failed attach rolls the complete subtree back before the exception escapes.
-`UserControl::loaded()` fires once per instance on first attachment commit;
-`attachment_count()` counts every successful commit.
+A control's attachment (`detached → attaching → attached → detaching →
+detached`, with `disposed` terminal) runs independently of the host phases
+and creates or destroys nothing native. Its hooks and their order are in
+[GUI.Forms retained tree](retained-tree.md#tree-operations).
 
 ## Closing
 
@@ -92,7 +88,7 @@ becomes `close_authorized`, the host destroys the native window, and
 `closed` fires. Closing the primary window, the one window that has no owner
 and is not a tool window, ends the host session: the host closes the remaining windows and
 `Application::run` returns an `ApplicationResult`. A close requested from
-inside the `ready` callback is honoured before any synthetic or user input is
+inside the `ready` callback is honored before any synthetic or user input is
 delivered.
 
 `hide_on_close` turns the close gesture into `hide()`; the window stays
@@ -102,11 +98,11 @@ close, and `run` rejects those options for it with `invalid_argument`.
 
 ## Disposal
 
-Disposal is synchronous. `Component::dispose()` first marks the object
-`disposing` and revokes its owned subscriptions and work, then calls
-`on_dispose()`. The control hook detaches the subtree, releases retained
-resources and disposes children. Finally the component is marked `disposed`.
-A disposed control rejects mutation. Disposing
+Disposal is synchronous. `Component::dispose()` marks the object
+`disposing`, revokes its owned subscriptions and work, calls `on_dispose()`
+and marks it `disposed`; what a control's disposal releases is in
+[GUI.Forms retained tree](retained-tree.md#disposal). A disposed control
+rejects mutation. Disposing
 the root after `Application::run` returns is ordinary; disposing it while
 the window is `attached` detaches it from the live window first.
 
@@ -122,9 +118,10 @@ release. `IsHandleCreated` reports this lease and nothing else.
 
 ## Conformance cases
 
-The headless host and every native host must pass the same cases:
+The lifecycle conformance tests (in `malkuth-software/gui_forms_tests`)
+run the same cases against the headless host and every native host:
 activation or input before attach is rejected; duplicate attach is rejected;
-cancelled close returns to attached; allowed close suppresses input; closed
+a canceled close returns to attached; allowed close suppresses input; closed
 accepts only shutdown; the callback order is ready, input, closing, closed; a
 close requested during ready suppresses later input; pre-host posted
 callbacks run after attach and before presentation; nested posted callbacks

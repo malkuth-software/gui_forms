@@ -45,6 +45,17 @@ overlay_width : default ``240``
     The width of the list, from 80 to 1024; a width outside that range, or
     one that is not finite, throws `std::invalid_argument`. The list is never
     wider than the window. An open list is rebuilt at the new width.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, `face` and `edge`, as `Panel` publishes
+    them; `content`, the text area showing the combination's label;
+    `divider`, the line before the button; `drop_down`, the button at the
+    right, 24 units wide; and `disclosure`, its chevron.
+states
+    The published anatomy states, as fields: those of `ScrollableControl`,
+    plus `open` while the list is shown and `closed` otherwise, and
+    `invalid` or `pending` while `visual_status` is
+    `ControlVisualStatus::invalid` or `ControlVisualStatus::pending`.
 
 Events
 ------
@@ -56,12 +67,19 @@ drop_down_changed
     Raised after the list opens, with `true`, and after it closes, with
     `false`, however that happened.
 
+Methods
+-------
+flags_value_editor_property_entries
+    The property table of `FlagsValueEditor`: `Panel`'s entries, then its
+    own four, `enumeration_name`, `flag_names`, `none_name` and
+    `checked_flags`.
+
 See Also
 --------
 ComboBox : A drop-down list for choosing exactly one item.
 CheckedListBox : A list of items with check boxes, the control the drop-down shows.
 PropertyGrid : Edits the properties of a control, using this editor for flags.
-ColorValueEditor : The editor `PropertyGrid` uses for colours.
+ColorValueEditor : The editor `PropertyGrid` uses for colors.
 
 Notes
 -----

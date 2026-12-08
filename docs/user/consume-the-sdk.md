@@ -41,10 +41,9 @@ cmake --build build
 ```
 
 To require a version, name it after the package
-(`find_package(GUIForms <version> CONFIG ...)`); this SDK is version
-{{ gf_version }}.
+(`find_package(GUIForms <version> CONFIG ...)`).
 
-`examples/reference/` in the repository is a complete consumer of this shape
+{src}`examples/reference/` in the repository is a complete consumer of this shape
 and is built against the installed SDK by CI on every platform.
 
 A control type written as a `.control` document (a composite control) is
@@ -91,18 +90,26 @@ the form headers that name it, so its `USED_BY` lists those forms' sources.
 
 ## Components
 
-| Component | Target | Kind | Use it for |
+Each component `X` is the imported target `GUIForms::X`. A component the
+prefix lacks fails `find_package` at configure time, naming the build that
+provides it; [Build and install GUI.Forms from source](install.md) gives the
+build options, and `tools/build_sdk.py --features all` installs them all.
+
+| Component | Kind | Use it for | Installed when |
 |---|---|---|---|
-| `Threading` | `GUIForms::Threading` | static | `Worker`, `CancellationFlag`, the atomic thread pool. Linked by `Core`, `Application` and `Audio`. |
-| `Memory` | `GUIForms::Memory` | static | GUI.Forms' allocator seam over STXlib's allocator (`gui_forms/allocation/library_memory/library_memory.hpp`): `LibraryAllocator`, `LibraryAllocated`, the teardown reserve. Linked by `Core`, `Application`, `Audio` and `gui_forms_use_library_allocator`. |
-| `Core` | `GUIForms::Core` | static | The retained tree, events, invalidation, scheduling, resources and the portable host protocol, with no renderer and no native window. |
-| `Controls` | `GUIForms::Controls` | static | Stock controls over `Core`. Exports `Drawing`. |
-| `Drawing` | `GUIForms::Drawing` | static | Renderer-free geometry, colour, paths, raster storage and command recording. |
-| `Application` | `GUIForms::Application` | static | The native host for your platform, linked into your executable. Already contains `Core`, `Controls` and `Drawing`. |
-| `Audio` | `GUIForms::Audio` | static | PCM clips, Ogg decoding and a device backend. Links `Threading` and `Memory` only. |
-| `CAbi` | `GUIForms::CAbi` | shared | The C ABI (`gui_forms/c/gf_abi.h`), for C, C# and other languages: one self-contained library holding its own engine, the drawing ABI and, on Windows, the Win32 compatibility shim. A process uses it or a statically linked C++ engine, never both. |
-| `CAbiConformance` | `GUIForms::CAbiConformance` | static | The C ABI conformance kit ([Running the C ABI conformance kit](c-abi-conformance-kit)). |
-| `HostedClient` | `GUIForms::HostedClient` | static | The program end of hosted content: a program started by `make_hosted_content` links it, and nothing of the interface ([Content surfaces](content-surfaces.md)). |
+| `Threading` | static | `Worker`, `CancellationFlag`, the atomic thread pool. Linked by `Core`, `Application` and `Audio`. | always |
+| `Memory` | static | GUI.Forms' allocator seam over STXlib's allocator ({src}`include/gui_forms/allocation/library_memory/library_memory.hpp`): `LibraryAllocator`, `LibraryAllocated`, the teardown reserve. Linked by `Core`, `Application`, `Audio` and `gui_forms_use_library_allocator`. | always |
+| `Core` | static | The retained tree, events, invalidation, scheduling, resources and the portable host protocol, with no renderer and no native window. | always |
+| `Controls` | static | Stock controls over `Core`. Exports `Drawing`. | always |
+| `Drawing` | static | Renderer-free geometry, color, paths, raster storage and command recording. | always |
+| `Application` | static | The native host for your platform, linked into your executable. Already contains `Core`, `Controls` and `Drawing`. | a native host is enabled |
+| `Audio` | static | PCM clips, Ogg decoding and a device backend. Links `Threading` and `Memory` only. | `GUI_FORMS_BUILD_AUDIO` (on in CI and in `build_sdk.py`) |
+| `AudioLoopTransport` | interface | An `Audio` built with the loop transport: it carries the `GUI_FORMS_AUDIO_LOOP_TRANSPORT` definition `audio.hpp` needs to declare the transport, and installs `gui_forms/audio/loop_transport/`. | `GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT` with audio |
+| `TextMasks` | interface | The logical text-mask service, inside `Application` ([Development text targets](#development-text-targets)). | `GUI_FORMS_BUILD_TEXT_MASKS` with a native host |
+| `CAbi` | shared | The C ABI (`gui_forms/c/gf_abi.h`), for C, C# and other languages: one self-contained library holding its own engine, the drawing ABI and, on Windows, the Win32 compatibility shim. A process uses it or a statically linked C++ engine, never both. | a native host is enabled |
+| `CAbiConformance` | static | The C ABI conformance kit ([Run the C ABI conformance kit](c-abi-conformance-kit)). | with `CAbi` |
+| `HostedClient` | static | The program end of hosted content: a program started by `make_hosted_content` links it, and nothing of the interface ([Content surfaces](content-surfaces.md)). | macOS, Linux and Windows |
+| `GalleryModel`, `Lab`, `DemoControls` | static | The Gallery's model, which [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) builds the Gallery program from. | every SDK (`GUI_FORMS_INSTALL_GALLERY_MODEL` with `GUI_FORMS_INSTALL_LAB`, on by default) |
 
 `GUIForms::Module`, the C++20 module (below), is a target rather than a
 component: `find_package` defines it when the SDK was built with
@@ -118,9 +125,12 @@ Three consumer shapes follow from the table:
 - **C and C# programs** link (or load) `GUIForms::CAbi` alone, the one
   self-contained `gui_forms_abi` library, and not `Application`.
 
-[Install](install.md#package-components) lists the optional components
-(`TextMasks`, `AudioLoopTransport`, `GalleryModel`)
-and the build options that provide them.
+Link the optional components beside `Application`:
+
+```cmake
+find_package(GUIForms CONFIG REQUIRED COMPONENTS Application TextMasks Audio AudioLoopTransport)
+target_link_libraries(my_app PRIVATE GUIForms::Application GUIForms::TextMasks GUIForms::AudioLoopTransport)
+```
 
 ## Other languages
 
@@ -128,7 +138,7 @@ and the build options that provide them.
 |---|---|---|
 | C | The C ABI library, `GUIForms::CAbi`, self-contained, with the drawing ABI | {src}`include/gui_forms/c/` |
 | C# | `GuiForms.Interop` over the C ABI, and `GuiForms.Forms`, whose classes expose Windows Forms' protected `On*` hooks as virtuals; .NET 10 | {src}`bindings/csharp/` |
-| Python | [PyGUIForms](https://github.com/malkuth-software/pyguiforms): pure Python over the C ABI with `ctypes`, CPython 3.10 or later, one wheel per platform built from this repository's CI artifacts (not yet on PyPI) | [malkuth-software/pyguiforms](https://github.com/malkuth-software/pyguiforms) |
+| Python | [PyGUIForms](https://github.com/malkuth-software/pyguiforms): pure Python over the C ABI with `ctypes`, CPython 3.10 or later, one wheel per platform built from this repository's CI artifacts (not published on PyPI) | [malkuth-software/pyguiforms](https://github.com/malkuth-software/pyguiforms) |
 
 A process uses either the C ABI library or the statically linked C++
 engine, never both (below). The library's file names are in
@@ -136,16 +146,15 @@ engine, never both (below). The library's file names are in
 
 ## The one linking rule
 
-Never link `GUIForms::Core`, `Controls` or `Drawing` into a program that also
-links `GUIForms::Application`, directly or through an adapter library.
+Do not link `GUIForms::Core`, `Controls` or `Drawing` into a program that
+also links `GUIForms::Application`, directly or through an adapter library.
 `Application` already contains one copy of the retained engine; a second copy
-means two sets of control registries, two dispatchers and undefined
-behaviour. The package does not check this for you, so keep to the rule in
-your own CMake.
+means two sets of control registries, two window dispatchers and undefined
+behavior. No check enforces this, so keep to it in your own CMake.
 
 The rule has one practical consequence for component libraries. An audio
 adapter that only needs `Worker` and `AudioClip` links `GUIForms::Audio`,
-which exposes `Threading` without the core:
+which exposes `Threading` without `Core`:
 
 ```cmake
 add_library(audio_adapter STATIC audio_adapter.cpp)
@@ -161,9 +170,11 @@ engine, which every build has.
 
 - `TextMasks` is the `TextMasks` package component of a native-host build
   configured with `GUI_FORMS_BUILD_TEXT_MASKS`, such as
-  `tools/build_sdk.py --features all` (see
-  [Package components](install.md#package-components)). Installing a
-  hostless build with text masks stops with an error.
+  `tools/build_sdk.py --features all` ([Components](#components)). It
+  installs `gui_forms/text_mask.hpp`, `gui_forms/text_mask/` and the
+  prepared-text types, layout and service headers the text-mask API uses
+  for its vocabulary. Installing a hostless build with text masks stops with
+  an error.
 - `PreparedText` stays development-only. It exists only when your project
   adds the GUI.Forms source tree with `add_subdirectory` and turns
   `GUI_FORMS_BUILD_PREPARED_TEXT` on, and installing such a build stops with
@@ -203,8 +214,8 @@ copy of any routine and ships no GUI.Forms library beside it.
 
 | Consumer | Links | Ships |
 |---|---|---|
-| C++ | `GUIForms::Application` (or `Core` and `Controls` for a headless program): static archives. The installed `Application` is `lib/libgui_forms_application.a` (the engine, renderer and host, linked whole because its controls and themes register themselves at static initialization) and `lib/libgui_forms_application_deps.a` (Skia and the text stack), with `Threading`, STXlib (its state included) and the stx archives beside them | the executable alone. On macOS add `libc++.1.dylib`, `libc++abi.1.dylib` and `libunwind.1.dylib` from the runtime prefix to `Contents/Frameworks` only while the pinned runtime has no static archives |
-| C or C# | `GUIForms::CAbi`: the C ABI library, self-contained, with the drawing ABI (`gui_forms/drawing_c_api.h`) and its raster (installed by the drawing table's `raster_initialize`) in it | `gui_forms_abi1.dll` (which on Windows also exports the Win32 compatibility shim's user32 and gdi32 names), `libgui_forms_abi.so.1` or `libgui_forms_abi.1.dylib`, beside the executable (in `Contents/Frameworks` on macOS), and its `fonts/` licences |
+| C++ | `GUIForms::Application` (or `Core` and `Controls` for a headless program): static archives. The installed `Application` is `lib/libgui_forms_application.a` (the engine, renderer and host, linked whole because its controls and themes register themselves at static initialization) and `lib/libgui_forms_application_deps.a` (Skia and the text stack), with `Threading`, STXlib (its state included) and the stx archives beside them | the executable alone. On macOS add `libc++.1.dylib`, `libc++abi.1.dylib` and `libunwind.1.dylib` from the runtime prefix to `Contents/Frameworks` when the pinned runtime has no static archives |
+| C or C# | `GUIForms::CAbi`: the C ABI library, self-contained, with the drawing ABI (`gui_forms/drawing_c_api.h`) and its raster (installed by the drawing table's `raster_initialize`) in it | `gui_forms_abi1.dll` (which on Windows also exports the Win32 compatibility shim's user32 and gdi32 names), `libgui_forms_abi.so.1` or `libgui_forms_abi.1.dylib`, beside the executable (in `Contents/Frameworks` on macOS), and its `fonts/` licenses |
 
 A process uses either the C ABI library or a statically linked C++ engine,
 never both: each holds its own STXlib state (allocator, thread identities and
@@ -214,7 +225,7 @@ Windows, as GUI.Forms' programs are, so it needs no runtime DLL.
 ## What is exported
 
 A C++ program exports nothing of GUI.Forms: the archives are linked into it.
-The public headers still mark their declarations with `GUI_FORMS_API` and
+The public headers mark their declarations with `GUI_FORMS_API` and
 `GUI_FORMS_THREADING_API`; on Windows the marks are empty for the static
 archives, and on macOS and Linux they are default visibility, so your own
 export policy decides. The C ABI library exports exactly the `gf_*` entry
@@ -238,10 +249,10 @@ GUI.Forms, has undefined results:
   and `index` are the exceptions: GUI.Forms survives macros of those names.
 
 Any other macro cannot change what GUI.Forms means. A test
-(`tests/hostile_macros/` in gui_forms_tests) defines every other identifier GUI.Forms' headers
+(`tests/hostile_macros/` in the `malkuth-software/gui_forms_tests` repository) defines every other identifier GUI.Forms' headers
 use as a macro that fails the compile, then uses GUI.Forms, and must compile.
 
-GUI.Forms' headers do not remove or change your macros. Your own code still
+GUI.Forms' headers do not remove or change your macros. Your own code
 reads them: if `<windows.h>` has made `near` an empty macro, your code cannot
 spell `HorizontalAlignment::near` either.
 
@@ -265,8 +276,9 @@ target_link_libraries(my_forms PRIVATE GUIForms::Module)
 import gui_forms;
 ```
 
-It needs CMake 3.28 or later with Ninja or Visual Studio, and Clang 17+, GCC
-14+ or MSVC 17.4+. A target that imports the module compiles without GNU
+It needs CMake 3.28 or later with Ninja 1.11 or later or a Visual Studio
+generator, and `clang-scan-deps` beside the toolchain file's clang, which
+CMake uses to scan module dependencies. A target that imports the module compiles without GNU
 extensions (`CXX_EXTENSIONS OFF`): its interface unit is compiled as
 `-std=c++20`, and Clang will not import it into a `gnu++20` unit, CMake's
 default. The interface unit is compiled with your build's flags and none of
@@ -303,11 +315,11 @@ date. The C ABI headers carry a smaller shield of their own
 (`gui_forms/c/gf_c_shield_begin.h`), covering only the names they use; inside
 your shield it does nothing.
 
-## The linker and link-time optimisation
+## The linker and link-time optimization
 
 Every platform links with lld of the pinned LLVM release: `lld-link` on
-Windows, `ld64.lld` on macOS (the patched build template_harness pins,
-which the SDK's toolchain file downloads once from its public release and
+Windows, `ld64.lld` on macOS (a patched build GUI.Forms pins, which the
+SDK's toolchain file downloads once from its public release and
 checks by SHA-256, with the `pinned_lld/` files installed beside it) and
 `ld.lld` on Linux
 (apt.llvm.org's `lld-22`, Alpine's `lld22`). The toolchain file names it by
@@ -319,7 +331,7 @@ beside clang.
 
 The installed archives hold plain machine code, not LLVM bitcode, on every
 platform, so your link does no code generation for GUI.Forms and takes
-seconds. Link-time optimisation is your program's own choice for its final
+seconds. Link-time optimization is your program's own choice for its final
 release build:
 
 - for your own code, turn on CMake's `INTERPROCEDURAL_OPTIMIZATION` for
@@ -340,18 +352,16 @@ must be compiled the same way. See
 
 ## Fonts
 
-Controls never consult the host font catalogue; they draw only the bundled
-faces. The faces are compiled into the GUI.Forms library as one font pack, so
-a program needs no font files beside it. Native SDK builds install the faces'
-licences and attribution at `GUIForms_FONT_DIR` (`share/GUIForms/fonts` under
-the prefix); ship those licence files with your package. See
-[Text engine](text-engine) for the fixed font set.
+The faces are compiled into the library, so a program ships no font files,
+only their licenses, installed at `GUIForms_FONT_DIR`
+([GUI.Forms factory bundle](factory-bundle.md)).
 
 ## Rebuild consumers with the SDK
 
-The public C++ surface is pre-1.0. Object layouts of `Component`, `Event`
-slots, `Control` and several controls change between releases, so a consumer
-compiled against one SDK is not binary compatible with the next. Rebuild your
-application whenever you install a new SDK, and keep the toolchain file the
-same on both sides. Header-aware compiler caches invalidate stale objects
-automatically; importing a cache does not repair an ABI mismatch.
+GUI.Forms does its best not to make breaking changes, it is moving toward a
+stable ABI, and there have been few changes since 1.0. The C++ surface
+carries no binary compatibility between SDK builds: object layouts of
+`Component`, `Event` slots, `Control` and several controls can differ, so
+rebuild your application whenever you install a new SDK, and keep the
+toolchain file the same on both sides. Header-aware compiler caches
+invalidate stale objects; importing a cache does not repair an ABI mismatch.

@@ -1,8 +1,8 @@
 Underlined text that the user clicks like a hyperlink.
 
-A link label shows its caption in the theme's link colour with an underline.
+A link label shows its caption in the theme's link color with an underline.
 Clicking it, pressing Space or Enter while it has focus, or pressing its
-mnemonic marks it visited, which changes it to the visited-link colour, and
+mnemonic marks it visited, which changes it to the visited-link color, and
 then raises `clicked`; the application does the navigation, such as showing a
 help page or opening details. The whole caption is one link. Use a `Label`
 for text that does nothing, and a `Button` for an action that should look
@@ -20,9 +20,17 @@ text
 Properties
 ----------
 visited : default ``false``
-    Whether the link draws in the visited colour. Activation sets it to true;
+    Whether the link draws in the visited color. Activation sets it to true;
     set it back to false yourself if the target can become new again. It
     raises no event.
+parts
+    The geometry of the published parts, as fields: `region`; `label`, the
+    text's line box on the baseline, inset 2 units from the left; `underline`,
+    the 1-unit stroke 1.5 units below the baseline, as wide as the text;
+    and `focus`, the whole control.
+states
+    The published anatomy states, as fields: `ButtonBase`'s, plus `visited`
+    while `visited` is set.
 
 See Also
 --------
@@ -35,15 +43,15 @@ Notes
 When the user activates the link, `visited` becomes true first and `clicked`
 is raised afterwards, so a handler already sees the visited state.
 
-The link is drawn as one line of text at the left, vertically centred, with
-an underline as wide as the text, in the text colour of the theme's `link`
+The link is drawn as one line of text at the left, vertically centered, with
+an underline as wide as the text, in the text color of the theme's `link`
 recipe family, or of `visited_link` once visited, for the control's state:
 the built-in theme gives every enabled state its compatibility style's
-`link` or `visited_link` colour (hover does not change it) and the disabled
+`link` or `visited_link` color (hover does not change it) and the disabled
 state its `disabled_text`. A style set with `set_style` keeps its own
 `link`, `visited_link` and `disabled_text` outside high contrast. The
 ``underline`` part is drawn by the ``glyph`` role with the ``underline``
-mark, in the text's colour. A link draws no plate. It does not draw the inherited
+mark, in the text's color. A link draws no plate. It does not draw the inherited
 `image`, and ignores `text_alignment` and multi-line captions. A focus
 rectangle is drawn around it when it has keyboard focus.
 

@@ -228,7 +228,7 @@ gui_forms::Component
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Component``. Members declared here and by the counterpart: 11 supported, 0 deferred, 0 excluded, 9 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Component``. Members declared here and by the counterpart: 11 supported, 2 deferred, 5 excluded, 2 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -246,27 +246,27 @@ Counterpart: ``Component``. Members declared here and by the counterpart: 11 sup
    * - property
      - ``CanRaiseEvents``
      - none
-     - unclassified (unmatched)
+     - excluded: A designer hook; GUI.Forms components always raise their events.
    * - property
      - ``Container``
      - none
-     - unclassified (unmatched)
+     - deferred: A component does not name the \`ComponentContainer\` that holds it.
    * - property
      - ``DesignMode``
      - none
-     - unclassified (unmatched)
+     - excluded: Design-time state; GUI.Forms has no designer host.
    * - property
      - ``Events``
      - none
-     - unclassified (unmatched)
+     - excluded: Events are typed members of each class, not entries in an EventHandlerList.
    * - property
      - ``Site``
      - none
-     - unclassified (unmatched)
+     - excluded: Design-time siting; GUI.Forms has no designer host.
    * - event
      - ``Disposed``
      - none
-     - unclassified (unmatched)
+     - deferred: Component raises no disposed event; a type overrides \`Component::on_dispose\`.
    * - method
      - ``Dispose``
      - ``dispose``
@@ -274,7 +274,7 @@ Counterpart: ``Component``. Members declared here and by the counterpart: 11 sup
    * - method
      - ``GetService``
      - none
-     - unclassified (unmatched)
+     - excluded: A design-time service lookup through the site; GUI.Forms has no designer host.
    * - property
      - GUI.Forms-only
      - ``component_state``

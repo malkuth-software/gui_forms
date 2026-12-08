@@ -7,7 +7,7 @@ while the focus cue is showing. A tool tip shows nothing itself.
 `set_tool_tip` writes the control's text, and the timing and policy
 properties read and change the window's `ToolTipSettings`, which every tool
 tip of the window shares: the last value set holds. Text controls (a text
-box, a combo box's edit field) show their text as light grey hint text in the
+box, a combo box's edit field) show their text as light gray hint text in the
 empty field instead of a bubble when they receive focus. Data items (list
 rows, tree nodes) have no tooltips; a list reveals cut-off text in place.
 Controls with parts of their own interface (a strip's items, a tab control's
@@ -76,7 +76,7 @@ tool_tip
     A control's tooltip text, whoever set it, or an empty string.
 remove_tool_tip
     Clears the text this tool tip set on a control, closing its tooltip and
-    cancelling a pending one. Returns false, changing nothing, when this
+    canceling a pending one. Returns false, changing nothing, when this
     tool tip set none there.
 clear
     Clears the text this tool tip set on every control.

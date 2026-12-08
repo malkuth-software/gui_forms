@@ -25,7 +25,7 @@ view : default ``ListViewView::details``
     (rows filled left to right). A tile shows the large icon at its left
     and, beside it, the item's text over one line for each column after the
     first whose sub-item is not empty, as many as the tile's height has
-    room for; the block of lines is centred on the tile.
+    room for; the block of lines is centered on the tile.
 columns
     The details view's columns. `set_columns` replaces them and throws
     `std::invalid_argument` for a repeated ID or one that breaks the
@@ -112,6 +112,30 @@ label_edit_index
     The item in edit, or none.
 label_editor
     The `TextBox` of a label edit, or null before the view's first edit.
+activation : default ``ListViewActivation::standard``
+    How the user activates an item, raising `item_activated` (Windows
+    Forms' `Activation`): ``standard`` on a double click, ``one_click`` on a
+    single click, ``two_click`` on a click of the item that was already
+    selected and focused; a double click also activates in ``standard`` and
+    ``two_click``. In ``one_click`` and ``two_click`` the pointer over an
+    item shows the hand cursor (Windows Forms' hot tracking). Enter and the
+    accessibility press activate in every mode. Throws
+    `std::invalid_argument` for an unknown value.
+header_style : default ``ListViewHeaderStyle::clickable``
+    The details view's column headers (Windows Forms' `HeaderStyle`):
+    ``clickable`` headers raise `column_click` and show their pressed and
+    hot states; ``nonclickable`` headers are shown and can be resized but
+    do not respond to clicks or publish a press action; ``none`` shows no
+    header row, and the items start at the top of the view. Throws
+    `std::invalid_argument` for an unknown value.
+parts
+    The view's parts and where they lie, in local coordinates after layout,
+    mirrored right to left: ``region``, ``well`` and ``focus``, the view's
+    field; ``header``, the column header row of the details view;
+    ``vertical_scroll_bar``, ``horizontal_scroll_bar`` and
+    ``scroll_corner``; ``insertion_mark``, the bar of a shown insertion
+    mark, absent without one; and ``label_editor``, the `TextBox` of a
+    label edit, absent while no item is in edit.
 realized_items
     The visible items' parts and states, in paint order.
 realized_sub_items
@@ -141,8 +165,9 @@ selection_changed
     program. It carries the selected count and the focused item; read the
     indices with `selected_indices`.
 item_activated
-    Raised on a double click, on Enter, and on the accessibility press of an
-    item in a view without check boxes.
+    Raised when the user activates an item as `activation` sets (a double
+    click by default), on Enter, and on the accessibility press of an item
+    in a view without check boxes.
 item_checking
     Raised before the user toggles a check box. A handler may cancel the
     change or alter its new value. In virtual mode the handler stores the new
@@ -160,7 +185,7 @@ before_label_edit
     label. A handler may cancel, and the item stays out of edit.
 after_label_edit
     Raised once for each ended label edit, after the editor has closed, with
-    the edited text as the label, or no label when the edit was cancelled. A
+    the edited text as the label, or no label when the edit was canceled. A
     handler may cancel to refuse the text, and the item keeps its text;
     otherwise the label becomes an ordinary item's text. In virtual mode the
     handler stores the label in the application's data.
@@ -205,7 +230,7 @@ begin_label_edit
     after committing any other edit: raises `before_label_edit`, scrolls the
     item into view and places the editor, with the item's text selected,
     over its ``text`` part. Returns false when `label_edit` is off, the view
-    does not show the item, or a handler cancelled or changed the items.
+    does not show the item, or a handler canceled or changed the items.
     Throws `std::out_of_range` for an index past the end.
 end_label_edit
     Commits the edit in progress, if any.
@@ -225,6 +250,16 @@ insertion_mark_at
     `InsertionMark.NearestIndex`), with the point clamped into the item
     area: the item under or nearest it, and after it when the point is past
     the item's middle across the gap. None when no item is shown.
+initialize_control_tree
+    Creates the two scroll bars, which scroll with the pointer and take no
+    focus. `make_control` calls it; do not call it yourself.
+list_view_property_entries
+    The property table of `ListView`: `Control`'s entries, then its own
+    eleven (`view`, `check_boxes`, `multi_select`, `full_row_select`,
+    `font`, `tile_size`, `show_groups`, `default_group_header`,
+    `label_edit`, `activation` and `header_style`). `property_table`
+    returns it; `.form` files and property tools read and write those
+    properties by name through it.
 
 See Also
 --------
@@ -271,7 +306,7 @@ selection and Control moves the focus without selecting. Space toggles the
 focused item's check box (or selects it without check boxes); Control and
 Space toggles its selection; Control and A selects everything; Enter
 activates. Typing the first letters of an item's text selects the next
-matching item; virtual views do not search yet.
+matching item; a virtual view has no type-ahead.
 
 With `label_edit` on, F2 begins editing the focused item's label in a
 `TextBox` over its text. So does a slow second click, as in Windows: a
@@ -311,9 +346,9 @@ follow the shown order. Accessibility publishes each shown group as a
 in the shown order. Groups do not collapse, and group footers, subtitles
 and task links are not provided.
 
-Not supported yet: item tooltips, hot-tracking activation, column
-reordering, type-ahead in virtual mode, and wrapping large-icon labels
-over two lines.
+Limits against Windows Forms: items have no tooltips, columns are not
+reordered by dragging their headers, a virtual view has no type-ahead, and
+an item's label is cut to one line in every view, large icons included.
 
 Examples
 --------

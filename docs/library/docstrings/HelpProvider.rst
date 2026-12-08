@@ -87,7 +87,7 @@ request_help
     `request_help(control, position, keyboard_initiated = false)` requests
     help for a control as F1 does, and returns whether a handler handled it.
     It returns false without raising anything when the control does not offer
-    help. For a keyboard request, the position becomes the centre of the
+    help. For a keyboard request, the position becomes the center of the
     control in window coordinates.
 
 See Also

@@ -305,15 +305,31 @@ gui_forms::MasterDetailView
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

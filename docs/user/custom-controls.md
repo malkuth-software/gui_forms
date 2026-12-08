@@ -3,11 +3,11 @@
 GUI.Forms is a retained toolkit, and so is every program built on it: the
 window keeps the controls, their state and their layout, and works only when
 something changed. A control of your own takes part in the same model. This
-page is a short guide to writing one. Each section points to the page that
+page is the guide to writing one. Each section points to the page that
 covers its subject in full.
 
 The example used throughout is `LinkPage` in
-[`examples/link_page`](https://github.com/malkuth-software/gui_forms/tree/main/examples/link_page):
+{src}`examples/link_page`:
 a scrolling page of wrapped paragraphs with links, painted by the control
 itself. Its headless test, `gui_forms_link_page_example_tests`, runs with
 the GUI.Forms tests.
@@ -18,7 +18,7 @@ Most programs need no control of their own. Before you write one, search:
 
 - [Controls by function](../controls/generated/by-function) and the
   [API reference](../api/index), by what you want to show or edit;
-- the headers, `include/gui_forms/controls/`, for a name or a property
+- the headers, {src}`include/gui_forms/controls/`, for a name or a property
   (`rg -l "word_wrap" include/gui_forms/controls`);
 - this guide's other pages, for a mechanism that already does the work
   ([Styled text](styled-text), [Content surfaces](content-surfaces),
@@ -37,8 +37,8 @@ Some controls that are easy to overlook:
 | Stock controls composed into one unit | `UserControl` ([Extension objects](../dev/architecture.md#extension-objects)) |
 
 Write a control when you can say why none of these fits. If one nearly
-fits, extending it in GUI.Forms usually serves every program better than a
-second control in yours.
+fits, extend it in GUI.Forms rather than adding a second control to your
+program.
 
 ## The model
 
@@ -79,8 +79,8 @@ void LinkPage::ensure_layout(const double flow_width) {
 (`text_font`), the window's text metrics provider and its scale. A setter
 that changes the content increments the revision and invalidates, so the
 next arrange flows again; nothing else does. `TextBox::ensure_multiline_layout`
-(`src/controls/panel/text_box/text_box_scroll.cpp`) and
-`RichTextBox::ensure_layout` (`src/controls/panel/rich_text_box/rich_text_box_layout.cpp`)
+({src}`src/controls/panel/text_box/text_box_scroll.cpp`) and
+`RichTextBox::ensure_layout` ({src}`src/controls/panel/rich_text_box/rich_text_box_layout.cpp`)
 follow the same pattern.
 
 Paint with the font the layout was made with (the key's), so the painted
@@ -148,20 +148,20 @@ measures and paints only the rows near the viewport
 ## Reading your look
 
 Read a look from the resolved product, not from the theme. The calls are
-in `gui_forms/control/product/resolved_product.hpp`, namespace
+in {src}`include/gui_forms/control/product/resolved_product.hpp`, namespace
 `gui_forms::product`, and take your control:
 
 - `floor_recipe(*this, role, context)`: the family's recipe before rules;
 - `part_recipe(*this, role, context[, states[, part[, control_type]]])`: the
   recipe with your control's rules in place;
 - `part_font(*this, own[, part, states])` and `typography(*this)`: fonts;
-- `part_plan(*this, part)`: what the engine would draw for a part;
+- `part_plan(*this, part)`: what the {term}`theme engine` would draw for a part;
 - `structure(*this)`, `scroll_arrows(*this)`, `accent_colour(*this, index)`,
   `accent_ramp_size(*this)` and `basic_style(*this)`: the theme-wide values;
 - `declares_clarity`, `content_effect` and `canvas_look`.
 
 They answer what `effective_theme()` would, resolved for your control. No
-stock control asks `effective_theme()` for a look any more.
+stock control asks `effective_theme()` for a look.
 `product::theme_of(*this)` returns the theme itself. Use it only for the
 theme's own work, such as compiling a sheet against it, or as the identity
 you key a kept result by.
@@ -190,7 +190,7 @@ named, as `follow_framework_states` does.
 
 ## Following the framework's states
 
-Your paint routine runs in describe, when your control owes its
+Your paint routine runs in the frame's {term}`describe step <describe>`, when your control owes its
 description and is shown
 ([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
 A hover, a focus change, the focus cue and an enablement change record a
@@ -205,7 +205,7 @@ MyControl::MyControl(StableId id) : Control(std::move(id)) {
 
 Then the frame presents a specification your control already described
 in the new states, and your routine runs only for states it has not
-described yet. The declaration holds for exactly the type named: a class derived from
+described. The declaration holds for exactly the type named: a class derived from
 yours does not follow until it declares so too. A type whose look on an
 enablement change is more than its states (a glow that restarts) calls
 `decline_enablement_following()` as well.
@@ -223,7 +223,7 @@ Declare it when all of these hold:
 
 A setter that changes only your published states (pressed, checked,
 selected) calls `invalidate_states()` instead of `invalidate(Dirty::paint)`.
-It records a state mark, decided once at the settle from your final
+It records a state mark, decided once at the frame's {term}`settle step <settle>` from your final
 states, so a release and a check in one click are one decision. A write
 that changes anything else your routine reads (a value, a text, a hover
 between your own parts, a motion it starts) is a paint mark. Run your tests
@@ -298,7 +298,7 @@ routines recorded.
 - `mark_items_moved()` says a scroll moved your rows and changed none
   ([Rows that scroll](#rows-that-scroll)).
 - A write that changes what your parts are made of (classes, inline style,
-  look, fonts, colours) is a style mark: your kept look is resolved again.
+  look, fonts, colors) is a style mark: your kept look is resolved again.
   The stock setters make it; your own setter for such a fact calls
   `invalidate(invalidation::content)`.
 
@@ -311,7 +311,7 @@ under the same state, and their shared payloads draw the same:
 - a part raster by its content digest (extent, scale and bytes);
 - a material, a group effect and batched marks by value;
 - a prepared text by its key, its bytes and its layout authority;
-- an image by its id and its revision in the registry (replacing, updating
+- an image by its ID and its revision in the registry (replacing, updating
   or patching an image advances its revision);
 - a live surface by identity.
 
@@ -321,9 +321,9 @@ your state alone, so that equal state gives equal commands.
 
 ## Geometry reports
 
-`visual_outsets` and `child_viewport_rectangle` are published: the settle
+`visual_outsets` and `child_viewport_rectangle` are published: the settle step
 samples them at your control's marks, at its arrange and after its routines
-run, and the presenter reads the sample. An override's answer may change
+run, and the window's {term}`presenter` reads the sample. An override's answer may change
 only together with a mark on the control (an `invalidate` of any kind) or
 with its arranged size. An answer that changes on a state of your own
 without a mark is a bug; under published checking the sample is compared
@@ -357,7 +357,7 @@ others. Test the largest content your program ships, with four checks:
 
 - **Pointer motion.** Scroll to the middle and move the pointer 100 times
   over the control. `measure_pointer_motion`
-  (`gui_forms/layout/diagnostics/pointer_motion_probe.hpp`) does both and
+  ({src}`include/gui_forms/layout/diagnostics/pointer_motion_probe.hpp`) does both and
   returns what the moves cost; a retained control answers
   `lays_out_nothing()`.
 - **Scroll.** Wheel and `scroll_to` move the view and flow nothing.
@@ -379,7 +379,7 @@ require(page.flow_count() == flows, "and flow no text");
 
 ## The example
 
-`examples/link_page` holds the control (`link_page.hpp`, `link_page.cpp`), a
+{src}`examples/link_page` holds the control (`link_page.hpp`, `link_page.cpp`), a
 generated document (`sample_document.cpp`) and a program that opens it:
 
 ```sh

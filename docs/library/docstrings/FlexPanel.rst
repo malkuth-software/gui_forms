@@ -13,7 +13,7 @@ migrating Windows Forms designs.
 
 A child's record can also position it, as CSS's `position` does. A
 relative child is offset by its insets after layout without moving its
-neighbours. An absolute child leaves the flow and is placed by its insets,
+neighbors. An absolute child leaves the flow and is placed by its insets,
 size and margins in the padding box of its nearest positioned box: this
 panel when its own parent positions it, otherwise a positioned ancestor,
 or the window's client area. When that box is not this panel, the window
@@ -40,7 +40,7 @@ justify_content : default ``LayoutAlignment::normal``
     `end`, `flex_start`, `flex_end`, `center`, `space_between`,
     `space_around` or `space_evenly`. `normal` and `stretch` behave as
     `flex_start`. When the items overflow the line, the three
-    distributions start at the start; a lone item is centred by
+    distributions start at the start; a lone item is centered by
     `space_around` and `space_evenly`.
 align_content : default ``LayoutAlignment::normal``
     How the lines share the panel's cross space, with the values of
@@ -78,6 +78,9 @@ set_item_layout
 item_layout
     The child's item layout, or the default one for a child without its
     own record or a control that is not a direct child.
+flex_panel_property_entries
+    The property table of `FlexPanel`: `ScrollableControl`'s entries, then
+    its own one, `style`.
 
 See Also
 --------

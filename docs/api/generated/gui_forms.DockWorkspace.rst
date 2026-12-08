@@ -26,6 +26,11 @@ gui_forms::DockWorkspace
    :cpp:class:`DockSite <gui_forms::DockSite>` shows the main site in a window; once :cpp:func:`attach_windows <gui_forms::DockWorkspace::attach_windows>` binds the
    main window, the workspace opens one owned floating window per floating
    site. Use it for an application with tool panels around a document area.
+   Windows Forms has no docking; the workspace covers what the DockPanel Suite
+   library's ``DockPanel`` offers Windows Forms programs, and gives a :cpp:class:`Window <gui_forms::Window>`
+   its multiple document interface (``IsMdiContainer``, ``MdiChildren``,
+   ``LayoutMdi``), whose MDI children are documents of the main site's document
+   area.
 
    *Status:* provisional.
 
@@ -37,29 +42,52 @@ gui_forms::DockWorkspace
    :Properties:
 
       **close_prompt** : ``DockClosePrompt``, default ``DockClosePrompt::each``
-         How the program is asked before documents close at the user's request
-         (owner decision DK-31): one ``document_closing`` event per document, in
-         order, or (``combined``) one event for all of them.
+         How the program is asked before documents close at the user's request:
+         one ``document_closing`` event per document, in order, or
+         (``combined``) one event for all of them.
 
       **flyout_opening** : ``DockFlyoutOpening``, default ``DockFlyoutOpening::hover_or_click``
-         What opens an auto-hidden panel's flyout from its side tab (owner
-         decision DK-27, E1-1): resting the pointer on the tab or clicking it, or
-         (``click``) only clicking it.
+         What opens an auto-hidden panel's flyout from its side tab: resting the
+         pointer on the tab or clicking it, or (``click``) only clicking it.
+         Hover opens a flyout only while :cpp:func:`auto_hide_opens_on_hover <gui_forms::DockWorkspace::auto_hide_opens_on_hover>` is also
+         true.
 
       **stable_id** : ``std::string``, read-only
+         The identity given to the constructor, used in diagnostics. The
+         :cpp:class:`DockSite <gui_forms::DockSite>` at the root of each floating window, and that window, are
+         named ``<stable_id>.floating.<site id>``.
 
       **layout** : ``DockLayout``, read-only
          The layout. Restrictions, dock groups, the workspace lock, saving and
          restoring go through it directly; register panels through
          :cpp:func:`register_panel <gui_forms::DockWorkspace::register_panel>` so that their titles and factories are known.
 
-      **floats_shown_while_inactive** : ``bool``
+      **floats_shown_while_inactive** : ``bool``, default ``false``
+         Whether floating windows stay shown while the application is inactive,
+         as Windows Forms' owned forms do. False leaves it to the host's
+         floating policy, which hides a floating tool window and keeps a
+         floating document window shown. :cpp:func:`set_floats_shown_while_inactive <gui_forms::DockWorkspace::set_floats_shown_while_inactive>`
+         applies it to the open floating windows at once;
+         :cpp:func:`set_floating_window_shown_while_inactive <gui_forms::DockWorkspace::set_floating_window_shown_while_inactive>` overrides it for one
+         floating site.
 
-      **document_tabs_shown** : ``bool``
+      **document_tabs_shown** : ``bool``, default ``true``
+         Whether document stacks show their tab strip. False is a single
+         document interface (DockPanel Suite's ``DocumentStyle.DockingSdi``):
+         each document stack shows its selected document without tabs.
+         :cpp:func:`set_document_tabs_shown <gui_forms::DockWorkspace::set_document_tabs_shown>` realizes the sites again at once.
 
-      **auto_hide_opens_on_hover** : ``bool``
+      **auto_hide_opens_on_hover** : ``bool``, default ``true``
+         Whether resting the pointer on an auto-hidden panel's side tab opens its
+         flyout; false leaves only a press, as :cpp:member:`flyout_opening <gui_forms::DockWorkspace::flyout_opening>` ``click`` does.
+         :cpp:func:`set_auto_hide_opens_on_hover <gui_forms::DockWorkspace::set_auto_hide_opens_on_hover>` sets it, effective from the next hover.
 
-      **area_background** : ``stxlib::Optional<Color>``
+      **area_background** : ``stxlib::Optional<Color>``, default none
+         The color the sites paint the document area's well with, in place of
+         the theme's (DockPanel Suite's ``DockBackColor``); none uses the
+         theme's. High contrast withdraws it. :cpp:func:`set_area_background <gui_forms::DockWorkspace::set_area_background>` takes an
+         optional color and repaints the sites; a plain :cpp:class:`Color <gui_forms::Color>` does not
+         compile.
 
       **closable_documents** : ``std::vector<DockPanelId>``, read-only
          The placed documents that may close, the main site's in tree and tab
@@ -75,7 +103,7 @@ gui_forms::DockWorkspace
 
       **save_layout** : ``DockLayoutWriteResult``, read-only
          The layout as XML (``DockLayout::write_xml``), on the program's request;
-         the workspace never saves on its own (owner decision DK-33).
+         the workspace never saves on its own.
 
       **named_layouts** : ``std::span<const DockNamedLayout>``, default empty
          The layouts saved by name (:cpp:class:`DockNamedLayout <gui_forms::DockNamedLayout>`: a name and the layout's
@@ -116,10 +144,20 @@ gui_forms::DockWorkspace
       **site** : ``DockSite*``, default none, read-only
          The :cpp:class:`DockSite <gui_forms::DockSite>` showing the main site, or none.
 
-      **document_presentation** : ``DockDocumentPresentation``
-         -- the frames presentation and the multiple document interface (DK decisions 60 to 63) -- The document area shows its documents as tabs in document stacks (the default) or as overlapping document frames, each placed by its DockFrameMemory; the layout keeps the presentation and the frames, and saves them. The main site realizes the frames (DockSite's document frames). The workspace is the document area of the window its main site is attached to (document_area, bound by the site), which gives that Window its WinForms MDI calls: an MDI child is a document of the area. UI thread. The presentation, and changing it (one set_document_presentation edit; the documents keep their stacks, and their frame memories wait while tabs show).
+      **document_presentation** : ``DockDocumentPresentation``, default ``DockDocumentPresentation::tabs``
+         How the main site's document area shows its documents: as tabs in
+         document stacks, or as overlapping document frames, each placed by its
+         :cpp:class:`DockFrameMemory <gui_forms::DockFrameMemory>` (a multiple document interface). The layout keeps the
+         presentation and the frames and saves them. :cpp:func:`set_document_presentation <gui_forms::DockWorkspace::set_document_presentation>`
+         changes it with one ``DockEdit::set_document_presentation`` edit (a
+         program edit by default); the documents keep their stacks, and their
+         frame memories are kept while tabs show. ``Window::is_mdi_container``
+         reads and sets it through :cpp:func:`document_area <gui_forms::DockWorkspace::document_area>`.
 
-      **frame_icons_at_bottom** : ``bool``
+      **frame_icons_at_bottom** : ``bool``, default ``true``
+         Whether minimized document frames line the bottom of the document area;
+         false lines its top. ``Window::mdi_children_minimized_anchor_bottom``
+         writes it through the document area. It is not saved with the layout.
 
       **frame_metrics** : ``DockFrameMetrics``, read-only
          What the frames are measured with: the main site's (its caption height scaled with the text), else the defaults, with the icon edge.
@@ -131,6 +169,10 @@ gui_forms::DockWorkspace
          The active document of the area: the most recently active document still in the area; else, with frames shown, the frontmost frame; else the selected document of the area's first stack; none when the area is empty.
 
       **document_area** : ``WindowDocumentArea``, read-only
+         The :cpp:class:`WindowDocumentArea <gui_forms::WindowDocumentArea>` the workspace presents to the window its main
+         :cpp:class:`DockSite <gui_forms::DockSite>` is attached to. The site binds it to that window, and the
+         window's MDI calls (``Window::mdi_children``, ``Window::layout_mdi`` and
+         the rest) go through it.
 
       **merged_document** : ``stxlib::Optional<DockPanelId>``, read-only
          The document whose menu strip is merged into the main menu strip, or none.
@@ -220,7 +262,7 @@ gui_forms::DockWorkspace
       * - :cpp:func:`panel_content <gui_forms::DockWorkspace::panel_content>`
         - The panel's content, or null before its factory ran.
       * - :cpp:func:`create_panel_content <gui_forms::DockWorkspace::create_panel_content>`
-        - Runs the panel's factory if it has no content yet and returns the content.
+        - Runs the panel's factory if the panel has no content and returns the content.
       * - :cpp:func:`activate_panel <gui_forms::DockWorkspace::activate_panel>`
         - Makes a placed panel active: selects it in its stack, creates its content, moves focus into it through the site showing it (main or floating) and updates the tracks.
       * - :cpp:func:`attach_windows <gui_forms::DockWorkspace::attach_windows>`
@@ -232,11 +274,11 @@ gui_forms::DockWorkspace
       * - :cpp:func:`floating_site <gui_forms::DockWorkspace::floating_site>`
         - The :cpp:class:`DockSite <gui_forms::DockSite>` showing a floating site, or null.
       * - :cpp:func:`can_float <gui_forms::DockWorkspace::can_float>`
-        - Whether a subject may float now: windows attached, room for another window, and the layout accepts it (the restrictions, the lock and the limit of 32 floating sites).
+        - Whether a subject may float: windows attached, room for another window, and the layout accepts it (the restrictions, the lock and the limit of 32 floating sites).
       * - :cpp:func:`float_subject <gui_forms::DockWorkspace::float_subject>`
         - Floats a subject into a new floating window with the given client area in desktop units, recording the monitor it is on.
       * - :cpp:func:`dock_back_edit <gui_forms::DockWorkspace::dock_back_edit>`
-        - The edit that docks a subject back: into the stack its panel was docked in last, else beside the neighbour remembered there, else a document into the document area or a tool panel along its default edge; the first the layout accepts.
+        - The edit that docks a subject back: into the stack its panel was docked in last, else beside the neighbor remembered there, else a document into the document area or a tool panel along its default edge; the first the layout accepts.
       * - :cpp:func:`dock_back <gui_forms::DockWorkspace::dock_back>`
         - Applies :cpp:func:`dock_back_edit <gui_forms::DockWorkspace::dock_back_edit>` and activates the panel.
       * - :cpp:func:`arrange_frames <gui_forms::DockWorkspace::arrange_frames>`
@@ -244,23 +286,23 @@ gui_forms::DockWorkspace
       * - :cpp:func:`frame_memory <gui_forms::DockWorkspace::frame_memory>`
         - A document's frame memory, or none (no such panel, or no frame yet).
       * - :cpp:func:`document_area <gui_forms::DockWorkspace::document_area>`
-        - The document area the workspace presents to its main window.
+        - The :cpp:class:`WindowDocumentArea <gui_forms::WindowDocumentArea>` the workspace presents to the window its main :cpp:class:`DockSite <gui_forms::DockSite>` is attached to.
       * - :cpp:func:`clear_panel_menu_strip <gui_forms::DockWorkspace::clear_panel_menu_strip>`
-        -  
+        - Removes a panel's menu strip.
       * - :cpp:func:`panel_menu_strip <gui_forms::DockWorkspace::panel_menu_strip>`
-        -  
+        - The :cpp:class:`MenuStrip <gui_forms::MenuStrip>` set for a panel with :cpp:func:`set_panel_menu_strip <gui_forms::DockWorkspace::set_panel_menu_strip>`, or null.
       * - :cpp:func:`clear_merge_tool_strip <gui_forms::DockWorkspace::clear_merge_tool_strip>`
-        -  
+        - Reverts any tool strip merge and forgets the merge tool strip; no panel tool strip merges until :cpp:func:`set_merge_tool_strip <gui_forms::DockWorkspace::set_merge_tool_strip>` names another.
       * - :cpp:func:`clear_panel_tool_strip <gui_forms::DockWorkspace::clear_panel_tool_strip>`
-        -  
+        - Removes a panel's tool strip, reverting its merge first when it is merged; the active document's strip then merges again.
       * - :cpp:func:`panel_tool_strip <gui_forms::DockWorkspace::panel_tool_strip>`
-        -  
+        - The :cpp:class:`ToolStrip <gui_forms::ToolStrip>` set for a panel, or null.
       * - :cpp:func:`clear_merge_ribbon <gui_forms::DockWorkspace::clear_merge_ribbon>`
-        -  
+        - Reverts any ribbon merge and forgets the merge ribbon; no panel ribbon merges until :cpp:func:`set_merge_ribbon <gui_forms::DockWorkspace::set_merge_ribbon>` names another.
       * - :cpp:func:`clear_panel_ribbon <gui_forms::DockWorkspace::clear_panel_ribbon>`
-        -  
+        - Removes a panel's ribbon, reverting its merge first when it is merged; the active document's ribbon then merges again.
       * - :cpp:func:`panel_ribbon <gui_forms::DockWorkspace::panel_ribbon>`
-        -  
+        - The :cpp:class:`Ribbon <gui_forms::Ribbon>` set for a panel, or null.
       * - :cpp:func:`set_panel_title <gui_forms::DockWorkspace::set_panel_title>`
         - Retitles a panel's caption, tab and navigator row; false for an unregistered panel.
       * - :cpp:func:`set_floating_window_shown_while_inactive <gui_forms::DockWorkspace::set_floating_window_shown_while_inactive>`
@@ -268,7 +310,7 @@ gui_forms::DockWorkspace
       * - :cpp:func:`set_frame_state <gui_forms::DockWorkspace::set_frame_state>`
         - A document frame's state and normal bounds (in the document area's coordinates), as one edit each; refused for a document not in the document area (not_placed, not_in_main_site) and for bounds not finite or empty (invalid_frame).
       * - :cpp:func:`set_frame_bounds <gui_forms::DockWorkspace::set_frame_bounds>`
-        -  
+        - Sets a document frame's normal bounds, in the document area's coordinates, as one ``DockEdit::set_frame_bounds`` edit (a user edit by default).
       * - :cpp:func:`set_panel_menu_strip <gui_forms::DockWorkspace::set_panel_menu_strip>`
         - A panel's menu strip: while its document is the area's active document, the strip's items merge into the main window's main menu strip (Window::main_menu_strip, when it is a MenuStrip) by the existing merge (merge_strips, the items' MergeAction and MergeIndex), and the merge is reverted when another document becomes active or the panel leaves (WinForms' MDI menu merging).
       * - :cpp:func:`set_panel_tool_strip <gui_forms::DockWorkspace::set_panel_tool_strip>`
@@ -289,14 +331,14 @@ gui_forms::DockWorkspace
 
    .. rubric:: Notes
 
-   Lazy creation (owner decision DK-34): a factory runs the first time its
+   Lazy creation: a factory runs the first time its
    panel is shown selected in a stack the site shows or in a flyout. A panel
    behind another tab, hidden, behind a side tab whose flyout has not opened,
    or in a stack hidden by the maximized document area is not created. Hiding
    keeps the content; closing releases it,
    and a closed panel shown again is built again by its factory.
 
-   Command routing (owner decision DK-29): the workspace names, on every
+   Command routing: the workspace names, on every
    site's window, the command target that the active panel's content control
    carries (``Control::set_command_target``) for the active-panel stage, and the
    active document's for the active-document stage; floating windows also take
@@ -305,8 +347,7 @@ gui_forms::DockWorkspace
    tool panel, floating or not: keys a floating window does not use go to the
    main window's accelerators (``Window::offer_accelerators``).
 
-   Floating windows (phase D4; decisions DK-1, DK-6 to DK-12, DK-44): each
-   layout change is carried out as one :cpp:class:`WorkspaceTransaction <gui_forms::WorkspaceTransaction>` across the
+   Floating windows: each layout change is carried out as one :cpp:class:`WorkspaceTransaction <gui_forms::WorkspaceTransaction>` across the
    windows. The sites realize it with every window's layout held; a new
    floating site gets a window opened hidden, owned by the main window, whose
    root is a :cpp:class:`DockSite <gui_forms::DockSite>` for the site and which shares the main window's
@@ -315,16 +356,16 @@ gui_forms::DockWorkspace
    destroyed, so a panel moving between windows is never invisible. A window
    holding a document is a floating document window, which stays visible while
    the application is inactive; any other is a floating tool window, which
-   hides then. Its client area is the site's frame, placed on a monitor
+   hides then unless :cpp:func:`floats_shown_while_inactive <gui_forms::DockWorkspace::floats_shown_while_inactive>` keeps it. Its client area is the site's frame, placed on a monitor
    (``place_on_monitor``), wholly inside the work area when the fallback moved
    it and it fits. A move or resize is written back as ``set_floating_frame``
    with the monitor it is on (a change that realizes nothing); a frame the
    program sets moves the window. The close button asks about the window's
    documents (cause ``floating_window``); once they are allowed it hides the
    window's tool panels and closes its documents, which closes it. A
-   cancelled or deferred prompt keeps the window open.
+   canceled or deferred prompt keeps the window open.
 
-   Closing documents (phase D6; owner decision DK-31): a close at the user's
+   Closing documents: a close at the user's
    request (a document tab's close, the position menu's Close, a floating
    window's close button, or the program's :cpp:func:`request_close <gui_forms::DockWorkspace::request_close>`,
    :cpp:func:`close_all_documents <gui_forms::DockWorkspace::close_all_documents>` and :cpp:func:`close_other_documents <gui_forms::DockWorkspace::close_other_documents>`) asks before anything
@@ -391,17 +432,22 @@ gui_forms::DockWorkspace
 
    .. cpp:member:: DockClosePrompt close_prompt
 
-      How the program is asked before documents close at the user's request
-      (owner decision DK-31): one ``document_closing`` event per document, in
-      order, or (``combined``) one event for all of them.
+      How the program is asked before documents close at the user's request:
+      one ``document_closing`` event per document, in order, or
+      (``combined``) one event for all of them.
 
    .. cpp:member:: DockFlyoutOpening flyout_opening
 
-      What opens an auto-hidden panel's flyout from its side tab (owner
-      decision DK-27, E1-1): resting the pointer on the tab or clicking it, or
-      (``click``) only clicking it.
+      What opens an auto-hidden panel's flyout from its side tab: resting the
+      pointer on the tab or clicking it, or (``click``) only clicking it.
+      Hover opens a flyout only while :cpp:func:`auto_hide_opens_on_hover <gui_forms::DockWorkspace::auto_hide_opens_on_hover>` is also
+      true.
 
    .. cpp:function:: const std::string& stable_id() const& noexcept
+
+      The identity given to the constructor, used in diagnostics. The
+      :cpp:class:`DockSite <gui_forms::DockSite>` at the root of each floating window, and that window, are
+      named ``<stable_id>.floating.<site id>``.
 
    .. cpp:function:: const DockLayout& layout() const noexcept
 
@@ -411,27 +457,50 @@ gui_forms::DockWorkspace
 
    .. cpp:function:: bool floats_shown_while_inactive() const noexcept
 
+      Whether floating windows stay shown while the application is inactive,
+      as Windows Forms' owned forms do. False leaves it to the host's
+      floating policy, which hides a floating tool window and keeps a
+      floating document window shown. :cpp:func:`set_floats_shown_while_inactive <gui_forms::DockWorkspace::set_floats_shown_while_inactive>`
+      applies it to the open floating windows at once;
+      :cpp:func:`set_floating_window_shown_while_inactive <gui_forms::DockWorkspace::set_floating_window_shown_while_inactive>` overrides it for one
+      floating site.
+
    .. cpp:function:: void set_floats_shown_while_inactive(bool shown)
 
-      Options a program sets for the whole workspace (a DockPanel Suite DockPanel's). Each takes effect at once. Whether floating tool windows stay shown while the application is inactive, as owned forms do; off, the host's floating policy hides them (HostWindowing). A per-window override stands over it.
+      Sets :cpp:func:`floats_shown_while_inactive <gui_forms::DockWorkspace::floats_shown_while_inactive>`; see the property's description above.
 
    .. cpp:function:: bool document_tabs_shown() const noexcept
 
+      Whether document stacks show their tab strip. False is a single
+      document interface (DockPanel Suite's ``DocumentStyle.DockingSdi``):
+      each document stack shows its selected document without tabs.
+      :cpp:func:`set_document_tabs_shown <gui_forms::DockWorkspace::set_document_tabs_shown>` realizes the sites again at once.
+
    .. cpp:function:: void set_document_tabs_shown(bool shown)
 
-      Whether document stacks show their tab strip; off is a single document interface (DockPanel Suite's DocumentStyle.DockingSdi).
+      Sets :cpp:func:`document_tabs_shown <gui_forms::DockWorkspace::document_tabs_shown>`; see the property's description above.
 
    .. cpp:function:: bool auto_hide_opens_on_hover() const noexcept
 
+      Whether resting the pointer on an auto-hidden panel's side tab opens its
+      flyout; false leaves only a press, as :cpp:member:`flyout_opening <gui_forms::DockWorkspace::flyout_opening>` ``click`` does.
+      :cpp:func:`set_auto_hide_opens_on_hover <gui_forms::DockWorkspace::set_auto_hide_opens_on_hover>` sets it, effective from the next hover.
+
    .. cpp:function:: void set_auto_hide_opens_on_hover(bool opens)
 
-      Whether resting the pointer on an auto-hidden panel's side tab opens its flyout; off, a press opens it.
+      Sets :cpp:func:`auto_hide_opens_on_hover <gui_forms::DockWorkspace::auto_hide_opens_on_hover>`; see the property's description above.
 
    .. cpp:function:: stxlib::Optional<Color> area_background() const noexcept
 
+      The color the sites paint the document area's well with, in place of
+      the theme's (DockPanel Suite's ``DockBackColor``); none uses the
+      theme's. High contrast withdraws it. :cpp:func:`set_area_background <gui_forms::DockWorkspace::set_area_background>` takes an
+      optional color and repaints the sites; a plain :cpp:class:`Color <gui_forms::Color>` does not
+      compile.
+
    .. cpp:function:: void set_area_background(stxlib::Optional<Color> colour)
 
-      The colour the sites paint their document area with in place of the theme's well (DockPanel Suite's DockBackColor); none: the theme's.
+      Sets :cpp:func:`area_background <gui_forms::DockWorkspace::area_background>`; see the property's description above.
 
    .. cpp:function:: std::vector<DockPanelId> closable_documents() const
 
@@ -451,7 +520,7 @@ gui_forms::DockWorkspace
    .. cpp:function:: DockLayoutWriteResult save_layout() const
 
       The layout as XML (``DockLayout::write_xml``), on the program's request;
-      the workspace never saves on its own (owner decision DK-33).
+      the workspace never saves on its own.
 
    .. cpp:function:: std::span<const DockNamedLayout> named_layouts() const& noexcept
 
@@ -509,15 +578,28 @@ gui_forms::DockWorkspace
 
    .. cpp:function:: DockDocumentPresentation document_presentation() const noexcept
 
-      -- the frames presentation and the multiple document interface (DK decisions 60 to 63) -- The document area shows its documents as tabs in document stacks (the default) or as overlapping document frames, each placed by its DockFrameMemory; the layout keeps the presentation and the frames, and saves them. The main site realizes the frames (DockSite's document frames). The workspace is the document area of the window its main site is attached to (document_area, bound by the site), which gives that Window its WinForms MDI calls: an MDI child is a document of the area. UI thread. The presentation, and changing it (one set_document_presentation edit; the documents keep their stacks, and their frame memories wait while tabs show).
+      How the main site's document area shows its documents: as tabs in
+      document stacks, or as overlapping document frames, each placed by its
+      :cpp:class:`DockFrameMemory <gui_forms::DockFrameMemory>` (a multiple document interface). The layout keeps the
+      presentation and the frames and saves them. :cpp:func:`set_document_presentation <gui_forms::DockWorkspace::set_document_presentation>`
+      changes it with one ``DockEdit::set_document_presentation`` edit (a
+      program edit by default); the documents keep their stacks, and their
+      frame memories are kept while tabs show. ``Window::is_mdi_container``
+      reads and sets it through :cpp:func:`document_area <gui_forms::DockWorkspace::document_area>`.
 
    .. cpp:function:: DockTransactionResult set_document_presentation(DockDocumentPresentation presentation, DockEditOrigin origin = DockEditOrigin::program)
 
+      Sets :cpp:func:`document_presentation <gui_forms::DockWorkspace::document_presentation>`; see the property's description above.
+
    .. cpp:function:: bool frame_icons_at_bottom() const noexcept
+
+      Whether minimized document frames line the bottom of the document area;
+      false lines its top. ``Window::mdi_children_minimized_anchor_bottom``
+      writes it through the document area. It is not saved with the layout.
 
    .. cpp:function:: void set_frame_icons_at_bottom(bool bottom)
 
-      Whether minimized frames line the bottom of the area (the default), else its top; the bound window's mdi_children_minimized_anchor_bottom writes it. Not saved with the layout.
+      Sets :cpp:func:`frame_icons_at_bottom <gui_forms::DockWorkspace::frame_icons_at_bottom>`; see the property's description above.
 
    .. cpp:function:: DockFrameMetrics frame_metrics() const
 
@@ -532,6 +614,11 @@ gui_forms::DockWorkspace
       The active document of the area: the most recently active document still in the area; else, with frames shown, the frontmost frame; else the selected document of the area's first stack; none when the area is empty.
 
    .. cpp:function:: const WindowDocumentArea& document_area() const noexcept
+
+      The :cpp:class:`WindowDocumentArea <gui_forms::WindowDocumentArea>` the workspace presents to the window its main
+      :cpp:class:`DockSite <gui_forms::DockSite>` is attached to. The site binds it to that window, and the
+      window's MDI calls (``Window::mdi_children``, ``Window::layout_mdi`` and
+      the rest) go through it.
 
    .. cpp:function:: stxlib::Optional<DockPanelId> merged_document() const
 
@@ -665,7 +752,7 @@ gui_forms::DockWorkspace
       Replaces the layout with a saved one on the live windows, as one
       layout change: the floating windows the saved layout holds open and
       those it drops close in one window transaction, and only the panels
-      then shown selected are created. A saved panel not registered yet is
+      then shown selected are created. A saved panel that is not registered is
       kept as a placeholder, and appears there once it registers and is
       shown. Without monitors in the options, the attached run's are used.
       A close request waiting for :cpp:func:`answer_close <gui_forms::DockWorkspace::answer_close>` ends, closing nothing. An
@@ -696,7 +783,7 @@ gui_forms::DockWorkspace
 
    .. cpp:function:: Control::Ptr create_panel_content(const DockPanelId& panel)
 
-      Runs the panel's factory if it has no content yet and returns the
+      Runs the panel's factory if the panel has no content and returns the
       content.
 
    .. cpp:function:: bool activate_panel(const DockPanelId& panel, DockActivationCause cause = DockActivationCause::programmatic)
@@ -732,7 +819,7 @@ gui_forms::DockWorkspace
 
    .. cpp:function:: bool can_float(const DockSubject& subject) const
 
-      Whether a subject may float now: windows attached, room for another
+      Whether a subject may float: windows attached, room for another
       window, and the layout accepts it (the restrictions, the lock and the
       limit of 32 floating sites).
 
@@ -744,7 +831,7 @@ gui_forms::DockWorkspace
    .. cpp:function:: stxlib::Optional<DockEdit> dock_back_edit(const DockSubject& subject, DockEditOrigin origin = DockEditOrigin::user) const
 
       The edit that docks a subject back: into the stack its panel was docked
-      in last, else beside the neighbour remembered there, else a document
+      in last, else beside the neighbor remembered there, else a document
       into the document area or a tool panel along its default edge; the
       first the layout accepts. None when no edit is accepted.
 
@@ -762,23 +849,50 @@ gui_forms::DockWorkspace
 
    .. cpp:function:: WindowDocumentArea& document_area() noexcept
 
-      The document area the workspace presents to its main window.
+      The :cpp:class:`WindowDocumentArea <gui_forms::WindowDocumentArea>` the workspace presents to the window its main
+      :cpp:class:`DockSite <gui_forms::DockSite>` is attached to. The site binds it to that window, and the
+      window's MDI calls (``Window::mdi_children``, ``Window::layout_mdi`` and
+      the rest) go through it.
 
    .. cpp:function:: bool clear_panel_menu_strip(const DockPanelId& panel)
 
+      Removes a panel's menu strip. When it is merged into the main menu
+      strip, the merge is reverted first; the active document's strip then
+      merges again. False for an unknown panel.
+
    .. cpp:function:: Control::Ptr panel_menu_strip(const DockPanelId& panel) const
+
+      The :cpp:class:`MenuStrip <gui_forms::MenuStrip>` set for a panel with :cpp:func:`set_panel_menu_strip <gui_forms::DockWorkspace::set_panel_menu_strip>`, or null.
 
    .. cpp:function:: void clear_merge_tool_strip()
 
+      Reverts any tool strip merge and forgets the merge tool strip; no panel
+      tool strip merges until :cpp:func:`set_merge_tool_strip <gui_forms::DockWorkspace::set_merge_tool_strip>` names another.
+
    .. cpp:function:: bool clear_panel_tool_strip(const DockPanelId& panel)
+
+      Removes a panel's tool strip, reverting its merge first when it is
+      merged; the active document's strip then merges again. False for an
+      unknown panel.
 
    .. cpp:function:: Control::Ptr panel_tool_strip(const DockPanelId& panel) const
 
+      The :cpp:class:`ToolStrip <gui_forms::ToolStrip>` set for a panel, or null.
+
    .. cpp:function:: void clear_merge_ribbon()
+
+      Reverts any ribbon merge and forgets the merge ribbon; no panel ribbon
+      merges until :cpp:func:`set_merge_ribbon <gui_forms::DockWorkspace::set_merge_ribbon>` names another.
 
    .. cpp:function:: bool clear_panel_ribbon(const DockPanelId& panel)
 
+      Removes a panel's ribbon, reverting its merge first when it is merged;
+      the active document's ribbon then merges again. False for an unknown
+      panel.
+
    .. cpp:function:: Control::Ptr panel_ribbon(const DockPanelId& panel) const
+
+      The :cpp:class:`Ribbon <gui_forms::Ribbon>` set for a panel, or null.
 
    .. cpp:function:: bool set_panel_title(const DockPanelId& panel, std::string title)
 
@@ -795,6 +909,13 @@ gui_forms::DockWorkspace
 
    .. cpp:function:: DockTransactionResult set_frame_bounds(const DockPanelId& document, Rect bounds, DockEditOrigin origin = DockEditOrigin::user)
 
+      Sets a document frame's normal bounds, in the document area's
+      coordinates, as one ``DockEdit::set_frame_bounds`` edit (a user edit by
+      default). Refused for a document not in the main site's document area
+      (``not_placed``, ``not_in_main_site``) and for bounds that are not
+      finite or have no area (``invalid_frame``). It corresponds to setting
+      ``Form.Bounds`` on a Windows Forms MDI child.
+
    .. cpp:function:: bool set_panel_menu_strip(const DockPanelId& panel, MenuStrip& strip)
 
       A panel's menu strip: while its document is the area's active document, the strip's items merge into the main window's main menu strip (Window::main_menu_strip, when it is a MenuStrip) by the existing merge (merge_strips, the items' MergeAction and MergeIndex), and the merge is reverted when another document becomes active or the panel leaves (WinForms' MDI menu merging). The strip is held by the workspace; it need not be shown. False for an unknown panel. Setting or clearing it merges again.
@@ -803,14 +924,16 @@ gui_forms::DockWorkspace
 
       A panel's tool strip: while its document is the area's active document,
       its items merge into the merge tool strip (``merge_strips``), reverted
-      when another document becomes active or the panel leaves. False for an
-      unknown panel; :cpp:func:`clear_panel_tool_strip <gui_forms::DockWorkspace::clear_panel_tool_strip>` removes it.
+      when another document becomes active or the panel leaves. Windows Forms
+      leaves this to ``ToolStripManager.Merge``. The workspace holds the strip,
+      which need not be shown. False for an unknown panel.
 
    .. cpp:function:: bool set_panel_ribbon(const DockPanelId& panel, Ribbon& ribbon)
 
       A panel's ribbon: while its document is the area's active document, its
       tabs merge into the merge ribbon (``Ribbon::merge``), reverted as the tool
-      strip's. False for an unknown panel; :cpp:func:`clear_panel_ribbon <gui_forms::DockWorkspace::clear_panel_ribbon>` removes it.
+      strip's. A merge the ribbons refuse leaves both as they were. False for
+      an unknown panel.
 
 
    .. rubric:: Extension points
@@ -819,9 +942,16 @@ gui_forms::DockWorkspace
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
 
 .. rubric:: Windows Forms correspondence
 

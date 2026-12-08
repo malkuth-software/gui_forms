@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 534" width="680" height="534" font-family="Portsmouth, sans-serif" role="img" aria-label="Each exception to the layer order, the cells it covers and why it is needed"><defs></defs><rect width="680" height="534" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">Why each exception above the diagonal is needed</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Exception text is the manifest&#x27;s, shortened.</text>
+<rect x="20.0" y="84.0" width="640.0" height="118.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<rect x="32.0" y="96.0" width="44.0" height="22.0" rx="4" fill="#9a6700" stroke="#9a6700" stroke-width="1"/>
+<text x="54.0" y="112.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">E7</text>
+<text x="88.0" y="112.0" font-size="14" fill="#1f2328" font-weight="700">theme names Control and Window</text>
+<text x="34.0" y="134.0" font-size="14" fill="#9a6700">cells: theme → control, theme → window</text>
+<text x="34.0" y="152.0" font-size="14" fill="#57606a">Theme&#x27;s public declarations take a control or a window (part painting, the canvas</text>
+<text x="34.0" y="170.0" font-size="14" fill="#57606a">look, a window&#x27;s backdrop). They are declared in theme and defined in control and</text>
+<text x="34.0" y="188.0" font-size="14" fill="#57606a">resolver; callers call them there. The theme area itself reads no control.</text>
+<rect x="20.0" y="216.0" width="640.0" height="100.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<rect x="32.0" y="228.0" width="44.0" height="22.0" rx="4" fill="#9a6700" stroke="#9a6700" stroke-width="1"/>
+<text x="54.0" y="244.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">E1</text>
+<text x="88.0" y="244.0" font-size="14" fill="#1f2328" font-weight="700">control names SurfaceRoot and its access types</text>
+<text x="34.0" y="266.0" font-size="14" fill="#9a6700">cells: control → surface_root</text>
+<text x="34.0" y="284.0" font-size="14" fill="#57606a">A control tree and its root are mutual by design: a control reaches its root to</text>
+<text x="34.0" y="302.0" font-size="14" fill="#57606a">mark, to take capture and focus. The list of names is frozen.</text>
+<rect x="20.0" y="330.0" width="640.0" height="100.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<rect x="32.0" y="342.0" width="44.0" height="22.0" rx="4" fill="#9a6700" stroke="#9a6700" stroke-width="1"/>
+<text x="54.0" y="358.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">E2</text>
+<text x="88.0" y="358.0" font-size="14" fill="#1f2328" font-weight="700">control and surface_root name Window</text>
+<text x="34.0" y="380.0" font-size="14" fill="#9a6700">cells: control → window, surface_root → window</text>
+<text x="34.0" y="398.0" font-size="14" fill="#57606a">A control&#x27;s window() and the root&#x27;s link back to the window presenting it. It</text>
+<text x="34.0" y="416.0" font-size="14" fill="#57606a">observes and never owns.</text>
+<rect x="20.0" y="444.0" width="640.0" height="82.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<rect x="32.0" y="456.0" width="44.0" height="22.0" rx="4" fill="#9a6700" stroke="#9a6700" stroke-width="1"/>
+<text x="54.0" y="472.0" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">E3</text>
+<text x="88.0" y="472.0" font-size="14" fill="#1f2328" font-weight="700">surface_root and window name RuleSet</text>
+<text x="34.0" y="494.0" font-size="14" fill="#9a6700">cells: surface_root → controls, window → controls</text>
+<text x="34.0" y="512.0" font-size="14" fill="#57606a">A designed seam: core holds a window&#x27;s rule set and never names its members.</text>
+</svg>

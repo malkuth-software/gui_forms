@@ -2,7 +2,7 @@ A brief notice shown for a while above the bottom of a window, such as
 "Message archived." with an Undo button after a deletion.
 
 A toast is the stock content of `Window::show_toast`, which places it in
-the window's toast overlay, centred 16 units above the bottom of the
+the window's toast overlay, centered 16 units above the bottom of the
 client area, and closes it when its duration runs out (five seconds by
 default; zero keeps it until it is dismissed). The control draws the
 notice face with the overlay shadow, the severity mark, the message on one
@@ -26,6 +26,13 @@ content
     The `ToastContent` the toast was made with.
 action
     The action button, owned as a child, or null without action text.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the client rectangle; `face`, the whole toast;
+    `icon`, the 16-unit severity icon at the start; `label`, the message;
+    `actuator`, the action control (empty without one); and `close`, the
+    16-unit close button at the end, hot or pressed under the pointer (empty
+    unless the content is closable). All are centered down the toast.
 
 Events
 ------

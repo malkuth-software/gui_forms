@@ -44,6 +44,20 @@ thumb_bounds
     The thumb. Its length is the track length times the large change over
     the range plus the large change, at least `minimum_thumb_extent`, and
     its position along the track follows the value.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole bar; `decrement_arrow` and
+    `increment_arrow`, the end buttons; `decrement_glyph` and
+    `increment_glyph`, the arrow marks centered in them (empty when a button
+    is too small to hold one); `track`, the page regions either side of the
+    thumb; `thumb`; and `focus`, which is the thumb. The part pressed or
+    under the pointer carries `pressed` or `hot`, each mark its button's,
+    and the thumb `captured` during a drag.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`; `pressed` while any part is
+    held (which clears `normal`), and `captured` while the user drags the
+    thumb.
 
 Methods
 -------
@@ -55,6 +69,9 @@ measure
     Uses the requested width and height where they are set; otherwise a
     horizontal bar asks for 180 by 18 logical pixels and a vertical one for
     18 by 180.
+scroll_bar_property_entries
+    The property table of `ScrollBar`: `RangeControl`'s entries, then its
+    own one, `large_change`. A derived type joins its table after it.
 
 See Also
 --------

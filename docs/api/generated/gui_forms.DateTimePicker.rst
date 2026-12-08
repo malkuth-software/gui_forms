@@ -94,8 +94,8 @@ gui_forms::DateTimePicker
          ``std::invalid_argument``.
 
       **style** : ``BasicControlStyle``
-         The colours of the field and the calendar. The field's background is the
-         style's paper colour.
+         The colors of the field and the calendar. The field's background is the
+         style's paper color.
 
       **formatted_value** : ``std::string``, read-only
          The value as the field shows it, in the current format.
@@ -104,10 +104,26 @@ gui_forms::DateTimePicker
          The provider the picker shows its value with: its window's locale's (Control::effective_locale, DateTimeFormatProvider::from_locale) while it follows the host locale, else format_provider (exhibit gap E11). It follows from construction until format_provider is written with a change; follow_host_locale() returns to following. The reference stays valid until the next call on the picker.
 
       **follows_host_locale** : ``bool``, read-only
+         Whether the value is shown with the window's locale's provider
+         (``Control::effective_locale``, ``DateTimeFormatProvider::from_locale``).
+         True from construction until :cpp:member:`format_provider <gui_forms::DateTimePicker::format_provider>` is written with a change;
+         :cpp:func:`follow_host_locale <gui_forms::DateTimePicker::follow_host_locale>` returns to it.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout, mirrored under right-to-left layout: ``scrollable``, ``face``
+         and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes them; ``content``, the field's text area;
+         ``drop_down`` and ``disclosure``, the 24-unit button at the end and its
+         chevron, while :cpp:member:`show_up_down <gui_forms::DateTimePicker::show_up_down>` is false; ``increment_arrow`` and
+         ``decrement_arrow``, that button's halves, while it is true; and ``well``
+         and ``indicator``, the 14-unit check box at the start and its check, while
+         :cpp:member:`show_check_box <gui_forms::DateTimePicker::show_check_box>` is set (the check only while :cpp:member:`checked <gui_forms::DateTimePicker::checked>`). A held button
+         or box carries ``pressed``.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+         plus ``open`` while the calendar is dropped down and ``closed`` otherwise,
+         and :cpp:member:`checked <gui_forms::DateTimePicker::checked>` while :cpp:member:`show_check_box <gui_forms::DateTimePicker::show_check_box>` and :cpp:member:`checked <gui_forms::DateTimePicker::checked>` are both set.
 
       **agrees_with_itself** : ``bool``, read-only
          Whether the drop-down's state agrees with itself (state hunt): open, its overlay is in the window with its calendar; closed, nothing is lifted into a Popup.
@@ -142,7 +158,7 @@ gui_forms::DateTimePicker
       :widths: 35 65
 
       * - :cpp:func:`follow_host_locale <gui_forms::DateTimePicker::follow_host_locale>`
-        -  
+        - Shows the value with the window's locale's provider again, after a write of :cpp:member:`format_provider <gui_forms::DateTimePicker::format_provider>` stopped it, and closes an open calendar.
       * - :cpp:func:`set_range <gui_forms::DateTimePicker::set_range>`
         - Sets :cpp:member:`minimum <gui_forms::DateTimePicker::minimum>` and :cpp:member:`maximum <gui_forms::DateTimePicker::maximum>` together.
 
@@ -340,8 +356,8 @@ gui_forms::DateTimePicker
 
    .. cpp:member:: BasicControlStyle style
 
-      The colours of the field and the calendar. The field's background is the
-      style's paper colour.
+      The colors of the field and the calendar. The field's background is the
+      style's paper color.
 
    .. cpp:function:: std::string formatted_value() const
 
@@ -353,9 +369,28 @@ gui_forms::DateTimePicker
 
    .. cpp:function:: bool follows_host_locale() const noexcept
 
+      Whether the value is shown with the window's locale's provider
+      (``Control::effective_locale``, ``DateTimeFormatProvider::from_locale``).
+      True from construction until :cpp:member:`format_provider <gui_forms::DateTimePicker::format_provider>` is written with a change;
+      :cpp:func:`follow_host_locale <gui_forms::DateTimePicker::follow_host_locale>` returns to it.
+
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout, mirrored under right-to-left layout: ``scrollable``, ``face``
+      and ``edge``, as :cpp:class:`Panel <gui_forms::Panel>` publishes them; ``content``, the field's text area;
+      ``drop_down`` and ``disclosure``, the 24-unit button at the end and its
+      chevron, while :cpp:member:`show_up_down <gui_forms::DateTimePicker::show_up_down>` is false; ``increment_arrow`` and
+      ``decrement_arrow``, that button's halves, while it is true; and ``well``
+      and ``indicator``, the 14-unit check box at the start and its check, while
+      :cpp:member:`show_check_box <gui_forms::DateTimePicker::show_check_box>` is set (the check only while :cpp:member:`checked <gui_forms::DateTimePicker::checked>`). A held button
+      or box carries ``pressed``.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+      plus ``open`` while the calendar is dropped down and ``closed`` otherwise,
+      and :cpp:member:`checked <gui_forms::DateTimePicker::checked>` while :cpp:member:`show_check_box <gui_forms::DateTimePicker::show_check_box>` and :cpp:member:`checked <gui_forms::DateTimePicker::checked>` are both set.
 
    .. cpp:function:: bool agrees_with_itself() const noexcept
 
@@ -385,6 +420,10 @@ gui_forms::DateTimePicker
 
    .. cpp:function:: void follow_host_locale()
 
+      Shows the value with the window's locale's provider again, after a write
+      of :cpp:member:`format_provider <gui_forms::DateTimePicker::format_provider>` stopped it, and closes an open calendar. Does
+      nothing while the picker follows.
+
    .. cpp:function:: void set_range(DateTimeValue earliest, DateTimeValue latest)
 
       Sets :cpp:member:`minimum <gui_forms::DateTimePicker::minimum>` and :cpp:member:`maximum <gui_forms::DateTimePicker::maximum>` together. Both must be valid dates and
@@ -398,41 +437,83 @@ gui_forms::DateTimePicker
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: void on_activate() override
 
+      Overrides ``Control::on_activate``: Called by the window when the primary button is pressed and released
+      over the control. Buttons raise ``clicked`` from here.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view action_value) override
 
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: void on_value_changed()
 
@@ -444,13 +525,21 @@ gui_forms::DateTimePicker
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`format <gui_forms::DateTimePicker::format>`, as Windows Forms'
+      ``OnFormatChanged``. It does nothing; the class is final, so nothing
+      overrides it.
+
    .. cpp:function:: void on_font_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`font <gui_forms::DateTimePicker::font>`, as Windows Forms'
+      ``OnFontChanged``. It does nothing; the class is final, so nothing
+      overrides it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9 supported, 0 deferred, 1 excluded, 47 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 14 supported, 5 deferred, 20 excluded, 17 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -468,59 +557,59 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9
    * - property
      - ``CalendarFont``
      - none
-     - unclassified (unmatched)
+     - excluded: Fonts come from the GUI.Forms theme; the drop-down calendar takes the theme's typography.
    * - property
      - ``CalendarForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors the drop-down calendar.
    * - property
      - ``CalendarMonthBackground``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors the drop-down calendar.
    * - property
      - ``CalendarTitleBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors the drop-down calendar.
    * - property
      - ``CalendarTitleForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors the drop-down calendar.
    * - property
      - ``CalendarTrailingForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors the drop-down calendar.
    * - property
      - ``Checked``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``CustomFormat``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DropDownAlign``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Format``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MaxDate``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MaximumDateTime``
      - none
-     - unclassified (unmatched)
+     - excluded: These are the native Windows date control's limits; the GUI.Forms picker takes any valid date, and its \`minimum\` and \`maximum\` default to them.
    * - property
      - ``MinDate``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MinimumDateTime``
      - none
-     - unclassified (unmatched)
+     - excluded: These are the native Windows date control's limits; the GUI.Forms picker takes any valid date, and its \`minimum\` and \`maximum\` default to them.
    * - property
      - ``Padding``
      - ``padding``
@@ -528,59 +617,59 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9
    * - property
      - ``PreferredHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: \`DateTimePicker\` computes no font-based preferred height; \`Control::get_preferred_size\` returns its requested size.
    * - property
      - ``RightToLeftLayout``
-     - none
-     - unclassified (unmatched)
+     - ``layout_direction``
+     - unclassified (untested)
    * - property
      - ``ShowCheckBox``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowUpDown``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Value``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``BackColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no back color change event; only an override of \`Control::on_back_color_changed\` observes the change.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``Click``
      - ``click``
      - unclassified (untested)
    * - event
      - ``CloseUp``
-     - none
-     - unclassified (unmatched)
+     - ``drop_down_changed``
+     - supported
    * - event
      - ``DoubleClick``
      - ``double_click``
      - unclassified (untested)
    * - event
      - ``DropDown``
-     - none
-     - unclassified (unmatched)
+     - ``drop_down_changed``
+     - supported
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no fore color change event; only an override of \`Control::on_fore_color_changed\` observes the change.
    * - event
      - ``FormatChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`DateTimePicker\` raises no format change event.
    * - event
      - ``MouseClick``
      - ``mouse_click``
@@ -592,19 +681,19 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``TextChanged``
-     - none
-     - unclassified (unmatched)
+     - ``value_changed``
+     - supported
    * - event
      - ``ValueChanged``
      - ``value_changed``
@@ -612,11 +701,11 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9
    * - method
      - ``OnCloseUp``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDropDown``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormatChanged``
      - ``on_format_changed``
@@ -624,7 +713,7 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``OnValueChanged``
      - ``on_value_changed``
@@ -632,27 +721,27 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9
    * - field
      - ``DefaultMonthBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Default colors come from the GUI.Forms theme.
    * - field
      - ``DefaultTitleBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Default colors come from the GUI.Forms theme.
    * - field
      - ``DefaultTitleForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Default colors come from the GUI.Forms theme.
    * - field
      - ``DefaultTrailingForeColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Default colors come from the GUI.Forms theme.
    * - field
      - ``MaxDateTime``
      - none
-     - unclassified (unmatched)
+     - excluded: These are the native Windows date control's limits; the GUI.Forms picker takes any valid date, and its \`minimum\` and \`maximum\` default to them.
    * - field
      - ``MinDateTime``
      - none
-     - unclassified (unmatched)
+     - excluded: These are the native Windows date control's limits; the GUI.Forms picker takes any valid date, and its \`minimum\` and \`maximum\` default to them.
    * - property
      - GUI.Forms-only
      - ``agrees_with_itself``
@@ -672,10 +761,6 @@ Counterpart: ``DateTimePicker``. Members declared here and by the counterpart: 9
    * - event
      - GUI.Forms-only
      - ``checked_changed``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``drop_down_changed``
      - supported
    * - method
      - GUI.Forms-only

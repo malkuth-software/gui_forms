@@ -38,8 +38,10 @@ type and member.
 
 A description comes from, in order: the type's docstring; `manual.json`; the
 reviewed contracts in `docs/reference/contracts/*.json`; the `//` comment above
-or after the declaration in its header. A member with none of these is listed
-by its signature alone. Nothing is inferred from a signature.
+or after the declaration in its header. An override (`override` or `final`)
+with none of these shows its base member's description, introduced as
+"Overrides `Base::name`:". Any other member with none of these is listed by
+its signature alone. Nothing is inferred from a signature.
 
 ## Writing a docstring
 
@@ -83,7 +85,7 @@ RadioButton : One line on when to prefer it.
 
 Notes
 -----
-Behaviour worth knowing: event order, input (mouse, keyboard, mnemonics,
+Behavior worth knowing: event order, input (mouse, keyboard, mnemonics,
 focus), accessibility role, limits and errors.
 
 Examples

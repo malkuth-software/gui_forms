@@ -11,7 +11,7 @@ machinery underneath.
 | You want | Use | Runs on |
 |---|---|---|
 | Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
-| A region that changes continuously, or work that should not load the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
+| A region that changes continuously, or work kept off the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
 | Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` | Your producer thread |
 
 All three follow the same rule: change what changed, damage only that, and
@@ -29,20 +29,14 @@ A control marks what needs repainting with `invalidate`:
 - `invalidate(Rect local_damage)` repaints one rectangle, in the control's
   own coordinates.
 
-Prefer the rectangle when only part of a control changed. The window keeps
-the damage of one frame as a set of at most
-`DamageRegion::maximum_rectangles` rectangles, which is 64. A new rectangle
-joins one already in the set only when together they form an exact
-rectangle (one contains the other, or they tile side by side); rectangles
-that merely overlap or sit near each other stay separate. Past 64
-rectangles, the whole set collapses to its bounding box, and everything
-inside that box repaints.
-
-So damage in spans, not in tiny pieces. If a frame changes many small
+Prefer the rectangle when only part of a control changed. A frame's
+damage is a bounded set of rectangles that collapses to its bounding box
+past its limit ([Damage regions](painting-and-damage.md#damage-regions)).
+So damage in spans, not in tiny pieces: if a frame changes many small
 items, unite the changed items of each row (or column) into one rectangle
-before you invalidate. Pocket Reference's tile sweep does exactly this: it
-damages one span per row of boxes, from the first changed box to the last,
-so a frame of about 80 changed boxes stays well under the limit.
+before you invalidate. Pocket Reference's tile sweep damages one span per
+row of boxes, from the first changed box to the last, so a frame of about
+80 changed boxes stays under the limit.
 
 ## An AnimationTimer in a retained control
 
@@ -50,7 +44,7 @@ so a frame of about 80 changed boxes stays well under the limit.
 one control's animation. The control owns the timer as a member.
 
 1. Start it with `start(owner, interval, tick)` for a stepped animation, or
-   `start_every_frame(owner, tick)` for continuous motion that should use
+   `start_every_frame(owner, tick)` for continuous motion that uses
    every refresh. `display_frame_interval` (16 ms) moves at the pace of a
    60 Hz display; `animation_interval_for_travel` gives the interval at
    which something moving at a given speed travels about one device pixel a

@@ -11,6 +11,8 @@ Animation timelines and motion policy, cooperative workers, cancellation and the
    :class: autosummary longtable
    :widths: 35 65
 
+   * - :cpp:class:`AnimationTimeline <gui_forms::AnimationTimeline>`
+     - A clock-free animation timeline: a delay, a duration, a repeat count, a direction and an easing, sampled at frame times.
    * - :cpp:class:`AnimationTimer <gui_forms::AnimationTimer>`
      - A paint-gated UI timer that drives one control's animation.
    * - :cpp:class:`CancellationFlag <gui_forms::CancellationFlag>`
@@ -21,6 +23,7 @@ Animation timelines and motion policy, cooperative workers, cancellation and the
 .. toctree::
    :hidden:
 
+   generated/gui_forms.AnimationTimeline
    generated/gui_forms.AnimationTimer
    generated/gui_forms.CancellationFlag
    generated/gui_forms.Worker
@@ -36,10 +39,8 @@ Related types
      - AnimationSample is one immutable normalized/raw progress, iteration, and completion observation.
    * - :cpp:class:`AnimationSpec <gui_forms::AnimationSpec>`
      - AnimationSpec declares duration, repetition, direction, easing, and reduced-motion behavior for one timeline.
-   * - :cpp:class:`AnimationTimeline <gui_forms::AnimationTimeline>`
-     - AnimationTimeline validates one specification and deterministically transitions stopped, running, and paused time into iteration-aware eased samples.
    * - :cpp:class:`AtomicTask <gui_forms::AtomicTask>`
-     -  
+     - One task of an :cpp:class:`AtomicThreadPool <gui_forms::AtomicThreadPool>` batch: an ``entry`` function, which must not be null and must not throw, and the ``context`` pointer it is called with.
    * - :cpp:class:`AtomicThreadPool <gui_forms::AtomicThreadPool>`
      - The owner's threadpool_atomic_fast algorithm: synchronous batches, reusable task storage, STXlib's AtomicPool workers.
    * - :cpp:class:`MotionPolicy <gui_forms::MotionPolicy>`
@@ -95,50 +96,11 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: AnimationTimeline final
-
-   ``#include <gui_forms/animation/animation_timeline/animation_timeline.hpp>`` (:src:`source <include/gui_forms/animation/animation_timeline/animation_timeline.hpp>`)
-
-   AnimationTimeline validates one specification and deterministically transitions stopped, running, and paused time into iteration-aware eased samples.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: AnimationTimeline() = default
-
-   .. cpp:function:: explicit AnimationTimeline(AnimationSpec specification)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const AnimationSpec& specification() const noexcept
-
-   .. cpp:function:: void set_specification(AnimationSpec specification)
-
-   .. cpp:function:: bool running() const noexcept
-
-   .. cpp:function:: bool paused() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void start(FrameTime start_time) noexcept
-
-   .. cpp:function:: void pause(FrameTime pause_time) noexcept
-
-      Pause retains the exact sampled timeline position. Resume rebases the origin by the suspended duration, so the first resumed sample advances from that position instead of jumping or catching up.
-
-   .. cpp:function:: void resume(FrameTime resume_time) noexcept
-
-   .. cpp:function:: void stop() noexcept
-
-   .. cpp:function:: AnimationSample sample(FrameTime now) const noexcept
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: AtomicTask final
 
    ``#include <gui_forms/threading.hpp>`` (:src:`source <include/gui_forms/threading.hpp>`)
+
+   One task of an :cpp:class:`AtomicThreadPool <gui_forms::AtomicThreadPool>` batch: an ``entry`` function, which must not be null and must not throw, and the ``context`` pointer it is called with. The context is borrowed until the batch's ``run`` returns.
 
    .. cpp:member:: void (*entry)(void* context) noexcept
 
@@ -166,10 +128,14 @@ Related types
 
    .. cpp:function:: std::uint32_t thread_count() const noexcept
 
+      The number of worker threads the pool was made with.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: void run(std::span<const AtomicTask> tasks)
+
+      Runs every task of the batch once and returns after the last. Small batches may run on the calling thread: up to 64 tasks a worker stay there; :cpp:func:`run_on_workers <gui_forms::AtomicThreadPool::run_on_workers>` sends every task to the workers. Throws ``std::invalid_argument`` for a null entry, ``std::length_error`` for more than 2^32 tasks, and ``std::logic_error`` when called from a task of the same pool or while it runs. Owner thread only.
 
    .. cpp:function:: void run_on_workers(std::span<const AtomicTask> tasks)
 
@@ -200,16 +166,26 @@ Related types
 
    .. cpp:function:: constexpr bool active() const noexcept
 
+      Whether animations run: ``enabled`` and not ``paused``.
+
    .. cpp:function:: constexpr bool quiescent() const noexcept
 
+      Whether animations are held still: the opposite of ``active()``.
+
    .. cpp:function:: constexpr double speed_scale() const noexcept
+
+      The factor applied to accumulated animation phase: 0.35 under ``reduced``, else 1.0.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: constexpr FrameInterval frame_interval(FrameInterval full_motion_interval) const noexcept
 
+      The frame interval to animate at, given the full-motion interval: under ``reduced``, an interval shorter than 100 ms becomes 100 ms; otherwise the interval is returned unchanged.
+
    .. cpp:function:: constexpr double presentation_phase(double phase) const noexcept
+
+      Maps a phase in 0 to 1 for drawing: under ``reduced`` it is pulled toward 0.5 so the travel is half the full-motion excursion (``0.5 + (phase - 0.5) * 0.5``); otherwise it is returned unchanged.
 
    .. cpp:member:: bool enabled
 

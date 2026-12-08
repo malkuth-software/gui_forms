@@ -1,4 +1,5 @@
-# Layout
+(layout)=
+# GUI.Forms layout
 
 Layout in GUI.Forms is a two-phase retained pass, measure then arrange, that
 runs for dirty controls when layout is flushed, including when an update scope
@@ -17,7 +18,7 @@ pixels at paint time. Controls never see device pixels except through the
 `Painter`.
 
 Layout is identical at every scale. Arranged bounds are unsnapped logical
-doubles. The painter snaps each edge to a device pixel, so neighbours share
+doubles. The painter snaps each edge to a device pixel, so neighbors share
 an edge with no gap or overlap.
 
 Bounds are `Rect{x, y, width, height}` in the parent's client space:
@@ -69,7 +70,7 @@ because most controls cannot rewrap. `Label` overrides it:
 - its max-content width is its widest unwrapped paragraph.
 
 Two predicates bound how far a change travels. Both are `true` by default,
-which keeps every control's propagation as it was:
+so by default a measure change reaches every ancestor:
 - `size_depends_on_content()`;
 - `sizes_children_from_content()`.
 
@@ -79,11 +80,11 @@ holds. That ancestor is marked for arrange only.
 ## The CSS containers
 
 The three CSS containers take the property names and the initial values of
-CSS. The typed records are in `gui_forms/layout/style/layout_style.hpp`.
+CSS. The typed records are in {src}`include/gui_forms/layout/style/layout_style.hpp`.
 Each container has container properties, written like any property, and one item
 record per child, set with `set_item_layout(child, record)` and dropped
 when the child leaves. A child's own `margin` is its CSS margin, and its
-`minimum_size` and `maximum_size` still bound it. Lengths are logical pixels.
+`minimum_size` and `maximum_size` also bound it. Lengths are logical pixels.
 Percentages are of the container's content box, and `calc()` of a length
 and a percentage is exact.
 
@@ -152,7 +153,7 @@ Each panel's reference page lists every property, with examples.
 ### Grid spans and placement
 
 A `GridPanel` owns its **spans**: regions that fuse cells, each a
-`GridSpan` (`gui_forms/layout/grid_span/grid_span.hpp`) with an optional
+`GridSpan` ({src}`include/gui_forms/layout/grid_span/grid_span.hpp`) with an optional
 name, an anchor cell (row first, zero-based) and its rows and columns. A
 named span is a named area; `grid-template-areas` is another spelling of the
 named spans. Each child's **placement** is one of three forms: automatic,
@@ -218,7 +219,7 @@ algorithm (see below).
 Every item record carries `positioning`: CSS's `position` (`PositionKind`
 `static_position`, `relative` or `absolute`) and the four insets.
 - A relative item is laid out in the flow, then offset by its insets
-  without moving its neighbours.
+  without moving its neighbors.
 - An absolute item leaves the flow. It takes no space, no grid cell and no
   place on a line, and it does not separate collapsing margins. It is
   placed afterwards by its insets, size and margins in its containing
@@ -258,8 +259,8 @@ At 10,000 children:
 : Absolute placement by `requested_bounds`, plus Dock and Anchor.
   - Dock consumes children in reverse z-order, backmost first, so that the
     topmost child receives the remaining fill area.
-  - The order in which children were added differs from Windows Forms
-    (exhibit gap E6): `add_child` places the new child on top of its
+  - The order in which children were added differs from Windows Forms:
+    `add_child` places the new child on top of its
     siblings, where Windows Forms' `Controls.Add` places it at the back. Both
     dock backmost first, so in add order GUI.Forms docks the first child
     added first and Windows Forms the last. Code ported from a Windows Forms
@@ -275,7 +276,7 @@ At 10,000 children:
   Use `FlexPanel` for new work.
   - It orders visible children left to right, right to left, top down or
     bottom up.
-  - It honours child margins, container padding, optional wrapping and
+  - It honors child margins, container padding, optional wrapping and
     per-child flow breaks (the child property `flow_break`:
     `(*flow).flow_break[*child] = true;`).
   - Hidden children leave no gap.
@@ -290,7 +291,7 @@ At 10,000 children:
     row and column spans and fixed, add-rows or add-columns growth.
   - It draws cell borders and reports its resolved tracks and any overflow.
   - Inside its cell, a child is placed by Dock, or by Anchor when its Dock
-    is `DockStyle::none`. Anchor sets edge alignment, centring and
+    is `DockStyle::none`. Anchor sets edge alignment, centering and
     stretching after margins.
 
 `SplitContainer`, `MasterDetailView`
@@ -317,7 +318,8 @@ and every control whose resolved value changes raises
 (`LayoutDirection::inherit`, `left_to_right`, `right_to_left`); that name is
 hidden from the property grid and serialization, and a form writing
 `layout-direction` is refused (E820), naming `right-to-left` and the value
-mapping. `tools/migrate_right_to_left.py` rewrites the old spelling.
+mapping. {src}`tools/migrate_right_to_left.py` rewrites `layout-direction`
+as `right-to-left`.
 
 - The CSS containers follow CSS's start and end model. A row starts at the
   right, grid column lines run from the right, and `start` and `end`
@@ -334,7 +336,8 @@ mapping. `tools/migrate_right_to_left.py` rewrites the old spelling.
   - flow and table panels start at the right.
 - Left to right changes nothing.
 
-Bidirectional text inside a text control is the text engine's own.
+Bidirectional text inside a text control is the GUI.Forms text engine's
+([Text engine](text-engine.md)).
 
 ## Scrolling
 
@@ -348,7 +351,7 @@ Bidirectional text inside a text control is the text engine's own.
 - Scroll operations that notify report their type, orientation and old and
   new values. Programmatic `scroll_to` and `scroll_by` default to
   `notify = false`.
-- `scroll_control_into_view` honours each target's `auto_scroll_offset`.
+- `scroll_control_into_view` honors each target's `auto_scroll_offset`.
 - A scrolled right-to-left parent moves its content toward the left as it
   scrolls.
 - Multiline `TextBox` reports its document extent through the same base, so
@@ -406,25 +409,13 @@ changing a property re-measures only when it has to.
 
 ## Retained layout
 
-GUI.Forms is a retained-mode toolkit, and a control's layout is retained
-too:
-
-- Layout is computed when one of its inputs changes (the content, the
-  size given to `arrange`, the wrap width, the font, the scale) and kept.
-  A control that flows text keeps the flowed lines and positions it
-  computed until one of those inputs changes.
-- Paint, hover, tooltips, hit testing and pointer input read the kept
-  layout. They never flow content again, and never invalidate layout.
-- `arrange` flows content again only when the bounds it was given or the
-  content changed since the last time. Compare `final_bounds` with the
-  bounds of the last flow and return early when nothing changed.
-- A control does not invalidate its own layout from `measure`,
-  `arrange`, `on_layout` or `on_paint`. Something that does work out in
-  `arrange`, such as a scroll position kept across a new flow, is applied
-  within that arrange; asking for another layout from there starts the
-  next arrange, which asks again.
-
-The window enforces this in every build:
+What a control's layout depends on, how the window places a moved control
+without arranging it, and how a control keeps a long text layout are in
+[GUI.Forms retained layout](retained-layout.md). A control does not
+invalidate its own layout from `measure`, `arrange`, `on_layout` or
+`on_paint`; work done out in `arrange`, such as a scroll position kept
+across a new flow, is applied within that arrange. The window enforces this
+in every build:
 
 - A control that invalidates its own layout from its arrange is arranged
   again once in the same flush. If it does it again in the same bounds,
@@ -444,107 +435,29 @@ The window enforces this in every build:
 - Finding the control under the pointer for a tooltip reads the kept
   layout and flushes none.
 - Nothing lays out while the frame describes or draws. A geometry read then
-  reads the committed geometry, and a layout mark waits for the next frame
-  ([The order of a frame](retained-tree.md#the-order-of-a-frame)).
+  reads the committed geometry, and a layout mark waits for the next frame.
 
 Each of these is recorded once per control in `layout_diagnostics()`
 (an error naming the control's stable identity) and written once to the
 standard error stream as `gui-forms: layout diagnostic <code>: control
 '<id>'`. A control that trips one breaks the rules above; fix the control.
 
-[Retained-mode layout](retained-layout.md) says what a layout depends on,
-how the window places a moved control without arranging it, and how a
-control keeps a long text layout.
-
 To prove it in your own tests, call `measure_pointer_motion`
-(`gui_forms/layout/diagnostics/pointer_motion_probe.hpp`): open the largest
-content your application ships, scroll to its middle, and check that 100
-pointer moves over it lay out nothing (`PointerMotionCost::lays_out_nothing`,
-from the window's `measure_passes`, `arrange_passes`, `controls_measured`,
-`controls_arranged` and `read_barrier_flushes`). A hover handler that
-changes another control's layout, such as a status bar's text, shows up
-as that control's arrange; measure over an area where it does not fire, or
-compare `controls_arranged` with what you expect.
+({src}`include/gui_forms/layout/diagnostics/pointer_motion_probe.hpp`): open
+the largest content your application ships, scroll to its middle, and check
+that 100 pointer moves over it lay out nothing
+(`PointerMotionCost::lays_out_nothing`, from the window's `measure_passes`,
+`arrange_passes`, `controls_measured`, `controls_arranged` and
+`read_barrier_flushes`). A hover handler that changes another control's
+layout, such as a status bar's text, shows up as that control's arrange;
+measure over an area where it does not fire, or compare `controls_arranged`
+with what you expect.
 
 ## The visible-area guarantee
 
 No content is outside its viewport unless the viewport's owner answers that
-overflow, and the window records every overflow (stage VA).
-
-- Every control is a viewport owner: its children are checked against its
-  child viewport, its `design_size` (0 x 0 for none) against the same
-  rectangle, and the root against the window's root slot.
-- Layout reflows first. What it cannot fit, the owner answers with its
-  `viewport_fit`: `contain` (one uniform scale, the smaller axis ratio,
-  within `minimum_scale` and `maximum_scale`, aligned in the leftover
-  space), `cover` (the larger ratio, the excess cropped), `clip` (cut, by
-  explicit choice) or `scroll`. A control that scrolls its content (a panel
-  with `auto_scroll`) answers by scrolling.
-- The default depends on the kind (`panel_viewport_fit`,
-  `media_viewport_fit`, `reflowing_viewport_fit`): Windows Forms panels
-  (`Panel` and its kinds, `UserControl`, `SplitterPanel`) contain, never
-  enlarging, a deliberate difference from Windows Forms, which clips; media
-  (`PictureBox`, `RasterCanvas`, `SubSurfaceHost`) contains with no floor;
-  CSS panels (`FlexPanel`, `GridPanel`, `BlockPanel`) reflow, then scroll; a
-  plain control clips, recorded, as strips and the ribbon answer their own
-  overflow.
-- `Window::overflow_records()` lists the overflows now; each new or changed
-  one is diagnosed as `content_overflow` in `layout_diagnostics()` and
-  counted in `MetricsSnapshot::overflow_*`. `unanswered_overflow_count()` is
-  the guarantee's evidence: zero when every overflow is answered.
-- Contain and cover are carried out on any control, the window's root
-  included, through the in-tree scale frame: one uniform scale and a
-  translation the window places the owner's children through
-  (`Control::content_frame`; for the root, `Window::root_frame`). Layout is
-  untouched: a contained subtree is laid out at its own size (at its
-  `design_size` when it has one), then recorded again at the window's scale
-  times the frame's, so text stays sharp, and replayed through the frame.
-  Hit testing, the pointer's location (handlers see their own, unscaled
-  coordinates), captures, the input method's caret, tooltips, popup
-  anchors, semantic bounds and damage all map through it;
-  `Control::window_frame` is a control's whole map and `point_to_window`,
-  `point_from_window`, `rectangle_to_window` and `rectangle_from_window`
-  use it.
-- The scale bounds are on the effective scale (the product of every contain
-  above and at the owner), so a nested contain cannot escape the floor.
-  Controls are not contained below `PresentationSettings::
-  minimum_content_scale` (0.5 by default); media is bounded by its own
-  `minimum_scale` only. Below the floor the fit's `below_minimum` answers at
-  the floor: `clip` is answered, `scroll` only by an owner that scrolls.
-- `SubSurfaceHost` with a design size lays its sub-surface out at that size
-  and scales it into its region at the real pixel size; the scaled panels
-  stretch. Each reports the scale it applies itself.
-- The root slot keeps clear of the window's safe insets (`safe_insets()`,
-  zero until a host reports hidden edges; `HostSafeInsetsEvent`, capability
-  `safe_insets`): the screen's safe area in full screen on macOS, and on the
-  web the part of the canvas outside the browser's visual viewport. Hosts
-  shrink a window larger than its monitor's work area (not a full-screen
-  one).
-- The diagnostic overlay outlines each unanswered overflow's owner in red
-  and each clipped one in amber, and its card counts the overflows; the
-  visual inspection snapshot lists each control's overflows, its effective
-  scale and its content frame (`"viewport"` in its JSON).
-
-```cpp
-std::shared_ptr<gf::Panel> viewer = gf::make_control<gf::Panel>(gf::StableId("viewer"));
-std::shared_ptr<gf::Label> page = gf::make_control<gf::Label>(gf::StableId("viewer.page"), "A long page");
-(*page).set_requested_bounds({0.0, 0.0, 600.0, 900.0});
-(*viewer).add_child(page);
-
-gf::Window window(viewer, {300.0, 200.0});
-window.perform_layout();
-// overflow_records(): viewer, placed_child_outside_viewport, contain; 900 tall
-// in 200 is below the floor of 0.5, so unanswered (shown at 0.5, cut)
-(*viewer).auto_scroll = true;
-window.perform_layout();
-// the same overflow, now answered by scroll; unanswered_overflow_count() is 0
-
-std::shared_ptr<gf::Panel> game = gf::make_control<gf::Panel>(gf::StableId("game"));
-(*game).design_size = gf::Size{800.0, 600.0};
-gf::Window small(game, {400.0, 300.0});
-small.perform_layout();
-// the root is laid out at 800 x 600 and shown whole at one half: root_frame()
-```
+overflow, and the window records every overflow:
+[GUI.Forms visible-area guarantee](visible-area.md).
 
 ## Instrumentation
 
@@ -605,8 +518,25 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
   count alone ([Working with controls](controls.md#large-row-sets)).
 - **Per-monitor DPI policy inside the core.** The scale is a host fact the
   window is told.
-- **Window resizes and the measure cache.** Resizing the window still
+- **Window resizes and the measure cache.** Resizing the window
   measures the whole tree again, even when the root is a CSS container.
 - **Flow layout and Dock and Anchor.** `FlowLayoutPanelCompat` uses its own
   packing policy rather than the base Dock and Anchor rules. Table cells do
   support Dock and Anchor.
+
+## Where it lives
+
+- Base policy, measure and arrange: {src}`include/gui_forms/control/control/control.hpp`.
+- The CSS containers: {src}`include/gui_forms/controls/flex_panel.hpp`,
+  {src}`include/gui_forms/controls/grid_panel.hpp`,
+  {src}`include/gui_forms/controls/block_panel.hpp`; their style records in
+  {src}`include/gui_forms/layout/style/layout_style.hpp`; the solvers under
+  {src}`include/gui_forms/layout/`.
+- Scrolling: {src}`include/gui_forms/controls/scrollable_control.hpp`.
+
+## See also
+
+- [GUI.Forms retained layout](retained-layout.md)
+- [GUI.Forms visible-area guarantee](visible-area.md)
+- [Update scopes and dirtiness](update-scopes-and-dirtiness.md)
+- [Custom controls](custom-controls.md)

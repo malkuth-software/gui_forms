@@ -1,4 +1,4 @@
-# When something goes wrong
+# GUI.Forms error handling
 
 Every program meets errors: a handler with a bug, a file that is not
 there, a call made in the wrong state. What decides whether a user sees a
@@ -14,6 +14,13 @@ Interface toolkits are driven by callbacks: the toolkit calls your code
 when something happens, your code calls the toolkit back. When an error
 happens in the middle of that, the common answers are these.
 
+- **Catch everything and continue.** Windows Forms lets an application
+  "catch all unhandled exceptions thrown by Windows Forms components and
+  continue operating"
+  ([`Application.SetUnhandledExceptionMode`](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.setunhandledexceptionmode)).
+  In a web page, and so in Electron's renderer, an exception in an event
+  listener stops that script while the page keeps running
+  ([MDN, `error` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/error_event)).
 - **Leave it undefined.** Qt's documentation says that throwing an
   exception from a slot invoked through a signal connection "is considered
   undefined behaviour, unless it is handled within the slot", and that
@@ -26,15 +33,8 @@ happens in the middle of that, the common answers are these.
   behaviour" at that point
   ([GLib, *Warnings and Assertions*](https://docs.gtk.org/glib/warnings.html)).
   The program continues.
-- **Catch everything and continue.** Windows Forms lets an application
-  "catch all unhandled exceptions thrown by Windows Forms components and
-  continue operating"
-  ([`Application.SetUnhandledExceptionMode`](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.setunhandledexceptionmode)).
-  In a web page, and so in Electron's renderer, an exception in an event
-  listener stops that script while the page keeps running
-  ([MDN, `error` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/error_event)).
 
-Each of these fails in a recognisable way. Undefined behaviour shows up
+Each of these fails in a recognizable way. Undefined behavior shows up
 later and somewhere else: a crash in the event loop that points at nothing
 the developer wrote. Continuing is worse in a quieter way. The exception
 left a handler halfway through: a list was cleared but its selection
@@ -65,8 +65,10 @@ boundary has its gate:
 
 **Why it holds.** The gates are not a convention. Every C ABI slot goes
 through one template, so no slot can forget its gate.
-{src}`tools/check_native_boundaries.py` fails the build when a native entry
-point does not go through `call_failing_fast`. STXlib's own code is
+{src}`tools/check_native_boundaries.py` fails when a native entry point
+neither goes through `call_failing_fast` nor is `noexcept`, and the
+exception graph fails when a throw reaches no declared edge
+([STXC rules](reliability-stxc)). STXlib's own code is
 compiled with `-fno-exceptions`, and the gates see to it that no exception
 ever has to cross it. A thread
 cancellation or `pthread_exit`, which unwinds as a forced unwind on glibc,
@@ -112,7 +114,7 @@ is not there. At the C ABI every function returns a `gf_status`, and on
 failure every output is left unchanged, except that
 `GF_STATUS_BUFFER_TOO_SMALL` reports the size needed
 ({src}`include/gui_forms/c/gf_abi.h`). A failed call is therefore one you
-can simply retry or abandon; there is nothing to repair.
+can retry or abandon; there is nothing to repair.
 
 ### Defects stop the program, with a record
 
@@ -154,11 +156,9 @@ where `std::uncaught_exceptions()` would not
 
 ## Limits
 
-- GUI.Forms' C++ API still lets C++ exceptions pass to and from C++
-  callers, as ordinary C++ does. They are recorded as they pass, but not
-  converted. Release builds of STXlib already use no exceptions; GUI.Forms'
-  release builds move to none after 1.0, and every gate then compiles to a
-  direct call.
+- GUI.Forms' C++ API lets C++ exceptions pass to and from C++ callers, as
+  ordinary C++ does. They are recorded as they pass, not converted. STXlib
+  builds without exceptions; GUI.Forms builds with them.
 - Shadowing cannot see native frames between the throw and the innermost
   logical frame. STXlib's proof report lists shadowing as tested, not
   proved.

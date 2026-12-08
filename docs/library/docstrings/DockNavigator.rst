@@ -4,7 +4,9 @@ A navigator shows two lists side by side, "Active Tool Windows" and "Active
 Files", each in most-recently-active order, with one current row. A
 `DockSite` opens it over itself on Ctrl+Tab (on the documents) or Alt+F7
 (on the tool panels); releasing the key's modifier chooses the current row
-and the site activates that panel. It can also stand on its own.
+and the site activates that panel. It can also stand on its own. Windows
+Forms has no counterpart; the control follows the Ctrl+Tab window switcher
+of Visual Studio.
 
 Parameters
 ----------
@@ -26,6 +28,12 @@ release_modifier : default ``Modifier::none``
     The modifier whose release chooses the current row: ``control`` after
     Ctrl+Tab, ``alt`` after Alt+F7, ``meta``, or none to choose only with
     Enter or a press. Any other value throws `std::invalid_argument`.
+parts
+    The navigator's parts, in local coordinates after layout: ``region`` and
+    ``face`` (the whole control); ``tool_heading`` and
+    ``document_heading``, the caption lines over the two equal columns,
+    tools on the left and files on the right; and ``focus``. The rows are
+    in `realized_items`.
 
 Events
 ------

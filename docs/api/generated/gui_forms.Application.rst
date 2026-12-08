@@ -54,8 +54,8 @@ gui_forms::Application
          settings throw ``std::invalid_argument`` and change nothing.
 
       **key_bindings** : ``std::shared_ptr<KeyBindings>``, read-only
-         The application's one set of keyboard-command keys (owner decision
-         DK-44). :cpp:func:`run <gui_forms::Application::run>` gives it to every window it runs, so a rebinding in any
+         The application's one set of keyboard-command keys.
+         :cpp:func:`run <gui_forms::Application::run>` gives it to every window it runs, so a rebinding in any
          window holds in all.
 
       **tool_tips_shown** : ``bool``, default ``true``
@@ -65,6 +65,12 @@ gui_forms::Application
          until it closes. Any thread.
 
       **invalidation_overlay** : ``bool``
+         The program's invalidation overlay switch (:cpp:func:`set_invalidation_overlay <gui_forms::Application::set_invalidation_overlay>`).
+         On, every window and popup window without a setting of its own outlines
+         each area it presents again for 300 ms, naming the cause. It is the
+         process switch, so windows opened later follow it too; it starts as
+         ``GUI_FORMS_DEBUG_INVALIDATION`` asks. A window applies a change from its
+         next damage or paint. Any thread.
 
    :Events:
 
@@ -231,8 +237,8 @@ gui_forms::Application
 
    .. cpp:function:: const std::shared_ptr<KeyBindings>& key_bindings() const noexcept
 
-      The application's one set of keyboard-command keys (owner decision
-      DK-44). :cpp:func:`run <gui_forms::Application::run>` gives it to every window it runs, so a rebinding in any
+      The application's one set of keyboard-command keys.
+      :cpp:func:`run <gui_forms::Application::run>` gives it to every window it runs, so a rebinding in any
       window holds in all.
 
    .. cpp:function:: bool tool_tips_shown() const noexcept
@@ -248,9 +254,16 @@ gui_forms::Application
 
    .. cpp:function:: bool invalidation_overlay() const noexcept
 
+      The program's invalidation overlay switch (:cpp:func:`set_invalidation_overlay <gui_forms::Application::set_invalidation_overlay>`).
+      On, every window and popup window without a setting of its own outlines
+      each area it presents again for 300 ms, naming the cause. It is the
+      process switch, so windows opened later follow it too; it starts as
+      ``GUI_FORMS_DEBUG_INVALIDATION`` asks. A window applies a change from its
+      next damage or paint. Any thread.
+
    .. cpp:function:: void set_invalidation_overlay(bool enabled) noexcept
 
-      The program's invalidation overlay switch (owner request 2026-11-09; gui_forms/diagnostics/invalidation_overlay): on, every window and popup window without a setting of its own (Window::set_invalidation_overlay) outlines each area it presents again for 300 ms, naming the cause, until the switch is turned off or the program ends. It is the process switch (set_invalidation_overlay_default), so windows opened later follow it too; it starts as GUI_FORMS_DEBUG_INVALIDATION asks. A window applies a change from its next damage or paint. Any thread.
+      Sets :cpp:func:`invalidation_overlay <gui_forms::Application::invalidation_overlay>`; see the property's description above.
 
 
    .. rubric:: Events

@@ -72,6 +72,11 @@ gui_forms::FontDialog
          Whether the dialog is open over a window.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face``, the
+         client rectangle; ``title``, the title line; ``preview_well``, the sample's
+         sunken box; and :cpp:member:`preview_text <gui_forms::FontDialog::preview_text>`, the sample text inside it, inset 8 by 4
+         units at text scale 1. They follow the last arrangement.
 
       **face_list** : ``std::shared_ptr<ListBox>``, read-only
          The :cpp:class:`ListBox <gui_forms::ListBox>` of faces.
@@ -119,7 +124,7 @@ gui_forms::FontDialog
       * - :cpp:func:`initialize_control_tree <gui_forms::FontDialog::initialize_control_tree>`
         - Creates the dialog's controls.
       * - :cpp:func:`show <gui_forms::FontDialog::show>`
-        - Opens the dialog centred over the owner's window, above a layer that takes presses outside it, and holds the keyboard focus inside it until it closes.
+        - Opens the dialog centered over the owner's window, above a layer that takes presses outside it, and holds the keyboard focus inside it until it closes.
       * - :cpp:func:`close <gui_forms::FontDialog::close>`
         - Closes the open dialog with a :cpp:enum:`DialogResult <gui_forms::DialogResult>`; OK takes the selection as :cpp:member:`font <gui_forms::FontDialog::font>`.
       * - :cpp:func:`set_size_range <gui_forms::FontDialog::set_size_range>`
@@ -139,8 +144,8 @@ gui_forms::FontDialog
 
    Windows Forms members with no meaning here are left out rather than faked:
    the script list (:cpp:enum:`FontRole <gui_forms::FontRole>` faces cover their scripts through fallback
-   faces), effects (strikeout and underline: :cpp:class:`FontSpec <gui_forms::FontSpec>` has neither), colour
-   (text colour belongs to the theme), fixed-pitch-only and vector-only
+   faces), effects (strikeout and underline: :cpp:class:`FontSpec <gui_forms::FontSpec>` has neither), color
+   (text color belongs to the theme), fixed-pitch-only and vector-only
    filters, and the choice of arbitrary installed fonts.
 
    Placed in a layout instead of shown, the dialog still works: OK and Cancel
@@ -218,6 +223,12 @@ gui_forms::FontDialog
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face``, the
+      client rectangle; ``title``, the title line; ``preview_well``, the sample's
+      sunken box; and :cpp:member:`preview_text <gui_forms::FontDialog::preview_text>`, the sample text inside it, inset 8 by 4
+      units at text scale 1. They follow the last arrangement.
+
    .. cpp:function:: std::shared_ptr<ListBox> face_list() const noexcept
 
       The :cpp:class:`ListBox <gui_forms::ListBox>` of faces.
@@ -266,7 +277,7 @@ gui_forms::FontDialog
 
    .. cpp:function:: bool show(const Control::Ptr& owner)
 
-      Opens the dialog centred over the owner's window, above a layer that
+      Opens the dialog centered over the owner's window, above a layer that
       takes presses outside it, and holds the keyboard focus inside it until it
       closes. The controls start from :cpp:member:`font <gui_forms::FontDialog::font>`. Returns false when the owner is
       not attached or the dialog already has a parent (it is placed in a
@@ -286,11 +297,24 @@ gui_forms::FontDialog
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
@@ -298,13 +322,19 @@ gui_forms::FontDialog
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -312,7 +342,7 @@ gui_forms::FontDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 19 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 supported, 1 deferred, 13 excluded, 5 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -330,67 +360,67 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - property
      - ``AllowScriptChange``
      - none
-     - unclassified (unmatched)
+     - excluded: \`FontRole\` faces cover their scripts through fallback faces, so the dialog has no script list.
    * - property
      - ``AllowSimulations``
      - none
-     - unclassified (unmatched)
+     - excluded: The dialog offers only the styles each bundled face has; no GDI style simulation applies.
    * - property
      - ``AllowVectorFonts``
      - none
-     - unclassified (unmatched)
+     - excluded: The dialog offers GUI.Forms' bundled faces only, never host fonts, so there are no font kinds to filter.
    * - property
      - ``AllowVerticalFonts``
      - none
-     - unclassified (unmatched)
+     - excluded: The dialog offers GUI.Forms' bundled faces only, never host fonts, so there are no GDI vertical fonts to filter.
    * - property
      - ``Color``
      - none
-     - unclassified (unmatched)
+     - excluded: Text color belongs to the GUI.Forms theme, not to a \`FontSpec\`.
    * - property
      - ``FixedPitchOnly``
      - none
-     - unclassified (unmatched)
+     - excluded: The dialog offers bundled faces by \`FontRole\`, whose monospace face is the fixed-pitch choice, so there is no filter.
    * - property
      - ``Font``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FontMustExist``
      - none
-     - unclassified (unmatched)
+     - excluded: The dialog chooses only among bundled faces, so every choice exists.
    * - property
      - ``MaxSize``
-     - none
-     - unclassified (unmatched)
+     - ``maximum_size``
+     - unclassified (untested)
    * - property
      - ``MinSize``
-     - none
-     - unclassified (unmatched)
+     - ``minimum_size``
+     - unclassified (untested)
    * - property
      - ``Options``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 \`ChooseFont\` flags; the dialog's settings are typed properties.
    * - property
      - ``ScriptsOnly``
      - none
-     - unclassified (unmatched)
+     - excluded: \`FontRole\` faces cover their scripts through fallback faces, so the dialog has no script filter.
    * - property
      - ``ShowApply``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Text color belongs to the GUI.Forms theme, so the dialog offers no color choice.
    * - property
      - ``ShowEffects``
      - none
-     - unclassified (unmatched)
+     - excluded: \`FontSpec\` has no strikeout or underline, so the dialog offers no effects.
    * - property
      - ``ShowHelp``
      - none
-     - unclassified (unmatched)
+     - deferred: The in-window font dialog has no Help button.
    * - event
      - ``Apply``
      - ``apply``
@@ -398,11 +428,11 @@ Counterpart: ``FontDialog``. Members declared here and by the counterpart: 16 su
    * - method
      - ``OnApply``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`apply\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - field
      - ``EventApply``
      - none
-     - unclassified (unmatched)
+     - excluded: A key into the .NET component event list; \`FontDialog::apply\` is a typed event.
    * - property
      - GUI.Forms-only
      - ``apply_button``

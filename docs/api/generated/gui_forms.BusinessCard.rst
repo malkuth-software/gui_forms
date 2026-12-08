@@ -81,6 +81,9 @@ gui_forms::BusinessCard
          The website line (empty without a website) and the close mark (hand only; empty on the page), before the tilt.
 
       **close_mark_bounds** : ``Rect``, read-only
+         The close mark's square near the card's top-right corner, before the
+         tilt: 9% of the card's height on a side, inset 5% of it. Empty on the
+         page; only the card in the hand has one.
 
       **tilt** : ``Point``, read-only
          The face's offset toward the pointer in logical units; zero with the
@@ -91,8 +94,18 @@ gui_forms::BusinessCard
          :cpp:func:`remark_count <gui_forms::BusinessCard::remark_count>` counts those shown.
 
       **remark_count** : ``std::size_t``, read-only
+         How many remarks are shown around the card in the hand, at most 3
+         (``maximum_business_card_remarks``).
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout, each but ``region`` and ``shadow`` moved by the :cpp:func:`tilt <gui_forms::BusinessCard::tilt>`:
+         ``region``, the client rectangle; ``shadow``, the card's shadow below it;
+         ``stock``, the card; ``vendor_name``, ``rule``, ``product``, ``website`` (empty
+         without a website) and ``copyright`` (in the hand only), the face's lines;
+         :cpp:func:`remark <gui_forms::BusinessCard::remark>`, the newest remark's box (empty while none is shown);
+         ``close_mark`` (in the hand only); and ``focus``, the card. Every part but
+         ``region`` is empty while the card has no room.
 
    :Events:
 
@@ -221,6 +234,10 @@ gui_forms::BusinessCard
 
    .. cpp:function:: Rect close_mark_bounds() const noexcept
 
+      The close mark's square near the card's top-right corner, before the
+      tilt: 9% of the card's height on a side, inset 5% of it. Empty on the
+      page; only the card in the hand has one.
+
    .. cpp:function:: Point tilt() const noexcept
 
       The face's offset toward the pointer in logical units; zero with the
@@ -233,7 +250,19 @@ gui_forms::BusinessCard
 
    .. cpp:function:: std::size_t remark_count() const noexcept
 
+      How many remarks are shown around the card in the hand, at most 3
+      (``maximum_business_card_remarks``).
+
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields, in local coordinates
+      after layout, each but ``region`` and ``shadow`` moved by the :cpp:func:`tilt <gui_forms::BusinessCard::tilt>`:
+      ``region``, the client rectangle; ``shadow``, the card's shadow below it;
+      ``stock``, the card; ``vendor_name``, ``rule``, ``product``, ``website`` (empty
+      without a website) and ``copyright`` (in the hand only), the face's lines;
+      :cpp:func:`remark <gui_forms::BusinessCard::remark>`, the newest remark's box (empty while none is shown);
+      ``close_mark`` (in the hand only); and ``focus``, the card. Every part but
+      ``region`` is empty while the card has no room.
 
 
    .. rubric:: Events
@@ -274,9 +303,22 @@ gui_forms::BusinessCard
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: Insets visual_outsets() const noexcept override
 
@@ -288,37 +330,79 @@ gui_forms::BusinessCard
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
 .. rubric:: Windows Forms correspondence
 

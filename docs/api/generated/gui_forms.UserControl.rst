@@ -202,9 +202,13 @@ gui_forms::UserControl
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_attached_to_window() override
 
@@ -229,7 +233,7 @@ gui_forms::UserControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``UserControl``. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 7 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``UserControl``. Members declared here and by the counterpart: 5 supported, 1 deferred, 2 excluded, 3 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -251,7 +255,7 @@ Counterpart: ``UserControl``. Members declared here and by the counterpart: 5 su
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: UserControl has no border style; a Panel's \`border_style\` draws one.
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -262,16 +266,16 @@ Counterpart: ``UserControl``. Members declared here and by the counterpart: 5 su
      - unclassified (untested)
    * - event
      - ``Load``
-     - none
-     - unclassified (unmatched)
+     - ``loaded``
+     - supported
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A UserControl shows no text of its own.
    * - method
      - ``OnLoad``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - property
      - GUI.Forms-only
      - ``attachment_count``
@@ -283,8 +287,4 @@ Counterpart: ``UserControl``. Members declared here and by the counterpart: 5 su
    * - property
      - GUI.Forms-only
      - ``is_loaded``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``loaded``
      - supported

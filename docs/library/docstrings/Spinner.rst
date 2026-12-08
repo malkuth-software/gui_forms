@@ -20,6 +20,16 @@ phase
     still.
 moving
     Whether the ring is turning now, on the window's motion clock.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the client rectangle, and `activity`, the
+    largest square centered in it, while `active` (empty otherwise).
+
+Methods
+-------
+spinner_property_entries
+    The property table of `Spinner`: `Control`'s entries, then its own one,
+    `active`.
 
 See Also
 --------

@@ -2,7 +2,7 @@ For Windows Forms migration: Windows Forms' FlowLayoutPanel, laying its children
 
 `FlowLayoutPanelCompat` exists so that a Windows Forms design keeps its
 layout: an imported `FlowLayoutPanel` becomes this container, with its own
-algorithm and its Windows Forms behaviours. For new work use a `FlexPanel`
+algorithm and its Windows Forms behaviors. For new work use a `FlexPanel`
 (CSS flexbox: wrapping rows or columns, grow and shrink, gaps and alignment)
 or a `GridPanel`.
 
@@ -32,7 +32,7 @@ wrap_contents : default ``true``
     When false, only flow breaks start new lines, and a line may extend past
     the panel.
 item_spacing : default ``{0.0, 0.0}``
-    Extra space added between neighbouring items and between lines, on top of
+    Extra space added between neighboring items and between lines, on top of
     the children's own margins. For a horizontal flow, `width` separates
     items and `height` separates lines; for a vertical flow the roles swap.
     Each value must be finite and between 0 and 256.
@@ -64,6 +64,15 @@ set_flex_grow
     and 1024, and the child must be a live direct child.
 flex_grow
     The grow value of `child`, or 0 for a control that is not a direct child.
+flow_child_property_entries
+    The child property the panel gives its direct children, as Windows
+    Forms' `FlowLayoutPanel` extender property and WPF's attached properties
+    do: `flow_break` (Windows Forms' `SetFlowBreak`), stored per child, with
+    no change event. `child_property_table` returns this table.
+flow_layout_panel_compat_property_entries
+    The property table of `FlowLayoutPanelCompat`: `ScrollableControl`'s
+    entries, then its own five, `flow_direction`, `wrap_contents`,
+    `item_spacing`, `main_alignment` and `cross_alignment`.
 
 See Also
 --------

@@ -74,8 +74,20 @@ gui_forms::ScrollBar
          its position along the track follows the value.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole bar; ``decrement_arrow`` and
+         ``increment_arrow``, the end buttons; ``decrement_glyph`` and
+         ``increment_glyph``, the arrow marks centered in them (empty when a button
+         is too small to hold one); ``track``, the page regions either side of the
+         thumb; ``thumb``; and ``focus``, which is the thumb. The part pressed or
+         under the pointer carries ``pressed`` or ``hot``, each mark its button's,
+         and the thumb ``captured`` during a drag.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``; ``pressed`` while any part is
+         held (which clears ``normal``), and ``captured`` while the user drags the
+         thumb.
 
    :Inherited:
 
@@ -92,7 +104,7 @@ gui_forms::ScrollBar
       * - :cpp:func:`part_at <gui_forms::ScrollBar::part_at>`
         - Which part is under a point in the bar's coordinates: one of the buttons, the track before or after the thumb, the thumb, or :cpp:enumerator:`ScrollBarPart::none <gui_forms::ScrollBarPart::none>` outside the bar.
       * - :cpp:func:`scroll_bar_property_entries <gui_forms::ScrollBar::scroll_bar_property_entries>`
-        -  
+        - The property table of :cpp:class:`ScrollBar <gui_forms::ScrollBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own one, ``large_change``.
 
    .. seealso::
 
@@ -232,7 +244,21 @@ gui_forms::ScrollBar
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole bar; ``decrement_arrow`` and
+      ``increment_arrow``, the end buttons; ``decrement_glyph`` and
+      ``increment_glyph``, the arrow marks centered in them (empty when a button
+      is too small to hold one); ``track``, the page regions either side of the
+      thumb; ``thumb``; and ``focus``, which is the thumb. The part pressed or
+      under the pointer carries ``pressed`` or ``hot``, each mark its button's,
+      and the thumb ``captured`` during a drag.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``; ``pressed`` while any part is
+      held (which clears ``normal``), and ``captured`` while the user drags the
+      thumb.
 
 
    .. rubric:: Methods
@@ -245,12 +271,19 @@ gui_forms::ScrollBar
 
    .. cpp:function:: static const std::array<PropertyEntry, scroll_bar_property_count>& scroll_bar_property_entries() noexcept
 
+      The property table of :cpp:class:`ScrollBar <gui_forms::ScrollBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its
+      own one, ``large_change``. A derived type joins its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: Size measure(Size available) override
 
@@ -260,31 +293,70 @@ gui_forms::ScrollBar
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_mouse_capture_changed() override
 
@@ -296,15 +368,28 @@ gui_forms::ScrollBar
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t scroll_bar_property_count
 
@@ -312,7 +397,7 @@ gui_forms::ScrollBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 supported, 0 deferred, 0 excluded, 17 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 20 supported, 2 deferred, 10 excluded, 4 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -330,7 +415,7 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - property
      - ``LargeChange``
      - ``large_change``
@@ -346,11 +431,11 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - property
      - ``ScaleScrollBarForDpiChange``
      - none
-     - unclassified (unmatched)
+     - excluded: The window's scale sizes every control for its display; there is no per-control DPI scaling.
    * - property
      - ``SmallChange``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``TabStop``
      - ``tab_stop``
@@ -366,15 +451,15 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - event
      - ``BackColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no back color change event; only an override of \`Control::on_back_color_changed\` observes the change.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``Click``
      - ``click``
@@ -386,15 +471,15 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - event
      - ``FontChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ScrollBar\` shows no text and has no font; Windows Forms hides this event too.
    * - event
      - ``ForeColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no fore color change event; only an override of \`Control::on_fore_color_changed\` observes the change.
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - event
      - ``MouseClick``
      - ``mouse_click``
@@ -418,7 +503,7 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``Scroll``
      - ``scroll``
@@ -426,7 +511,7 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ScrollBar\` shows no text; Windows Forms hides this event too.
    * - event
      - ``ValueChanged``
      - ``value_changed``
@@ -434,7 +519,7 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - method
      - ``OnScroll``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`scroll\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnValueChanged``
      - ``on_value_changed``
@@ -442,7 +527,7 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 sup
    * - method
      - ``UpdateScrollInfo``
      - none
-     - unclassified (unmatched)
+     - excluded: It sends scroll information to the native Win32 scroll bar; GUI.Forms scroll bars are drawn controls, not native windows.
    * - property
      - GUI.Forms-only
      - ``decrement_button_bounds``

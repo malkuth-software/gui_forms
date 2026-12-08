@@ -54,7 +54,7 @@ gui_forms::PlotAnnotationItem
       :widths: 35 65
 
       * - :cpp:func:`plot_annotation_item_property_entries <gui_forms::PlotAnnotationItem::plot_annotation_item_property_entries>`
-        -  
+        - The property table of :cpp:class:`PlotAnnotationItem <gui_forms::PlotAnnotationItem>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`text <gui_forms::PlotAnnotationItem::text>`, :cpp:member:`x <gui_forms::PlotAnnotationItem::x>` and :cpp:member:`y <gui_forms::PlotAnnotationItem::y>`.
 
    .. seealso::
 
@@ -91,16 +91,33 @@ gui_forms::PlotAnnotationItem
 
    .. cpp:function:: static const std::array<PropertyEntry, plot_annotation_item_property_count>& plot_annotation_item_property_entries() noexcept
 
+      The property table of :cpp:class:`PlotAnnotationItem <gui_forms::PlotAnnotationItem>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then
+      its own three, :cpp:member:`text <gui_forms::PlotAnnotationItem::text>`, :cpp:member:`x <gui_forms::PlotAnnotationItem::x>` and :cpp:member:`y <gui_forms::PlotAnnotationItem::y>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t plot_annotation_item_property_count
 

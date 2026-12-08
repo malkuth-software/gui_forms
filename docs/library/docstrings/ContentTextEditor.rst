@@ -15,6 +15,15 @@ validated against the text before use and every frame before a byte is
 read; a refusal changes nothing. Text the consumer cannot lay out is still
 edited, undone and published by GUI.Forms.
 
+Parameters
+----------
+stable_id
+    Identity of the editor, unique within its window. Logs, automation and
+    semantic actions address it by this ID.
+initial_text
+    The starting text (UTF-8), with no undo history and the caret at the
+    end.
+
 Properties
 ----------
 text
@@ -29,6 +38,12 @@ read_only
 multiline
     Whether Enter inserts a line break and Up, Down, Home and End move by the
     layout's lines (`set_multiline`); false by default.
+accepts_tab
+    Whether Tab inserts a tab character in a multiline editor
+    (`set_accepts_tab`), as Windows Forms' `AcceptsTab`; false by default,
+    which leaves Tab to focus navigation. A single-line editor always passes
+    Tab on, and so does any editor while an input method composes or while
+    Ctrl or Command is held.
 draws_selection
     Whether the editor draws the selection highlight and the caret over the
     consumer's frame (`set_draws_selection`); true by default. A consumer that
@@ -43,8 +58,33 @@ caret_rectangle
 selection_rectangles
     The selection's boxes in local coordinates, one for each part of a
     cluster it covers.
+selection_quads
+    The selection's boxes as `ContentQuad` corners mapped by the layout's
+    transform: exact for turned or sheared text, where
+    `selection_rectangles` gives only each quad's bounds. Without a
+    transform each quad's corners are its rectangle's. Empty without a
+    current layout.
+composition_rectangles
+    The boxes of `composition_range`, the input method's unfinished text,
+    in local coordinates by the current layout, one per cluster part, for a
+    consumer that underlines it. Empty without a composition or a layout.
+composition_quads
+    The same boxes as `composition_rectangles`, as quads mapped by the
+    layout's transform.
 can_redo
     Whether redo would change the text.
+parts
+    The geometry of the published parts, as fields: `scrollable`, the
+    `ScrollableControl` parts (its `focus` covers the client area); then
+    `content`, the consumer's frame, present once `open_frames` has made a
+    surface; `caret`, the bar while it shows (focused, in the blink's on
+    phase, with an empty selection and a current layout); and `selection`,
+    the union of the highlight's boxes, drawn in the selected and focused
+    states.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused`, `focus_visible`, and `read_only` while the editor
+    refuses edits.
 
 Events
 ------
@@ -72,6 +112,18 @@ position_at
     current layout (the end of the text without one).
 redo
     Redoes the last undone edit; returns whether the text changed.
+delete_selection
+    Removes a nonempty selection as one undo step, through the read-only
+    state, the edit filter and the limits, as `TextBox` does. Raises
+    `text_changed` and `layout_requested`, but not `user_edit`, which
+    reports only the user's input. Returns false, changing nothing, when the
+    editor is read-only, the filter refuses the edit or the selection is
+    empty.
+content_text_editor_property_entries
+    The property table: `Panel`'s entries, then `draws_selection` and
+    `multiline`, so a `.form` or a composite's `.control` document sets them
+    (``<content-text-editor multiline="false" draws-selection="false"/>``).
+    Neither raises a change event and neither is bindable.
 
 See Also
 --------

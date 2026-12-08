@@ -9,7 +9,9 @@ module has these jobs:
   public headers (see ``scan_public_control_types`` for the exact rule);
 - ``render``: write ``docs/controls/generated/by-function.md``,
   ``docs/controls/generated/alphabetical.md`` and
-  ``docs/controls/generated/members.md`` (the member manifest's summary), or
+  ``docs/controls/generated/members.md`` (the member manifest's summary) and
+  ``docs/controls/generated/not-covered.md`` (every Windows Forms type and member
+  GUI.Forms does not provide, with its reason), or
   prove the committed files are current with ``--check``;
 - ``members``: write the member manifest, ``manifests/members.json``
   (tools/member_manifest.py), or with ``--check`` fail when it and the
@@ -45,6 +47,7 @@ GENERATED_DIR: Path = ROOT / "docs" / "controls" / "generated"
 BY_FUNCTION_NAME: str = "by-function.md"
 ALPHABETICAL_NAME: str = "alphabetical.md"
 MEMBERS_NAME: str = "members.md"
+NOT_COVERED_NAME: str = "not-covered.md"
 GUI_FORMS_ONLY_LABEL: str = "GUI.Forms-only"
 MEMBER_MANIFEST_PATH: Path = ROOT / "manifests" / "members.json"
 GALLERY_CATALOG_PATH: Path = ROOT / "demo" / "gallery_catalog.inc"
@@ -654,7 +657,7 @@ def render_members(manifest: Mapping) -> str:
         "Generated from `manifests/members.json` by `python3 tools/control_registry.py render`. Do not edit.",
         "",
         "Every GUI.Forms control and every property, event and method on each, against its Windows Forms "
-        "(.NET 8 or later) counterpart: supported, deferred or excluded, or unclassified until someone decides. "
+        "(.NET 8 or later) counterpart: supported, deferred or excluded, or unclassified when no decision is recorded. "
         "Each control's API reference page lists its members; this page counts them. `python3 "
         "tools/control_registry.py members --check` fails when the manifest and the registry disagree.",
         "",
@@ -677,7 +680,8 @@ def render_members(manifest: Mapping) -> str:
     for entry in entries:
         if entry.get("type") is not None:
             continue
-        explanation: str = str(entry.get("reason") or entry.get("question") or entry.get("counterpart_note") or "")
+        explanation: str = str(entry.get("reason") or entry.get("maps_to") or entry.get("question")
+                               or entry.get("counterpart_note") or "")
         rows.append((_code(str(entry["winforms"])), str(entry.get("status")), _cell(explanation),
                      *_count_cells(_member_counts(entry.get("members", [])))))
     lines += [*_table(("Windows Forms", "Type status", "Note", *count_headers), rows), ""]
@@ -689,6 +693,104 @@ def render_members(manifest: Mapping) -> str:
     lines += ["## Unclassified members, by question", "",
               *_table(("Question", "Members"), [(_code(tag), str(number)) for tag, number in sorted(questions.items())]),
               ""]
+    lines += ["Every Windows Forms type and member GUI.Forms does not provide is listed, with its reason, in "
+              f"[Windows Forms types and members not in GUI.Forms]({NOT_COVERED_NAME}).", ""]
+    return "\n".join(lines)
+
+
+# Unclassified rows whose question says GUI.Forms has the member (declared but
+# untested, mapped to another name but untested, or declared by a deriving
+# type): covered, so the not-covered page leaves them out.
+COVERED_QUESTIONS: frozenset[str] = frozenset({"untested", "untested-mapped", "carried"})
+NOT_DECIDED: str = "No decision recorded."
+STATUS_WORDS: Mapping[str, str] = {"excluded": "Excluded", "deferred": "Deferred", "unclassified": "Not decided"}
+
+
+def not_covered(row: Mapping) -> bool:
+    """Whether a member row is a Windows Forms member GUI.Forms does not provide."""
+    if row.get("winforms") is None:
+        return False
+    status: str = str(row.get("status"))
+    if status in ("excluded", "deferred"):
+        return True
+    if status != "unclassified" or row.get("gui_forms") or row.get("maps_to"):
+        return False
+    return str(row.get("question", "")).split(":", 1)[0] not in COVERED_QUESTIONS
+
+
+def _reason(record: Mapping) -> str:
+    if record.get("status") == "unclassified":
+        return NOT_DECIDED
+    return str(record.get("reason") or "")
+
+
+def render_not_covered(manifest: Mapping) -> str:
+    """Every Windows Forms type and member GUI.Forms does not provide, by type, with its reason."""
+    entries: list[Mapping] = list(manifest.get("controls", []))
+    left_out: list[Mapping] = [entry for entry in entries
+                               if entry.get("type") is None and entry.get("status") in ("excluded", "unclassified")]
+    left_out_names: set[str] = {str(entry["winforms"]) for entry in left_out}
+    sections: list[tuple[str, list[Mapping]]] = []
+    totals: dict[str, int] = {"excluded": 0, "deferred": 0, "unclassified": 0}
+    for entry in entries:
+        winforms: str | None = entry.get("winforms")
+        if not winforms or winforms in left_out_names:
+            continue
+        rows: list[Mapping] = [row for row in entry.get("members", []) if not_covered(row)]
+        if not rows:
+            continue
+        for row in rows:
+            totals[str(row["status"])] += 1
+        ours: str | None = entry.get("type")
+        heading: str = _code(winforms)
+        if ours and ours != winforms:
+            heading += f" (GUI.Forms {_code(ours)})"
+        elif not ours:
+            heading += " (no GUI.Forms type)"
+        sections.append((heading, rows))
+    type_totals: dict[str, int] = {"excluded": 0, "unclassified": 0}
+    type_members: dict[str, int] = {"excluded": 0, "unclassified": 0}
+    for entry in left_out:
+        type_totals[str(entry["status"])] += 1
+        type_members[str(entry["status"])] += len(entry.get("members", []))
+    lines: list[str] = [
+        "# Windows Forms types and members not in GUI.Forms",
+        "",
+        "Generated from `manifests/members.json` by `python3 tools/control_registry.py render`. Do not edit.",
+        "",
+        "Every Windows Forms (.NET 8 and later) type and member that GUI.Forms does not provide, by Windows "
+        "Forms type, with the reason. **Excluded** means GUI.Forms leaves it out by design; the reason names "
+        "what GUI.Forms uses instead where something stands for it. **Deferred** means a port may need it and "
+        "GUI.Forms does not provide it. **Not decided** means no decision is recorded. Members GUI.Forms "
+        "provides, under the Windows Forms name or another, are not listed here; the "
+        f"[member manifest]({MEMBERS_NAME}) counts them, and each control's API reference page lists them.",
+        "",
+        "## Totals",
+        "",
+        *_table(("", "Types", "Their members", "Members of other types"), [
+            ("Excluded", str(type_totals["excluded"]), str(type_members["excluded"]), str(totals["excluded"])),
+            ("Deferred", "0", "0", str(totals["deferred"])),
+            ("Not decided", str(type_totals["unclassified"]), str(type_members["unclassified"]),
+             str(totals["unclassified"])),
+        ]),
+        "",
+        "## Types",
+        "",
+        "Each type's members share its status and reason.",
+        "",
+        *_table(("Windows Forms type", "Status", "Members", "Reason"), [
+            (_code(str(entry["winforms"])), STATUS_WORDS[str(entry["status"])],
+             str(len(entry.get("members", []))), _reason(entry)) for entry in left_out]),
+        "",
+        "## Members, by type",
+        "",
+    ]
+    for heading, rows in sections:
+        lines += [f"### {heading}", "",
+                  *_table(("Member", "Kind", "Status", "Reason"), [
+                      (_code(str(row["winforms"])), str(row["kind"]), STATUS_WORDS[str(row["status"])], _reason(row))
+                      for row in rows]),
+                  ""]
     return "\n".join(lines)
 
 
@@ -702,7 +804,7 @@ def load_member_manifest(path: Path = MEMBER_MANIFEST_PATH) -> dict:
 def render_all(registry: Registry, member_manifest: Mapping | None = None) -> dict[str, str]:
     manifest: Mapping = member_manifest if member_manifest is not None else load_member_manifest()
     return {BY_FUNCTION_NAME: render_by_function(registry), ALPHABETICAL_NAME: render_alphabetical(registry),
-            MEMBERS_NAME: render_members(manifest)}
+            MEMBERS_NAME: render_members(manifest), NOT_COVERED_NAME: render_not_covered(manifest)}
 
 
 def write_rendered(registry: Registry, directory: Path = GENERATED_DIR) -> list[Path]:

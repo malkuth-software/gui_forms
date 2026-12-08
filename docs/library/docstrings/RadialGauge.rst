@@ -5,7 +5,7 @@ The arc runs clockwise from the lower left (the minimum) over twelve
 o'clock to the lower right (the maximum). Scale marks lie outside it every
 `tick_frequency`; the alarm ranges (the minimum to `low_alarm`, and
 `high_alarm` to the maximum) are alarm segments on the arc; and the value as
-text sits below the centre while `show_value` is set. `GaugeBase` states
+text sits below the center while `show_value` is set. `GaugeBase` states
 the value, alarm and accessibility rules. For a dial the user turns, use a
 `Dial`.
 

@@ -80,6 +80,9 @@ gui_forms::RichTextBox
          The parsed source the box presents, for reading.
 
       **scroll_offset** : ``Point``, read-only
+         How far the text is scrolled, in logical units: the inherited
+         ``scroll_position`` with ``auto_scroll``, else the box's own horizontal
+         and vertical text offsets.
 
       **selection_format** : ``RichTextFormat``, read-only
          The formatting at the selection, as the bar shows it, each format on,
@@ -91,12 +94,28 @@ gui_forms::RichTextBox
          mixed.
 
       **can_redo** : ``bool``, read-only
+         Whether :cpp:func:`redo <gui_forms::RichTextBox::redo>` would reapply an undone step.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: :cpp:class:`TextBox <gui_forms::TextBox>`'s
+         (``scrollable``, ``face`` and ``edge`` under a background or style override,
+         ``well``, ``content``, ``caret`` and ``selection``, the last two clipped to the
+         text viewport), plus ``bar``, the control bar along the top inset 1 unit,
+         present while :cpp:member:`control_bar_visible <gui_forms::RichTextBox::control_bar_visible>` is set.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s, plus
+         :cpp:member:`read_only <gui_forms::RichTextBox::read_only>` while :cpp:member:`read_only <gui_forms::RichTextBox::read_only>` is set, and ``invalid`` or ``pending`` from
+         the control's ``visual_status``.
 
       **realized_items** : ``std::vector<Item>``, read-only
+         The control bar's buttons while the bar is shown, left to right (bold,
+         italic, heading, bulleted list, numbered list, link, code), each with
+         its index, stable ID, :cpp:enum:`RichTextBarButton <gui_forms::RichTextBarButton>`, parts (``button``,
+         ``button_label``, and ``button_glyph``, the heading button's drop-down
+         arrow) and states (``hot``, ``pressed``, ``checked``, ``indeterminate`` while
+         the format holds for part of the selection, ``disabled``, ``open``). Empty
+         while the bar is hidden.
 
    :Events:
 
@@ -156,7 +175,7 @@ gui_forms::RichTextBox
       * - :cpp:func:`delete_selection <gui_forms::RichTextBox::delete_selection>`
         - Removes the selection as one undoable edit.
       * - :cpp:func:`rich_text_box_property_entries <gui_forms::RichTextBox::rich_text_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`RichTextBox <gui_forms::RichTextBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own one, :cpp:member:`text <gui_forms::RichTextBox::text>`.
       * - :cpp:func:`set_rtf <gui_forms::RichTextBox::set_rtf>`
         - Replaces the document with RTF converted to markdown (``import_rtf``) and clears the history.
       * - :cpp:func:`set_heading_level <gui_forms::RichTextBox::set_heading_level>`
@@ -175,7 +194,7 @@ gui_forms::RichTextBox
 
    .. rubric:: Notes
 
-   Its ``tool_tip_text`` shows as grey hint text in the empty document while
+   Its ``tool_tip_text`` shows as gray hint text in the empty document while
    it has focus, in place of a tooltip bubble.
 
    Keyboard, while the box has focus: the keys of a multiline :cpp:class:`TextBox <gui_forms::TextBox>`.
@@ -194,12 +213,12 @@ gui_forms::RichTextBox
    them, or open the heading menu, as the pointer does.
 
    Painting is by role: the text in the editor role, the markup in its muted
-   colour, a link in the link role underlined, the selection in the selection
+   color, a link in the link role underlined, the selection in the selection
    role. A code block's rows are shaded and inline code has a tinted ground.
 
    Windows Forms' run-model members are not provided: the document is the
    markdown source, and its formatting is the markup. There is no selection
-   colour, size, alignment or font member, no embedded objects or OLE, and no
+   color, size, alignment or font member, no embedded objects or OLE, and no
    ``SelectedRtf``, ``Rtf`` string property, ``RightMargin`` or
    ``BulletIndent``; :cpp:func:`set_rtf <gui_forms::RichTextBox::set_rtf>` and :cpp:func:`rtf <gui_forms::RichTextBox::rtf>` convert whole documents.
 
@@ -275,6 +294,10 @@ gui_forms::RichTextBox
 
    .. cpp:function:: Point scroll_offset() const noexcept
 
+      How far the text is scrolled, in logical units: the inherited
+      ``scroll_position`` with ``auto_scroll``, else the box's own horizontal
+      and vertical text offsets.
+
    .. cpp:function:: RichTextFormat selection_format() const
 
       The formatting at the selection, as the bar shows it, each format on,
@@ -287,11 +310,31 @@ gui_forms::RichTextBox
 
    .. cpp:function:: bool can_redo() const noexcept
 
+      Whether :cpp:func:`redo <gui_forms::RichTextBox::redo>` would reapply an undone step.
+
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields: :cpp:class:`TextBox <gui_forms::TextBox>`'s
+      (``scrollable``, ``face`` and ``edge`` under a background or style override,
+      ``well``, ``content``, ``caret`` and ``selection``, the last two clipped to the
+      text viewport), plus ``bar``, the control bar along the top inset 1 unit,
+      present while :cpp:member:`control_bar_visible <gui_forms::RichTextBox::control_bar_visible>` is set.
 
    .. cpp:function:: States states() const
 
+      The published anatomy states, as fields: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s, plus
+      :cpp:member:`read_only <gui_forms::RichTextBox::read_only>` while :cpp:member:`read_only <gui_forms::RichTextBox::read_only>` is set, and ``invalid`` or ``pending`` from
+      the control's ``visual_status``.
+
    .. cpp:function:: std::vector<Item> realized_items() const
+
+      The control bar's buttons while the bar is shown, left to right (bold,
+      italic, heading, bulleted list, numbered list, link, code), each with
+      its index, stable ID, :cpp:enum:`RichTextBarButton <gui_forms::RichTextBarButton>`, parts (``button``,
+      ``button_label``, and ``button_glyph``, the heading button's drop-down
+      arrow) and states (``hot``, ``pressed``, ``checked``, ``indeterminate`` while
+      the format holds for part of the selection, ``disabled``, ``open``). Empty
+      while the bar is hidden.
 
 
    .. rubric:: Events
@@ -377,6 +420,9 @@ gui_forms::RichTextBox
 
    .. cpp:function:: static const std::array<PropertyEntry, rich_text_box_property_count>& rich_text_box_property_entries() noexcept
 
+      The property table of :cpp:class:`RichTextBox <gui_forms::RichTextBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      one, :cpp:member:`text <gui_forms::RichTextBox::text>`.
+
    .. cpp:function:: RtfConversionResult set_rtf(std::span<const std::byte> rtf)
 
       Replaces the document with RTF converted to markdown (``import_rtf``) and
@@ -394,13 +440,28 @@ gui_forms::RichTextBox
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 
+      Overrides ``Control::on_text_input``: Override to receive committed or composing text while this control has
+      focus.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
@@ -408,17 +469,32 @@ gui_forms::RichTextBox
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override
 
       The visual lines of the source as painted, with each grapheme's box; a line ending belongs to no line, as in a multiline TextBox.
 
    .. cpp:function:: SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override
 
+      Overrides ``Control::on_set_semantic_text_selection``: Moves the selection of the published text to ``selection`` without moving focus, as the user's own selection would (selection_changed is raised; the text is unchanged). Refuses an offset off a grapheme boundary with off_boundary and changes nothing then. The base returns no_text.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
@@ -426,39 +502,72 @@ gui_forms::RichTextBox
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_scroll_position_changed() override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_scroll_position_changed``: For container authors. Called after the position changes for any
+      reason, including clamping during layout. It raises no event.
+
    .. cpp:function:: bool paints_scrolled_content() const noexcept override
 
       *Protected.*
+
+      Overrides ``ScrollableControl::paints_scrolled_content``: True for a control that paints content of its own at the scroll position (a text box's lines), which a copy of its children's pixels would not move: its scrolls repaint the viewport. False by default: the scroll position moves only the children this class arranges.
 
    .. cpp:function:: void on_auto_scroll_changed(Point previous_position) override
 
@@ -470,17 +579,26 @@ gui_forms::RichTextBox
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: detail::TextEditingEngine* editing_engine() const noexcept override
 
@@ -492,25 +610,38 @@ gui_forms::RichTextBox
 
       *Protected.*
 
+      Overrides ``TextBoxBase::apply_selection``: Shows ``selection``, already checked against the text, the leaf's way (its caret, scrolling and selection_changed).
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_text_changed()
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      Called after a changed write of :cpp:member:`text <gui_forms::RichTextBox::text>`. It raises :cpp:func:`text_changed <gui_forms::RichTextBox::text_changed>`.
 
    .. cpp:function:: void on_read_only_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`read_only <gui_forms::RichTextBox::read_only>`, as Windows Forms'
+      ``OnReadOnlyChanged``. It does nothing; the class is final.
+
    .. cpp:function:: void on_accepts_tab_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`accepts_tab <gui_forms::RichTextBox::accepts_tab>`, as Windows Forms'
+      ``OnAcceptsTabChanged``. It does nothing; the class is final.
+
    .. cpp:function:: void on_font_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`font <gui_forms::RichTextBox::font>`, as Windows Forms'
+      ``OnFontChanged``. It does nothing; the class is final.
 
    .. cpp:member:: constexpr std::size_t maximum_bytes
 
@@ -522,7 +653,7 @@ gui_forms::RichTextBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 26 supported, 0 deferred, 2 excluded, 55 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 29 supported, 26 deferred, 20 excluded, 6 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -540,11 +671,11 @@ Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 26 s
    * - property
      - ``AutoWordSelection``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` has no automatic word selection setting.
    * - property
      - ``BulletIndent``
      - none
-     - unclassified (unmatched)
+     - excluded: The document is Markdown, which has no list indent setting.
    * - property
      - ``CanRedo``
      - ``can_redo``
@@ -552,27 +683,27 @@ Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 26 s
    * - property
      - ``DetectUrls``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` does not turn typed addresses into links; links are Markdown links.
    * - property
      - ``EnableAutoDragDrop``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` has no drag-and-drop of text or objects.
    * - property
      - ``LanguageOption``
      - none
-     - unclassified (unmatched)
+     - excluded: These are RichEdit input-method and font-fallback switches; the host owns the input method and the GUI.Forms text engine chooses fonts.
    * - property
      - ``RedoActionName``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` does not name its undo and redo steps.
    * - property
      - ``RichTextShortcutsEnabled``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` has no switch that turns off its formatting shortcuts.
    * - property
      - ``RightMargin``
      - none
-     - unclassified (unmatched)
+     - deferred: Lines wrap at the box's width when \`word_wrap\` is on; there is no separate right margin.
    * - property
      - ``Rtf``
      - ``rtf``
@@ -580,111 +711,111 @@ Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 26 s
    * - property
      - ``ScrollBars``
      - none
-     - unclassified (unmatched)
+     - deferred: The document's extent drives the scroll bars; there is no setting that chooses them.
    * - property
      - ``SelectedRtf``
      - none
-     - unclassified (unmatched)
+     - deferred: RTF converts only the whole document, through \`RichTextBox::set_rtf\` and \`RichTextBox::rtf\`.
    * - property
      - ``SelectionAlignment``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` formats the selection only through its control-bar commands: bold, italic, code, headings, lists and links.
    * - property
      - ``SelectionBackColor``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` formats the selection only through its control-bar commands: bold, italic, code, headings, lists and links.
    * - property
      - ``SelectionBullet``
-     - none
-     - unclassified (unmatched)
+     - ``toggle_bulleted_list``
+     - supported
    * - property
      - ``SelectionCharOffset``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` formats the selection only through its control-bar commands: bold, italic, code, headings, lists and links.
    * - property
      - ``SelectionColor``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` formats the selection only through its control-bar commands: bold, italic, code, headings, lists and links.
    * - property
      - ``SelectionFont``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` formats the selection only through its control-bar commands: bold, italic, code, headings, lists and links.
    * - property
      - ``SelectionHangingIndent``
      - none
-     - unclassified (unmatched)
+     - excluded: The document is Markdown, which has no paragraph indents; blocks are laid out by their Markdown kind.
    * - property
      - ``SelectionIndent``
      - none
-     - unclassified (unmatched)
+     - excluded: The document is Markdown, which has no paragraph indents; blocks are laid out by their Markdown kind.
    * - property
      - ``SelectionProtected``
      - none
-     - unclassified (unmatched)
+     - excluded: The Markdown document has no protected ranges.
    * - property
      - ``SelectionRightIndent``
      - none
-     - unclassified (unmatched)
+     - excluded: The document is Markdown, which has no paragraph indents; blocks are laid out by their Markdown kind.
    * - property
      - ``SelectionTabs``
      - none
-     - unclassified (unmatched)
+     - excluded: The document is Markdown, which has no tab stops; a tab advances four spaces.
    * - property
      - ``SelectionType``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` does not classify what its selection holds.
    * - property
      - ``ShowSelectionMargin``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` has no selection margin.
    * - property
      - ``UndoActionName``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` does not name its undo and redo steps.
    * - property
      - ``ZoomFactor``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` has no zoom of its own.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``ContentsResized``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` raises no event when its laid-out content changes size.
    * - event
      - ``DragDrop``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls raise no drag-and-drop events; drops reach only \`Control::on_drag_drop\` overrides.
    * - event
      - ``DragEnter``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls raise no drag-and-drop events; drags reach only \`Control::on_drag_enter\` overrides.
    * - event
      - ``DragLeave``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls raise no drag-and-drop events; drags reach only \`Control::on_drag_leave\` overrides.
    * - event
      - ``DragOver``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls raise no drag-and-drop events; drags reach only \`Control::on_drag_over\` overrides.
    * - event
      - ``GiveFeedback``
      - none
-     - unclassified (unmatched)
+     - deferred: No GUI.Forms host starts an outbound drag, so there is no drag source feedback.
    * - event
      - ``HScroll``
-     - none
-     - unclassified (unmatched)
+     - ``scroll``
+     - supported
    * - event
      - ``ImeChange``
      - none
-     - unclassified (unmatched)
+     - excluded: It is an IMM32 notification; the host owns the input method.
    * - event
      - ``LinkClicked``
      - ``link_clicked``
@@ -692,67 +823,67 @@ Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 26 s
    * - event
      - ``Protected``
      - none
-     - unclassified (unmatched)
+     - excluded: The Markdown document has no protected ranges.
    * - event
      - ``QueryContinueDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: No GUI.Forms host starts an outbound drag, so there is no drag source to query.
    * - event
      - ``SelectionChanged``
      - ``selection_changed``
      - supported
    * - event
      - ``VScroll``
-     - none
-     - unclassified (unmatched)
+     - ``scroll``
+     - supported
    * - method
      - ``CanPaste``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` has no paste query; \`TextBoxBase::paste\` returns whether it pasted.
    * - method
      - ``CreateRichEditOleCallback``
      - none
-     - unclassified (unmatched)
+     - excluded: It returns a COM OLE callback for the RichEdit control; GUI.Forms hosts no COM or OLE objects.
    * - method
      - ``DrawToBitmap``
      - none
-     - unclassified (unmatched)
+     - excluded: Windows Forms does not support DrawToBitmap on RichTextBox either, and GUI.Forms controls draw through \`Painter\`.
    * - method
      - ``Find``
      - none
-     - unclassified (unmatched)
+     - deferred: \`RichTextBox\` has no text search.
    * - method
      - ``LoadFile``
-     - none
-     - unclassified (unmatched)
+     - ``set_rtf``
+     - supported
    * - method
      - ``OnContentsResized``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnHScroll``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnImeChange``
      - none
-     - excluded: IMM32 notification; the host owns the IME (On\* hooks (d) list)
+     - excluded: IMM32 notification; the host owns the IME.
    * - method
      - ``OnLinkClicked``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`link_clicked\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnProtected``
      - none
-     - excluded: the markdown run model has no protected ranges (W-Q1) (On\* hooks (d) list)
+     - excluded: The markdown run model has no protected ranges.
    * - method
      - ``OnSelectionChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`selection_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnVScroll``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``Paste``
      - ``paste``
@@ -763,8 +894,8 @@ Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 26 s
      - supported
    * - method
      - ``SaveFile``
-     - none
-     - unclassified (unmatched)
+     - ``rtf``
+     - supported
    * - property
      - GUI.Forms-only
      - ``document``
@@ -839,15 +970,7 @@ Counterpart: ``RichTextBox``. Members declared here and by the counterpart: 26 s
      - supported
    * - method
      - GUI.Forms-only
-     - ``set_rtf``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``toggle_bold``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``toggle_bulleted_list``
      - supported
    * - method
      - GUI.Forms-only

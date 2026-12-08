@@ -94,7 +94,7 @@ accessible name.
 
 Examples
 --------
-A colour picker that opens below its button and closes on Escape or a click
+A color picker that opens below its button and closes on Escape or a click
 outside:
 
 .. code-block:: cpp

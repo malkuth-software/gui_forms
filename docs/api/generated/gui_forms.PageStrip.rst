@@ -142,6 +142,15 @@ gui_forms::PageStrip
          The gap the insertion mark shows, or none.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region`` and ``focus``, the client rectangle; ``rail``, the
+         band behind the tabs; ``scroll_back`` and :cpp:func:`scroll_forward <gui_forms::PageStrip::scroll_forward>` with their
+         glyphs, and ``list_button`` with ``list_glyph`` and ``list_count`` (the
+         hidden-page count under ``shrink_then_list``), each present only while the
+         strip overflows and carrying its button's hot and pressed states; and
+         :cpp:func:`insertion_mark <gui_forms::PageStrip::insertion_mark>`, the gap bar shown while a page is dropped into the
+         strip, in the state ``drop_accepted``. The tabs themselves are the ``page``
+         item system's parts.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The tabs laid out (not those scrolled out of view or hidden), in the order they are shown.
@@ -149,8 +158,8 @@ gui_forms::PageStrip
    :Events:
 
       **draw_item_content** : ``Event<ItemContentPaint&>``
-         Raised while the strip paints in the owner-draw mode (owner decision
-         W-Q6), once per painted tab that has an icon or a label, with an
+         Raised while the strip paints in the owner-draw mode, once per painted
+         tab that has an icon or a label, with an
          :cpp:class:`ItemContentPaint <gui_forms::ItemContentPaint>`: the tab's position, its page's ID, and its icon and
          label area as the content rectangle, to which the painter is clipped.
          The tab's plate, close button, pin, modified mark and focus cue stay
@@ -163,7 +172,7 @@ gui_forms::PageStrip
          Raised when a tab is clicked, chosen with the keyboard, by its mnemonic,
          from the page list or through accessibility, after its page is selected
          (it may have been selected already). It is not raised for a programmatic
-         selection, nor when a handler of the set's ``selecting`` cancelled.
+         selection, nor when a handler of the set's ``selecting`` canceled.
 
       **page_close_requested** : ``Event<PageCloseRequest&>``
          Raised once when a closable page's close is asked for: by its close
@@ -265,7 +274,7 @@ gui_forms::PageStrip
    visible position: the strip selects it and moves it there in one
    :cpp:class:`PageSet <gui_forms::PageSet>` batch, so the set publishes one change of each kind, the pages
    before that position keep their places and the pinned boundary holds. A
-   cancelled selection moves nothing. A hidden page selected any other way (a
+   canceled selection moves nothing. A hidden page selected any other way (a
    key, a program) is shown in the last place without being moved.
 
    Dragging. A press on a tab arms a drag; past the threshold the strip raises
@@ -294,7 +303,7 @@ gui_forms::PageStrip
 
    A press on a tab selects first and then focuses the strip. The order of
    events is the set's ``selecting``, its ``selected_page_changed``, then
-   :cpp:func:`page_invoked <gui_forms::PageStrip::page_invoked>`; a cancelled selection raises nothing more and leaves the
+   :cpp:func:`page_invoked <gui_forms::PageStrip::page_invoked>`; a canceled selection raises nothing more and leaves the
    keyboard's tab where it was. Ctrl+PageDown and Ctrl+PageUp select the next
    and previous page while the strip has focus, and Ctrl+Shift+PageDown and
    Ctrl+Shift+PageUp move the selected page within its group, and Shift+F10 or
@@ -481,6 +490,16 @@ gui_forms::PageStrip
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region`` and ``focus``, the client rectangle; ``rail``, the
+      band behind the tabs; ``scroll_back`` and :cpp:func:`scroll_forward <gui_forms::PageStrip::scroll_forward>` with their
+      glyphs, and ``list_button`` with ``list_glyph`` and ``list_count`` (the
+      hidden-page count under ``shrink_then_list``), each present only while the
+      strip overflows and carrying its button's hot and pressed states; and
+      :cpp:func:`insertion_mark <gui_forms::PageStrip::insertion_mark>`, the gap bar shown while a page is dropped into the
+      strip, in the state ``drop_accepted``. The tabs themselves are the ``page``
+      item system's parts.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
       The tabs laid out (not those scrolled out of view or hidden), in the order they are shown.
@@ -490,8 +509,8 @@ gui_forms::PageStrip
 
    .. cpp:function:: Event<ItemContentPaint&>& draw_item_content() noexcept
 
-      Raised while the strip paints in the owner-draw mode (owner decision
-      W-Q6), once per painted tab that has an icon or a label, with an
+      Raised while the strip paints in the owner-draw mode, once per painted
+      tab that has an icon or a label, with an
       :cpp:class:`ItemContentPaint <gui_forms::ItemContentPaint>`: the tab's position, its page's ID, and its icon and
       label area as the content rectangle, to which the painter is clipped.
       The tab's plate, close button, pin, modified mark and focus cue stay
@@ -505,7 +524,7 @@ gui_forms::PageStrip
       Raised when a tab is clicked, chosen with the keyboard, by its mnemonic,
       from the page list or through accessibility, after its page is selected
       (it may have been selected already). It is not raised for a programmatic
-      selection, nor when a handler of the set's ``selecting`` cancelled.
+      selection, nor when a handler of the set's ``selecting`` canceled.
 
    .. cpp:function:: Event<PageCloseRequest&>& page_close_requested() noexcept
 
@@ -632,51 +651,120 @@ gui_forms::PageStrip
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_context_menu_requested(ContextMenuRequest& request) override
+
+      Overrides ``Control::on_context_menu_requested``: A context menu was asked for on this control (ContextMenuRequest), before the control's ContextMenuRequested subscribers. A control that shows its own menu sets ``request.handled``, which also stops the request reaching its ancestors. The base does nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: virtual std::string page_panel_identity(const PageId& page) const
 
@@ -700,29 +788,49 @@ gui_forms::PageStrip
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: bool mnemonic_matches(char32_t character) const noexcept override
 
       *Protected.*
+
+      Overrides ``Control::mnemonic_matches``: Override to report whether a mnemonic character is the control's
+      access key, the character after ``&`` in its text. The window
+      collects the matching controls in Tab order and offers each the
+      character through ``process_mnemonic_self``. The base answers false.
 
    .. cpp:function:: bool process_mnemonic_self(char32_t character) override
 
       *Protected.*
 
+      Overrides ``Control::process_mnemonic_self``: Override to act on a matching mnemonic: a button clicks, a label focuses
+      the next control. Return true when handled. The base returns false.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
 .. rubric:: Windows Forms correspondence
 

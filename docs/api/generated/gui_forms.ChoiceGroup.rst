@@ -110,7 +110,7 @@ gui_forms::ChoiceGroup
       * - :cpp:func:`part <gui_forms::ChoiceGroup::part>`
         - ``part("item", index)`` returns the same control as :cpp:func:`item <gui_forms::ChoiceGroup::item>`; any other part name returns a null pointer.
       * - :cpp:func:`choice_group_property_entries <gui_forms::ChoiceGroup::choice_group_property_entries>`
-        -  
+        - The property table of :cpp:class:`ChoiceGroup <gui_forms::ChoiceGroup>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own one, :cpp:member:`presentation <gui_forms::ChoiceGroup::presentation>`.
 
    .. seealso::
 
@@ -286,6 +286,10 @@ gui_forms::ChoiceGroup
 
    .. cpp:function:: static const std::array<PropertyEntry, choice_group_property_count>& choice_group_property_entries() noexcept
 
+      The property table of :cpp:class:`ChoiceGroup <gui_forms::ChoiceGroup>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      one, :cpp:member:`presentation <gui_forms::ChoiceGroup::presentation>`. ``property_table`` returns it; ``.form`` files and
+      property tools read and write :cpp:member:`presentation <gui_forms::ChoiceGroup::presentation>` by name through it.
+
 
    .. rubric:: Extension points
 
@@ -295,6 +299,8 @@ gui_forms::ChoiceGroup
       full height.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
 
@@ -306,7 +312,11 @@ gui_forms::ChoiceGroup
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -319,11 +329,17 @@ gui_forms::ChoiceGroup
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t choice_group_property_count
 

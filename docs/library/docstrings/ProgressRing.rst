@@ -41,6 +41,19 @@ draws_arc
     Whether the ring is drawn as a continuous arc: `ring_style` is ``arc``,
     or ``theme`` and the theme's rules say ``ring-style: arc`` for the
     control.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the client rectangle. The ring, the largest
+    square centered in it, is published by the drawing in use. Drawn as
+    dots: `track`, and `activity` while `indeterminate` or `fill` while any
+    dot is lit. Drawn as an arc: `arc_track`, and `value_arc` while
+    indeterminate or above zero. The parts of the other drawing are empty.
+
+Methods
+-------
+progress_ring_property_entries
+    The property table of `ProgressRing`: `Control`'s entries, then its own
+    four, `value`, `maximum`, `indeterminate` and `ring_style`.
 
 See Also
 --------

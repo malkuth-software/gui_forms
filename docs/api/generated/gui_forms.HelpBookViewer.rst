@@ -23,6 +23,8 @@ gui_forms::HelpBookViewer
    can be placed in any window or dock panel; :cpp:class:`HelpBookWindow <gui_forms::HelpBookWindow>` presents it in
    a window of its own. It shows one compiled language's help section, never opens a file
    or a network resource, and passes external links on to the application.
+   It takes the place of the HTML Help viewer that Windows Forms' ``Help`` class
+   opens, with the same panes and keys.
 
    *Status:* provisional.
 
@@ -45,10 +47,12 @@ gui_forms::HelpBookViewer
          The navigation tab selected (:cpp:enum:`HelpNavigationTab <gui_forms::HelpNavigationTab>`).
 
       **can_go_back** : ``bool``, read-only
-         Whether history has a page before the current one; :cpp:func:`can_go_forward <gui_forms::HelpBookViewer::can_go_forward>`,
-         whether it has one after.
+         Whether history has a page before the current one.
 
       **can_go_forward** : ``bool``, read-only
+         Whether history has a page after the current one, as after :cpp:func:`back <gui_forms::HelpBookViewer::back>`.
+         Showing a page from anywhere but history drops the pages after the
+         current one.
 
       **current_page** : ``std::string``, read-only
          The stable ID of the page shown.
@@ -83,14 +87,19 @@ gui_forms::HelpBookViewer
          The last search's hits as stable IDs, best first.
 
       **book** : ``std::shared_ptr<HelpBook>``, read-only
-         The viewer's :cpp:class:`HelpBook <gui_forms::HelpBook>`. :cpp:func:`contents_tree <gui_forms::HelpBookViewer::contents_tree>`, :cpp:func:`index_field <gui_forms::HelpBookViewer::index_field>` and
-         :cpp:func:`search_field <gui_forms::HelpBookViewer::search_field>` are its other parts.
+         The viewer's :cpp:class:`HelpBook <gui_forms::HelpBook>`, the pane that shows the page.
 
       **contents_tree** : ``std::shared_ptr<TreeView>``, read-only
+         The Contents tab's :cpp:class:`TreeView <gui_forms::TreeView>`, named ``<stable_id>.contents-tree``: one
+         node per page of the section, the page shown selected.
 
       **index_field** : ``std::shared_ptr<TextBox>``, read-only
+         The Index tab's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.index-field``: typing in
+         it moves the index list to the first matching keyword.
 
       **search_field** : ``std::shared_ptr<TextBox>``, read-only
+         The Search tab's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.search-field``: the
+         query the search runs.
 
       **snapshot** : ``HelpBookViewerSnapshot``, read-only
          The viewer's counters (:cpp:class:`HelpBookViewerSnapshot <gui_forms::HelpBookViewerSnapshot>`): history size and
@@ -144,21 +153,21 @@ gui_forms::HelpBookViewer
       * - :cpp:func:`select_tab <gui_forms::HelpBookViewer::select_tab>`
         - Selects a navigation tab.
       * - :cpp:func:`back <gui_forms::HelpBookViewer::back>`
-        - Moves back in history; :cpp:func:`forward <gui_forms::HelpBookViewer::forward>` moves forward and :cpp:func:`home <gui_forms::HelpBookViewer::home>` shows the home page.
+        - Shows the page before the current one in history (Alt+Left); false when there is none.
       * - :cpp:func:`forward <gui_forms::HelpBookViewer::forward>`
-        -  
+        - Shows the page after the current one in history (Alt+Right); false when there is none.
       * - :cpp:func:`home <gui_forms::HelpBookViewer::home>`
-        -  
+        - Shows the home page (Alt+Home) as :cpp:func:`show <gui_forms::HelpBookViewer::show>` does, adding it to history; false when there is no home page or the section does not hold it.
       * - :cpp:func:`locate <gui_forms::HelpBookViewer::locate>`
         - Selects the page shown in the contents.
       * - :cpp:func:`add_bookmark <gui_forms::HelpBookViewer::add_bookmark>`
-        - Adds the page shown to the bookmarks; :cpp:func:`remove_selected_bookmark <gui_forms::HelpBookViewer::remove_selected_bookmark>` removes the selected one.
+        - Adds the page shown to the bookmarks and raises :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`; false when no page is shown or it is already bookmarked.
       * - :cpp:func:`remove_selected_bookmark <gui_forms::HelpBookViewer::remove_selected_bookmark>`
-        -  
+        - Removes the bookmark selected in the Bookmarks tab's list and raises :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`; false when none is selected.
       * - :cpp:func:`open_index_row <gui_forms::HelpBookViewer::open_index_row>`
         - Opens an index row: its record, or the chooser when it names several; false when the row is out of range.
       * - :cpp:func:`open_chooser_entry <gui_forms::HelpBookViewer::open_chooser_entry>`
-        -  
+        - Shows one of the records the chooser offers, by its position in :cpp:func:`chooser_records <gui_forms::HelpBookViewer::chooser_records>`; false for a position past the end or with no section.
       * - :cpp:func:`open_search_result <gui_forms::HelpBookViewer::open_search_result>`
         - Opens one of the last search's hits.
       * - :cpp:func:`set_home <gui_forms::HelpBookViewer::set_home>`
@@ -211,10 +220,13 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: bool can_go_back() const noexcept
 
-      Whether history has a page before the current one; :cpp:func:`can_go_forward <gui_forms::HelpBookViewer::can_go_forward>`,
-      whether it has one after.
+      Whether history has a page before the current one.
 
    .. cpp:function:: bool can_go_forward() const noexcept
+
+      Whether history has a page after the current one, as after :cpp:func:`back <gui_forms::HelpBookViewer::back>`.
+      Showing a page from anywhere but history drops the pages after the
+      current one.
 
    .. cpp:function:: std::string current_page() const
 
@@ -274,14 +286,22 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: std::shared_ptr<HelpBook> book() const noexcept
 
-      The viewer's :cpp:class:`HelpBook <gui_forms::HelpBook>`. :cpp:func:`contents_tree <gui_forms::HelpBookViewer::contents_tree>`, :cpp:func:`index_field <gui_forms::HelpBookViewer::index_field>` and
-      :cpp:func:`search_field <gui_forms::HelpBookViewer::search_field>` are its other parts.
+      The viewer's :cpp:class:`HelpBook <gui_forms::HelpBook>`, the pane that shows the page.
 
    .. cpp:function:: std::shared_ptr<TreeView> contents_tree() const noexcept
 
+      The Contents tab's :cpp:class:`TreeView <gui_forms::TreeView>`, named ``<stable_id>.contents-tree``: one
+      node per page of the section, the page shown selected.
+
    .. cpp:function:: std::shared_ptr<TextBox> index_field() const noexcept
 
+      The Index tab's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.index-field``: typing in
+      it moves the index list to the first matching keyword.
+
    .. cpp:function:: std::shared_ptr<TextBox> search_field() const noexcept
+
+      The Search tab's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.search-field``: the
+      query the search runs.
 
    .. cpp:function:: HelpBookViewerSnapshot snapshot() const noexcept
 
@@ -352,12 +372,18 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: bool back()
 
-      Moves back in history; :cpp:func:`forward <gui_forms::HelpBookViewer::forward>` moves forward and :cpp:func:`home <gui_forms::HelpBookViewer::home>` shows the home
-      page. Each returns false when it cannot.
+      Shows the page before the current one in history (Alt+Left); false
+      when there is none.
 
    .. cpp:function:: bool forward()
 
+      Shows the page after the current one in history (Alt+Right); false when
+      there is none.
+
    .. cpp:function:: bool home()
+
+      Shows the home page (Alt+Home) as :cpp:func:`show <gui_forms::HelpBookViewer::show>` does, adding it to history;
+      false when there is no home page or the section does not hold it.
 
    .. cpp:function:: void locate()
 
@@ -365,18 +391,24 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: bool add_bookmark()
 
-      Adds the page shown to the bookmarks; :cpp:func:`remove_selected_bookmark <gui_forms::HelpBookViewer::remove_selected_bookmark>` removes
-      the selected one.
+      Adds the page shown to the bookmarks and raises :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`;
+      false when no page is shown or it is already bookmarked.
 
    .. cpp:function:: bool remove_selected_bookmark()
+
+      Removes the bookmark selected in the Bookmarks tab's list and raises
+      :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`; false when none is selected.
 
    .. cpp:function:: bool open_index_row(std::size_t row)
 
       Opens an index row: its record, or the chooser when it names several;
-      false when the row is out of range. :cpp:func:`open_chooser_entry <gui_forms::HelpBookViewer::open_chooser_entry>` opens one of
-      the chooser's records.
+      false when the row is out of range.
 
    .. cpp:function:: bool open_chooser_entry(std::size_t entry)
+
+      Shows one of the records the chooser offers, by its position in
+      :cpp:func:`chooser_records <gui_forms::HelpBookViewer::chooser_records>`; false for a position past the end or with no
+      section.
 
    .. cpp:function:: bool open_search_result(std::size_t result)
 
@@ -400,15 +432,35 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

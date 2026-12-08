@@ -86,7 +86,7 @@ set_modified
 set_content
     Attaches content to a page that has none (late content).
 select
-    Raises `selecting`, then selects the page unless a handler cancelled.
+    Raises `selecting`, then selects the page unless a handler canceled.
 
 See Also
 --------
@@ -111,7 +111,7 @@ pinning or unpinning is the only way across.
 When the selected page leaves, the ``neighbour`` fallback selects the page that
 took its position, else the one before it (the strip policy); ``most_recent``
 selects the most recently selected page still in the set (the document
-policy), or the neighbour when there is none.
+policy), or the neighbor when there is none.
 
 For one edit the order is: `selecting` (for `select` only, before anything
 changes), the edit, the destruction of a removed page's content, then

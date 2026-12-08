@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 868" width="680" height="868" font-family="Portsmouth, sans-serif" role="img" aria-label="GUI.Forms Generation: gather, generate, kernels and the window raster"><defs><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="a8250df" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker></defs><rect width="680" height="868" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms Generation: from the window plan to pixels</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">No control code, no theme lookup and no layout run here. A line starts at whoever</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">names and ends at what it names. Solid: writes. Dashed: reads.</text>
+<rect x="20" y="98.0" width="640" height="38.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="120.0" font-size="14" fill="#1f2328" font-weight="700">WINDOW PLAN</text>
+<text x="143.3" y="120.0" font-size="14" fill="#57606a">kept; updated only where a picture changed</text>
+<rect x="20" y="180.0" width="640" height="180.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="202.0" font-size="14" fill="#1f2328" font-weight="700">FRAME</text>
+<text x="32.0" y="220.0" font-size="14" fill="#57606a">per host frame;</text>
+<text x="32.0" y="238.0" font-size="14" fill="#57606a">region known</text>
+<text x="32.0" y="256.0" font-size="14" fill="#57606a">beforehand</text>
+<rect x="180.0" y="192.0" width="145.3" height="138.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="252.7" y="212.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Gather</text>
+<text x="252.7" y="230.0" font-size="14" fill="#57606a" text-anchor="middle">selects items</text>
+<text x="252.7" y="248.0" font-size="14" fill="#57606a" text-anchor="middle">under painted</text>
+<text x="252.7" y="266.0" font-size="14" fill="#57606a" text-anchor="middle">rectangles; skips</text>
+<text x="252.7" y="284.0" font-size="14" fill="#57606a" text-anchor="middle">hidden; asks live</text>
+<text x="252.7" y="302.0" font-size="14" fill="#57606a" text-anchor="middle">covers each</text>
+<text x="252.7" y="320.0" font-size="14" fill="#57606a" text-anchor="middle">frame</text>
+<rect x="341.3" y="192.0" width="145.3" height="138.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="414.0" y="221.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Generate</text>
+<text x="414.0" y="239.0" font-size="14" fill="#57606a" text-anchor="middle">level by level;</text>
+<text x="414.0" y="257.0" font-size="14" fill="#57606a" text-anchor="middle">runs of one kind;</text>
+<text x="414.0" y="275.0" font-size="14" fill="#57606a" text-anchor="middle">a large level on</text>
+<text x="414.0" y="293.0" font-size="14" fill="#57606a" text-anchor="middle">a thread pool,</text>
+<text x="414.0" y="311.0" font-size="14" fill="#57606a" text-anchor="middle">bands of rows</text>
+<rect x="502.7" y="192.0" width="145.3" height="156.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="575.3" y="212.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">route table</text>
+<text x="575.3" y="230.0" font-size="14" fill="#57606a" text-anchor="middle">one kind, one</text>
+<text x="575.3" y="248.0" font-size="14" fill="#57606a" text-anchor="middle">route; all fifteen</text>
+<text x="575.3" y="266.0" font-size="14" fill="#57606a" text-anchor="middle">kinds to kernels;</text>
+<text x="575.3" y="284.0" font-size="14" fill="#57606a" text-anchor="middle">painter only</text>
+<text x="575.3" y="302.0" font-size="14" fill="#57606a" text-anchor="middle">where a kernel</text>
+<text x="575.3" y="320.0" font-size="14" fill="#57606a" text-anchor="middle">declines, and for</text>
+<text x="575.3" y="338.0" font-size="14" fill="#57606a" text-anchor="middle">groups</text>
+<polyline points="325.3,261.0 341.3,261.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="486.7,261.0 502.7,261.0" fill="none" stroke="#1a7f37" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a1a7f37)"/>
+<polyline points="252.7,192.0 252.7,136.0" fill="none" stroke="#1a7f37" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a1a7f37)"/>
+<rect x="257.7" y="151.0" width="80.1" height="17" fill="#ffffff"/>
+<text x="260.7" y="163.0" font-size="14" fill="#1a7f37">reads plan</text>
+<rect x="20" y="410.0" width="640" height="222.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="432.0" font-size="14" fill="#1f2328" font-weight="700">KERNELS</text>
+<text x="107.7" y="432.0" font-size="14" fill="#57606a">stx_skia: stateless; validate, then write; no allocation in a blit</text>
+<rect x="32.0" y="446.0" width="148.0" height="174.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="106.0" y="484.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">blitters</text>
+<text x="106.0" y="502.0" font-size="14" fill="#57606a" text-anchor="middle">store · copy</text>
+<text x="106.0" y="520.0" font-size="14" fill="#57606a" text-anchor="middle">rows; blend</text>
+<text x="106.0" y="538.0" font-size="14" fill="#57606a" text-anchor="middle">pixels · blend</text>
+<text x="106.0" y="556.0" font-size="14" fill="#57606a" text-anchor="middle">coverage;</text>
+<text x="106.0" y="574.0" font-size="14" fill="#57606a" text-anchor="middle">unscaled, scaled,</text>
+<text x="106.0" y="592.0" font-size="14" fill="#57606a" text-anchor="middle">affine</text>
+<rect x="188.0" y="446.0" width="148.0" height="174.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="262.0" y="466.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">generators</text>
+<text x="262.0" y="484.0" font-size="14" fill="#57606a" text-anchor="middle">coverage:</text>
+<text x="262.0" y="502.0" font-size="14" fill="#57606a" text-anchor="middle">rounded</text>
+<text x="262.0" y="520.0" font-size="14" fill="#57606a" text-anchor="middle">rectangle,</text>
+<text x="262.0" y="538.0" font-size="14" fill="#57606a" text-anchor="middle">stroke, line, path</text>
+<text x="262.0" y="556.0" font-size="14" fill="#57606a" text-anchor="middle">· gradient · blur</text>
+<text x="262.0" y="574.0" font-size="14" fill="#57606a" text-anchor="middle">· glyphs; into</text>
+<text x="262.0" y="592.0" font-size="14" fill="#57606a" text-anchor="middle">scratch a caller</text>
+<text x="262.0" y="610.0" font-size="14" fill="#57606a" text-anchor="middle">owns</text>
+<rect x="344.0" y="446.0" width="148.0" height="174.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="418.0" y="493.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">image painter</text>
+<text x="418.0" y="511.0" font-size="14" fill="#57606a" text-anchor="middle">every raster from</text>
+<text x="418.0" y="529.0" font-size="14" fill="#57606a" text-anchor="middle">pixels; map</text>
+<text x="418.0" y="547.0" font-size="14" fill="#57606a" text-anchor="middle">fixed, tap tables</text>
+<text x="418.0" y="565.0" font-size="14" fill="#57606a" text-anchor="middle">built once; loops</text>
+<text x="418.0" y="583.0" font-size="14" fill="#57606a" text-anchor="middle">decide nothing</text>
+<rect x="500.0" y="446.0" width="148.0" height="174.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="574.0" y="466.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">clip</text>
+<text x="574.0" y="484.0" font-size="14" fill="#57606a" text-anchor="middle">rectangle,</text>
+<text x="574.0" y="502.0" font-size="14" fill="#57606a" text-anchor="middle">rounded</text>
+<text x="574.0" y="520.0" font-size="14" fill="#57606a" text-anchor="middle">rectangle, or a</text>
+<text x="574.0" y="538.0" font-size="14" fill="#57606a" text-anchor="middle">shaped clip&#x27;s</text>
+<text x="574.0" y="556.0" font-size="14" fill="#57606a" text-anchor="middle">coverage;</text>
+<text x="574.0" y="574.0" font-size="14" fill="#57606a" text-anchor="middle">disjoint clips:</text>
+<text x="574.0" y="592.0" font-size="14" fill="#57606a" text-anchor="middle">threads without</text>
+<text x="574.0" y="610.0" font-size="14" fill="#57606a" text-anchor="middle">locks</text>
+<polyline points="414.0,330.0 414.0,410.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<rect x="149.4" y="378.0" width="259.6" height="17" fill="#ffffff"/>
+<text x="406.0" y="390.0" font-size="14" fill="#1a7f37" text-anchor="end">calls, one run of one kind per call</text>
+<rect x="20" y="676.0" width="640" height="70.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="698.0" font-size="14" fill="#1f2328" font-weight="700">RASTER</text>
+<rect x="220.0" y="686.0" width="300.0" height="48.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="370.0" y="706.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">window raster</text>
+<text x="370.0" y="724.0" font-size="14" fill="#57606a" text-anchor="middle">CPU, premultiplied BGRA8</text>
+<polyline points="370.0,632.0 370.0,686.0" fill="none" stroke="#8250df" stroke-width="1.6" marker-end="url(#a8250df)"/>
+<rect x="375.0" y="647.0" width="100.3" height="17" fill="#ffffff"/>
+<text x="378.0" y="659.0" font-size="14" fill="#8250df">writes pixels</text>
+<text x="20.0" y="772.0" font-size="14" fill="#57606a">Windows Forms draws inside OnPaint through GDI+. WPF renders a retained visual tree</text>
+<text x="20.0" y="790.0" font-size="14" fill="#57606a">on a composition thread with a GPU. GUI.Forms describes once, keeps data, and</text>
+<text x="20.0" y="808.0" font-size="14" fill="#57606a">generates on a CPU raster from that data.</text>
+<text x="20.0" y="832.0" font-size="14" fill="#57606a">No GPU path by design: no device, shader or swap chain in any contract, so output is</text>
+<text x="20.0" y="850.0" font-size="14" fill="#57606a">identical in a remote session, a virtual machine or a headless test.</text>
+</svg>

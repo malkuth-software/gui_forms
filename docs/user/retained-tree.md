@@ -1,15 +1,18 @@
-# Retained tree
+# GUI.Forms retained tree
 
-GUI.Forms is a retained toolkit. You construct controls once, arrange them in
-a tree under a `Window`, and then change them by writing their properties. The toolkit
+GUI.Forms is retained. You construct controls once, arrange them in
+a tree under a `Window`, and then change them by writing their properties. GUI.Forms
 keeps the tree, its state and its last painted output between frames; nothing
-is rebuilt per frame and there is no immediate-mode API. This page describes
-the objects that make up that tree and who owns what.
+is rebuilt per frame and there is no immediate-mode API. Windows Forms keeps a
+tree too, but each control in it is a native window that paints itself on
+request; a GUI.Forms control is not a window, and the window paints from what
+the control described. This page describes the objects that make up that tree
+and who owns what.
 
 ## Controls, components and windows
 
 `Component`
-: The base for anything with a lifetime the toolkit tracks: controls,
+: The base for anything with a lifetime GUI.Forms tracks: controls,
   nonvisual providers (`ToolTip`, `ErrorProvider`, `Timer`), binding objects
   and your own handler owners. `dispose()` is synchronous and idempotent;
   `is_alive()` and `is_disposed()` expose the state. Explicit `dispose()`
@@ -29,7 +32,9 @@ the objects that make up that tree and who owns what.
 
 `Window`
 : Owns one root control and binds to its constructing thread. It holds focus,
-  pointer capture, damage, update depth, the frame scheduler, the dispatcher and the metrics.
+  pointer capture, damage, update depth, the frame scheduler, the GUI.Forms
+  dispatcher (posted work: `begin_invoke`, `drain_posted_work`) and the
+  metrics.
   A `Window` is a complete model without a native window; the native host
   presents it.
 
@@ -44,10 +49,9 @@ Ownership is explicit and runs one way:
 - Handler owners do not own the controls they observe. `on(event, owner,
   &Owner::method)` stores the connection token on the owner `Component`, so
   disposing the owner revokes the handler without touching the control.
-- `on(...)` is the only recommended way to observe an event. The older
-  `Event::subscribe(...)`, which returns a caller-held `SubscriptionToken`, is
-  deprecated: it stays compiled for existing code that must cancel one
-  connection independently, and nothing new should be written against it.
+- `on(...)` is the way to observe an event. `Event::subscribe(...)` returns
+  a caller-held `SubscriptionToken`. It is deprecated; use it only to cancel
+  one connection on its own.
 
 Nothing is reference-counted across the host boundary. Native adapters hold
 weak handles and ask the retained window for state; a retained identity is
@@ -132,7 +136,7 @@ the model deduplicates equal writes, and no input event is invented.
 
 Animation follows the same rule: a timer changes the retained state and
 damages what changed, and the window paints when it next presents. Lay out
-on a change, never on every tick.
+on a change, and do not lay out on a tick.
 [Animation and live content](animation-and-live-content.md) shows how.
 
 Application-owned storage lives on the control too. `Tag` holds any
@@ -140,10 +144,11 @@ Application-owned storage lives on the control too. `Tag` holds any
 
 ## The order of a frame
 
-Every change reaches the screen through one fixed order: input, write, then
-the frame's settle, resolve, layout, describe, present, collect and draw.
-Each step acts on the controls marked for it and on no others. These are
-the control's functions each step runs:
+Every change reaches the screen through one fixed order: input, a write,
+then the GUI.Forms frame sequence, whose steps and cases are on
+[GUI.Forms painting and damage](painting-and-damage.md#the-frame). Each
+step acts on the controls marked for it and on no others. These are the
+control's functions each step runs:
 
 | Step | What happens | The control's functions |
 |---|---|---|
@@ -154,29 +159,15 @@ the control's functions each step runs:
 | layout | What is marked is measured and arranged; the kept draw order follows. | `measure`, `measure_intrinsic`, `arrange`, `on_layout` |
 | describe | Each shown control owing its description writes its specification and chunk. | `on_paint_background`, `on_paint`, `on_paint_overlay` |
 | present | Each control owing a presentation is recorded again from its specification. | none |
-| collect | The old and new chunks' extents go on the repaint list. | none |
+| damage | The old and new chunks' extents are added to the repaint region. | none |
 | draw | The window hands the frame to the host painter as one batch. | none |
 
 A write records; it decides nothing. Several writes to one control before
-the settle are one decision, taken from the control's final state. The
-host asks for the region to repaint (`take_damage`), which runs the frame
-from settle to collect, so the region it gets is exact; the draw follows in
-`paint`. From describe to the end of the draw a mark is owed to the next
-frame. A geometry read from your own code outside a frame runs settle and
-layout early ([Layout](layout.md#coordinates-and-units)).
-
-The window keeps what each step needs, owned in one place each:
-
-- the segment's bits, one per slot and kind (describe owed, deferred and
-  next; resolve owed; present owed; hidden; out of view), walked by index;
-- each control's record: its published facts, its specification and its
-  display chunk;
-- the kept draw order: one flat list per paint plane, in drawing order,
-  rebuilt when the tree, a placement or a shown bit changes;
-- the frame batch, rebuilt each frame from the draw order and reused.
-
-[Painting and damage](painting-and-damage.md#the-frame) states each step,
-the rules for its cases and what the host painter receives.
+the frame's settle step are one decision, taken from the control's final
+state. A geometry read from your own code outside a frame runs the settle
+and layout steps early ([Layout](layout.md#coordinates-and-units)). The
+bits each step walks are on
+[GUI.Forms marks and frame bits](marks-and-frame-bits.md).
 
 ## Disposal
 
@@ -191,5 +182,5 @@ and skips the rest.
 
 The metrics snapshot counts `disposals`, `subscriptions_connected` and
 `subscriptions_disconnected`, so a leak shows up as a number rather than a
-hunch. See [Lifecycle](lifecycle) for how disposal fits into the window and
+hunch. See [Lifecycle](lifecycle.md) for how disposal fits into the window and
 host sequence.

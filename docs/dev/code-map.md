@@ -3,7 +3,7 @@
 The map below shows every C, C++ and Objective-C++ file of GUI.Forms and of
 the stx and STXlib commits it builds with, in one display. Each file is a
 rectangle whose area is its line count; directories are outlined blocks
-named in their top band, and each repository is a top-level block. Colour
+named in their top band, and each repository is a top-level block. Color
 gives the file's kind (C or C++ header or source, Objective-C++, or an
 included fragment).
 

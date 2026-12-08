@@ -12,17 +12,31 @@ details and whether it is a warning. `describe_exception` makes one from a
 caught `std::exception_ptr`. A C++ exception carries neither a portable type
 name nor a stack trace, so the application adds the details it has.
 
+Parameters
+----------
+stable_id
+    Identity of the dialog's `TaskDialog`, unique within the window it is
+    shown over.
+report
+    The `ThreadExceptionReport` to show: caption, message, details and
+    whether it is a warning. `describe_exception` makes one from a caught
+    `std::exception_ptr`.
+
 Properties
 ----------
 report
-    The report the dialog shows, fixed at construction. Its text must be
-    valid UTF-8; the constructor throws `std::invalid_argument` otherwise.
+    The report the dialog shows, as the caller gave it, fixed at
+    construction. Text that is not valid UTF-8 is shown with U+FFFD in place
+    of each malformed byte, so reporting never throws for its text.
 result : default none
     The result of the last close: ``cancel`` for Continue, Escape and a dialog
     whose owner left its window; ``abort`` for Quit.
 task_dialog
     The task dialog the preset shows, for automation and tests; null once the
     dialog is disposed.
+shown
+    Whether the dialog is on screen: true from a successful `show` until it
+    closes or is disposed.
 
 Events
 ------
@@ -53,9 +67,10 @@ only. An empty caption gives "Unhandled exception"; empty details leave the
 expander out. Disposing or destroying a shown dialog closes it without
 raising `closed`, and a `closed` handler may destroy the dialog.
 
-Not yet supported: an application-wide hook that shows the dialog for an
-exception escaping an event handler (Windows Forms' Application.ThreadException),
-and a help button for a warning with a help address.
+GUI.Forms has no application-wide hook that shows the dialog for an
+exception escaping an event handler (Windows Forms'
+`Application.ThreadException`): the application catches the exception and
+shows the dialog itself. A warning has no help button.
 
 Examples
 --------

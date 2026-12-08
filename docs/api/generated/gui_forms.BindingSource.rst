@@ -36,7 +36,7 @@ gui_forms::BindingSource
 
       **window** : ``Window``
          The window whose UI thread the source belongs to. Construct the source on
-         that thread, with ``std::make_shared``, since bindings hold it by
+         that thread, with ``std::make_shared``, because bindings hold it by
          ``std::shared_ptr``.
 
    :Properties:
@@ -107,6 +107,10 @@ gui_forms::BindingSource
          The view index's storage (nodes, key text bytes), for bounded-memory checks; zeros without an index.
 
       **view_text_bytes** : ``std::size_t``, read-only
+         The bytes of key text the source's own sort and filter index holds; 0
+         without an index (:cpp:func:`view_mode <gui_forms::BindingSource::view_mode>` other than ``index``). With
+         :cpp:func:`view_node_count <gui_forms::BindingSource::view_node_count>` it bounds the index's memory in tests and
+         diagnostics.
 
       **provider_reads** : ``std::uint64_t``, read-only
          The provider calls this source has made, for bounded-cost checks.
@@ -154,7 +158,7 @@ gui_forms::BindingSource
          of more than 64 rows at once, :cpp:func:`clear <gui_forms::BindingSource::clear>`, :cpp:func:`resume_binding <gui_forms::BindingSource::resume_binding>` or a reset
          request; ``item_added`` with the index and stable ID and ``item_removed``
          with the index; ``item_moved`` (Windows Forms' ``ItemMoved``) with the
-         index the row left and the ``to_index`` it now stands at, one per row
+         index the row left and the ``to_index`` it moved to, one per row
          whose shown position a provider's move changed; ``item_changed`` with the
          index, stable ID and, for a field change, the field name; and
          :cpp:func:`position_changed <gui_forms::BindingSource::position_changed>`. The changes one provider notification makes are
@@ -167,7 +171,7 @@ gui_forms::BindingSource
 
       **current_item_changed** : ``Event<>``
          Raised just after each :cpp:func:`current_changed <gui_forms::BindingSource::current_changed>`, and also when a field of the
-         current record changes, when an edit of it is cancelled and when it is
+         current record changes, when an edit of it is canceled and when it is
          reset with :cpp:func:`reset_item <gui_forms::BindingSource::reset_item>`.
 
       **position_changed** : ``Event<std::ptrdiff_t>``
@@ -206,7 +210,7 @@ gui_forms::BindingSource
       :widths: 35 65
 
       * - :cpp:func:`column_of <gui_forms::BindingSource::column_of>`
-        -  
+        - The index in :cpp:func:`schema <gui_forms::BindingSource::schema>` of the column with the given name, or an empty optional.
       * - :cpp:func:`move_first <gui_forms::BindingSource::move_first>`
         - Makes the first record current.
       * - :cpp:func:`move_last <gui_forms::BindingSource::move_last>`
@@ -248,11 +252,11 @@ gui_forms::BindingSource
       * - :cpp:func:`find <gui_forms::BindingSource::find>`
         - ``find(name, value)`` returns the position of the first row whose field equals the value, or an empty optional, reading every row until it finds one.
       * - :cpp:func:`find_stable_id <gui_forms::BindingSource::find_stable_id>`
-        -  
+        - The view position of the first row whose stable ID equals the given one, or an empty optional, reading every shown row in view order; a row whose provider gives no valid stable ID never matches.
       * - :cpp:func:`remove_sort <gui_forms::BindingSource::remove_sort>`
-        -  
+        - Clears the sort keys, as :cpp:func:`set_sort <gui_forms::BindingSource::set_sort>` with none (Windows Forms' ``BindingSource.RemoveSort``).
       * - :cpp:func:`remove_filter <gui_forms::BindingSource::remove_filter>`
-        -  
+        - Clears the filter, as :cpp:func:`set_filter <gui_forms::BindingSource::set_filter>` with an empty :cpp:class:`BindingFilter <gui_forms::BindingFilter>` (Windows Forms' ``BindingSource.RemoveFilter``).
       * - :cpp:func:`provider_row <gui_forms::BindingSource::provider_row>`
         - The provider row behind a view row (below count()).
       * - :cpp:func:`begin_edit <gui_forms::BindingSource::begin_edit>`
@@ -463,6 +467,11 @@ gui_forms::BindingSource
 
    .. cpp:function:: std::size_t view_text_bytes() const noexcept
 
+      The bytes of key text the source's own sort and filter index holds; 0
+      without an index (:cpp:func:`view_mode <gui_forms::BindingSource::view_mode>` other than ``index``). With
+      :cpp:func:`view_node_count <gui_forms::BindingSource::view_node_count>` it bounds the index's memory in tests and
+      diagnostics.
+
    .. cpp:function:: std::uint64_t provider_reads() const noexcept
 
       The provider calls this source has made, for bounded-cost checks.
@@ -540,7 +549,7 @@ gui_forms::BindingSource
       of more than 64 rows at once, :cpp:func:`clear <gui_forms::BindingSource::clear>`, :cpp:func:`resume_binding <gui_forms::BindingSource::resume_binding>` or a reset
       request; ``item_added`` with the index and stable ID and ``item_removed``
       with the index; ``item_moved`` (Windows Forms' ``ItemMoved``) with the
-      index the row left and the ``to_index`` it now stands at, one per row
+      index the row left and the ``to_index`` it moved to, one per row
       whose shown position a provider's move changed; ``item_changed`` with the
       index, stable ID and, for a field change, the field name; and
       :cpp:func:`position_changed <gui_forms::BindingSource::position_changed>`. The changes one provider notification makes are
@@ -555,7 +564,7 @@ gui_forms::BindingSource
    .. cpp:function:: Event<>& current_item_changed() noexcept
 
       Raised just after each :cpp:func:`current_changed <gui_forms::BindingSource::current_changed>`, and also when a field of the
-      current record changes, when an edit of it is cancelled and when it is
+      current record changes, when an edit of it is canceled and when it is
       reset with :cpp:func:`reset_item <gui_forms::BindingSource::reset_item>`.
 
    .. cpp:function:: Event<std::ptrdiff_t>& position_changed() noexcept
@@ -593,6 +602,10 @@ gui_forms::BindingSource
    .. rubric:: Methods
 
    .. cpp:function:: stxlib::Optional<std::size_t> column_of(std::string_view name) const
+
+      The index in :cpp:func:`schema <gui_forms::BindingSource::schema>` of the column with the given name, or an empty
+      optional. Lookups are cached by name, so repeated calls do not search
+      the schema.
 
    .. cpp:function:: bool move_first()
 
@@ -701,13 +714,29 @@ gui_forms::BindingSource
 
       ``find(name, value)`` returns the position of the first row whose field
       equals the value, or an empty optional, reading every row until it
-      finds one. ``find_stable_id(id)`` finds a row by its stable ID.
+      finds one.
 
    .. cpp:function:: stxlib::Optional<std::size_t> find_stable_id(std::string_view stable_id) const
 
+      The view position of the first row whose stable ID equals the given
+      one, or an empty optional, reading every shown row in view order; a
+      row whose provider gives no valid stable ID never matches. Empty with
+      no provider.
+
    .. cpp:function:: void remove_sort()
 
+      Clears the sort keys, as :cpp:func:`set_sort <gui_forms::BindingSource::set_sort>` with none (Windows Forms'
+      ``BindingSource.RemoveSort``). The rows return to the provider's order,
+      or to the filter's order when a filter remains; the current row stays
+      current, :cpp:func:`list_changed <gui_forms::BindingSource::list_changed>` is raised with ``reset``, and the position events
+      follow when the position moved.
+
    .. cpp:function:: void remove_filter()
+
+      Clears the filter, as :cpp:func:`set_filter <gui_forms::BindingSource::set_filter>` with an empty :cpp:class:`BindingFilter <gui_forms::BindingFilter>`
+      (Windows Forms' ``BindingSource.RemoveFilter``). Every row shows again;
+      the current row stays current, :cpp:func:`list_changed <gui_forms::BindingSource::list_changed>` is raised with ``reset``,
+      and the position events follow when the position moved.
 
    .. cpp:function:: std::size_t provider_row(std::size_t row) const
 
@@ -779,13 +808,25 @@ gui_forms::BindingSource
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
 
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
 
    .. cpp:member:: constexpr std::size_t row_cache_rows
 
@@ -793,7 +834,7 @@ gui_forms::BindingSource
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46 supported, 0 deferred, 0 excluded, 59 unclassified; 28 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``BindingSource``. Members declared here and by the counterpart: 56 supported, 2 deferred, 20 excluded, 20 unclassified; 21 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -830,44 +871,44 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
      - supported
    * - property
      - ``Current``
-     - none
-     - unclassified (unmatched)
+     - ``current_stable_id``
+     - supported
    * - property
      - ``DataMember``
      - ``data_member``
      - unclassified (untested)
    * - property
      - ``DataSource``
-     - none
-     - unclassified (unmatched)
+     - ``provider``
+     - supported
    * - property
      - ``Filter``
      - ``filter``
      - supported
    * - property
      - ``IsBindingSuspended``
-     - none
-     - unclassified (unmatched)
+     - ``binding_suspended``
+     - supported
    * - property
      - ``IsFixedSize``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``IsReadOnly``
-     - none
-     - unclassified (unmatched)
+     - ``read_only``
+     - unclassified (untested)
    * - property
      - ``IsSorted``
-     - none
-     - unclassified (unmatched)
+     - ``sort``
+     - supported
    * - property
      - ``IsSynchronized``
      - none
-     - unclassified (unmatched)
+     - excluded: The source belongs to its window's UI thread; other threads report changes through a \`BindingProviderLink\`, never by locking the list.
    * - property
      - ``List``
-     - none
-     - unclassified (unmatched)
+     - ``provider``
+     - supported
    * - property
      - ``Position``
      - ``position``
@@ -882,48 +923,48 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
      - supported
    * - property
      - ``SortDescriptions``
-     - none
-     - unclassified (unmatched)
+     - ``sort``
+     - supported
    * - property
      - ``SortDirection``
-     - none
-     - unclassified (unmatched)
+     - ``sort``
+     - supported
    * - property
      - ``SortProperty``
-     - none
-     - unclassified (unmatched)
+     - ``sort``
+     - supported
    * - property
      - ``SupportsAdvancedSorting``
      - none
-     - unclassified (unmatched)
+     - excluded: Every source sorts on several keys, through its provider or its own view index, so there is nothing to ask.
    * - property
      - ``SupportsChangeNotification``
      - none
-     - unclassified (unmatched)
+     - excluded: Every provider reports its changes through its \`BindingProviderLink\`, so there is nothing to ask.
    * - property
      - ``SupportsFiltering``
      - none
-     - unclassified (unmatched)
+     - excluded: Every source filters, through its provider or its own view index, so there is nothing to ask.
    * - property
      - ``SupportsSearching``
      - none
-     - unclassified (unmatched)
+     - excluded: Every source searches with \`find\` and \`find_stable_id\`, so there is nothing to ask.
    * - property
      - ``SupportsSorting``
      - none
-     - unclassified (unmatched)
+     - excluded: Every source sorts, through its provider or its own view index, so there is nothing to ask.
    * - property
      - ``SyncRoot``
      - none
-     - unclassified (unmatched)
+     - excluded: The source belongs to its window's UI thread and offers no lock object.
    * - property
      - ``this[]``
-     - none
-     - unclassified (unmatched)
+     - ``value``
+     - supported
    * - event
      - ``AddingNew``
      - none
-     - unclassified (unmatched)
+     - excluded: \`BindingSource::add\` takes the new row's values, so no event supplies an item; \`BindingNavigator::adding_new\` asks for the navigator's row.
    * - event
      - ``BindingComplete``
      - ``binding_complete``
@@ -962,12 +1003,12 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
      - supported
    * - method
      - ``AddNew``
-     - none
-     - unclassified (unmatched)
+     - ``add``
+     - supported
    * - method
      - ``ApplySort``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``CancelEdit``
      - ``cancel_edit``
@@ -978,12 +1019,12 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
      - supported
    * - method
      - ``Contains``
-     - none
-     - unclassified (unmatched)
+     - ``find_stable_id``
+     - supported
    * - method
      - ``CopyTo``
      - none
-     - unclassified (unmatched)
+     - excluded: The source holds no item objects to copy; rows are read cell by cell with \`value\` or \`field\`.
    * - method
      - ``EndEdit``
      - ``end_edit``
@@ -995,23 +1036,23 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
    * - method
      - ``GetEnumerator``
      - none
-     - unclassified (unmatched)
+     - excluded: The source holds no item objects to enumerate; rows are read by position up to \`count\`.
    * - method
      - ``GetItemProperties``
-     - none
-     - unclassified (unmatched)
+     - ``schema``
+     - supported
    * - method
      - ``GetListName``
      - none
-     - unclassified (unmatched)
+     - deferred: Related lists are not provided, so a source publishes no list names.
    * - method
      - ``GetRelatedCurrencyManager``
      - none
-     - unclassified (unmatched)
+     - deferred: Related (master-detail) lists reached through a data member are not provided; each \`BindingSource\` has one \`CurrencyManager\`.
    * - method
      - ``IndexOf``
-     - none
-     - unclassified (unmatched)
+     - ``find_stable_id``
+     - supported
    * - method
      - ``Insert``
      - ``insert``
@@ -1035,43 +1076,43 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
    * - method
      - ``OnAddingNew``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBindingComplete``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`binding_complete\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCurrentChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`current_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCurrentItemChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`current_item_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDataError``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`data_error\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDataMemberChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`data_member_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDataSourceChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`data_source_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnListChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`list_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnPositionChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`position_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``Remove``
-     - none
-     - unclassified (unmatched)
+     - ``remove_at``
+     - supported
    * - method
      - ``RemoveAt``
      - ``remove_at``
@@ -1091,7 +1132,7 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
    * - method
      - ``ResetAllowNew``
      - none
-     - unclassified (unmatched)
+     - excluded: A designer reset; write \`allow_new\` to change the setting.
    * - method
      - ``ResetBindings``
      - ``reset_bindings``
@@ -1114,31 +1155,15 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
      - supported
    * - property
      - GUI.Forms-only
-     - ``binding_suspended``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``bindings``
      - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``current_stable_id``
-     - supported
    * - property
      - GUI.Forms-only
      - ``generation``
      - supported
    * - property
      - GUI.Forms-only
-     - ``provider``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``provider_reads``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``schema``
      - supported
    * - property
      - GUI.Forms-only
@@ -1194,15 +1219,7 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
      - unclassified (untested)
    * - method
      - GUI.Forms-only
-     - ``find_stable_id``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``provider_row``
-     - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``read_only``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
@@ -1211,10 +1228,6 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 46
    * - method
      - GUI.Forms-only
      - ``stable_id``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``value``
      - supported
    * - method
      - GUI.Forms-only

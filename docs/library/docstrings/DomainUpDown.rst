@@ -45,6 +45,17 @@ sorted : default ``false``
 button_width : default ``18``
     The width of the spin buttons, from 12 to 64; a width outside that range
     throws `std::out_of_range`.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, `face` and `edge`, as `Panel` publishes
+    them; `field`, the child text box; and `up_arrow`, `down_arrow`,
+    `up_glyph` and `down_glyph`, the halves of the spin column and their
+    marks.
+states
+    The published anatomy states, as fields: those of `ScrollableControl`,
+    plus `read_only` while `read_only` is set, and `invalid` or `pending`
+    while `visual_status` is `ControlVisualStatus::invalid` or
+    `ControlVisualStatus::pending`.
 
 Events
 ------
@@ -61,6 +72,15 @@ down_button
 initialize_control_tree
     Creates the editor and the spin buttons. `make_control` calls it; do not
     call it yourself.
+written
+    The `items` cell's hook after each edit: while `sorted` is set it sorts
+    the items (ASCII case folded, then byte order), as Windows Forms' sorted
+    `DomainUpDown`; then it keeps the text and re-matches the selection to
+    it, so erasing the selected item clears the selection unless another
+    item equals the text. The cell calls it; do not call it yourself.
+domain_up_down_property_entries
+    The property table of `DomainUpDown`: `Panel`'s entries, then its own
+    one, `items`.
 
 See Also
 --------
@@ -69,7 +89,7 @@ ComboBox : A field with a drop-down list of choices.
 
 Notes
 -----
-Its `tool_tip_text` shows as grey hint text in the edit field when the
+Its `tool_tip_text` shows as gray hint text in the edit field when the
 field is empty and has focus, in place of a tooltip bubble.
 
 The selection follows the text. Text typed into the editor selects the item

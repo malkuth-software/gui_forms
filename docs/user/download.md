@@ -4,10 +4,9 @@ GUI.Forms has demonstration programs so you can see the toolkit before you
 build it. They are built and released by
 [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit), the
 companion repository, against each green GUI.Forms revision. GUI.Forms' own
-releases (tagged `vX.Y.Z`, where X.Y is the package version, now
-{{ gf_version }}) carry the source SDK; see
-[The source SDK](install.md#the-source-sdk). If no devkit release is listed
-yet, build the programs yourself; see
+releases (tagged `vX.Y.Z`) carry the source SDK; see
+[The source SDK](install.md#the-source-sdk). Where the devkit lists no
+release, build the programs yourself; see
 [Build it yourself instead](#build-it-yourself-instead).
 
 The `build-<sha>` pre-releases on GUI.Forms' Releases page carry the
@@ -17,17 +16,17 @@ application downloads.
 ## The three programs
 
 GUI.Forms Gallery
-: A catalogue of the stock controls on pages grouped by function, from
+: A catalog of the stock controls on pages grouped by function, from
   basic controls and value editors to collections, layout panels, dialogs,
   live surfaces and typography. Each page uses only public controls, and a
   status line reports what the last interaction did.
 
-GUI.Forms Explore (preview)
+GUI.Forms Explore
 : A file-explorer interface built from the devkit's File Manager demoboard over
   deterministic in-memory fixtures. It never reads the real filesystem. It
   exercises panels, trees, details views, breadcrumbs, menus and dialogs in
-  one composed window. The preview label is literal: the demoboard's own
-  status file lists which interaction gates are complete.
+  one composed window. Not every interaction of a file explorer is wired; the
+  demoboard's status file in the devkit lists which are.
 
 GUI.Forms Correspondence
 : A mail-client mockup over in-memory fixtures: a folder tree, a message
@@ -70,7 +69,7 @@ Windows
 : Windows 10 or newer, x64. Builds are **unsigned**. SmartScreen warns that
   the publisher is unknown; choose "More info" and then "Run anyway" if you
   decide to trust the download. The `fonts/` folder holds the fonts'
-  licences; the faces themselves are compiled into the program.
+  licenses; the faces themselves are compiled into the program.
 
 Linux
 : Ubuntu 24.04 on x64 and arm64 is the tested target. The programs need an
@@ -82,7 +81,7 @@ Every program can prove itself from a terminal. `--smoke-test` presents one
 frame, closes itself, prints the close receipt and the line
 `GUI.Forms window smoke passed`, and exits with status 0. This is the check
 the devkit's release pipeline runs on every package. If no frame is presented within
-ten seconds, for example because the window stayed hidden behind other
+10 s, for example because the window stayed hidden behind other
 windows or on a Space that is not shown, the program still closes but prints
 `GUI.Forms window smoke failed: no frame was presented` and exits with status 1.
 

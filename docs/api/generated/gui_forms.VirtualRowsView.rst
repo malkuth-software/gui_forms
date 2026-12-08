@@ -47,6 +47,8 @@ gui_forms::VirtualRowsView
          ``std::logic_error``.
 
       **row_count** : ``std::size_t``, read-only
+         The number of rows, from 0 to ``maximum_rows`` (1,000,000,000).
+         :cpp:func:`reset_rows <gui_forms::VirtualRowsView::reset_rows>`, :cpp:func:`insert_rows <gui_forms::VirtualRowsView::insert_rows>` and :cpp:func:`erase_rows <gui_forms::VirtualRowsView::erase_rows>` change it.
 
       **measured_row_budget** : ``stxlib::Optional<std::size_t>``
          The most rows kept measured, or none (the default) for no bound. Past
@@ -67,7 +69,9 @@ gui_forms::VirtualRowsView
          The viewport (local coordinates): the client area less the scroll bar.
 
       **first_visible_row** : ``VirtualRowIndex``, read-only
-         The rows meeting the viewport, [first, end); empty without rows or before the first layout.
+         The first row meeting the viewport; with :cpp:func:`end_visible_row <gui_forms::VirtualRowsView::end_visible_row>`, the rows
+         shown are [first, end), as the last settle left them. The range is
+         empty without rows or before the first layout.
 
       **follow_tail** : ``bool``
          Whether a view at the end of its content stays at the end as rows are
@@ -106,17 +110,37 @@ gui_forms::VirtualRowsView
          invalidate_rows.
 
       **columns** : ``std::span<const VirtualRowsColumn>``
+         The columns, in display order; none by default, and then the view shows
+         no header strip. :cpp:func:`set_columns <gui_forms::VirtualRowsView::set_columns>` replaces them and clears the sort. It
+         throws ``std::invalid_argument``, changing nothing, for more than
+         ``maximum_columns`` (256) columns, an empty or repeated ID, header text
+         that is not valid UTF-8, or a width or minimum that is not finite, is
+         negative, or a width below its minimum; and ``std::logic_error`` while a
+         target runs.
 
       **sort_column** : ``stxlib::Optional<std::size_t>``, read-only
+         The column whose header shows the sort indicator, or none. :cpp:func:`set_sort <gui_forms::VirtualRowsView::set_sort>`
+         sets it with :cpp:func:`sort_direction <gui_forms::VirtualRowsView::sort_direction>`; the view never sorts the rows, which are
+         the application's.
 
-      **sort_direction** : ``VirtualRowsSort``, read-only
+      **sort_direction** : ``VirtualRowsSort``, default ``VirtualRowsSort::none``, read-only
+         The indicator's direction: an arrow up for ``ascending``, down for
+         ``descending``, none for ``none``.
 
       **column_header_bounds** : ``Rect``, read-only
          The header strip in local coordinates; empty without columns or before the first layout.
 
       **parts** : ``Parts``, read-only
+         The view's parts and where they lie, in local coordinates after layout:
+         ``region`` and ``well``, the client area (the well filled with
+         ``back_color`` when set); ``vertical_scroll_bar``, absent while the bar
+         is hidden; ``focus``, the client area, drawn while the view is focused
+         with the focus cue; and ``column_headers``, the header strip, absent
+         without columns.
 
       **states** : ``States``, read-only
+         The view's anatomy states, as fields: ``normal``, ``enabled``, ``disabled``,
+         ``focused`` and ``focus_visible``.
 
    :Events:
 
@@ -135,12 +159,28 @@ gui_forms::VirtualRowsView
          first visible row, the offset and whether the view follows the tail.
 
       **header_clicked** : ``Event<const VirtualRowsHeaderClick&>``
+         Raised when the user clicks a sortable column's header (a primary press
+         and a release without moving ``column_drag_threshold``, 4 units), or by
+         its accessibility press. It carries the column's position and the
+         modifiers held. The view does not sort: the handler reorders the rows
+         and calls :cpp:func:`set_sort <gui_forms::VirtualRowsView::set_sort>`.
 
       **column_resized** : ``Event<std::size_t>``
+         Raised with the column's position after its width changes: at the
+         release of a divider drag, or by :cpp:func:`set_column_width <gui_forms::VirtualRowsView::set_column_width>`.
 
       **column_moved** : ``Event<const VirtualRowsColumnMove&>``
+         Raised after a column moves to another position, by a header drag or
+         :cpp:func:`move_column <gui_forms::VirtualRowsView::move_column>`. It carries the positions before and after.
 
       **cell_content_paint** : ``Event<ItemContentPaint&>``
+         Raised during paint for each painted cell of an owner-drawn column
+         (``draw_mode`` ``owner_draw``), after the row's paint target and before
+         its focus cue, with the painter clipped to the cell. The
+         :cpp:class:`ItemContentPaint <gui_forms::ItemContentPaint>` carries the row as ``index``, the column's position,
+         the cell as ``content``, and the row's foreground and the view's font.
+         Handlers run under the same guard as the row targets: changing the
+         view's rows, callbacks or scroll throws ``std::logic_error``.
 
    :Inherited:
 
@@ -153,7 +193,7 @@ gui_forms::VirtualRowsView
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::VirtualRowsView::initialize_control_tree>`
-        -  
+        - Creates the vertical scroll bar, which scrolls with the pointer and takes no focus.
       * - :cpp:func:`reset_rows <gui_forms::VirtualRowsView::reset_rows>`
         - Replaces every row with estimated rows, scrolls to the top and clears the selection.
       * - :cpp:func:`insert_rows <gui_forms::VirtualRowsView::insert_rows>`
@@ -169,9 +209,9 @@ gui_forms::VirtualRowsView
       * - :cpp:func:`scroll_to_offset <gui_forms::VirtualRowsView::scroll_to_offset>`
         - Scrolls to an offset, measuring the rows the new viewport shows.
       * - :cpp:func:`scroll_to_row <gui_forms::VirtualRowsView::scroll_to_row>`
-        - Scrolls a row into view at the start, centre or end of the viewport, or by the least scroll that shows it.
+        - Scrolls a row into view at the start, center or end of the viewport, or by the least scroll that shows it.
       * - :cpp:func:`end_visible_row <gui_forms::VirtualRowsView::end_visible_row>`
-        -  
+        - One past the last row meeting the viewport, partly shown rows included.
       * - :cpp:func:`row_bounds <gui_forms::VirtualRowsView::row_bounds>`
         - A row's rectangle in local coordinates (it may lie outside the viewport).
       * - :cpp:func:`row_at <gui_forms::VirtualRowsView::row_at>`
@@ -183,15 +223,15 @@ gui_forms::VirtualRowsView
       * - :cpp:func:`clear_selection <gui_forms::VirtualRowsView::clear_selection>`
         - Unselects every row.
       * - :cpp:func:`move_column <gui_forms::VirtualRowsView::move_column>`
-        - Moves the column at ``from`` to position ``to`` (the others keep their order) and raises column_moved when it moved; the sort column follows its column.
+        - Moves the column at one position to another, the others keeping their order, and raises :cpp:func:`column_moved <gui_forms::VirtualRowsView::column_moved>` when it moved; the sort column follows its column.
       * - :cpp:func:`column_cell <gui_forms::VirtualRowsView::column_cell>`
-        - The column's cell in ``row`` (a row rectangle, row_bounds): the column's horizontal extent over the row's vertical one, mirrored right to left; it may reach past the viewport.
+        - A column's cell in a row: the column's horizontal extent over the row rectangle's vertical one (pass :cpp:func:`row_bounds <gui_forms::VirtualRowsView::row_bounds>`), mirrored right to left.
       * - :cpp:func:`column_at <gui_forms::VirtualRowsView::column_at>`
-        - The column whose extent holds the local x of ``local_point``, or none.
+        - The column whose extent holds a local point's x, or none.
       * - :cpp:func:`set_column_width <gui_forms::VirtualRowsView::set_column_width>`
-        - Sets a column's width and raises column_resized when it changed.
+        - Sets a column's width and raises :cpp:func:`column_resized <gui_forms::VirtualRowsView::column_resized>` when it changed.
       * - :cpp:func:`set_sort <gui_forms::VirtualRowsView::set_sort>`
-        - The sort indicator: ``column`` sorted in ``direction`` (none, or column none, clears it).
+        - Shows the sort indicator on a column in a direction; no column, or ``VirtualRowsSort::none``, clears it.
 
    .. rubric:: Notes
 
@@ -201,6 +241,22 @@ gui_forms::VirtualRowsView
    it. Scrolling by whole device pixels moves the painted pixels instead of
    repainting them when the view's background is opaque: the theme's ground
    for the view's surface, or ``back_color``, which overrides it per control.
+
+   Columns give the view a header strip, 24 units tall
+   (``column_header_height``), above the viewport. It lays the columns out
+   from the reading start, each at its width; columns past the viewport's
+   width are clipped, since the view has no horizontal scrolling. Each header
+   shows its text, the sort indicator at its reading end on the sort column,
+   and a divider. A primary press within 3 units of a resizable column's
+   divider drags its width, never below its minimum; on a reorderable header,
+   moving 4 units drags the column to the place under the pointer. The rows
+   stay the application's to measure and draw; :cpp:func:`column_cell <gui_forms::VirtualRowsView::column_cell>` says where each
+   column's cells lie. The header is not a tab stop. Its headers are semantic
+   column headers after the rows, named by their text, with the sort state as
+   their value and a press raising :cpp:func:`header_clicked <gui_forms::VirtualRowsView::header_clicked>`, and realized items of the
+   ``column_header`` item system (``column_header``, ``column_label``,
+   ``sort_glyph`` and ``column_divider``; hot, pressed, and selected for the
+   sort column).
 
    Rows appended between two layouts are announced once, at the next layout,
    with their count and the new total; screen readers speak the live region
@@ -228,6 +284,9 @@ gui_forms::VirtualRowsView
       Sets :cpp:func:`row_callbacks <gui_forms::VirtualRowsView::row_callbacks>`; see the property's description above.
 
    .. cpp:function:: std::size_t row_count() const noexcept
+
+      The number of rows, from 0 to ``maximum_rows`` (1,000,000,000).
+      :cpp:func:`reset_rows <gui_forms::VirtualRowsView::reset_rows>`, :cpp:func:`insert_rows <gui_forms::VirtualRowsView::insert_rows>` and :cpp:func:`erase_rows <gui_forms::VirtualRowsView::erase_rows>` change it.
 
    .. cpp:function:: stxlib::Optional<std::size_t> measured_row_budget() const noexcept
 
@@ -262,7 +321,9 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: VirtualRowIndex first_visible_row() const noexcept
 
-      The rows meeting the viewport, [first, end); empty without rows or before the first layout.
+      The first row meeting the viewport; with :cpp:func:`end_visible_row <gui_forms::VirtualRowsView::end_visible_row>`, the rows
+      shown are [first, end), as the last settle left them. The range is
+      empty without rows or before the first layout.
 
    .. cpp:function:: bool follow_tail() const noexcept
 
@@ -327,13 +388,28 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: std::span<const VirtualRowsColumn> columns() const& noexcept
 
+      The columns, in display order; none by default, and then the view shows
+      no header strip. :cpp:func:`set_columns <gui_forms::VirtualRowsView::set_columns>` replaces them and clears the sort. It
+      throws ``std::invalid_argument``, changing nothing, for more than
+      ``maximum_columns`` (256) columns, an empty or repeated ID, header text
+      that is not valid UTF-8, or a width or minimum that is not finite, is
+      negative, or a width below its minimum; and ``std::logic_error`` while a
+      target runs.
+
    .. cpp:function:: void set_columns(std::span<const VirtualRowsColumn> columns)
 
-      Replaces the columns (none: no header) and clears the sort. Throws std::invalid_argument, changing nothing, for more than maximum_columns, an empty or repeated id, header text that is not valid UTF-8, or a width or minimum that is not finite, negative, or a width below its minimum; std::logic_error while a target runs.
+      Sets :cpp:func:`columns <gui_forms::VirtualRowsView::columns>`; see the property's description above.
 
    .. cpp:function:: stxlib::Optional<std::size_t> sort_column() const noexcept
 
+      The column whose header shows the sort indicator, or none. :cpp:func:`set_sort <gui_forms::VirtualRowsView::set_sort>`
+      sets it with :cpp:func:`sort_direction <gui_forms::VirtualRowsView::sort_direction>`; the view never sorts the rows, which are
+      the application's.
+
    .. cpp:function:: VirtualRowsSort sort_direction() const noexcept
+
+      The indicator's direction: an arrow up for ``ascending``, down for
+      ``descending``, none for ``none``.
 
    .. cpp:function:: Rect column_header_bounds() const noexcept
 
@@ -341,7 +417,17 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: Parts parts() const
 
+      The view's parts and where they lie, in local coordinates after layout:
+      ``region`` and ``well``, the client area (the well filled with
+      ``back_color`` when set); ``vertical_scroll_bar``, absent while the bar
+      is hidden; ``focus``, the client area, drawn while the view is focused
+      with the focus cue; and ``column_headers``, the header strip, absent
+      without columns.
+
    .. cpp:function:: States states() const
+
+      The view's anatomy states, as fields: ``normal``, ``enabled``, ``disabled``,
+      ``focused`` and ``focus_visible``.
 
 
    .. rubric:: Events
@@ -365,16 +451,39 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: Event<const VirtualRowsHeaderClick&>& header_clicked() noexcept
 
+      Raised when the user clicks a sortable column's header (a primary press
+      and a release without moving ``column_drag_threshold``, 4 units), or by
+      its accessibility press. It carries the column's position and the
+      modifiers held. The view does not sort: the handler reorders the rows
+      and calls :cpp:func:`set_sort <gui_forms::VirtualRowsView::set_sort>`.
+
    .. cpp:function:: Event<std::size_t>& column_resized() noexcept
+
+      Raised with the column's position after its width changes: at the
+      release of a divider drag, or by :cpp:func:`set_column_width <gui_forms::VirtualRowsView::set_column_width>`.
 
    .. cpp:function:: Event<const VirtualRowsColumnMove&>& column_moved() noexcept
 
+      Raised after a column moves to another position, by a header drag or
+      :cpp:func:`move_column <gui_forms::VirtualRowsView::move_column>`. It carries the positions before and after.
+
    .. cpp:function:: Event<ItemContentPaint&>& cell_content_paint() noexcept
+
+      Raised during paint for each painted cell of an owner-drawn column
+      (``draw_mode`` ``owner_draw``), after the row's paint target and before
+      its focus cue, with the painter clipped to the cell. The
+      :cpp:class:`ItemContentPaint <gui_forms::ItemContentPaint>` carries the row as ``index``, the column's position,
+      the cell as ``content``, and the row's foreground and the view's font.
+      Handlers run under the same guard as the row targets: changing the
+      view's rows, callbacks or scroll throws ``std::logic_error``.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: void initialize_control_tree()
+
+      Creates the vertical scroll bar, which scrolls with the pointer and
+      takes no focus. ``make_control`` calls it; do not call it yourself.
 
    .. cpp:function:: void reset_rows(std::size_t count)
 
@@ -409,10 +518,12 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: void scroll_to_row(VirtualRowIndex row, VirtualRowAlignment alignment)
 
-      Scrolls a row into view at the start, centre or end of the viewport, or
+      Scrolls a row into view at the start, center or end of the viewport, or
       by the least scroll that shows it.
 
    .. cpp:function:: VirtualRowIndex end_visible_row() const noexcept
+
+      One past the last row meeting the viewport, partly shown rows included.
 
    .. cpp:function:: Rect row_bounds(VirtualRowIndex row) const
 
@@ -436,23 +547,33 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: void move_column(std::size_t from, std::size_t to)
 
-      Moves the column at ``from`` to position ``to`` (the others keep their order) and raises column_moved when it moved; the sort column follows its column. Throws std::out_of_range for either past the end.
+      Moves the column at one position to another, the others keeping their
+      order, and raises :cpp:func:`column_moved <gui_forms::VirtualRowsView::column_moved>` when it moved; the sort column follows
+      its column. Throws ``std::out_of_range`` for a position past the end.
 
    .. cpp:function:: Rect column_cell(std::size_t column, Rect row) const
 
-      The column's cell in ``row`` (a row rectangle, row_bounds): the column's horizontal extent over the row's vertical one, mirrored right to left; it may reach past the viewport. Throws std::out_of_range for a column past the end.
+      A column's cell in a row: the column's horizontal extent over the row
+      rectangle's vertical one (pass :cpp:func:`row_bounds <gui_forms::VirtualRowsView::row_bounds>`), mirrored right to left. It
+      may reach past the viewport. Throws ``std::out_of_range`` for a column
+      past the end.
 
    .. cpp:function:: stxlib::Optional<std::size_t> column_at(Point local_point) const noexcept
 
-      The column whose extent holds the local x of ``local_point``, or none.
+      The column whose extent holds a local point's x, or none.
 
    .. cpp:function:: void set_column_width(std::size_t column, double width)
 
-      Sets a column's width and raises column_resized when it changed. Throws std::out_of_range for a column past the end and std::invalid_argument for a width that is not finite or below the column's minimum, changing nothing.
+      Sets a column's width and raises :cpp:func:`column_resized <gui_forms::VirtualRowsView::column_resized>` when it changed.
+      Throws ``std::out_of_range`` for a column past the end and
+      ``std::invalid_argument`` for a width that is not finite or below the
+      column's minimum, changing nothing.
 
    .. cpp:function:: void set_sort(stxlib::Optional<std::size_t> column, VirtualRowsSort direction)
 
-      The sort indicator: ``column`` sorted in ``direction`` (none, or column none, clears it). Throws std::out_of_range for a column past the end.
+      Shows the sort indicator on a column in a direction; no column, or
+      ``VirtualRowsSort::none``, clears it. Throws ``std::out_of_range`` for a
+      column past the end.
 
 
    .. rubric:: Extension points
@@ -463,37 +584,80 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -505,25 +669,47 @@ gui_forms::VirtualRowsView
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_capture_changed() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_capture_changed``: Windows Forms' ``OnMouseCaptureChanged``, on the control losing the
+      capture. The base raises ``mouse_capture_changed``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

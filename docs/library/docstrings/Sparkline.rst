@@ -24,14 +24,24 @@ capacity : default ``120``
 fill : default ``false``
     Whether the band under the line is shaded.
 values
-    The values kept now, oldest first.
+    The values kept, oldest first.
 latest
     The newest finite value, or none.
 extent
-    The finite extent of the values kept now; an invalid range when there
+    The finite extent of the values kept; an invalid range when there
     are none.
 plot_bounds
     The rectangle the line is drawn in, in local coordinates.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole control; `plot`, the rectangle the
+    line is drawn in (`plot_bounds`); `series`, the same rectangle, present
+    while any value is kept; and `marker`, the 4-unit column on the plot's
+    right edge where the newest value's dot sits, present while `latest` has
+    a value.
+states
+    The published anatomy states, as fields: `normal`, `enabled` and
+    `disabled`. A sparkline takes no focus and no pointer state.
 
 Methods
 -------
@@ -41,6 +51,14 @@ push
     nothing. `push_values` appends several at once, under the same rules.
 clear_values
     Removes every value.
+push_values
+    Appends the values in order, dropping the oldest past `capacity`, as
+    repeated `push` calls would. NaN is a gap in the line. Any infinity
+    among them throws `std::invalid_argument` before anything is appended.
+    An empty span does nothing.
+sparkline_property_entries
+    The property table of `Sparkline`: `Control`'s entries, then its own
+    two, `capacity` and `fill`.
 
 See Also
 --------

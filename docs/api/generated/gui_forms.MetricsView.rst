@@ -46,12 +46,17 @@ gui_forms::MetricsView
          finite and from 1 to 32, or ``std::invalid_argument`` is thrown.
 
       **style** : ``BasicControlStyle``
-         The :cpp:class:`BasicControlStyle <gui_forms::BasicControlStyle>` colours: the card is filled with ``text``, the
+         The :cpp:class:`BasicControlStyle <gui_forms::BasicControlStyle>` colors: the card is filled with ``text``, the
          accent bar uses ``accent``, the title ``face_light`` and the counters ``face``.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, ``face`` and ``focus``, the client rectangle; and
+         ``accent_strip``, the band :cpp:member:`accent_width <gui_forms::MetricsView::accent_width>` wide along the left edge.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``.
 
       **frame_text** : ``std::string``, read-only
          The window's last frame as Gather and Generate drew it (drawing plan, sub-plan 12; Window::frame_draw_counts): items, runs, calls the recorder left out, the routes, hidden items and their area, levels, runs on workers, dropped items. Drawn under the counters, read when the card paints.
@@ -131,7 +136,7 @@ gui_forms::MetricsView
 
    .. cpp:function:: const BasicControlStyle& style() const noexcept
 
-      The :cpp:class:`BasicControlStyle <gui_forms::BasicControlStyle>` colours: the card is filled with ``text``, the
+      The :cpp:class:`BasicControlStyle <gui_forms::BasicControlStyle>` colors: the card is filled with ``text``, the
       accent bar uses ``accent``, the title ``face_light`` and the counters ``face``.
 
    .. cpp:function:: void set_style(BasicControlStyle style)
@@ -140,7 +145,14 @@ gui_forms::MetricsView
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, ``face`` and ``focus``, the client rectangle; and
+      ``accent_strip``, the band :cpp:member:`accent_width <gui_forms::MetricsView::accent_width>` wide along the left edge.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``.
 
    .. cpp:function:: std::string frame_text() const
 
@@ -151,15 +163,31 @@ gui_forms::MetricsView
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
 .. rubric:: Windows Forms correspondence
 

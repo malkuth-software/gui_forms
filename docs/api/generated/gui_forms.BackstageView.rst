@@ -18,13 +18,14 @@ gui_forms::BackstageView
    .. gf-preview:: controls/backstage_view
       :alt: A BackstageView as the stock specimen shows it, in the windows-professional theme.
 
-   A Backstage view (stage RB, phase 6; owner decisions 3 and 26, after Office
-   2010) shows a column down its left of fast commands, which run their
+   A Backstage view, modeled on the Backstage view of Microsoft Office, shows a
+   column down its left of fast commands, which run their
    :cpp:class:`Command <gui_forms::Command>`, and topics, which show their page beside the column. Pages are
    child controls the application made. A :cpp:class:`Ribbon <gui_forms::Ribbon>` given a Backstage view
    (``Ribbon::set_backstage``) opens it from the File tab over everything below
    its tab row; Escape, the File tab, another tab or a definitive command
-   returns to the document. The view itself only asks to close.
+   returns to the document. The view itself only asks to close. Windows Forms
+   has no counterpart.
 
    *Status:* provisional.
 
@@ -55,6 +56,11 @@ gui_forms::BackstageView
          than ``BackstageView::maximum_items`` (64).
 
       **parts** : ``Parts``, read-only
+         The view's parts, in local coordinates after layout: ``region``, the
+         whole view; ``column``, the entries' band down the left edge,
+         :cpp:member:`column_width <gui_forms::BackstageView::column_width>` wide (at most the view's width); ``page``, the rest, where the selected topic's page shows; and
+         ``focus``, which covers the column. ``column`` and ``page`` record the
+         states they were drawn in.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The column's entries, their parts and states.
@@ -65,8 +71,9 @@ gui_forms::BackstageView
          Raised after the selected topic changes.
 
       **close_requested** : ``Event<>``
-         Raised for Escape and after a definitive command ran; the owner closes
-         the view.
+         Raised for Escape and after a definitive command ran. The :cpp:class:`Ribbon <gui_forms::Ribbon>` that
+         holds the view closes it; a view used on its own is closed by the
+         application.
 
    :Inherited:
 
@@ -98,10 +105,10 @@ gui_forms::BackstageView
 
    The view publishes ``region``, ``column``, ``page`` and ``focus``, and the
    ``backstage_item`` item system (``item_face``, ``item_icon``, ``item_label``,
-   ``item_focus``; hot, pressed, selected, disabled, focus_visible). The column
-   and page are told apart by their surfaces (decision 26): the column on the
-   card family and the page on the window family, until the default theme (T4)
-   gives the column its own. To accessibility the view is a group whose
+   ``item_focus``; hot, pressed, selected, disabled, focus_visible). The page
+   paints on the window surface and the column on the card surface; a theme's
+   ``backstage-view::part(column)`` and ``part(page)`` rules restyle them. To
+   accessibility the view is a group whose
    entries are positioned buttons (commands) and tabs (topics, selected while
    shown).
 
@@ -156,6 +163,12 @@ gui_forms::BackstageView
 
    .. cpp:function:: Parts parts() const
 
+      The view's parts, in local coordinates after layout: ``region``, the
+      whole view; ``column``, the entries' band down the left edge,
+      :cpp:member:`column_width <gui_forms::BackstageView::column_width>` wide (at most the view's width); ``page``, the rest, where the selected topic's page shows; and
+      ``focus``, which covers the column. ``column`` and ``page`` record the
+      states they were drawn in.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
       The column's entries, their parts and states.
@@ -169,8 +182,9 @@ gui_forms::BackstageView
 
    .. cpp:function:: Event<>& close_requested() noexcept
 
-      Raised for Escape and after a definitive command ran; the owner closes
-      the view.
+      Raised for Escape and after a definitive command ran. The :cpp:class:`Ribbon <gui_forms::Ribbon>` that
+      holds the view closes it; a view used on its own is closed by the
+      application.
 
 
    .. rubric:: Methods
@@ -186,69 +200,149 @@ gui_forms::BackstageView
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: bool mnemonic_matches(char32_t character) const noexcept override
 
       *Protected.*
 
+      Overrides ``Control::mnemonic_matches``: Override to report whether a mnemonic character is the control's
+      access key, the character after ``&`` in its text. The window
+      collects the matching controls in Tab order and offers each the
+      character through ``process_mnemonic_self``. The base answers false.
+
    .. cpp:function:: bool process_mnemonic_self(char32_t character) override
 
       *Protected.*
+
+      Overrides ``Control::process_mnemonic_self``: Override to act on a matching mnemonic: a button clicks, a label focuses
+      the next control. Return true when handled. The base returns false.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:member:: constexpr std::size_t maximum_items
 

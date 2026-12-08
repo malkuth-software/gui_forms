@@ -23,8 +23,8 @@ repository = "malkuth-software/template_harness"
 commit = "<40 hexadecimal characters>"
 ```
 
-The harness is checked out beside the GUI.Forms checkout, in the workspace
-layout CI has always used:
+The harness is checked out beside the GUI.Forms checkout, in the CI
+workspace layout ([One layout](fast-builds.md#one-layout)):
 
 ```text
 <workspace>/gui_forms            this repository
@@ -35,9 +35,8 @@ layout CI has always used:
 The harness reads GUI.Forms' names (artifact, cache and release asset
 prefixes, environment variables, package sets, test areas) from its
 `projects/gui_forms.toml`, found through `HARNESS_PROJECT`, with the workspace
-in `HARNESS_WORKSPACE`. The names are the ones GUI.Forms used before the
-move, so the caches, validation receipts and published releases of earlier
-runs still match.
+in `HARNESS_WORKSPACE`. The names are GUI.Forms' cache, receipt and release
+names, so published caches and receipts match.
 
 ## In CI
 
@@ -63,21 +62,20 @@ bootstrap (`bootstrap.sh` or `bootstrap.ps1`) does this for a new workspace.
 `python3 template_harness/harness/lock.py --lock gui_forms/harness.lock bump --to <branch, tag or commit>`
 moves the pin; commit `harness.lock` like any other change.
 
-## The old tool paths
+## Forwarding shims
 
-The moved tools keep forwarding shims at their old paths in `tools/`, so
-the commands and imports that name them (File Manager's among them) keep
-working: `tools/ci_reuse.py`, run, runs the harness's `harness/ci_reuse.py`
+Each harness tool has a forwarding shim in `tools/`, so commands and
+imports that name the `tools/` path keep working: `tools/ci_reuse.py`, run, runs the harness's `harness/ci_reuse.py`
 with the same arguments, and imported, is that module. `tools/harness_link.py`
 lists the shims (`SHIMS`, plus `tools/install_linux_ci_packages.sh`). A shim
 fails with the pinned commit in its message when the harness is not beside
-the checkout. `tools/ci_build.py` still exports `configure_tree`,
-`sanitizer_options` and `SANITIZER_LINK_FLAGS`, which it now takes from the
+the checkout. `tools/ci_build.py` exports `configure_tree`,
+`sanitizer_options` and `SANITIZER_LINK_FLAGS`, taken from the
 harness's `harness/ci_build_steps.py`.
 
 ## Changing the harness
 
-A change to a moved tool is made in template_harness, then reaches
+A change to a harness tool is made in template_harness, then reaches
 GUI.Forms through a `harness.lock` bump in a GUI.Forms pull request, whose
 CI runs the pinned harness's own tests (the house-style job) as well as
 GUI.Forms' build. A bump changes GUI.Forms' tree, so it is validated afresh

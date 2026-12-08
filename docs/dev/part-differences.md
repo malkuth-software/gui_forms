@@ -1,8 +1,8 @@
-# Part differences
+# GUI.Forms part differences
 
-A class that paints from its declaration (`paint_declared_parts`) reads
+A control class that paints from its part declaration (`paint_declared_parts`) reads
 each part's rectangle and states from the part's record:
-`drawn_bounds()` and `drawn_state_set()`. Where the routine draws a part
+`drawn_bounds()` and `drawn_state_set()`. Where the class's paint routine draws a part
 somewhere other than where it publishes it, or in other states, the
 declaration sets the record's `drawn` or `drawn_states`, and the routine
 reads those. Nothing else reads them: tools, the semantic tree and hit
@@ -387,14 +387,14 @@ that they do not react to the pointer over their children:
   WindowCapsule fills and help label, MenuStrip divider, ToolStrip grips,
   HelpBook content;
 - transient drag furniture: DockSite and ToolStripContainer drag stamps;
-- values: RibbonColorPicker colour bar and sample (a swatch shows the
+- values: RibbonColorPicker color bar and sample (a swatch shows the
   value; dimming it would misreport it);
 - images that react only to availability (disabled alone): the ButtonBase
   family's icon, ErrorGlyph's icon.
 
 ## Keys outside the anatomy
 
-Pieces a routine draws that its anatomy does not declare carry keys of
+Pieces a paint routine draws that its part declaration (anatomy) does not declare carry keys of
 their own, so that theme rules reach them; the comparison skips them.
 Pieces of one declared part (marks, ticks, bars, label lines, dots) are
 keyed by the part's name and an index.
@@ -407,7 +407,7 @@ keyed by the part's name and an index.
 | ButtonBase family | joined_preselect, joined_focus | a joined segment's preselect and focus cues |
 | Callout | shadow | the card's drop shadow |
 | ColorPicker | hsv_pixels (index 0 field, 1 hue strip) | the HSV pixel images |
-| ColorValueEditor | checker (index 0 to 3), value_fill | the checker squares and the value colour over them |
+| ColorValueEditor | checker (index 0 to 3), value_fill | the checker squares and the value color over them |
 | DataGridView | cells_ground, row_overlay (item overlay, index) | the well under the cells, a row's overlay |
 | DateTimePicker | divider (index 0 the button divider, 1 the up-down rule), arrow_mark (items up, down) | the dividers and the up-down arrow marks |
 | DockSite | stamp_plate, stamp_well | the drag stamp's label plate and its stand-in well |

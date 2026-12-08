@@ -192,21 +192,49 @@ gui_forms::CompositeControl
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
+
    .. cpp:function:: Ptr focus_target() const override
 
+      Overrides ``Control::focus_target``: The inner control that takes keyboard focus for this one: a composite field (ComboBox with an edit field, NumericUpDown, MaskedTextBox, SearchField and the like) returns its edit part, which must be a descendant. SurfaceRoot::request_focus gives focus to the target instead (Windows Forms' Focus on a ComboBox puts the caret in its edit), and SurfaceRoot::active_control reports the composite while its target has focus. A composite with a target keeps focusable false itself, so keyboard traversal reaches only the target. The default is null: the control takes focus itself.
+
    .. cpp:function:: bool begin_keyboard_drag() override
+
+      Overrides ``Control::begin_keyboard_drag``: Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
 
    .. cpp:function:: virtual void paint_hook(Painter& painter, const CompositePaintHook& hook)
 
@@ -222,57 +250,99 @@ gui_forms::CompositeControl
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_mouse_click(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_click``: Windows Forms' ``OnMouseClick``. The base raises ``mouse_click``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_preview_key_down(PreviewKeyDownEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_preview_key_down``: The keys, on the focused control. on_preview_key_down runs first for a key down; setting is_input_key keeps the key from dialog processing. on_key_down and on_key_up are the target phase of the key route, after the window's own key_down and key_up and the preview route: the base raises the event and turns suppress_key_press into handled; a control's own key handling runs in its override after the base call, and only when handled is still clear, so a subscriber that sets handled keeps the key from the control as well as from the bubble route. on_key_press runs for the committed text a key produced, after the window's key_press; suppress_key_press on a key_down cancels it and the text and handled does not (input order rule 3, as in Windows Forms), except for an IME's commit while a composition is open. A key_up the window raises because it lost activation (released_by_deactivation) also runs on_key_up; a control's handling skips it.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
+
    .. cpp:function:: void on_got_focus() override
 
       *Protected.*
+
+      Overrides ``Control::on_got_focus``: Windows Forms' ``OnGotFocus``, after ``on_enter`` and ``on_focus_changed(true)``.
+      The base raises ``focus_observed(true)``.
 
    .. cpp:function:: void on_lost_focus() override
 
       *Protected.*
 
+      Overrides ``Control::on_lost_focus``: Windows Forms' ``OnLostFocus``, after ``on_focus_changed(false)`` and before
+      ``on_leave``. The base raises ``focus_observed(false)``.
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_root) noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

@@ -20,6 +20,11 @@ background : default ``Color::rgba(0, 0, 0, 0)``
     nothing is drawn and whatever lies behind the container shows through.
     Because the fill follows the pane's current bounds, the colored area
     tracks the seam while the user drags it. Changing it only repaints.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts, and `face`,
+    the client rectangle while `background` is not fully transparent (empty
+    otherwise).
 
 See Also
 --------

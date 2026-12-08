@@ -13,6 +13,7 @@ get-started
 first-window
 download
 application-and-windows
+business-card
 consume-the-sdk
 c-abi-conformance-kit
 code-statistics
@@ -24,6 +25,7 @@ code-statistics
 
 retained-tree
 layout
+visible-area
 retained-layout
 animation-and-live-content
 debugging
@@ -33,6 +35,7 @@ membrane-string
 built-on-stxlib
 forms
 mockups
+converting-an-app
 input-and-focus
 mouse-events
 relative-pointer
@@ -44,6 +47,17 @@ controls
 custom-controls
 themes
 theme-language
+theme-compilation
+theme-values
+theme-color-schemes
+theme-properties
+theme-fills
+theme-filters-and-masks
+theme-light-maps
+theme-control-parts
+theme-surfaces
+theme-depth-checks
+user-themes
 svg
 ```
 
@@ -82,7 +96,6 @@ reliability
 :maxdepth: 1
 
 for-windows-forms-developers
-converting-an-app
 ```
 
 ```{toctree}
@@ -91,9 +104,20 @@ converting-an-app
 
 lifecycle
 hosts-and-capabilities
+native-hosts
+host-input-settings
+host-dialogs
+compositor-cooperation
+multiple-windows
+mcp
+ai-mode
 mcp-tools
 talk-to-a-program
+mcp-reading-state
+mcp-limits-and-failures
+mcp-program-tools
 presentation
+presentation-shim
 factory-bundle
 app-fonts
 window-band

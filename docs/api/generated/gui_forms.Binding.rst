@@ -340,17 +340,29 @@ gui_forms::Binding
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Binding``. Members declared here and by the counterpart: 10 supported, 0 deferred, 0 excluded, 20 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Binding``. Members declared here and by the counterpart: 12 supported, 0 deferred, 4 excluded, 10 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -367,56 +379,56 @@ Counterpart: ``Binding``. Members declared here and by the counterpart: 10 suppo
      - supported
    * - property
      - ``BindableComponent``
-     - none
-     - unclassified (unmatched)
+     - ``target``
+     - supported
    * - property
      - ``BindingManagerBase``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``BindingMemberInfo``
-     - none
-     - unclassified (unmatched)
+     - ``data_member``
+     - unclassified (untested)
    * - property
      - ``Control``
-     - none
-     - unclassified (unmatched)
+     - ``target``
+     - supported
    * - property
      - ``ControlUpdateMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DataSource``
-     - none
-     - unclassified (unmatched)
+     - ``source``
+     - unclassified (untested)
    * - property
      - ``DataSourceNullValue``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DataSourceUpdateMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FormatInfo``
      - none
-     - unclassified (unmatched)
+     - excluded: Binding formats numbers in the invariant culture on every host, so no format provider applies.
    * - property
      - ``FormatString``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FormattingEnabled``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``IsBinding``
-     - none
-     - unclassified (unmatched)
+     - ``active``
+     - supported
    * - property
      - ``NullValue``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``PropertyName``
      - ``property_name``
@@ -436,15 +448,15 @@ Counterpart: ``Binding``. Members declared here and by the counterpart: 10 suppo
    * - method
      - ``OnBindingComplete``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`binding_complete\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormat``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`format\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnParse``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`parse\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``ReadValue``
      - ``read_value``
@@ -455,27 +467,11 @@ Counterpart: ``Binding``. Members declared here and by the counterpart: 10 suppo
      - supported
    * - property
      - GUI.Forms-only
-     - ``active``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``data_member``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
      - ``options``
      - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``snapshot``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``source``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``target``
      - supported
    * - method
      - GUI.Forms-only

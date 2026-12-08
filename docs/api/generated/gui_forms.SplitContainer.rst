@@ -148,15 +148,24 @@ gui_forms::SplitContainer
          accommodation of a small container. ``none`` while it is expanded.
 
       **second_collapsed** : ``bool``, default ``false``
-         Whether the second panel is collapsed, with the same behaviour as
+         Whether the second panel is collapsed, with the same behavior as
          :cpp:func:`first_collapsed <gui_forms::SplitContainer::first_collapsed>`.
 
       **second_collapse_origin** : ``SplitCollapseOrigin``, default ``SplitCollapseOrigin::none``, read-only
          Who collapsed the second panel.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``seam``, the
+         visible splitter line, hot while the pointer is near it and pressed and
+         captured during a drag; and ``grip``, the collapse actuator on the seam,
+         open or closed with the panel it collapses (empty without one).
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+         plus ``hot`` while the pointer is near the seam, ``pressed`` and ``captured``
+         while the user drags it (each clears ``normal``), and ``open`` or ``closed``
+         while the seam has a collapse actuator.
 
    :Events:
 
@@ -469,7 +478,7 @@ gui_forms::SplitContainer
 
    .. cpp:function:: bool second_collapsed() const noexcept
 
-      Whether the second panel is collapsed, with the same behaviour as
+      Whether the second panel is collapsed, with the same behavior as
       :cpp:func:`first_collapsed <gui_forms::SplitContainer::first_collapsed>`.
 
    .. cpp:function:: void set_second_collapsed(bool collapsed, SplitCollapseOrigin origin = SplitCollapseOrigin::programmatic)
@@ -482,7 +491,18 @@ gui_forms::SplitContainer
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``seam``, the
+      visible splitter line, hot while the pointer is near it and pressed and
+      captured during a drag; and ``grip``, the collapse actuator on the seam,
+      open or closed with the panel it collapses (empty without one).
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`,
+      plus ``hot`` while the pointer is near the seam, ``pressed`` and ``captured``
+      while the user drags it (each clears ``normal``), and ``open`` or ``closed``
+      while the seam has a collapse actuator.
 
 
    .. rubric:: Events
@@ -534,11 +554,25 @@ gui_forms::SplitContainer
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
 
+      Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).
+
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
+
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
 
    .. cpp:function:: bool begin_keyboard_drag() override
 
@@ -546,27 +580,50 @@ gui_forms::SplitContainer
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
@@ -574,7 +631,7 @@ gui_forms::SplitContainer
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 36 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 14 supported, 6 deferred, 4 excluded, 19 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -604,11 +661,11 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - property
      - ``BorderStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: SplitContainer has no border style; a Panel's \`border_style\` draws one.
    * - property
      - ``Controls``
      - none
-     - unclassified (unmatched)
+     - excluded: A SplitContainer holds its two panels only; content goes in \`first_panel\` and \`second_panel\`.
    * - property
      - ``Dock``
      - ``dock``
@@ -616,59 +673,59 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - property
      - ``FixedPanel``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``IsSplitterFixed``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Orientation``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Padding``
      - ``padding``
      - unclassified (untested)
    * - property
      - ``Panel1``
-     - none
-     - unclassified (unmatched)
+     - ``first_panel``
+     - supported
    * - property
      - ``Panel1Collapsed``
-     - none
-     - unclassified (unmatched)
+     - ``first_collapsed``
+     - supported
    * - property
      - ``Panel1MinSize``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Panel2``
-     - none
-     - unclassified (unmatched)
+     - ``second_panel``
+     - supported
    * - property
      - ``Panel2Collapsed``
-     - none
-     - unclassified (unmatched)
+     - ``second_collapsed``
+     - supported
    * - property
      - ``Panel2MinSize``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SplitterDistance``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SplitterIncrement``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SplitterRectangle``
-     - none
-     - unclassified (unmatched)
+     - ``splitter_seam_snapshot``
+     - supported
    * - property
      - ``SplitterWidth``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TabStop``
      - ``tab_stop``
@@ -680,35 +737,35 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when its authored surface material changes.
    * - event
      - ``ControlAdded``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when a child is added; \`children_revision\` advances instead.
    * - event
      - ``ControlRemoved``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no event when a child is removed; \`children_revision\` advances instead.
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Control raises no padding change event; a control type overrides \`Control::on_padding_changed\`.
    * - event
      - ``SplitterMoved``
-     - none
-     - unclassified (unmatched)
+     - ``splitter_changed``
+     - supported
    * - event
      - ``SplitterMoving``
-     - none
-     - unclassified (unmatched)
+     - ``splitter_changed``
+     - supported
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A SplitContainer shows no text.
    * - method
      - ``BeginInit``
      - ``begin_init``
@@ -720,22 +777,14 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - method
      - ``OnSplitterMoved``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSplitterMoving``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - property
      - GUI.Forms-only
      - ``first_collapse_origin``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``first_collapsed``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``first_panel``
      - supported
    * - property
      - GUI.Forms-only
@@ -743,19 +792,7 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
      - supported
    * - property
      - GUI.Forms-only
-     - ``second_collapsed``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``second_panel``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``splitter_control``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``splitter_seam_snapshot``
      - supported
    * - event
      - GUI.Forms-only
@@ -773,10 +810,6 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
      - GUI.Forms-only
      - ``drag_target_changed``
      - unclassified (untested)
-   * - event
-     - GUI.Forms-only
-     - ``splitter_changed``
-     - supported
    * - method
      - GUI.Forms-only
      - ``initialize_control_tree``

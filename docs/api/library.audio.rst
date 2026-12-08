@@ -7,8 +7,20 @@ Audio
 
 PCM clips, Ogg decoding and the audio engine in ``GUIForms::Audio``.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>`
+     - A command queue that switches looping music clips on bar boundaries, with a crossfade, and reports each command's outcome.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.AudioLoopTransport
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
@@ -17,21 +29,19 @@ Types
    * - :cpp:class:`AudioClip <gui_forms::AudioClip>`
      - Immutable interleaved L,R samples, 48 kHz.
    * - :cpp:class:`AudioClipResult <gui_forms::AudioClipResult>`
-     -  
+     - What ``AudioClip::copy``, ``AudioClip::load_wav`` and ``AudioClip::load_ogg`` return: the immutable clip, shared, and an :cpp:enum:`AudioStatus <gui_forms::AudioStatus>` that is ``ok`` when the clip was made.
    * - :cpp:class:`AudioEngine <gui_forms::AudioEngine>`
      - All public engine/voice operations belong to one control thread.
    * - :cpp:class:`AudioGenerator <gui_forms::AudioGenerator>`
-     -  
+     - A live audio source that the mixer pulls instead of reading a clip.
    * - :cpp:class:`AudioLoopChange <gui_forms::AudioLoopChange>`
-     -  
+     - The timing of an ``AudioLoopTransport::change``, in 48 kHz frames: ``bar_frames``, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; ``lead_frames``, the least time from admission to the switch (0 to 480,000; 3840 by default); and ``fade_frames``, the fade-out of the old clip over the switch (0 to 48,000; 2400 by default, 0 or 1 cuts at once).
    * - :cpp:class:`AudioLoopCommand <gui_forms::AudioLoopCommand>`
-     -  
+     - What an :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>` command returns: whether it was queued (``status`` is ``ok``) and the ``id`` to pass to ``poll`` or ``cancel``.
    * - :cpp:class:`AudioLoopReceipt <gui_forms::AudioLoopReceipt>`
-     -  
-   * - :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>`
-     - Development profile: fixed-rate stereo 48 kHz loops, no seek or pitch.
+     - What ``AudioLoopTransport::poll`` reports for a command: its ``status`` and ``reason``, the ``phase`` it reached (queued, admitted, applied, cancelled, replaced, too late, expired, rejected, closed), its ``id``, the transport's ``epoch``, and the transport frames at which it was admitted and applied.
    * - :cpp:class:`AudioVoice <gui_forms::AudioVoice>`
-     -  
+     - A handle to one playing source of an :cpp:class:`AudioEngine <gui_forms::AudioEngine>`: a clip (``AudioEngine::voice``) or a generator (``AudioEngine::generator``).
 
 .. cpp:namespace:: gui_forms
 
@@ -46,12 +56,18 @@ Types
 
    .. cpp:function:: std::span<const float> samples() const noexcept
 
+      The clip's interleaved left/right samples at 48 kHz, two per frame, each in -1 to 1. The span stays valid while the clip lives.
+
    .. cpp:function:: std::uint64_t frames() const noexcept
+
+      The number of stereo frames: half the sample count.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static AudioClipResult copy(std::span<const float> stereo)
+
+      Makes a clip from interleaved left/right 48 kHz samples. Returns ``invalid_format`` for an empty span, an odd sample count or more than 600 seconds; ``invalid_value`` for a sample that is not finite or outside -1 to 1; ``quota_exceeded`` when the live-clip budget of 512 MiB would be passed; ``allocation_failed`` when memory is refused.
 
    .. cpp:function:: static AudioClipResult load_wav(const FilePath& path, std::uint64_t trim_frames = 0)
 
@@ -70,6 +86,8 @@ Types
 .. cpp:struct:: AudioClipResult final
 
    ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   What ``AudioClip::copy``, ``AudioClip::load_wav`` and ``AudioClip::load_ogg`` return: the immutable clip, shared, and an :cpp:enum:`AudioStatus <gui_forms::AudioStatus>` that is ``ok`` when the clip was made. On failure the clip is null and nothing partial is published.
 
    .. cpp:member:: std::shared_ptr<const AudioClip> clip
 
@@ -95,10 +113,14 @@ Types
 
    .. cpp:function:: AudioStatus status() const noexcept
 
+      The engine's state: ``ok`` while open and healthy; ``closed`` before :cpp:func:`open <gui_forms::AudioEngine::open>` and after :cpp:func:`shutdown <gui_forms::AudioEngine::shutdown>`; ``device_unavailable`` or ``backend_error`` after the device or the mixer failed.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: AudioStatus open(bool offline = false)
+
+      Starts the mixer at 48 kHz stereo. With ``offline`` false it also opens and starts the default playback device, which pulls fixed 256-frame blocks; with ``offline`` true there is no device and the program pulls the mix with :cpp:func:`render <gui_forms::AudioEngine::render>`. Returns ``invalid_value`` when the engine is already open, ``device_unavailable`` when the device cannot be opened or started, ``backend_error`` when the mixer cannot start, and ``allocation_failed`` when memory is refused. Control thread only.
 
    .. cpp:function:: AudioStatus voice(std::shared_ptr<const AudioClip> clip, bool loop, AudioVoice& output, bool pitch_enabled = false)
 
@@ -110,7 +132,11 @@ Types
 
    .. cpp:function:: AudioLoopStatus loop_transport(AudioLoopTransport& output)
 
+      Creates an :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>` on this engine in ``output``: a bar-aligned loop player that takes one of the engine's 64 voice slots. Returns ``closed`` when the engine is not open, ``wrong_thread`` off the control thread, ``quota_exceeded`` when every slot is taken, and ``overflow`` when transport epochs are exhausted.
+
    .. cpp:function:: AudioStatus render(std::span<float> stereo)
+
+      Mixes the next frames into ``stereo`` (interleaved left/right, 48 kHz) for an engine opened offline; the mix is clamped to -1 to 1. Returns ``closed`` when the engine is not open and ``invalid_value`` for an engine with a device or an odd sample count. Exclusive with every other engine and voice call.
 
    .. cpp:function:: void shutdown()
 
@@ -122,16 +148,22 @@ Types
 
    ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
 
+   A live audio source that the mixer pulls instead of reading a clip. A subclass implements ``render``; ``AudioEngine::generator`` plays it on a voice at a fixed rate, without seek or loop point. It is pulled only while its voice plays: a paused voice freezes it. Pass it its controls through atomics.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: virtual void render(std::span<float> stereo) noexcept = 0
+
+      Fills the whole span with interleaved left/right 48 kHz frames of finite samples. Runs on the device callback, or inside offline ``AudioEngine::render``, never on the control thread: it must not block, allocate, lock or throw. The mix it joins is clamped to -1 to 1.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: AudioLoopChange final
 
    ``#include <gui_forms/audio/loop_transport/loop_transport.hpp>`` (:src:`source <include/gui_forms/audio/loop_transport/loop_transport.hpp>`)
+
+   The timing of an ``AudioLoopTransport::change``, in 48 kHz frames: ``bar_frames``, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; ``lead_frames``, the least time from admission to the switch (0 to 480,000; 3840 by default); and ``fade_frames``, the fade-out of the old clip over the switch (0 to 48,000; 2400 by default, 0 or 1 cuts at once).
 
    .. cpp:member:: std::uint64_t bar_frames
 
@@ -151,6 +183,8 @@ Types
 
    ``#include <gui_forms/audio/loop_transport/loop_transport.hpp>`` (:src:`source <include/gui_forms/audio/loop_transport/loop_transport.hpp>`)
 
+   What an :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>` command returns: whether it was queued (``status`` is ``ok``) and the ``id`` to pass to ``poll`` or ``cancel``.
+
    .. cpp:member:: AudioLoopStatus status
 
       Default: ``{AudioLoopStatus::closed}; std::uint64_t id{}``.
@@ -160,6 +194,8 @@ Types
 .. cpp:struct:: AudioLoopReceipt final
 
    ``#include <gui_forms/audio/loop_transport/loop_transport.hpp>`` (:src:`source <include/gui_forms/audio/loop_transport/loop_transport.hpp>`)
+
+   What ``AudioLoopTransport::poll`` reports for a command: its ``status`` and ``reason``, the ``phase`` it reached (queued, admitted, applied, cancelled, replaced, too late, expired, rejected, closed), its ``id``, the transport's ``epoch``, and the transport frames at which it was admitted and applied. ``applied`` is final at the first sample of the incoming clip. A command whose receipt history has expired reports ``expired_target``.
 
    .. cpp:member:: AudioLoopStatus status
 
@@ -179,43 +215,11 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: AudioLoopTransport final
-
-   ``#include <gui_forms/audio/loop_transport/loop_transport.hpp>`` (:src:`source <include/gui_forms/audio/loop_transport/loop_transport.hpp>`)
-
-   Development profile: fixed-rate stereo 48 kHz loops, no seek or pitch. One control thread creates, commands, polls and destroys this owner. Commands are enqueued, then admitted at an audio read boundary; poll distinguishes them. The current source grid selects the first boundary strictly after admission+ lead, including its actual loop end. A new source starts at frame zero there. Pause freezes transport time, but commands still process. Empty unpaused time advances. Stop preserves pause/time; only a new engine transport gets an epoch. 16 commands, 32 retained clip slots, 64 bounded receipts. Full admission leaves prior work unchanged. Poll/command calls reclaim retired clips on this thread. Clip lengths are 1..28,800,000 frames; bar is 1..incoming clip length, lead 0..480,000 and fade 0..48,000. For N>=2 the old track gains 1-j/(N-1) on samples j=0..N-1 while the new track has full gain. N=0/1 cuts immediately. Mixing overlap can clip. A change during a fade replaces only the pending request, preserves its original admission+lead cutoff and waits for fade end. Poll observes engine failure for unfinished receipts without rewriting their phase or timing. Device loss/interruption and mixer errors report backend_error; closed remains distinct. Already-terminal receipts preserve their outcome. Applied is terminal at the first incoming sample; cancellation then is too late. Expired receipt history gives expired_target, not an inferred result. Destruction and move assignment require the creating control thread. No public offline AudioEngine::render may overlap control or device operations.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: AudioLoopTransport()
-
-   .. cpp:function:: AudioLoopTransport(AudioLoopTransport&&) noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: AudioLoopCommand change(std::shared_ptr<const AudioClip> clip, AudioLoopChange timing)
-
-   .. cpp:function:: AudioLoopCommand pause()
-
-   .. cpp:function:: AudioLoopCommand resume()
-
-   .. cpp:function:: AudioLoopCommand stop()
-
-   .. cpp:function:: AudioLoopCommand cancel(std::uint64_t id)
-
-   .. cpp:function:: AudioLoopReceipt poll(std::uint64_t id)
-
-   .. cpp:function:: AudioLoopStatus close()
-
-   .. cpp:function:: AudioLoopCommand set_gain(double gain)
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:class:: AudioVoice final
 
    ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   A handle to one playing source of an :cpp:class:`AudioEngine <gui_forms::AudioEngine>`: a clip (``AudioEngine::voice``) or a generator (``AudioEngine::generator``). :cpp:func:`play <gui_forms::AudioVoice::play>` resumes (a clip at its end restarts from frame zero), :cpp:func:`pause <gui_forms::AudioVoice::pause>` keeps the position, :cpp:func:`stop <gui_forms::AudioVoice::stop>` pauses and rewinds (a generator only pauses); :cpp:func:`set_gain <gui_forms::AudioVoice::set_gain>` takes 0 to 1 and :cpp:func:`set_rate <gui_forms::AudioVoice::set_rate>` 0.25 to 4 on pitch-enabled clip voices. Movable, not copyable. The engine holds at most 64 voices, paused and stopped ones included; after ``AudioEngine::shutdown`` the handle is closed.
 
 
    .. rubric:: Construction
@@ -228,6 +232,8 @@ Types
    .. rubric:: Properties
 
    .. cpp:function:: bool playing() const
+
+      Whether the voice is producing sound now: false for an empty or closed handle, a paused or stopped voice, and a non-looping clip that reached its end.
 
 
    .. rubric:: Methods

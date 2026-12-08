@@ -45,7 +45,7 @@ gui_forms::PageView
          fallback after the selected page leaves, the next page, else the previous,
          by default; whether pages may be pinned; the capacity), or a
          :cpp:class:`PageViewOptions <gui_forms::PageViewOptions>` naming the preset, whether pages may be pinned and the
-         capacity; the preset then chooses the fallback (strip: neighbour;
+         capacity; the preset then chooses the fallback (strip: neighbor;
          document: the most recently active page). An invalid preset throws
          ``std::invalid_argument``.
 
@@ -84,6 +84,10 @@ gui_forms::PageView
          may be changed on the strip afterwards.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region`` and ``focus``, the client rectangle; :cpp:func:`strip <gui_forms::PageView::strip>`, the
+         child :cpp:class:`PageStrip <gui_forms::PageStrip>`'s bounds; and ``content``, the selected page's content
+         area.
 
    :Events:
 
@@ -157,7 +161,7 @@ gui_forms::PageView
 
    Closing a page: the strip raises one ``page_close_requested`` per cause (the
    close button, a middle click, Ctrl+F4, the accessibility action). A handler
-   that acts, or refuses (a document whose save prompt was cancelled), sets
+   that acts, or refuses (a document whose save prompt was canceled), sets
    ``handled``; otherwise the close policy applies. When the selected page is
    removed, the set selects another by its fallback: in the document preset
    the most recently active page.
@@ -285,6 +289,11 @@ gui_forms::PageView
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region`` and ``focus``, the client rectangle; :cpp:func:`strip <gui_forms::PageView::strip>`, the
+      child :cpp:class:`PageStrip <gui_forms::PageStrip>`'s bounds; and ``content``, the selected page's content
+      area.
+
 
    .. rubric:: Events
 
@@ -330,31 +339,66 @@ gui_forms::PageView
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
+
+      Overrides ``Control::on_key_bubble``: The bubble phase of the key route: called on each ancestor of the focused
+      control, parent first, after its raiser, while the key is unhandled. The
+      base does nothing.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_attachment_committed() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_attachment_committed``: Called after the whole attachment of the control to a window has been
+      committed, when nothing can undo it any more. It must not throw. The
+      base does nothing.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

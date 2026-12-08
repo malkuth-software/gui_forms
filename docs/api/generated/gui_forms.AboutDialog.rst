@@ -24,7 +24,7 @@ gui_forms::AboutDialog
    once, and :cpp:func:`closed <gui_forms::AboutDialog::closed>` reports the result later. What the box shows is an
    :cpp:class:`AboutInfo <gui_forms::AboutInfo>`: ``product`` and ``version`` make the heading (``"Product
    1.2"``), ``description`` and ``copyright`` are the body's paragraphs, and
-   ``credits`` (licences, acknowledgements) sit behind a "Show credits"
+   ``credits`` (licenses, acknowledgments) sit behind a "Show credits"
    expander, left out when empty. An empty ``caption`` gives
    "About <product>". For the program's identity card with its links, see
    :cpp:class:`BusinessCard <gui_forms::BusinessCard>`.
@@ -135,9 +135,16 @@ gui_forms::AboutDialog
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
 
 .. rubric:: Windows Forms correspondence
 

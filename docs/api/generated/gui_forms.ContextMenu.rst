@@ -283,13 +283,20 @@ gui_forms::ContextMenu
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ContextMenuStrip``. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 1 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ContextMenuStrip``. Members declared here and by the counterpart: 10 supported, 0 deferred, 0 excluded, 0 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -307,7 +314,7 @@ Counterpart: ``ContextMenuStrip``. Members declared here and by the counterpart:
    * - property
      - ``SourceControl``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - GUI.Forms-only
      - ``is_open``

@@ -7,7 +7,9 @@ changed range on every other member, in the order they joined. Each member
 still raises its own ``view_changed``; the group ignores those as echoes of
 its own sets, so a change goes round once and the member that moved is never
 set again. A range a member refuses (one its scale cannot show) is left, and
-that member keeps its own.
+that member keeps its own. Windows Forms has no counterpart; its `Chart`
+control aligns chart areas only inside one chart
+(`ChartArea.AlignWithChartArea`).
 
 Parameters
 ----------
@@ -26,7 +28,11 @@ axes
     Which axes are linked. `set_axes` changes it from then on; linking an
     axis that was not linked makes every member take that link's range.
 x_link
-    The linked x range (`plots::AxisLink`); `y_link` is the y range.
+    The `plots::AxisLink` that holds the linked x range. A member's view
+    change writes it while the x axis is linked.
+y_link
+    The `plots::AxisLink` that holds the linked y range. A member's view
+    change writes it while the y axis is linked.
 member_count
     The number of plots that have joined.
 propagations

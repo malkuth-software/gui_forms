@@ -20,7 +20,7 @@ gui_forms::FlowLayoutPanelCompat
 
    :cpp:class:`FlowLayoutPanelCompat <gui_forms::FlowLayoutPanelCompat>` exists so that a Windows Forms design keeps its
    layout: an imported ``FlowLayoutPanel`` becomes this container, with its own
-   algorithm and its Windows Forms behaviours. For new work use a :cpp:class:`FlexPanel <gui_forms::FlexPanel>`
+   algorithm and its Windows Forms behaviors. For new work use a :cpp:class:`FlexPanel <gui_forms::FlexPanel>`
    (CSS flexbox: wrapping rows or columns, grow and shrink, gaps and alignment)
    or a :cpp:class:`GridPanel <gui_forms::GridPanel>`.
 
@@ -63,7 +63,7 @@ gui_forms::FlowLayoutPanelCompat
          the panel.
 
       **item_spacing** : ``Size``, default ``{0.0, 0.0}``
-         Extra space added between neighbouring items and between lines, on top of
+         Extra space added between neighboring items and between lines, on top of
          the children's own margins. For a horizontal flow, ``width`` separates
          items and ``height`` separates lines; for a vertical flow the roles swap.
          Each value must be finite and between 0 and 256.
@@ -95,11 +95,11 @@ gui_forms::FlowLayoutPanelCompat
       :widths: 35 65
 
       * - :cpp:func:`flow_child_property_entries <gui_forms::FlowLayoutPanelCompat::flow_child_property_entries>`
-        -  
+        - The child property the panel gives its direct children, as Windows Forms' ``FlowLayoutPanel`` extender property and WPF's attached properties do: :cpp:member:`flow_break <gui_forms::FlowLayoutPanelCompat::flow_break>` (Windows Forms' ``SetFlowBreak``), stored per child, with no change event.
       * - :cpp:func:`flex_grow <gui_forms::FlowLayoutPanelCompat::flex_grow>`
         - The grow value of ``child``, or 0 for a control that is not a direct child.
       * - :cpp:func:`flow_layout_panel_compat_property_entries <gui_forms::FlowLayoutPanelCompat::flow_layout_panel_compat_property_entries>`
-        -  
+        - The property table of :cpp:class:`FlowLayoutPanelCompat <gui_forms::FlowLayoutPanelCompat>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then its own five, :cpp:member:`flow_direction <gui_forms::FlowLayoutPanelCompat::flow_direction>`, :cpp:member:`wrap_contents <gui_forms::FlowLayoutPanelCompat::wrap_contents>`, :cpp:member:`item_spacing <gui_forms::FlowLayoutPanelCompat::item_spacing>`, :cpp:member:`main_alignment <gui_forms::FlowLayoutPanelCompat::main_alignment>` and :cpp:member:`cross_alignment <gui_forms::FlowLayoutPanelCompat::cross_alignment>`.
       * - :cpp:func:`set_flex_grow <gui_forms::FlowLayoutPanelCompat::set_flex_grow>`
         - Gives ``child`` a share of the free space on its line, in proportion to its grow value among the line's children.
 
@@ -228,7 +228,7 @@ gui_forms::FlowLayoutPanelCompat
 
    .. cpp:member:: Size item_spacing
 
-      Extra space added between neighbouring items and between lines, on top of
+      Extra space added between neighboring items and between lines, on top of
       the children's own margins. For a horizontal flow, ``width`` separates
       items and ``height`` separates lines; for a vertical flow the roles swap.
       Each value must be finite and between 0 and 256.
@@ -252,11 +252,20 @@ gui_forms::FlowLayoutPanelCompat
 
    .. cpp:function:: static const std::array<ChildPropertyEntry, flow_child_property_count>& flow_child_property_entries() noexcept
 
+      The child property the panel gives its direct children, as Windows
+      Forms' ``FlowLayoutPanel`` extender property and WPF's attached properties
+      do: :cpp:member:`flow_break <gui_forms::FlowLayoutPanelCompat::flow_break>` (Windows Forms' ``SetFlowBreak``), stored per child, with
+      no change event. ``child_property_table`` returns this table.
+
    .. cpp:function:: double flex_grow(const Control& child) const
 
       The grow value of ``child``, or 0 for a control that is not a direct child.
 
    .. cpp:function:: static const std::array<PropertyEntry, flow_layout_panel_compat_property_count>& flow_layout_panel_compat_property_entries() noexcept
+
+      The property table of :cpp:class:`FlowLayoutPanelCompat <gui_forms::FlowLayoutPanelCompat>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s
+      entries, then its own five, :cpp:member:`flow_direction <gui_forms::FlowLayoutPanelCompat::flow_direction>`, :cpp:member:`wrap_contents <gui_forms::FlowLayoutPanelCompat::wrap_contents>`,
+      :cpp:member:`item_spacing <gui_forms::FlowLayoutPanelCompat::item_spacing>`, :cpp:member:`main_alignment <gui_forms::FlowLayoutPanelCompat::main_alignment>` and :cpp:member:`cross_alignment <gui_forms::FlowLayoutPanelCompat::cross_alignment>`.
 
    .. cpp:function:: void set_flex_grow(const Control& child, double grow)
 
@@ -270,17 +279,35 @@ gui_forms::FlowLayoutPanelCompat
 
    .. cpp:function:: std::span<const ChildPropertyEntry> child_property_table() const noexcept override
 
+      Overrides ``Control::child_property_table``: The properties this type provides to its direct children (attached properties: study sections 10 and 15.4), stored here per child. Empty by default; a container returns its constant child table (join_property_tables puts a base's entries first).
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void child_leaving(const Control& child) noexcept override
 
       *Protected.*
+
+      Overrides ``Control::child_leaving``: Called by remove_child and by the child's disposal while ``child`` is still this control's child, just before it leaves: a container erases what it stores for the child (its child property values), so a child added again starts from the defaults. It may not mutate the tree.
 
    .. cpp:function:: Point scrolled_slot_shift(Point position) const noexcept override
 
@@ -289,6 +316,8 @@ gui_forms::FlowLayoutPanelCompat
       Slots are published at the exact scroll position (publish_slots).
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t flow_child_property_count
 
@@ -326,11 +355,11 @@ Counterpart: ``FlowLayoutPanel``. Members declared here and by the counterpart: 
    * - method
      - ``GetFlowBreak``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetFlowBreak``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - GUI.Forms-only
      - ``cross_alignment``

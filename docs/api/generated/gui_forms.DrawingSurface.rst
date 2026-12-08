@@ -53,8 +53,14 @@ gui_forms::DrawingSurface
          Whether a paint callback is set.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``; ``face``, the
+         :cpp:member:`background <gui_forms::DrawingSurface::background>` fill over the client area, present only while
+         :cpp:member:`background <gui_forms::DrawingSurface::background>` is not fully transparent; and ``focus``. The application's
+         drawing is not a part.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``.
 
    :Inherited:
 
@@ -184,7 +190,15 @@ gui_forms::DrawingSurface
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``; ``face``, the
+      :cpp:member:`background <gui_forms::DrawingSurface::background>` fill over the client area, present only while
+      :cpp:member:`background <gui_forms::DrawingSurface::background>` is not fully transparent; and ``focus``. The application's
+      drawing is not a part.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``.
 
 
    .. rubric:: Methods
@@ -202,15 +216,31 @@ gui_forms::DrawingSurface
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:type:: PaintCallback = std::function<void(Painter&, Rect, Rect)>
 

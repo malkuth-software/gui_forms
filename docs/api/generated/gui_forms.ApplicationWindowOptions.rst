@@ -13,7 +13,7 @@ gui_forms::ApplicationWindowOptions
 
    ``#include <gui_forms/application/application.hpp>`` (:src:`source <include/gui_forms/application/application.hpp>`)
 
-   The title, sizes, behaviour and callbacks of one native application window.
+   The title, sizes, behavior and callbacks of one native application window.
 
    Pass an :cpp:class:`ApplicationWindowOptions <gui_forms::ApplicationWindowOptions>` to ``Application::run``, or set one in each
    :cpp:class:`ApplicationWindow <gui_forms::ApplicationWindow>` of a multi-window run. It is a plain struct: set the

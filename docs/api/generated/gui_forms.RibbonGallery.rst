@@ -18,14 +18,16 @@ gui_forms::RibbonGallery
    .. gf-preview:: controls/ribbon_gallery
       :alt: A RibbonGallery as the stock specimen shows it, in the windows-professional theme.
 
-   A ribbon gallery shows choices as pictures: styles, shapes, colours,
+   A ribbon gallery shows choices as pictures: styles, shapes, colors,
    layouts. It comes in two forms. In the ribbon it shows a fixed number of rows
    with scroll buttons and a "more" button that opens the full gallery as an overlay
-   over the ribbon (owner decision RB-23). As a drop-down it is that full gallery,
+   over the ribbon. As a drop-down it is that full gallery,
    grouped by category under captions, shown as the overlay of a drop-down or split
    button. The selection follows a :cpp:class:`GalleryCommand <gui_forms::GalleryCommand>`'s value; resting the pointer
-   or the keyboard on an item for 300 ms asks the command for a live preview
-   (owner decision RB-13), and a click or Enter commits it.
+   or the keyboard on an item for 300 ms asks the command for a live preview,
+   and a click or Enter commits it. Windows Forms has no counterpart; the
+   control follows the galleries of the WPF :cpp:class:`Ribbon <gui_forms::Ribbon>` (:cpp:class:`RibbonGallery <gui_forms::RibbonGallery>`) and of
+   Microsoft Office.
 
    *Status:* provisional.
 
@@ -58,7 +60,7 @@ gui_forms::RibbonGallery
 
       **columns** : ``std::size_t``, default ``8``
          In the ribbon: the current column count, which the ribbon's scaling
-         lowers one column at a time (owner decision RB-8). ``set_columns`` outside
+         lowers one column at a time. ``set_columns`` outside
          the range throws ``std::out_of_range``.
 
       **selected_id** : ``std::optional<std::string>``
@@ -80,14 +82,14 @@ gui_forms::RibbonGallery
          ``std::invalid_argument``.
 
       **minimum_columns** : ``std::size_t``, default ``1``, read-only
-         In the ribbon: the least columns. :cpp:func:`set_column_range <gui_forms::RibbonGallery::set_column_range>` sets both bounds,
-         within 1 to 32, and keeps the column count inside them.
+         In the ribbon: the least columns. :cpp:func:`set_column_range <gui_forms::RibbonGallery::set_column_range>` sets both bounds.
 
       **maximum_columns** : ``std::size_t``, default ``8``, read-only
          In the ribbon: the most columns.
 
       **drop_down_columns** : ``std::size_t``, default ``6``, read-only
-         Drop-down: the columns per row. :cpp:func:`set_drop_down_size <gui_forms::RibbonGallery::set_drop_down_size>` sets it and the rows.
+         Drop-down: the columns per row. :cpp:func:`set_drop_down_size <gui_forms::RibbonGallery::set_drop_down_size>` sets it and the
+         rows.
 
       **drop_down_rows** : ``std::size_t``, default ``5``, read-only
          Drop-down: the item rows shown before the gallery scrolls.
@@ -118,10 +120,24 @@ gui_forms::RibbonGallery
          The item keyboard focus is on, or none.
 
       **parts** : ``Parts``, read-only
+         The gallery's own parts, in local coordinates after layout: ``region``
+         and ``well`` (the whole control); ``item_viewport``, the item area
+         inside the well's inset, left of the button column; ``scroll_up`` and
+         ``scroll_down`` with their glyphs, disabled when there is nothing to
+         scroll that way, hot and pressed; ``more_button`` and ``more_glyph``
+         (in the ribbon form the column is split in thirds: up, down and more;
+         in the drop-down form in halves, and the more button is drawn but not
+         published), open while the full gallery is open; and ``focus``.
 
       **realized_items** : ``std::vector<Item>``, read-only
+         The items in view, in display order, each with its index in :cpp:func:`items <gui_forms::RibbonGallery::items>`,
+         its ID, its ``gallery_item`` parts and its states (hot, pressed,
+         selected, current, disabled, focus_visible).
 
       **realized_categories** : ``std::vector<Category>``, read-only
+         The category captions in view (the drop-down form only), each with its
+         index in :cpp:func:`categories <gui_forms::RibbonGallery::categories>`, its ID and its ``category_caption`` and
+         ``category_divider`` parts.
 
    :Events:
 
@@ -152,9 +168,9 @@ gui_forms::RibbonGallery
       * - :cpp:func:`show_more <gui_forms::RibbonGallery::show_more>`
         - In the ribbon: opens the full gallery under this one.
       * - :cpp:func:`set_column_range <gui_forms::RibbonGallery::set_column_range>`
-        -  
+        - Sets :cpp:func:`minimum_columns <gui_forms::RibbonGallery::minimum_columns>` and :cpp:func:`maximum_columns <gui_forms::RibbonGallery::maximum_columns>` for the ribbon form and clamps :cpp:member:`columns <gui_forms::RibbonGallery::columns>` into the range.
       * - :cpp:func:`set_drop_down_size <gui_forms::RibbonGallery::set_drop_down_size>`
-        -  
+        - Sets :cpp:func:`drop_down_columns <gui_forms::RibbonGallery::drop_down_columns>` and :cpp:func:`drop_down_rows <gui_forms::RibbonGallery::drop_down_rows>`, each 1 to 32, for this gallery and for the full gallery its more button opens.
 
    .. seealso::
 
@@ -194,8 +210,7 @@ gui_forms::RibbonGallery
    (``category_caption``, ``category_divider``). The gallery's own parts are
    ``well``, ``item_viewport``, ``scroll_up`` and ``scroll_down`` with their
    glyphs, ``more_button`` with the ``more`` mark, and ``focus``. Items are flat
-   at rest; the dithered button look under the pointer is the theme's (owner
-   decision RB-15).
+   at rest; the dithered button look under the pointer is the theme's.
 
    The vocabulary has no grid role: the gallery publishes the accessibility role
    ``list``, each item a ``list_item`` with its position in the set and the set's
@@ -203,8 +218,9 @@ gui_forms::RibbonGallery
    published even when not in view, the scroll buttons as buttons and the more
    button as a ``menu_button`` that has an overlay.
 
-   Not supported yet: a resize gripper on the drop-down, menu rows beneath the
-   items, and the ribbon's own placement of in-ribbon galleries (phase 1 and 2).
+   The drop-down has no resize gripper and no menu rows beneath the items.
+   In the ribbon the gallery shows whole rows only: a row the viewport cannot
+   hold entirely is not shown, and the first row always shows.
 
    .. rubric:: Examples
 
@@ -253,7 +269,7 @@ gui_forms::RibbonGallery
    .. cpp:member:: std::size_t columns
 
       In the ribbon: the current column count, which the ribbon's scaling
-      lowers one column at a time (owner decision RB-8). ``set_columns`` outside
+      lowers one column at a time. ``set_columns`` outside
       the range throws ``std::out_of_range``.
 
    .. cpp:member:: std::optional<std::string> selected_id
@@ -284,8 +300,7 @@ gui_forms::RibbonGallery
 
    .. cpp:function:: std::size_t minimum_columns() const noexcept
 
-      In the ribbon: the least columns. :cpp:func:`set_column_range <gui_forms::RibbonGallery::set_column_range>` sets both bounds,
-      within 1 to 32, and keeps the column count inside them.
+      In the ribbon: the least columns. :cpp:func:`set_column_range <gui_forms::RibbonGallery::set_column_range>` sets both bounds.
 
    .. cpp:function:: std::size_t maximum_columns() const noexcept
 
@@ -293,7 +308,8 @@ gui_forms::RibbonGallery
 
    .. cpp:function:: std::size_t drop_down_columns() const noexcept
 
-      Drop-down: the columns per row. :cpp:func:`set_drop_down_size <gui_forms::RibbonGallery::set_drop_down_size>` sets it and the rows.
+      Drop-down: the columns per row. :cpp:func:`set_drop_down_size <gui_forms::RibbonGallery::set_drop_down_size>` sets it and the
+      rows.
 
    .. cpp:function:: std::size_t drop_down_rows() const noexcept
 
@@ -334,9 +350,26 @@ gui_forms::RibbonGallery
 
    .. cpp:function:: Parts parts() const
 
+      The gallery's own parts, in local coordinates after layout: ``region``
+      and ``well`` (the whole control); ``item_viewport``, the item area
+      inside the well's inset, left of the button column; ``scroll_up`` and
+      ``scroll_down`` with their glyphs, disabled when there is nothing to
+      scroll that way, hot and pressed; ``more_button`` and ``more_glyph``
+      (in the ribbon form the column is split in thirds: up, down and more;
+      in the drop-down form in halves, and the more button is drawn but not
+      published), open while the full gallery is open; and ``focus``.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
+      The items in view, in display order, each with its index in :cpp:func:`items <gui_forms::RibbonGallery::items>`,
+      its ID, its ``gallery_item`` parts and its states (hot, pressed,
+      selected, current, disabled, focus_visible).
+
    .. cpp:function:: std::vector<Category> realized_categories() const
+
+      The category captions in view (the drop-down form only), each with its
+      index in :cpp:func:`categories <gui_forms::RibbonGallery::categories>`, its ID and its ``category_caption`` and
+      ``category_divider`` parts.
 
 
    .. rubric:: Events
@@ -380,7 +413,16 @@ gui_forms::RibbonGallery
 
    .. cpp:function:: void set_column_range(std::size_t minimum, std::size_t maximum)
 
+      Sets :cpp:func:`minimum_columns <gui_forms::RibbonGallery::minimum_columns>` and :cpp:func:`maximum_columns <gui_forms::RibbonGallery::maximum_columns>` for the ribbon form and
+      clamps :cpp:member:`columns <gui_forms::RibbonGallery::columns>` into the range. Throws ``std::out_of_range``, changing
+      nothing, for a minimum of 0, a maximum over 32, or a minimum above the
+      maximum.
+
    .. cpp:function:: void set_drop_down_size(std::size_t columns, std::size_t rows)
+
+      Sets :cpp:func:`drop_down_columns <gui_forms::RibbonGallery::drop_down_columns>` and :cpp:func:`drop_down_rows <gui_forms::RibbonGallery::drop_down_rows>`, each 1 to 32, for this
+      gallery and for the full gallery its more button opens. Throws
+      ``std::out_of_range``, changing nothing, outside that range.
 
 
    .. rubric:: Extension points
@@ -391,69 +433,143 @@ gui_forms::RibbonGallery
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
 
+      Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:member:: constexpr std::chrono::milliseconds preview_dwell
 

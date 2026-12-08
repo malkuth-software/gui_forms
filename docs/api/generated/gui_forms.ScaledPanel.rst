@@ -63,7 +63,7 @@ gui_forms::ScaledPanel
       * - :cpp:func:`design_bounds <gui_forms::ScaledPanel::design_bounds>`
         - The design rectangle of ``child``, or no value if it has none.
       * - :cpp:func:`scaled_panel_property_entries <gui_forms::ScaledPanel::scaled_panel_property_entries>`
-        -  
+        - The property table of :cpp:class:`ScaledPanel <gui_forms::ScaledPanel>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own one, :cpp:member:`aspect <gui_forms::ScaledPanel::aspect>`.
       * - :cpp:func:`set_design_bounds <gui_forms::ScaledPanel::set_design_bounds>`
         - Moves or resizes an existing child in design coordinates.
 
@@ -152,6 +152,9 @@ gui_forms::ScaledPanel
 
    .. cpp:function:: static const std::array<PropertyEntry, scaled_panel_property_count>& scaled_panel_property_entries() noexcept
 
+      The property table of :cpp:class:`ScaledPanel <gui_forms::ScaledPanel>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own
+      one, :cpp:member:`aspect <gui_forms::ScaledPanel::aspect>`. A derived type joins its table after it.
+
    .. cpp:function:: void set_design_bounds(const Control& child, Rect design_bounds)
 
       Moves or resizes an existing child in design coordinates. Invalid bounds
@@ -164,7 +167,12 @@ gui_forms::ScaledPanel
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: stxlib::Optional<double> applied_viewport_scale() const noexcept override
 
@@ -175,6 +183,8 @@ gui_forms::ScaledPanel
       True: the stretch above is this control's own mapping (decision 10).
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t scaled_panel_property_count
 

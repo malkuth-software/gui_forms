@@ -22,7 +22,7 @@ gui_forms::BlockPanel
    Each child is a block item or an inline item, as its item layout says. A
    block item takes its own line across the panel: with an ``auto`` width it
    fills the panel less its margins, and its vertical margins collapse with
-   its neighbours' to the larger one (a positive and a negative margin add).
+   its neighbors' to the larger one (a positive and a negative margin add).
    A run of consecutive inline items, each an atomic box such as an
    ``inline-block`` element or a text control, is broken into line boxes at
    the boundaries between items, aligned along the line by :cpp:member:`text_align <gui_forms::BlockPanel::text_align>` and
@@ -35,7 +35,7 @@ gui_forms::BlockPanel
 
    A child's record can also position it, as CSS's ``position`` does. A
    relative child is offset by its insets after layout without moving its
-   neighbours. An absolute child leaves the flow and is placed by its insets,
+   neighbors. An absolute child leaves the flow and is placed by its insets,
    size and margins in the padding box of its nearest positioned box: this
    panel when its own parent positions it, otherwise a positioned ancestor,
    or the window's client area. When that box is not this panel, the window
@@ -114,7 +114,7 @@ gui_forms::BlockPanel
       * - :cpp:func:`shared_margins <gui_forms::BlockPanel::shared_margins>`
         - ``shared_margins(width)`` reports the margins this panel's content collapses through its top and bottom edges when it is laid out at that border-box width as a block item of another block flow panel, which reads them; for any other panel it reports none.
       * - :cpp:func:`block_panel_property_entries <gui_forms::BlockPanel::block_panel_property_entries>`
-        -  
+        - The property table of :cpp:class:`BlockPanel <gui_forms::BlockPanel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then its own one, ``style``.
       * - :cpp:func:`set_item_layout <gui_forms::BlockPanel::set_item_layout>`
         - ``set_item_layout(child, layout)`` sets a direct child's :cpp:class:`BlockFlowItemLayout <gui_forms::BlockFlowItemLayout>`: its ``level`` (:cpp:enumerator:`BlockFlowLevel::block <gui_forms::BlockFlowLevel::block>` or ``inline_level``); its ``width``, ``height``, minimums and maximums; which margins are ``auto``; and its ``vertical_align`` (``baseline``, ``middle``, ``top`` or ``bottom``).
 
@@ -132,7 +132,7 @@ gui_forms::BlockPanel
    .. rubric:: Notes
 
    A block item's ``auto`` left and right margins share the space its width
-   leaves, centring it when both are ``auto``; when nothing is left, or no
+   leaves, centering it when both are ``auto``; when nothing is left, or no
    margin is ``auto``, it keeps its start margin. A percentage height is of
    the panel's content height when the panel's height is definite (it is not
    sized from its content as a nested block), and ``auto`` otherwise. An
@@ -194,7 +194,7 @@ gui_forms::BlockPanel
       window.perform_layout();
       // each button is 200 wide and 20 high, at y 10, 40 and 70
 
-   Centre a row of 80-wide inline buttons, wrapping the third:
+   Center a row of 80-wide inline buttons, wrapping the third:
 
    .. code-block:: cpp
 
@@ -221,7 +221,7 @@ gui_forms::BlockPanel
       gf::Window window(row, {200.0, 60.0});
       window.perform_layout();
       // buttons 0 and 1 at x 20 and 100 on the first line (y 0); button 2
-      // centred at x 60 on the second line (y 20)
+      // centered at x 60 on the second line (y 20)
 
 
    .. rubric:: Construction
@@ -302,6 +302,9 @@ gui_forms::BlockPanel
 
    .. cpp:function:: static const std::array<PropertyEntry, block_panel_property_count>& block_panel_property_entries() noexcept
 
+      The property table of :cpp:class:`BlockPanel <gui_forms::BlockPanel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then
+      its own one, ``style``.
+
    .. cpp:function:: void set_item_layout(const Control& child, const BlockFlowItemLayout& layout)
 
       ``set_item_layout(child, layout)`` sets a direct child's
@@ -321,17 +324,35 @@ gui_forms::BlockPanel
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: bool measures_children_in_arrange() const noexcept override
 
+      Overrides ``Control::measures_children_in_arrange``: Whether this container's arrange asks each child the content questions its algorithm needs (min-content, max-content, a height at a definite width) rather than the at-most question the window's measure pass would ask. When true, the window's pass leaves a measure-dirty direct child to its arrange: the child's dirtiness has already emptied its cache, and measuring it against the parent's available size too would cost a second callback whose answer nothing reads (stage L, PLAN section 5: one item's text change costs one callback). False by default, which keeps every existing container's measure pass unchanged.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 
       *Protected.*
+
+      Overrides ``Control::measure_intrinsic``: Answers one measure_for_layout miss; ``constraint`` is already valid. The default maps the query onto measure(Size) through measure_available_size: a definite or at-most axis passes its extent and a content axis the practical unbounded extent, so a control that cannot rewrap reports its preferred size as both its min-content and its max-content size. A definite axis then reports exactly its extent. Text that wraps (Label) overrides it to answer min-content from its widest unbreakable segment.
 
    .. cpp:function:: Point scrolled_slot_shift(Point position) const noexcept override
 
@@ -340,6 +361,8 @@ gui_forms::BlockPanel
       Slots are published at the exact scroll position (publish_slots).
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t block_panel_property_count
 

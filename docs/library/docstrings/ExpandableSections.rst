@@ -34,6 +34,11 @@ single_open : default ``false``
     Whether at most one section is open at a time. Turning it on closes
     every open section after the first, raising `toggled` for each; at a
     replacement the first open section wins.
+revealing
+    Whether any section's open or close animation is running: true from a
+    toggle until every section reaches its target, and false once the
+    control leaves its window, which ends every reveal at its target.
+    `section_reveal` gives each section's progress.
 
 Events
 ------

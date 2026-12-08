@@ -13,11 +13,14 @@ Metrics, easing, typography and visual-inspection views.
 
    * - :cpp:class:`MetricsView <gui_forms::MetricsView>`
      - A diagnostic panel that shows the window's runtime counters.
+   * - :cpp:class:`Metrics <gui_forms::Metrics>`
+     - The counters one window keeps about its own work: layout, paint, input, scheduling and presentation.
 
 .. toctree::
    :hidden:
 
    generated/gui_forms.MetricsView
+   generated/gui_forms.Metrics
 
 Related types
 -------------
@@ -30,14 +33,12 @@ Related types
      - What the hosts' font lookups found in this process, for diagnostics and the windows' metrics (MetricsSnapshot::bundled_font_lookups_without_source), and what decoding the pack refused.
    * - :cpp:class:`ExpectationThresholds <gui_forms::ExpectationThresholds>`
      - What each expectation allows.
-   * - :cpp:class:`Metrics <gui_forms::Metrics>`
-     - Metrics is the structured counter accumulator used by Window and retained controls; only wrong-thread rejection is atomic because that rejection may originate off-thread.
    * - :cpp:class:`MetricsSnapshot <gui_forms::MetricsSnapshot>`
      - MetricsSnapshot is the renderer-neutral population, traversal, damage, input, lifetime, scheduler, presentation, and renderer telemetry record.
    * - :cpp:class:`MetricsView::Parts <gui_forms::MetricsView::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`MetricsView::States <gui_forms::MetricsView::States>`
-     -  
+     - The anatomy states of a :cpp:class:`MetricsView <gui_forms::MetricsView>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`MetricsViewAccentWidthCapability <gui_forms::MetricsViewAccentWidthCapability>`
      - The width of the accent bar at the leading edge, 1 to 32 (default 5).
    * - :cpp:class:`MetricsViewCapabilities <gui_forms::MetricsViewCapabilities>`
@@ -45,19 +46,19 @@ Related types
    * - :cpp:class:`MetricsViewTitleCapability <gui_forms::MetricsViewTitleCapability>`
      - The heading painted above the metrics; it is also the accessible name.
    * - :cpp:class:`StockSpecimen <gui_forms::StockSpecimen>`
-     -  
+     - One row of the stock specimen catalog (``stock_specimens()``): a representative instance of one stock control type for a theme palette, a contact sheet or a test.
    * - :cpp:class:`StockSpecimenInstance <gui_forms::StockSpecimenInstance>`
      - What a window holds for one specimen.
    * - :cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`
-     -  
+     - One control in a :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`: its runtime and stable IDs, its parent's, its depth and whether it is in the overlay tree; its layout (:cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`) and state (:cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`); its own and its subtree's dirty flags; its paint plane; its theme ID and whether its look is overridden; an authored material; and its last committed display chunk with the operations recorded in it (:cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`), whether the chunk is current, and whether the operations list was cut.
    * - :cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`
-     -  
+     - A control's layout as visual inspection reads it: its requested, arranged and absolute bounds, client and display rectangles, child viewport, visual bounds and effective clip; its visual outsets, margin and padding; its minimum and maximum size, dock, anchor and auto-size; whether an ancestor clips it, wholly or in part; its layout transaction state; and the visible-area facts (the scale it is seen at, the frame its window applies to children, and the overflows it owns).
    * - :cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`
-     -  
+     - A control's state as visual inspection reads it: visible and effectively visible, collapsed by layout, enabled and effectively enabled, focusable, focused, whether its focus cue shows, hovered, pressed, holding the pointer capture, transparent to hit testing, whether its window is active, whether it is initializing, and its visual status.
    * - :cpp:class:`VisualInspectionOptions <gui_forms::VisualInspectionOptions>`
-     -  
+     - Bounds of ``SurfaceRoot::visual_inspection_snapshot``: the most controls (16,384 by default, at most 1,000,000) and display operations per control (512 by default, at most 16,384) to copy; whether to include display operations at all; whether to copy text (off by default: text is redacted, its byte length kept); and whether to include resolved text layouts.
    * - :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`
-     -  
+     - A window's committed visual state, renderer-neutral, from ``SurfaceRoot::visual_inspection_snapshot``: content revision and display generation; client size, device and text scale; high contrast, reduced motion and sound settings; theme ID; whether the window is active or occluded; the paint lease; pending damage per paint plane; and the controls (:cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`), with their total count and whether the list was cut.
    * - :cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`
      - One immutable, backend-neutral record from the last committed display chunk.
 
@@ -106,298 +107,6 @@ Related types
    .. cpp:member:: std::uint64_t live_drain_skipped_frames
 
       Default: ``{8U}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: Metrics
-
-   ``#include <gui_forms/metrics/metrics/metrics.hpp>`` (:src:`source <include/gui_forms/metrics/metrics/metrics.hpp>`)
-
-   Metrics is the structured counter accumulator used by Window and retained controls; only wrong-thread rejection is atomic because that rejection may originate off-thread.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: MetricsSnapshot snapshot() const
-
-      Copies retained counters and samples the atomic wrong-thread rejection total.
-
-   .. cpp:function:: const ExpectationThresholds& expectation_thresholds() const noexcept
-
-      Returns the thresholds the housekeeping expectations are checked against.
-
-   .. cpp:function:: void set_expectation_thresholds(const ExpectationThresholds& thresholds) noexcept
-
-      Replaces the housekeeping expectation thresholds.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void reset_activity() noexcept
-
-      Clears transient activity while preserving population, nesting depths, renderer, and display cache baselines.
-
-   .. cpp:function:: void record_mutation() noexcept
-
-      Counts one retained mutation.
-
-   .. cpp:function:: void record_dirty_mark(double requested_damage_area) noexcept
-
-      Counts a dirty mark and accumulates requested area.
-
-   .. cpp:function:: void record_requested_damage(double requested_damage_area) noexcept
-
-      Adds a settled mark's damage area; the mark was counted at its write.
-
-   .. cpp:function:: void record_measure(std::uint64_t nodes_visited, std::uint64_t callbacks) noexcept
-
-      Counts one measure pass, visited nodes, and callbacks.
-
-   .. cpp:function:: void record_measure_cache_hit() noexcept
-
-   .. cpp:function:: void record_measure_cache_miss(std::uint64_t control_pass_misses) noexcept
-
-      ``control_pass_misses`` is the missing control's miss count in the current layout pass, this miss included.
-
-   .. cpp:function:: void record_layout_boundary_stop() noexcept
-
-   .. cpp:function:: void record_layout_measure_clamp() noexcept
-
-   .. cpp:function:: void record_resize_relayout() noexcept
-
-   .. cpp:function:: void record_layout_placement() noexcept
-
-   .. cpp:function:: void record_arrange(std::uint64_t nodes_visited, std::uint64_t callbacks) noexcept
-
-      Counts one arrange pass, visited nodes, and callbacks.
-
-   .. cpp:function:: void record_paint(std::uint64_t nodes_visited, std::uint64_t controls, std::uint64_t invalidations_consumed, std::uint64_t chunks_rebuilt, std::uint64_t chunks_reused, std::uint64_t commands_replayed, double area, double bounding_area, std::uint64_t rectangles, bool full_window) noexcept
-
-      Counts paint traversal, invalidations, display cache work, replay, area, and full/partial classification.
-
-   .. cpp:function:: void record_input() noexcept
-
-      Counts one input event.
-
-   .. cpp:function:: void record_focus_transition() noexcept
-
-      Counts one focus transition.
-
-   .. cpp:function:: void record_focus_scope_opened(std::size_t depth) noexcept
-
-      Counts an open, sets depth, and raises maximum depth.
-
-   .. cpp:function:: void record_focus_scope_closed(bool restored_focus, std::size_t depth) noexcept
-
-      Counts a close, optional restoration, and resulting depth.
-
-   .. cpp:function:: void record_focus_scope_rejection() noexcept
-
-      Counts one rejected focus-scope operation.
-
-   .. cpp:function:: void record_activation() noexcept
-
-      Counts one activation transition.
-
-   .. cpp:function:: void record_disposal(std::uint64_t count = 1) noexcept
-
-      Adds one or more disposed controls.
-
-   .. cpp:function:: void record_engine_part_created(bool index_fallback, std::uint64_t live) noexcept
-
-      A theme engine part record was made; ``live`` records remain.
-
-   .. cpp:function:: void record_engine_parts_released(std::uint64_t released, std::uint64_t live) noexcept
-
-      ``released`` part records were released; ``live`` records remain.
-
-   .. cpp:function:: void record_engine_parts_evicted(std::uint64_t evicted, std::uint64_t live) noexcept
-
-      ``evicted`` item-part records were evicted; ``live`` records remain.
-
-   .. cpp:function:: void record_wrong_thread_rejection() noexcept
-
-      Atomically counts a rejected cross-thread operation.
-
-   .. cpp:function:: void record_subscription_connected() noexcept
-
-      Counts one connected subscription.
-
-   .. cpp:function:: void record_subscription_disconnected() noexcept
-
-      Counts one disconnected subscription.
-
-   .. cpp:function:: void record_callback_emitted(std::uint64_t count = 1) noexcept
-
-      Adds emitted callback count.
-
-   .. cpp:function:: void record_focus_revocation() noexcept
-
-      Counts focus revocation.
-
-   .. cpp:function:: void record_capture_revocation() noexcept
-
-      Counts pointer-capture revocation.
-
-   .. cpp:function:: void record_press_revocation() noexcept
-
-      Counts press-state revocation.
-
-   .. cpp:function:: void record_undeclared_mutation() noexcept
-
-      Counts a mutation outside declared static-tree policy.
-
-   .. cpp:function:: void record_damage_region(std::size_t rectangle_count, std::uint64_t compactions, std::uint64_t collapses) noexcept
-
-      Accumulates compaction/collapse work and tracks maximum rectangle cardinality.
-
-   .. cpp:function:: void enter_update_scope() noexcept
-
-      Counts and enters one nested update scope.
-
-   .. cpp:function:: void leave_update_scope() noexcept
-
-      Leaves one update scope without underflow.
-
-   .. cpp:function:: void record_flush(bool read_barrier) noexcept
-
-      Counts a flush and optional read-barrier cause.
-
-   .. cpp:function:: void record_pass_limit_hit() noexcept
-
-      Counts bounded layout-pass exhaustion.
-
-   .. cpp:function:: void record_callback_arbitration_retry(bool limit_hit) noexcept
-
-      Counts callback arbitration retry and optional limit exhaustion.
-
-   .. cpp:function:: void record_frame_request() noexcept
-
-      Counts a scheduled frame request.
-
-   .. cpp:function:: void record_internal_wake_refused() noexcept
-
-   .. cpp:function:: void record_frame_poll(std::uint64_t deadlines_fired, std::uint64_t motion_clock_ticks, std::uint64_t ui_timer_ticks, std::uint64_t coalesced_requests) noexcept
-
-      Accumulates deadlines, motion-clock frames, coalescing, and nonempty scheduler wakes.
-
-   .. cpp:function:: void record_motion_started() noexcept
-
-      The motion clock: a move started, a value settled on a frame, a value jumped to its end at once, and the values moving now.
-
-   .. cpp:function:: void record_motion_settled() noexcept
-
-   .. cpp:function:: void record_motion_finished() noexcept
-
-   .. cpp:function:: void record_engine_input_change() noexcept
-
-      The engine's inputs: one change seen, and ``parts`` parts damaged over ``area`` because they read a changed input.
-
-   .. cpp:function:: void record_engine_input_damage(std::uint64_t parts, double area) noexcept
-
-   .. cpp:function:: void record_engine_ambient_frame() noexcept
-
-      An ambient part repainted for its effect, or an effect refused.
-
-   .. cpp:function:: void record_engine_ambient_refusal() noexcept
-
-   .. cpp:function:: void record_effect_ambient_frame() noexcept
-
-      An ambient frame advanced a control's effects.
-
-   .. cpp:function:: void record_engine_primitive_refusal() noexcept
-
-      A primitive refused to draw a part (EnginePrimitive::accepts), which the built-in recipe drew instead.
-
-   .. cpp:function:: void record_engine_dither_degradations(std::uint64_t steps) noexcept
-
-      A material's dither was lowered by ``steps`` to stay within the bake budget (MetricsSnapshot::engine_dither_degradations).
-
-   .. cpp:function:: void record_engine_built_in_fallback() noexcept
-
-      A part with an engine primitive drawn by the built-in recipe at this paint (MetricsSnapshot::engine_built_in_fallbacks), and of those, one the primitive accepted but no raster was made for (MetricsSnapshot::engine_raster_failures).
-
-   .. cpp:function:: void record_engine_raster_failure() noexcept
-
-   .. cpp:function:: void record_engine_material_assembly() noexcept
-
-   .. cpp:function:: void record_paint_group_refusals(std::uint64_t refusals) noexcept
-
-   .. cpp:function:: void record_layout_arrange_refusal(std::string_view arranged, std::string_view arranging) noexcept
-
-      A control arranged while the layout pass was arranging another (LayoutDiagnosticCode::arrange_outside_slot), refused. Counts it and, at the 1st, 2nd, 4th, 8th... refusal, prints one diagnostic line naming both controls' stable identities.
-
-   .. cpp:function:: void record_overflow(OverflowAnswer answer, bool answered) noexcept
-
-      An overflow record made (stage VA; MetricsSnapshot::overflow\_\*): counts it under the answer the owner gives, and under overflow_unanswered when that answer is not carried out.
-
-   .. cpp:function:: void record_stale_image_refusals(std::string_view operation, std::uint64_t image, std::uint64_t refusals) noexcept
-
-      ``refusals`` uses of an image identity the registry no longer holds (ImageResourceError::stale_image_id), refused: ``operation`` names the window call (a scoped patch, replace or update) or ``draw`` for a paint that drew it. Counts them and, each time the count reaches a new power of two, prints one diagnostic line naming the operation and the identity's value.
-
-   .. cpp:function:: bool record_fresh_resolution() noexcept
-
-      A read that found no resolution the settle wrote, resolved fresh and kept nothing (MetricsSnapshot::fresh_resolutions). True when the count reached a new power of two (1, 2, 4, 8...): the caller then reports the read's key with report_fresh_resolution, which prints one diagnostic line naming the kind (recipe, plan, font, clarity), the control's stable identity and the key.
-
-   .. cpp:function:: void report_fresh_resolution(std::string_view kind, std::string_view control, std::string_view key) const noexcept
-
-   .. cpp:function:: void record_expectation_miss(HousekeepingExpectation expectation, std::uint64_t expected, std::uint64_t observed) noexcept
-
-      Counts one missed housekeeping expectation and prints a rate-limited telemetry record.
-
-   .. cpp:function:: void record_reentrant_frame_poll() noexcept
-
-      Counts a deferred reentrant poll.
-
-   .. cpp:function:: void record_occlusion_transition(bool occluded) noexcept
-
-      Counts occlusion suspension or resumption.
-
-   .. cpp:function:: void record_occluded_frame_poll() noexcept
-
-      Counts a poll suppressed by occlusion.
-
-   .. cpp:function:: void record_present(std::uint64_t duration_nanoseconds) noexcept
-
-      Counts presentation, total duration, and worst duration.
-
-   .. cpp:function:: void record_present(std::uint64_t duration_nanoseconds, std::uint64_t device_pixels, std::uint64_t rectangles) noexcept
-
-      Counts presentation, total duration, and worst duration.
-
-   .. cpp:function:: void record_screen_copy(std::uint64_t nanoseconds) noexcept
-
-      Time spent only copying pixels to the screen.
-
-   .. cpp:function:: void record_live_present(std::uint64_t duration_nanoseconds, std::uint64_t device_pixels, std::uint64_t rectangles) noexcept
-
-      One live-surface frame copied to the screen.
-
-   .. cpp:function:: void record_live_pairing_wait() noexcept
-
-      One present tick a live surface waited for its required content.
-
-   .. cpp:function:: void record_live_unpaired_presentation() noexcept
-
-      One live frame presented although older than its required content.
-
-   .. cpp:function:: void set_population(std::uint64_t controls, std::uint64_t stable_ids) noexcept
-
-      Sets live control and stable-ID counts.
-
-   .. cpp:function:: void set_display_cache(std::uint64_t entries, std::uint64_t generation) noexcept
-
-      Sets current cache entries and generation.
-
-   .. cpp:function:: void set_motion_values_moving(std::uint64_t moving) noexcept
-
-   .. cpp:function:: void set_renderer(std::string_view name, bool cpu_only)
-
-      Sets renderer identity and the explicit CPU-only assertion.
-
-   .. cpp:function:: void set_backplane_replay(bool replayed) noexcept
-
-      Whether the window's renderer replayed its last backplane image whole (stage T5, C6; owner decision T5-Q13).
 
 .. cpp:namespace:: gui_forms
 
@@ -746,6 +455,8 @@ Related types
 
    ``#include <gui_forms/controls/metrics_view.hpp>`` (:src:`source <include/gui_forms/controls/metrics_view.hpp>`)
 
+   The anatomy states of a :cpp:class:`MetricsView <gui_forms::MetricsView>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
+
    .. cpp:member:: bool normal
 
    .. cpp:member:: bool enabled
@@ -768,6 +479,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(MetricsViewAccentWidthCapability& capability, double incoming)
+
+      Writes ``accent_width``; ``(*control).accent_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The width of the accent bar at the leading edge, 1 to 32 (default 5). A value outside that range throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:member:: PropertyCell<double, MetricsViewAccentWidthCapability<Declaring>> accent_width
 
@@ -805,6 +518,8 @@ Related types
 
    .. cpp:function:: static void assign(MetricsViewTitleCapability& capability, std::string incoming)
 
+      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<std::string, MetricsViewTitleCapability<Declaring>> title
 
 .. cpp:namespace:: gui_forms
@@ -812,6 +527,8 @@ Related types
 .. cpp:struct:: StockSpecimen final
 
    ``#include <gui_forms/controls/stock_specimens.hpp>`` (:src:`source <include/gui_forms/controls/stock_specimens.hpp>`)
+
+   One row of the stock specimen catalog (``stock_specimens()``): a representative instance of one stock control type for a theme palette, a contact sheet or a test. It names the ``control_id`` and registry ``family``, the logical ``size`` the subject is laid out at, the ``sample_text`` set on a type with a writable ``text``, the ``make`` function that builds the instance, an optional ``present`` function that finishes it once it is in a window, and a ``blank_reason`` for a control whose real look at rest is near-uniform.
 
    .. cpp:member:: std::string_view control_id
 
@@ -858,6 +575,8 @@ Related types
 .. cpp:struct:: VisualControlInspection final
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
+
+   One control in a :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`: its runtime and stable IDs, its parent's, its depth and whether it is in the overlay tree; its layout (:cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`) and state (:cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`); its own and its subtree's dirty flags; its paint plane; its theme ID and whether its look is overridden; an authored material; and its last committed display chunk with the operations recorded in it (:cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`), whether the chunk is current, and whether the operations list was cut.
 
    .. cpp:member:: RuntimeId runtime_id
 
@@ -908,6 +627,8 @@ Related types
 .. cpp:struct:: VisualControlLayoutSnapshot final
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
+
+   A control's layout as visual inspection reads it: its requested, arranged and absolute bounds, client and display rectangles, child viewport, visual bounds and effective clip; its visual outsets, margin and padding; its minimum and maximum size, dock, anchor and auto-size; whether an ancestor clips it, wholly or in part; its layout transaction state; and the visible-area facts (the scale it is seen at, the frame its window applies to children, and the overflows it owns).
 
    .. cpp:member:: Rect requested_bounds
 
@@ -967,6 +688,8 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
+   A control's state as visual inspection reads it: visible and effectively visible, collapsed by layout, enabled and effectively enabled, focusable, focused, whether its focus cue shows, hovered, pressed, holding the pointer capture, transparent to hit testing, whether its window is active, whether it is initializing, and its visual status.
+
    .. cpp:member:: bool visible
 
    .. cpp:member:: bool layout_collapsed
@@ -1005,6 +728,8 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
+   Bounds of ``SurfaceRoot::visual_inspection_snapshot``: the most controls (16,384 by default, at most 1,000,000) and display operations per control (512 by default, at most 16,384) to copy; whether to include display operations at all; whether to copy text (off by default: text is redacted, its byte length kept); and whether to include resolved text layouts.
+
    .. cpp:member:: constexpr std::size_t maximum_allowed_controls
 
       Default: ``1'000'000U``.
@@ -1039,15 +764,21 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
+   A window's committed visual state, renderer-neutral, from ``SurfaceRoot::visual_inspection_snapshot``: content revision and display generation; client size, device and text scale; high contrast, reduced motion and sound settings; theme ID; whether the window is active or occluded; the paint lease; pending damage per paint plane; and the controls (:cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`), with their total count and whether the list was cut. Layout is brought to its read barrier; painting is never forced.
+
 
    .. rubric:: Properties
 
    .. cpp:function:: std::string to_json() const
 
+      The snapshot as one JSON object, with the window fields, the paint lease, the pending damage by plane and every control. Numbers use the classic locale; geometry and scale numbers round-trip and are null when not finite.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: const VisualControlInspection* find(std::string_view stable_id) const noexcept
+
+      The control whose stable ID is ``stable_id``, or null when none in the snapshot has it. The first match, in snapshot order.
 
    .. cpp:member:: std::uint64_t content_revision
 

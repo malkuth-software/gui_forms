@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 682" width="680" height="682" font-family="Portsmouth, sans-serif" role="img" aria-label="The release that follows, and after dispatch"><defs></defs><rect width="680" height="682" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">The release that follows, and after dispatch</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Left: order emerges from Win32 messages per control window. Right: one specified</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">order per window, same on every host.</text>
+<rect x="20.0" y="98.0" width="312.0" height="522.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="32.0" y="124.0" font-size="16" fill="#9a6700" font-weight="700">Windows Forms</text>
+<text x="32.0" y="146.0" font-size="14" fill="#57606a">typical; position of focus and capture</text>
+<text x="32.0" y="164.0" font-size="14" fill="#57606a">varies by control class</text>
+<text x="32.0" y="188.0" font-size="14" fill="#57606a" font-weight="700">release</text>
+<rect x="32.0" y="200.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="42.0" y="218.0" font-size="14" fill="#1f2328">WM_LBUTTONUP → WndProc</text>
+<rect x="32.0" y="234.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="42.0" y="252.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">Click</text>
+<text x="42.0" y="270.0" font-size="14" fill="#57606a">control still captured</text>
+<rect x="32.0" y="286.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="42.0" y="304.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">MouseClick</text>
+<rect x="32.0" y="320.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="42.0" y="338.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">MouseUp</text>
+<text x="42.0" y="356.0" font-size="14" fill="#57606a">last</text>
+<rect x="32.0" y="372.0" width="288.0" height="64.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="42.0" y="390.0" font-size="14" fill="#1f2328">capture released →</text>
+<text x="42.0" y="408.0" font-size="14" fill="#1f2328">WM_CAPTURECHANGED</text>
+<text x="42.0" y="426.0" font-size="14" fill="#57606a">sent</text>
+<rect x="32.0" y="442.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="42.0" y="460.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">MouseCaptureChanged</text>
+<text x="32.0" y="492.0" font-size="14" fill="#57606a" font-weight="700">later</text>
+<rect x="32.0" y="504.0" width="288.0" height="64.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="42.0" y="522.0" font-size="14" fill="#1f2328">WM_PAINT per HWND when queue is</text>
+<text x="42.0" y="540.0" font-size="14" fill="#1f2328">empty</text>
+<text x="42.0" y="558.0" font-size="14" fill="#57606a">OnPaintBackground, OnPaint</text>
+<rect x="348.0" y="98.0" width="312.0" height="522.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="360.0" y="124.0" font-size="16" fill="#0b57d0" font-weight="700">GUI.Forms</text>
+<text x="360.0" y="146.0" font-size="14" fill="#57606a">route_pointer;</text>
+<text x="360.0" y="164.0" font-size="14" fill="#57606a">manifests/abi/interaction_order.json</text>
+<text x="360.0" y="188.0" font-size="14" fill="#57606a" font-weight="700">release</text>
+<rect x="360.0" y="200.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="370.0" y="218.0" font-size="14" fill="#1f2328">pressed cleared, capture released</text>
+<text x="370.0" y="236.0" font-size="14" fill="#57606a">before any handler</text>
+<rect x="360.0" y="252.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="270.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">pointer preview</text>
+<rect x="360.0" y="286.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="304.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">MouseUp</text>
+<text x="370.0" y="322.0" font-size="14" fill="#57606a">suppress_click cancels rest</text>
+<rect x="360.0" y="338.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="356.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">Click</text>
+<text x="370.0" y="374.0" font-size="14" fill="#57606a">control already released</text>
+<rect x="360.0" y="390.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="408.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">MouseClick</text>
+<rect x="360.0" y="424.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="442.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">activation: on_activate, clicked</text>
+<text x="370.0" y="460.0" font-size="14" fill="#57606a">buttons</text>
+<rect x="360.0" y="476.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="494.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">MouseCaptureChanged</text>
+<text x="360.0" y="526.0" font-size="14" fill="#57606a" font-weight="700">after dispatch</text>
+<rect x="360.0" y="538.0" width="288.0" height="64.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="370.0" y="556.0" font-size="14" fill="#1f2328">damage collection → settle → frame,</text>
+<text x="370.0" y="574.0" font-size="14" fill="#1f2328">if a mark owes one</text>
+<text x="370.0" y="592.0" font-size="14" fill="#57606a">whole window, once</text>
+<text x="20.0" y="646.0" font-size="14" fill="#57606a">GUI.Forms column: physical events, then derived events, then activation. Focus order</text>
+<text x="20.0" y="664.0" font-size="14" fill="#57606a">from SurfaceRoot::request_focus.</text>
+</svg>

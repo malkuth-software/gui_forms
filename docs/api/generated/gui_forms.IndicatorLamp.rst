@@ -26,7 +26,7 @@ gui_forms::IndicatorLamp
    lens up or cools it down over a few frames, and at once under reduced
    motion.
 
-   A failing lamp (``IndicatorLampState::fault``) lights in the error colour
+   A failing lamp (``IndicatorLampState::fault``) lights in the error color
    and flickers and stutters as a lamp breaking down does: irregular dropouts
    to near dark, short dim stutters and uneven recoveries
    (``engine_light::lamp_fault_flicker``). The flicker is seeded by the lamp's
@@ -40,7 +40,7 @@ gui_forms::IndicatorLamp
    lens is composited from it, read through the window's resources
    (``ApplicationResources::set_light_plane_directory``), with the bake's lamps
    lit in :cpp:member:`lamp_color <gui_forms::IndicatorLamp::lamp_color>` at the warm-up's power, so one bake serves every
-   colour. Where the bake is missing, and in forced high contrast, the
+   color. Where the bake is missing, and in forced high contrast, the
    theme's lens is drawn instead.
 
    *Status:* provisional.
@@ -73,11 +73,11 @@ gui_forms::IndicatorLamp
          body included, and the bezel gives way.
 
       **lamp_color** : ``stxlib::Optional<Color>``, default empty
-         The colour the lens lights in while on, as sRGB. With a bake it is the
+         The color the lens lights in while on, as sRGB. With a bake it is the
          bake's lamp light at unit power (``engine_light::lamp_colour_from_srgb``),
          lamp amber when empty; without one it fills the lit lens over the
-         theme's look as an authored colour, and not in forced high contrast.
-         An error or a fault always lights in the error colour (with a bake,
+         theme's look as an authored color, and not in forced high contrast.
+         An error or a fault always lights in the error color (with a bake,
          lamp red).
 
       **lamp_style** : ``IndicatorLampStyle``, default ``IndicatorLampStyle::lens``
@@ -104,11 +104,22 @@ gui_forms::IndicatorLamp
          Whether the sparkle's frames run; :cpp:func:`glints <gui_forms::IndicatorLamp::glints>` gives its glints now.
 
       **glints** : ``engine_light::LampGlints``, read-only
+         The sparkle's glints as its last frame left them: two
+         ``engine_light::LampGlint`` records, each a center in the dot's radii from
+         the dot's center and a strength from 0 to 1. All strengths are 0 while
+         :cpp:func:`sparkling <gui_forms::IndicatorLamp::sparkling>` is false.
 
       **light_planes_shown** : ``bool``, read-only
          Whether the lens is composited from its bake now.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the client rectangle; ``bezel``, the ring around
+         the lens at the start, centered down (empty for
+         :cpp:enumerator:`IndicatorLampStyle::pinpoint <gui_forms::IndicatorLampStyle::pinpoint>`; with a bake, the bake's rectangle);
+         ``lens``, the light itself (the 6-unit dot for a pinpoint); and ``label``,
+         the legend after it, empty without :cpp:member:`text <gui_forms::IndicatorLamp::text>`. Under right-to-left layout
+         the lamp sits at the end.
 
    :Inherited:
 
@@ -123,7 +134,7 @@ gui_forms::IndicatorLamp
       * - :cpp:func:`state_name <gui_forms::IndicatorLamp::state_name>`
         - The value the lamp reports to assistive technology for :cpp:member:`state <gui_forms::IndicatorLamp::state>`.
       * - :cpp:func:`indicator_lamp_property_entries <gui_forms::IndicatorLamp::indicator_lamp_property_entries>`
-        -  
+        - The property table of :cpp:class:`IndicatorLamp <gui_forms::IndicatorLamp>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own six, :cpp:member:`state <gui_forms::IndicatorLamp::state>`, :cpp:member:`text <gui_forms::IndicatorLamp::text>`, :cpp:member:`light_planes <gui_forms::IndicatorLamp::light_planes>`, :cpp:member:`lamp_color <gui_forms::IndicatorLamp::lamp_color>`, :cpp:member:`lamp_style <gui_forms::IndicatorLamp::lamp_style>` and :cpp:member:`lamp_sparkle <gui_forms::IndicatorLamp::lamp_sparkle>`.
 
    .. seealso::
 
@@ -135,7 +146,7 @@ gui_forms::IndicatorLamp
    The lamp is never clickable and takes no focus: the pointer reaches what
    lies beneath it. It lights only its own lens: the lit lens is drawn
    clipped to the lens, so its light reaches neither the bezel, the legend nor
-   a neighbour. The parts are ``bezel`` (a well; none for a pinpoint),
+   a neighbor. The parts are ``bezel`` (a well; none for a pinpoint),
    ``lens`` (an indicator) and ``label``; the custom states ``on`` and
    ``error`` name the lit states, ``fault`` the failing lamp (with
    ``error``), and ``pinpoint`` the pinpoint style. A
@@ -143,7 +154,7 @@ gui_forms::IndicatorLamp
    is :cpp:enumerator:`ChoiceIndicatorStyle::lamp <gui_forms::ChoiceIndicatorStyle::lamp>`, never a lamp. It
    publishes the accessibility role ``static_text``, named by its accessible
    name or else its legend, with the state as its value (``off``, ``on``,
-   ``error`` or ``fault``), so the state never rests on colour alone. The warm-up is the
+   ``error`` or ``fault``), so the state never rests on color alone. The warm-up is the
    light planes' strike envelope (``engine_light::lamp_power``) and the
    cool-down ``engine_light::lamp_cooling_power``. A baked lens is one part
    (``PartPaint::light_planes``), composited at the window's scale and kept
@@ -194,11 +205,11 @@ gui_forms::IndicatorLamp
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lens lights in while on, as sRGB. With a bake it is the
+      The color the lens lights in while on, as sRGB. With a bake it is the
       bake's lamp light at unit power (``engine_light::lamp_colour_from_srgb``),
       lamp amber when empty; without one it fills the lit lens over the
-      theme's look as an authored colour, and not in forced high contrast.
-      An error or a fault always lights in the error colour (with a bake,
+      theme's look as an authored color, and not in forced high contrast.
+      An error or a fault always lights in the error color (with a bake,
       lamp red).
 
    .. cpp:member:: IndicatorLampStyle lamp_style
@@ -231,11 +242,24 @@ gui_forms::IndicatorLamp
 
    .. cpp:function:: engine_light::LampGlints glints() const noexcept
 
+      The sparkle's glints as its last frame left them: two
+      ``engine_light::LampGlint`` records, each a center in the dot's radii from
+      the dot's center and a strength from 0 to 1. All strengths are 0 while
+      :cpp:func:`sparkling <gui_forms::IndicatorLamp::sparkling>` is false.
+
    .. cpp:function:: bool light_planes_shown() const
 
       Whether the lens is composited from its bake now.
 
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the client rectangle; ``bezel``, the ring around
+      the lens at the start, centered down (empty for
+      :cpp:enumerator:`IndicatorLampStyle::pinpoint <gui_forms::IndicatorLampStyle::pinpoint>`; with a bake, the bake's rectangle);
+      ``lens``, the light itself (the 6-unit dot for a pinpoint); and ``label``,
+      the legend after it, empty without :cpp:member:`text <gui_forms::IndicatorLamp::text>`. Under right-to-left layout
+      the lamp sits at the end.
 
 
    .. rubric:: Methods
@@ -246,34 +270,70 @@ gui_forms::IndicatorLamp
 
    .. cpp:function:: static const std::array<PropertyEntry, indicator_lamp_property_count>& indicator_lamp_property_entries() noexcept
 
+      The property table of :cpp:class:`IndicatorLamp <gui_forms::IndicatorLamp>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      six, :cpp:member:`state <gui_forms::IndicatorLamp::state>`, :cpp:member:`text <gui_forms::IndicatorLamp::text>`, :cpp:member:`light_planes <gui_forms::IndicatorLamp::light_planes>`, :cpp:member:`lamp_color <gui_forms::IndicatorLamp::lamp_color>`, :cpp:member:`lamp_style <gui_forms::IndicatorLamp::lamp_style>` and
+      :cpp:member:`lamp_sparkle <gui_forms::IndicatorLamp::lamp_sparkle>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t indicator_lamp_property_count
 

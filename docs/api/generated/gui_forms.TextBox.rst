@@ -52,7 +52,7 @@ gui_forms::TextBox
          ``std::length_error``.
 
       **placeholder_text** : ``std::string``, default ``""``
-         Hint drawn in a muted colour while the box is empty, and used as the
+         Hint drawn in a muted color while the box is empty, and used as the
          accessible description when none is set. It must be valid UTF-8.
 
       **read_only** : ``bool``, default ``false``
@@ -127,8 +127,8 @@ gui_forms::TextBox
       **auto_complete_source** : ``AutoCompleteSource``, default ``AutoCompleteSource::none``
          Where the candidates come from. ``custom_source`` uses
          :cpp:member:`auto_complete_custom_source <gui_forms::TextBox::auto_complete_custom_source>`. The host sources (``file_system`` to
-         ``all_system_sources``) ask the window's host services, and no host
-         supplies them yet: they offer nothing. ``list_items`` throws
+         ``all_system_sources``) ask the window's host services; no host GUI.Forms
+         ships supplies them, so they offer nothing. ``list_items`` throws
          ``std::invalid_argument``, since a box has no list; an editable :cpp:class:`ComboBox <gui_forms::ComboBox>`
          offers its items through its own setting.
 
@@ -146,6 +146,9 @@ gui_forms::TextBox
          Where a single-line box's text sits when it is narrower than the box (TextAlign): start, center or end; a multiline box keeps its text at the near edge.
 
       **scroll_offset** : ``Point``, read-only
+         How far the text is scrolled, in logical units: the inherited
+         ``scroll_position`` for a multiline box with ``auto_scroll``, else the box's
+         own horizontal and vertical text offsets.
 
       **password_protected** : ``bool``, read-only
          Whether the text is masked by either property.
@@ -165,10 +168,25 @@ gui_forms::TextBox
          The highlighted suggestion's index, or none.
 
       **decorations** : ``TextDecorations``
+         The decoration layers over the text (:cpp:class:`TextDecorations <gui_forms::TextDecorations>`), as set by
+         :cpp:func:`set_decorations <gui_forms::TextBox::set_decorations>` and :cpp:func:`replace_decorations <gui_forms::TextBox::replace_decorations>`. They follow every edit,
+         undo, redo and assignment of the text.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``scrollable``, the
+         :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts, whose ``focus`` ring is drawn inset by 1;
+         ``face`` and ``edge``, present only when a background or style override
+         replaces the theme's field; ``well``, the whole control; ``content``, the
+         text viewport (inset 6 units at the left in a single-line box); ``caret``,
+         the 1-unit bar at the caret, clipped to the viewport; and ``selection``,
+         the union of the highlighted rows, clipped to the viewport and drawn in
+         the selected and focused states.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s
+         (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``,
+         ``focus_visible``), plus :cpp:member:`read_only <gui_forms::TextBox::read_only>` while the box refuses edits, and
+         ``invalid`` or ``pending`` from the control's ``visual_status``.
 
    :Events:
 
@@ -227,7 +245,7 @@ gui_forms::TextBox
       * - :cpp:func:`utf16_offset <gui_forms::TextBox::utf16_offset>`
         - The selection, select, select_all, selected_text, can_undo, undo, clear_undo_history and the clipboard are TextBoxBase's.
       * - :cpp:func:`utf8_offset <gui_forms::TextBox::utf8_offset>`
-        -  
+        - The byte offset of a UTF-16 position in the text, the inverse of :cpp:func:`utf16_offset <gui_forms::TextBox::utf16_offset>`, for code that holds Windows Forms selections (which count UTF-16 units).
       * - :cpp:func:`redo <gui_forms::TextBox::redo>`
         - Reapplies the last undone edit, and returns false when there is none or the box is read-only.
       * - :cpp:func:`replace_selection <gui_forms::TextBox::replace_selection>`
@@ -241,13 +259,13 @@ gui_forms::TextBox
       * - :cpp:func:`replace_decorations <gui_forms::TextBox::replace_decorations>`
         - Replaces ``layer``'s decorations within ``range`` only (an incremental highlighter's update; TextDecorations::replace_range).
       * - :cpp:func:`clear_decorations <gui_forms::TextBox::clear_decorations>`
-        -  
+        - Removes every decoration of one :cpp:class:`TextDecorationLayer <gui_forms::TextDecorationLayer>`.
       * - :cpp:func:`clear_all_decorations <gui_forms::TextBox::clear_all_decorations>`
-        -  
+        - Removes the decorations of every layer, as :cpp:func:`clear_decorations <gui_forms::TextBox::clear_decorations>` does for one.
       * - :cpp:func:`styled_runs <gui_forms::TextBox::styled_runs>`
         - The composed runs over ``range`` (cleared first), as the box draws them.
       * - :cpp:func:`text_box_property_entries <gui_forms::TextBox::text_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`TextBox <gui_forms::TextBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own four (:cpp:member:`text <gui_forms::TextBox::text>`, :cpp:member:`placeholder_text <gui_forms::TextBox::placeholder_text>`, :cpp:member:`read_only <gui_forms::TextBox::read_only>` and :cpp:member:`multiline <gui_forms::TextBox::multiline>`).
       * - :cpp:func:`set_edit_filter <gui_forms::TextBox::set_edit_filter>`
         - Installs a filter that sees every user edit (typing, deletion, paste and assistive set-value, as a :cpp:class:`TextEdit <gui_forms::TextEdit>` with its :cpp:enum:`TextEditKind <gui_forms::TextEditKind>`) before it is applied, and accepts it, refuses it, or rewrites the whole text and places the caret.
       * - :cpp:func:`set_auto_complete_anchor <gui_forms::TextBox::set_auto_complete_anchor>`
@@ -266,7 +284,7 @@ gui_forms::TextBox
 
    .. rubric:: Notes
 
-   Its ``tool_tip_text`` shows as grey hint text in the empty box while it has
+   Its ``tool_tip_text`` shows as gray hint text in the empty box while it has
    focus, in place of a tooltip bubble; a placeholder takes precedence.
    Resting the pointer on the box still shows the bubble.
 
@@ -426,7 +444,7 @@ gui_forms::TextBox
 
    .. cpp:member:: std::string placeholder_text
 
-      Hint drawn in a muted colour while the box is empty, and used as the
+      Hint drawn in a muted color while the box is empty, and used as the
       accessible description when none is set. It must be valid UTF-8.
 
    .. cpp:member:: bool read_only
@@ -514,8 +532,8 @@ gui_forms::TextBox
 
       Where the candidates come from. ``custom_source`` uses
       :cpp:member:`auto_complete_custom_source <gui_forms::TextBox::auto_complete_custom_source>`. The host sources (``file_system`` to
-      ``all_system_sources``) ask the window's host services, and no host
-      supplies them yet: they offer nothing. ``list_items`` throws
+      ``all_system_sources``) ask the window's host services; no host GUI.Forms
+      ships supplies them, so they offer nothing. ``list_items`` throws
       ``std::invalid_argument``, since a box has no list; an editable :cpp:class:`ComboBox <gui_forms::ComboBox>`
       offers its items through its own setting.
 
@@ -536,6 +554,10 @@ gui_forms::TextBox
       Where a single-line box's text sits when it is narrower than the box (TextAlign): start, center or end; a multiline box keeps its text at the near edge.
 
    .. cpp:function:: Point scroll_offset() const noexcept
+
+      How far the text is scrolled, in logical units: the inherited
+      ``scroll_position`` for a multiline box with ``auto_scroll``, else the box's
+      own horizontal and vertical text offsets.
 
    .. cpp:function:: bool password_protected() const noexcept
 
@@ -561,13 +583,31 @@ gui_forms::TextBox
 
    .. cpp:function:: const TextDecorations& decorations() const noexcept
 
+      The decoration layers over the text (:cpp:class:`TextDecorations <gui_forms::TextDecorations>`), as set by
+      :cpp:func:`set_decorations <gui_forms::TextBox::set_decorations>` and :cpp:func:`replace_decorations <gui_forms::TextBox::replace_decorations>`. They follow every edit,
+      undo, redo and assignment of the text.
+
    .. cpp:function:: void set_decorations(TextDecorationLayer layer, std::span<const TextDecoration> decorations)
 
-      Styled text runs (text_box_decorations.cpp): decoration layers over the text, for syntax highlighting, diagnostics and search matches (see TextDecorations). A multiline box draws them; a single-line box keeps them but draws its text in one style. The text never changes. Ranges are UTF-8 offsets into text(); a range past the text throws std::out_of_range, and the collection's own refusals (std::invalid_argument) apply, before anything changes. Decorations follow every edit, undo, redo and assignment of the text. A change of colours, underlines or grounds repaints only the rows of the range it touched; a change of weight or italics lays the text out again, so the caret, hit testing and the accessibility layout keep to the glyphs. The selection band and its ink stay over decorations; underlines show through it.
+      Sets :cpp:func:`decorations <gui_forms::TextBox::decorations>`; see the property's description above.
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``scrollable``, the
+      :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts, whose ``focus`` ring is drawn inset by 1;
+      ``face`` and ``edge``, present only when a background or style override
+      replaces the theme's field; ``well``, the whole control; ``content``, the
+      text viewport (inset 6 units at the left in a single-line box); ``caret``,
+      the 1-unit bar at the caret, clipped to the viewport; and ``selection``,
+      the union of the highlighted rows, clipped to the viewport and drawn in
+      the selected and focused states.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s
+      (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``,
+      ``focus_visible``), plus :cpp:member:`read_only <gui_forms::TextBox::read_only>` while the box refuses edits, and
+      ``invalid`` or ``pending`` from the control's ``visual_status``.
 
 
    .. rubric:: Events
@@ -628,6 +668,11 @@ gui_forms::TextBox
 
    .. cpp:function:: Utf8Offset utf8_offset(Utf16Offset position) const
 
+      The byte offset of a UTF-16 position in the text, the inverse of
+      :cpp:func:`utf16_offset <gui_forms::TextBox::utf16_offset>`, for code that holds Windows Forms selections (which
+      count UTF-16 units). Throws ``std::out_of_range`` past the text and
+      ``std::invalid_argument`` between the halves of a surrogate pair.
+
    .. cpp:function:: bool redo()
 
       Reapplies the last undone edit, and returns false when there is none or
@@ -649,8 +694,8 @@ gui_forms::TextBox
 
       Whether :cpp:member:`auto_complete_source <gui_forms::TextBox::auto_complete_source>` can offer candidates. It is accepted for
       ``none`` and ``custom_source``. For a host source it is the answer of the
-      window's host services, which is :cpp:enumerator:`HostServiceError::unsupported <gui_forms::HostServiceError::unsupported>` from
-      every host today, and also without a host.
+      window's host services. No host GUI.Forms ships offers host sources, so
+      it is :cpp:enumerator:`HostServiceError::unsupported <gui_forms::HostServiceError::unsupported>` from every host and without one.
 
    .. cpp:function:: void close_auto_complete()
 
@@ -663,13 +708,24 @@ gui_forms::TextBox
 
    .. cpp:function:: void clear_decorations(TextDecorationLayer layer)
 
+      Removes every decoration of one :cpp:class:`TextDecorationLayer <gui_forms::TextDecorationLayer>`. The text does not
+      change. A change of colors, underlines or grounds repaints only the
+      rows it touched; a change of weight or italics lays the text out again.
+
    .. cpp:function:: void clear_all_decorations()
+
+      Removes the decorations of every layer, as :cpp:func:`clear_decorations <gui_forms::TextBox::clear_decorations>` does for
+      one.
 
    .. cpp:function:: void styled_runs(Utf8Range range, std::vector<StyledTextRun>& runs)
 
       The composed runs over ``range`` (cleared first), as the box draws them.
 
    .. cpp:function:: static const std::array<PropertyEntry, text_box_property_count>& text_box_property_entries() noexcept
+
+      The property table of :cpp:class:`TextBox <gui_forms::TextBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own four
+      (:cpp:member:`text <gui_forms::TextBox::text>`, :cpp:member:`placeholder_text <gui_forms::TextBox::placeholder_text>`, :cpp:member:`read_only <gui_forms::TextBox::read_only>` and :cpp:member:`multiline <gui_forms::TextBox::multiline>`). The
+      :cpp:member:`read_only <gui_forms::TextBox::read_only>` entry carries the box's read-only change notification.
 
    .. cpp:function:: void set_edit_filter(Delegate<TextEdit&> filter) noexcept
 
@@ -700,11 +756,23 @@ gui_forms::TextBox
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
+
+      Overrides ``Control::on_text_input``: Override to receive committed or composing text while this control has
+      focus.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override
 
@@ -712,43 +780,81 @@ gui_forms::TextBox
 
    .. cpp:function:: SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override
 
+      Overrides ``Control::on_set_semantic_text_selection``: Moves the selection of the published text to ``selection`` without moving focus, as the user's own selection would (selection_changed is raised; the text is unchanged). Refuses an offset off a grapheme boundary with off_boundary and changes nothing then. The base returns no_text.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_scroll_position_changed() override
 
       *Protected.*
 
+      Overrides ``ScrollableControl::on_scroll_position_changed``: For container authors. Called after the position changes for any
+      reason, including clamping during layout. It raises no event.
+
    .. cpp:function:: bool paints_scrolled_content() const noexcept override
 
       *Protected.*
+
+      Overrides ``ScrollableControl::paints_scrolled_content``: True for a control that paints content of its own at the scroll position (a text box's lines), which a copy of its children's pixels would not move: its scrolls repaint the viewport. False by default: the scroll position moves only the children this class arranges.
 
    .. cpp:function:: void on_auto_scroll_changed(Point previous_position) override
 
@@ -760,9 +866,14 @@ gui_forms::TextBox
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: detail::TextEditingEngine* editing_engine() const noexcept override
 
@@ -774,29 +885,46 @@ gui_forms::TextBox
 
       *Protected.*
 
+      Overrides ``TextBoxBase::apply_selection``: Shows ``selection``, already checked against the text, the leaf's way (its caret, scrolling and selection_changed).
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_text_changed()
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      Called after a changed write of :cpp:member:`text <gui_forms::TextBox::text>`. It raises :cpp:func:`text_changed <gui_forms::TextBox::text_changed>`.
 
    .. cpp:function:: void on_read_only_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`read_only <gui_forms::TextBox::read_only>`, as Windows Forms'
+      ``OnReadOnlyChanged``. It raises the read-only change notification that
+      the property table's :cpp:member:`read_only <gui_forms::TextBox::read_only>` entry connects to.
+
    .. cpp:function:: void on_multiline_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`multiline <gui_forms::TextBox::multiline>`, as Windows Forms'
+      ``OnMultilineChanged``. It does nothing; the class is final.
 
    .. cpp:function:: void on_accepts_tab_changed()
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`accepts_tab <gui_forms::TextBox::accepts_tab>`, as Windows Forms'
+      ``OnAcceptsTabChanged``. It does nothing; the class is final.
+
    .. cpp:function:: void on_font_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`font <gui_forms::TextBox::font>`, as Windows Forms'
+      ``OnFontChanged``. It does nothing; the class is final.
 
    .. cpp:member:: constexpr std::size_t maximum_multiline_bytes
 
@@ -812,7 +940,7 @@ gui_forms::TextBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 supported, 0 deferred, 0 excluded, 26 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 supported, 4 deferred, 1 excluded, 21 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -830,27 +958,27 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``AcceptsReturn``
      - none
-     - unclassified (unmatched)
+     - deferred: A multiline \`TextBox\` always takes Enter; there is no setting that passes it to the accept button.
    * - property
      - ``AutoCompleteCustomSource``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoCompleteMode``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoCompleteSource``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CharacterCasing``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TextBox\` does not change the case of typed text.
    * - property
      - ``PasswordChar``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``PlaceholderText``
      - ``placeholder_text``
@@ -858,23 +986,23 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 25 suppo
    * - property
      - ``ScrollBars``
      - none
-     - unclassified (unmatched)
+     - deferred: A multiline box's document extent drives its scroll bars; there is no setting that chooses them.
    * - property
      - ``TextAlign``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``UseSystemPasswordChar``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``TextAlignChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TextBox\` raises no text alignment change event.
    * - method
      - ``OnTextAlignChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``Paste``
      - ``paste``

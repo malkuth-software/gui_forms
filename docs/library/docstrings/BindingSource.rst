@@ -16,7 +16,7 @@ Parameters
 ----------
 window
     The window whose UI thread the source belongs to. Construct the source on
-    that thread, with `std::make_shared`, since bindings hold it by
+    that thread, with `std::make_shared`, because bindings hold it by
     `std::shared_ptr`.
 
 Properties
@@ -72,6 +72,11 @@ view_mode
     its own index of the sort keys and filter memberships.
 bindings
     The bindings currently connected to the source.
+view_text_bytes
+    The bytes of key text the source's own sort and filter index holds; 0
+    without an index (`view_mode` other than ``index``). With
+    `view_node_count` it bounds the index's memory in tests and
+    diagnostics.
 allow_edit : default ``true``
     Whether fields may be changed. While false, `set_current_field` and
     `begin_edit` return false, and turning it off ends any edit in progress.
@@ -108,7 +113,7 @@ list_changed
     of more than 64 rows at once, `clear`, `resume_binding` or a reset
     request; `item_added` with the index and stable ID and `item_removed`
     with the index; `item_moved` (Windows Forms' `ItemMoved`) with the
-    index the row left and the `to_index` it now stands at, one per row
+    index the row left and the `to_index` it moved to, one per row
     whose shown position a provider's move changed; `item_changed` with the
     index, stable ID and, for a field change, the field name; and
     `position_changed`. The changes one provider notification makes are
@@ -126,7 +131,7 @@ current_changed
     Raised just after each `position_changed`.
 current_item_changed
     Raised just after each `current_changed`, and also when a field of the
-    current record changes, when an edit of it is cancelled and when it is
+    current record changes, when an edit of it is canceled and when it is
     reset with `reset_item`.
 data_error
     Raised with the error text when a binding fails to transfer a value.
@@ -212,13 +217,33 @@ remove_at
     that takes its index becomes current, or the new last row.
 remove_current
     Removes the current row. Returns false when there is none.
+remove_sort
+    Clears the sort keys, as `set_sort` with none (Windows Forms'
+    `BindingSource.RemoveSort`). The rows return to the provider's order,
+    or to the filter's order when a filter remains; the current row stays
+    current, `list_changed` is raised with `reset`, and the position events
+    follow when the position moved.
+remove_filter
+    Clears the filter, as `set_filter` with an empty `BindingFilter`
+    (Windows Forms' `BindingSource.RemoveFilter`). Every row shows again;
+    the current row stays current, `list_changed` is raised with `reset`,
+    and the position events follow when the position moved.
 clear
     Removes every row and raises `list_changed` with `reset`. The position
     becomes -1.
 find
     `find(name, value)` returns the position of the first row whose field
     equals the value, or an empty optional, reading every row until it
-    finds one. `find_stable_id(id)` finds a row by its stable ID.
+    finds one.
+find_stable_id
+    The view position of the first row whose stable ID equals the given
+    one, or an empty optional, reading every shown row in view order; a
+    row whose provider gives no valid stable ID never matches. Empty with
+    no provider.
+column_of
+    The index in `schema` of the column with the given name, or an empty
+    optional. Lookups are cached by name, so repeated calls do not search
+    the schema.
 begin_edit
     Takes a snapshot of the current row so that `cancel_edit` can restore
     it. Returns false when there is no current row, editing is not allowed

@@ -1,4 +1,4 @@
-# Running the C ABI conformance kit
+# Run the C ABI conformance kit
 
 The conformance kit checks that the GUI.Forms C ABI (`gui_forms/c/gf_abi.h`)
 behaves as its header promises in your process, built with your compiler and
@@ -48,27 +48,27 @@ Without a display the kit checks, on created windows and controls:
 - ownership, values, the control schema, callbacks, the thread handover,
   the application (`GF_TABLE_APPLICATION`), events, themes, the control
   families, custom controls and bindings;
-- the rules table (`GF_TABLE_RULES`, since 1.1): an interaction trigger
+- the rules table (`GF_TABLE_RULES`, C ABI 1.1 and later): an interaction trigger
   with set, toggle and callback actions, a negated condition, consume,
   duplicates, refusals, stale rules and freed tokens;
-- the data grid table (`GF_TABLE_DATA_GRID`, since 1.2): columns, rows in
+- the data grid table (`GF_TABLE_DATA_GRID`, C ABI 1.2 and later): columns, rows in
   bulk, cells by row ID, the bulk read into caller storage, the current cell,
   the selection, an edit and the change events;
-- the list view table (`GF_TABLE_LIST_VIEW`, since 1.5): columns, items
+- the list view table (`GF_TABLE_LIST_VIEW`, C ABI 1.5 and later): columns, items
   with sub-items, groups, sorting, the selection, the focus cue, the view,
   activation and header style properties, and its events;
-- the docking table (`GF_TABLE_DOCKING`, since 1.2) and the help table
-  (`GF_TABLE_HELP`, since 1.2);
-- the class tables (`GF_TABLE_CLASSES`, since 1.3): for each raiser, that
+- the docking table (`GF_TABLE_DOCKING`) and the help table
+  (`GF_TABLE_HELP`), C ABI 1.2 and later;
+- the class tables (`GF_TABLE_CLASSES`, C ABI 1.3 and later): for each raiser, that
   the entry runs once per raise before the subscribers, that code after
   `base` runs after them, that an entry which skips `base` suppresses them,
   and the refusals after disposal and from another thread;
-- the content table (`GF_TABLE_CONTENT`, since 1.4): a content surface's
+- the content table (`GF_TABLE_CONTENT`, C ABI 1.4 and later): a content surface's
   channel driven from the caller's own code, a content program on the
   library's thread with its sink and its failure, the content text editor's
   layout handshake, and the hosted-content refusals and every other refusal
   that needs no window;
-- since 1.5: the program identity (`application.set_program_identity`),
+- in C ABI 1.5 and later: the program identity (`application.set_program_identity`),
   composite controls, the relative pointer and content effect slots of the
   controls table, the
   window outer band and shaping on a window that has not run, the diagnostic
@@ -79,13 +79,13 @@ Without a display the kit checks, on created windows and controls:
 With `GF_CONFORMANCE_FLAGS_WINDOW` it also checks the splashscreen, a
 window run and its handle, modal windows, the window properties, focus,
 binding sources over `windows.run`'s root and a control of its tree made from
-the run's ready callback (since 1.1), and a threaded sub-surface
-(`GF_TABLE_SUBSURFACES`, since 1.1): its build and posted callbacks on its own
+the run's ready callback (C ABI 1.1 and later), and a threaded sub-surface
+(`GF_TABLE_SUBSURFACES`, C ABI 1.1 and later): its build and posted callbacks on its own
 thread, objects owned by the thread that made them, and stale identities once
 it stops.
 
 A complete test program, as the SDK's own installed example builds it
-(`examples/reference/c_abi_conformance.c`):
+({src}`examples/reference/c_abi_conformance.c`):
 
 ```c
 #include <gui_forms/c/gf_conformance.h>
@@ -135,14 +135,16 @@ Run the kit in your sanitized builds as well. Under AddressSanitizer and
 UndefinedBehaviorSanitizer, link the sanitized SDK. A sanitized program
 loading an unsanitized C ABI library checks only your side. Under
 ThreadSanitizer (Linux and macOS) the kit's thread checks are the useful
-part. GUI.Forms runs its own TSan pass with `tools/abi_tsan.py`
-({doc}`../building/index`, "ThreadSanitizer").
+part. GUI.Forms runs its own TSan pass with {src}`tools/abi_tsan.py`
+([ThreadSanitizer](../building/sanitized-builds.md#threadsanitizer)).
 
 ## What the kit does not cover
 
-- Visual Studio (MSVC) programs: the kit is a MinGW/Clang static library and
-  uses pthreads. MSVC consumers are covered by GUI.Forms' own
-  `gui_forms_abi_msvc_consumer` test (the layout probe, the reference
-  consumer and the C++ wrappers compiled with `cl`).
+- Programs compiled with Visual Studio's `cl`: the kit itself is compiled
+  by Clang (on Windows for `x86_64-pc-windows-msvc`, its threads Win32
+  threads behind POSIX names inside the library,
+  {src}`src/abi/conformance/gf_conformance_pthread.h`). GUI.Forms' own
+  `gui_forms_abi_msvc_consumer` test compiles the layout probe, the
+  reference consumer and the C++ wrappers with `cl`.
 - The C++ wrappers (`gui_forms/c/gf_abi.hpp`) and the C# interop have their
   own tests in gui_forms_tests; the kit exercises the C header alone.

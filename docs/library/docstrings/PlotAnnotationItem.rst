@@ -22,6 +22,12 @@ y : default ``0``
     The anchor's y, in the units of the plot's first vertical axis. A value
     that is not finite throws `std::invalid_argument`.
 
+Methods
+-------
+plot_annotation_item_property_entries
+    The property table of `PlotAnnotationItem`: `Control`'s entries, then
+    its own three, `text`, `x` and `y`.
+
 See Also
 --------
 PlotView : The plot that draws the label.

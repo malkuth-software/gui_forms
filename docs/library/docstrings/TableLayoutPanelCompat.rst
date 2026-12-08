@@ -43,7 +43,7 @@ cell_border_style : default ``TableCellBorderStyle::none``
     two-tone inset or outset line. Grid lines sit in the middle of the
     `track_spacing` gaps. Changing it does not affect layout.
 track_spacing : default ``{0.0, 0.0}``
-    Space left between neighbouring columns (`width`) and rows (`height`),
+    Space left between neighboring columns (`width`) and rows (`height`),
     but not outside the outer tracks. Each value must be finite and between
     0 and 256.
 column_styles
@@ -91,6 +91,14 @@ row_span : child property, default ``1``
 spans
     The anonymous spans, in the order they were made, each anchored at a
     placed child's cell.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts, and
+    `cell_grid`, the extent the cell borders rule (every track and the
+    spacing between them, from the padding origin), present while
+    `cell_border_style` is not `TableCellBorderStyle::none` and the table
+    has tracks.
+
 Methods
 -------
 set_column_style
@@ -121,6 +129,17 @@ has_cell
 control_from_position
     The visible child whose cell or span covers the given column and row, or
     null. Reading it brings the layout up to date first.
+table_child_property_entries
+    The child properties the panel gives its direct children, as Windows
+    Forms' `TableLayoutPanel` extender properties and WPF's attached
+    properties do: `cell` first, since a span needs it, then `column_span`
+    and `row_span` (Windows Forms' `SetCellPosition`, `SetColumnSpan` and
+    `SetRowSpan`). Each is stored per child and has no change event.
+    `child_property_table` returns this table.
+table_layout_panel_compat_property_entries
+    The property table of `TableLayoutPanelCompat`: `Control`'s entries,
+    then its own seven, `grow_style`, `cell_border_style`, `track_spacing`,
+    `column_count`, `row_count`, `column_styles` and `row_styles`.
 
 See Also
 --------

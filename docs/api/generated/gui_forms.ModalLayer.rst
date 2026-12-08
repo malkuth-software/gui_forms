@@ -19,7 +19,7 @@ gui_forms::ModalLayer
       :alt: A ModalLayer as the stock specimen shows it, in the windows-professional theme.
 
    The layer fills the client area over everything else, dims it with a scrim
-   and centres the content at its measured size within a 16-unit margin. It
+   and centers the content at its measured size within a 16-unit margin. It
    takes every press, release and wheel turn outside the content, so the rest
    of the window cannot be used until it closes, and it holds keyboard focus
    inside the content (Tab cycles within it). Layers opened over one another
@@ -59,6 +59,11 @@ gui_forms::ModalLayer
          The result of the last closing, or none before the first.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole layer; ``scrim``, the whole layer while
+         content is shown; and ``shadow``, the content's slot, centered in the
+         layer at the content's measured size within the window margin (empty
+         while nothing is shown).
 
    :Events:
 
@@ -89,7 +94,7 @@ gui_forms::ModalLayer
       * - :cpp:func:`close <gui_forms::ModalLayer::close>`
         - Asks to close with a :cpp:enum:`DialogResult <gui_forms::DialogResult>`: :cpp:func:`closing <gui_forms::ModalLayer::closing>` is raised first and may refuse; the content then leaves the layer (it is not disposed, and may be shown again) and :cpp:func:`closed <gui_forms::ModalLayer::closed>` is raised.
       * - :cpp:func:`modal_layer_property_entries <gui_forms::ModalLayer::modal_layer_property_entries>`
-        -  
+        - The property table of :cpp:class:`ModalLayer <gui_forms::ModalLayer>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own one, :cpp:member:`close_on_escape <gui_forms::ModalLayer::close_on_escape>`.
 
    .. seealso::
 
@@ -107,7 +112,7 @@ gui_forms::ModalLayer
 
    To assistive technology the layer is a modal dialog named by its accessible
    name. A theme draws the ``scrim`` over the whole client (window family; the
-   theme sets its colour and opacity with ``scrim-color``, and high contrast
+   theme sets its color and opacity with ``scrim-color``, and high contrast
    covers it opaque), and the content casts the overlay ``shadow`` (tool-tip
    family) over the scrim.
 
@@ -149,6 +154,12 @@ gui_forms::ModalLayer
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole layer; ``scrim``, the whole layer while
+      content is shown; and ``shadow``, the content's slot, centered in the
+      layer at the content's measured size within the window margin (empty
+      while nothing is shown).
+
 
    .. rubric:: Events
 
@@ -186,48 +197,109 @@ gui_forms::ModalLayer
 
    .. cpp:function:: static const std::array<PropertyEntry, modal_layer_property_count>& modal_layer_property_entries() noexcept
 
+      The property table of :cpp:class:`ModalLayer <gui_forms::ModalLayer>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      one, :cpp:member:`close_on_escape <gui_forms::ModalLayer::close_on_escape>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
+
+      Overrides ``Control::on_key_bubble``: The bubble phase of the key route: called on each ancestor of the focused
+      control, parent first, after its raiser, while the key is unhandled. The
+      base does nothing.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t modal_layer_property_count
 

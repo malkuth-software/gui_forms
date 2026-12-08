@@ -41,7 +41,7 @@ gui_forms::Button
    :Properties:
 
       **visual_style** : ``ButtonVisualStyle``, default ``ButtonVisualStyle::standard``
-         With theme painting, ``accent`` draws the theme's emphasised button and
+         With theme painting, ``accent`` draws the theme's emphasized button and
          ``command`` a command button with left-aligned content; ``standard`` and
          ``flat`` look the same. After ``set_style``, each style has its own classic
          look, and ``flat`` draws a plain face with a border of :cpp:member:`flat_border_width <gui_forms::Button::flat_border_width>`.
@@ -74,7 +74,7 @@ gui_forms::Button
          Marks a dangerous or irreversible action. The button's parts take the
          custom state ``danger``, and a warning mark leads its content, widening
          it by ``leading_mark_column``, so the mark is a cue that does not rest on
-         colour. A theme that styles ``button::part(face):state(danger)`` lights
+         color. A theme that styles ``button::part(face):state(danger)`` lights
          the face from inside (the default theme glows it red); the button fades
          the lit face slowly between ``danger_glow_floor`` and full over
          ``danger_glow_period``, some twelve frames a second, only inside the
@@ -82,8 +82,16 @@ gui_forms::Button
          disabled and outside a window.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``, ``face``,
+         ``icon`` (empty without an image), ``glyph`` (the icon's slot, for a mark a
+         derived button draws in place of an image), ``label`` (empty without
+         text), ``preselect`` (the default-button cue over the face) and ``focus``,
+         in local coordinates after layout.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`, plus
+         ``preselect`` while :cpp:member:`default_button <gui_forms::Button::default_button>` is set and :cpp:member:`selected <gui_forms::Button::selected>` while
+         :cpp:member:`selected <gui_forms::Button::selected>` is set. :cpp:member:`danger <gui_forms::Button::danger>` is a custom state and is not a field.
 
       **danger_glow** : ``double``, read-only
          The lit face's current share of the danger glow, 1 while steady.
@@ -117,7 +125,7 @@ gui_forms::Button
       * - :cpp:func:`danger_glow_level <gui_forms::Button::danger_glow_level>`
         - The lit face's share at ``since`` into the pulse: full at the start, danger_glow_floor half a period later.
       * - :cpp:func:`button_property_entries <gui_forms::Button::button_property_entries>`
-        -  
+        - The property table of :cpp:class:`Button <gui_forms::Button>`: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s entries, then its own three (:cpp:member:`visual_style <gui_forms::Button::visual_style>`, :cpp:member:`flat_border_width <gui_forms::Button::flat_border_width>` and :cpp:member:`danger <gui_forms::Button::danger>`).
 
    .. seealso::
 
@@ -155,7 +163,7 @@ gui_forms::Button
    on a Cancel button so that it works while a field holds an invalid value.
 
    The control publishes the accessibility role ``button``, with the selected
-   state while :cpp:member:`selected <gui_forms::Button::selected>` is true. Pointer, keyboard and mnemonic behaviour are
+   state while :cpp:member:`selected <gui_forms::Button::selected>` is true. Pointer, keyboard and mnemonic behavior are
    described under :cpp:class:`ButtonBase <gui_forms::ButtonBase>`.
 
    .. rubric:: Examples
@@ -211,7 +219,7 @@ gui_forms::Button
 
    .. cpp:member:: ButtonVisualStyle visual_style
 
-      With theme painting, ``accent`` draws the theme's emphasised button and
+      With theme painting, ``accent`` draws the theme's emphasized button and
       ``command`` a command button with left-aligned content; ``standard`` and
       ``flat`` look the same. After ``set_style``, each style has its own classic
       look, and ``flat`` draws a plain face with a border of :cpp:member:`flat_border_width <gui_forms::Button::flat_border_width>`.
@@ -249,7 +257,7 @@ gui_forms::Button
       Marks a dangerous or irreversible action. The button's parts take the
       custom state ``danger``, and a warning mark leads its content, widening
       it by ``leading_mark_column``, so the mark is a cue that does not rest on
-      colour. A theme that styles ``button::part(face):state(danger)`` lights
+      color. A theme that styles ``button::part(face):state(danger)`` lights
       the face from inside (the default theme glows it red); the button fades
       the lit face slowly between ``danger_glow_floor`` and full over
       ``danger_glow_period``, some twelve frames a second, only inside the
@@ -258,7 +266,17 @@ gui_forms::Button
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``, ``face``,
+      ``icon`` (empty without an image), ``glyph`` (the icon's slot, for a mark a
+      derived button draws in place of an image), ``label`` (empty without
+      text), ``preselect`` (the default-button cue over the face) and ``focus``,
+      in local coordinates after layout.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`, plus
+      ``preselect`` while :cpp:member:`default_button <gui_forms::Button::default_button>` is set and :cpp:member:`selected <gui_forms::Button::selected>` while
+      :cpp:member:`selected <gui_forms::Button::selected>` is set. :cpp:member:`danger <gui_forms::Button::danger>` is a custom state and is not a field.
 
    .. cpp:function:: double danger_glow() const noexcept
 
@@ -291,18 +309,37 @@ gui_forms::Button
 
    .. cpp:function:: static const std::array<PropertyEntry, button_property_count>& button_property_entries() noexcept
 
+      The property table of :cpp:class:`Button <gui_forms::Button>`: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s entries, then its own
+      three (:cpp:member:`visual_style <gui_forms::Button::visual_style>`, :cpp:member:`flat_border_width <gui_forms::Button::flat_border_width>` and :cpp:member:`danger <gui_forms::Button::danger>`). A derived
+      button joins its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_activate() override
 
@@ -314,9 +351,13 @@ gui_forms::Button
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: Parts button_parts() const
 
@@ -328,19 +369,38 @@ gui_forms::Button
 
       *Protected.*
 
+      Overrides ``ButtonBase::face_layer``: Override to add a state layer or a leading mark to a push-style face;
+      :cpp:class:`Button <gui_forms::Button>` uses it for :cpp:member:`danger <gui_forms::Button::danger>`. The base returns no state and no mark.
+      A leading mark takes a column of ``leading_mark_column`` (16) logical
+      units at the content's inline start, which ``measure`` and ``content_box``
+      reserve.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void on_enabled_changed() override
 
       *Protected.*
 
+      Overrides ``Control::on_enabled_changed``: Called after a changed write of ``enabled``, once its invalidation and side
+      effects are done, as Windows Forms' ``OnEnabledChanged``. The base raises
+      ``enabled_changed``; an override calls the base.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr double danger_glow_floor
 
@@ -360,7 +420,7 @@ gui_forms::Button
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Button``. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 8 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Button``. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 7 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -382,7 +442,7 @@ Counterpart: ``Button``. Members declared here and by the counterpart: 8 support
    * - property
      - ``DialogResult``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``DoubleClick``
      - ``double_click``

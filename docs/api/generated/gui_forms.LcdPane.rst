@@ -36,6 +36,7 @@ gui_forms::LcdPane
          The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
       **icon_dots** : ``engine_lcd::DotBuffer``
+         The dots lit over the text (an icon, a bar, a level meter), from the grid's top-left dot, as :cpp:func:`set_icon_dots <gui_forms::LcdPane::set_icon_dots>` gave them; dots past the grid are not shown. Empty by default.
 
       **grid** : ``engine_lcd::LcdGridShape``, read-only
          The grid the pane shows at its current size under its theme's settings (the defaults outside a window): its columns and rows of dots, and where it starts.
@@ -53,6 +54,7 @@ gui_forms::LcdPane
          Whether the lamp's frames are running (a timed fade, a blink, a flash).
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``backing``, the film; ``dots``, the grid's active area; and ``glass``, the pane's glass. ``backing`` and ``glass`` cover the client area.
 
    :Events:
 
@@ -72,7 +74,7 @@ gui_forms::LcdPane
       * - :cpp:func:`note_activity <gui_forms::LcdPane::note_activity>`
         - Something happened worth seeing: a timed lamp lights again and holds for the theme's timed_hold from now.
       * - :cpp:func:`lcd_pane_property_entries <gui_forms::LcdPane::lcd_pane_property_entries>`
-        -  
+        - The property table of :cpp:class:`LcdPane <gui_forms::LcdPane>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`text <gui_forms::LcdPane::text>`, :cpp:member:`backlight <gui_forms::LcdPane::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdPane::lamp_color>`.
 
 
    .. rubric:: Construction
@@ -95,6 +97,8 @@ gui_forms::LcdPane
       The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
    .. cpp:function:: const engine_lcd::DotBuffer& icon_dots() const noexcept
+
+      The dots lit over the text (an icon, a bar, a level meter), from the grid's top-left dot, as :cpp:func:`set_icon_dots <gui_forms::LcdPane::set_icon_dots>` gave them; dots past the grid are not shown. Empty by default.
 
    .. cpp:function:: void set_icon_dots(engine_lcd::DotBuffer dots)
 
@@ -122,6 +126,8 @@ gui_forms::LcdPane
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``backing``, the film; ``dots``, the grid's active area; and ``glass``, the pane's glass. ``backing`` and ``glass`` cover the client area.
+
 
    .. rubric:: Events
 
@@ -138,34 +144,68 @@ gui_forms::LcdPane
 
    .. cpp:function:: static const std::array<PropertyEntry, lcd_pane_property_count>& lcd_pane_property_entries() noexcept
 
+      The property table of :cpp:class:`LcdPane <gui_forms::LcdPane>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`text <gui_forms::LcdPane::text>`, :cpp:member:`backlight <gui_forms::LcdPane::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdPane::lamp_color>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t lcd_pane_property_count
 

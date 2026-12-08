@@ -40,6 +40,12 @@ gui_forms::LiveSurface
          epoch's frame is being carried.
 
       **presentation_record** : ``LivePresentationRecord``, read-only
+         What the window's presenter last reported for this surface
+         (:cpp:class:`LivePresentationRecord <gui_forms::LivePresentationRecord>`): the display timing its tick was phased to
+         (refresh period, last vertical blank and timing source), the newest
+         generation it put on the screen, and the number of reports so far, one
+         per present tick that showed the surface. A producer reads it from any
+         thread to pace itself to the display.
 
    .. rubric:: Methods
 
@@ -60,7 +66,7 @@ gui_forms::LiveSurface
       * - :cpp:func:`connect_presentation_wake <gui_forms::LiveSurface::connect_presentation_wake>`
         - ``connect_presentation_wake(std::function<void()>)`` registers a callback that runs after every publication and every reconfiguration, on the thread that made it, once the surface's lock is released.
       * - :cpp:func:`notify_presented <gui_forms::LiveSurface::notify_presented>`
-        - Presentation feedback (stage S2, design note sections 7 and 8).
+        - Used by the window's presenter, not by applications: after a present tick that showed the surface, it reports the generation shown and the display timing.
       * - :cpp:func:`connect_presented_wake <gui_forms::LiveSurface::connect_presented_wake>`
         - A wake called after each notify_presented and after a presenter's tick that gave a buffer back, on the presenter's thread; like a presentation wake, it may only signal.
 
@@ -103,7 +109,7 @@ gui_forms::LiveSurface
 
    .. rubric:: Examples
 
-   Create an opaque surface in the host's pixel order, publish one grey frame and
+   Create an opaque surface in the host's pixel order, publish one gray frame and
    read it back:
 
    .. code-block:: cpp
@@ -170,6 +176,13 @@ gui_forms::LiveSurface
 
    .. cpp:function:: LivePresentationRecord presentation_record() const noexcept
 
+      What the window's presenter last reported for this surface
+      (:cpp:class:`LivePresentationRecord <gui_forms::LivePresentationRecord>`): the display timing its tick was phased to
+      (refresh period, last vertical blank and timing source), the newest
+      generation it put on the screen, and the number of reports so far, one
+      per present tick that showed the surface. A producer reads it from any
+      thread to pace itself to the display.
+
 
    .. rubric:: Methods
 
@@ -224,13 +237,19 @@ gui_forms::LiveSurface
       that runs after every publication and every reconfiguration, on the thread
       that made it, once the surface's lock is released. It may only signal,
       for example post work to a dispatcher; it must not paint or touch
-      controls. Exceptions it throws are ignored. The returned
+      controls. An exception it throws is a defect: GUI.Forms writes the
+      report to standard error and ends the process. The returned
       :cpp:class:`LiveSurfaceWakeConnection <gui_forms::LiveSurfaceWakeConnection>` disconnects when destroyed; an empty callback
       returns an unconnected one.
 
    .. cpp:function:: void notify_presented(std::uint64_t generation, LiveDisplayTiming timing) noexcept
 
-      Presentation feedback (stage S2, design note sections 7 and 8). For the window presenter only: after a present tick that showed this surface, reports the generation of the frame shown and the display timing the tick was phased to. Wakes every pacer waiting on the surface and calls each presented wake, on the presenter's thread.
+      Used by the window's presenter, not by applications: after a present
+      tick that showed the surface, it reports the generation shown and the
+      display timing. The presented generation only grows; a late report of
+      an older frame still counts as a tick. Buffers the presenter showed
+      before go back to the producer, every waiting pacer wakes, and each
+      presented wake is called on the presenter's thread.
 
    .. cpp:function:: LiveSurfaceWakeConnection connect_presented_wake(std::function<void()> wake)
 

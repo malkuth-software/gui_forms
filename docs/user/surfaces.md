@@ -49,10 +49,8 @@ surface roots:
 - the small `Window` model a Popup or Splash window holds for its content,
   which shares its owner's theme, resources and keyboard keys.
 
-`Window` and `SubSurface` run one frame sequence, written once
-(`detail::FrameSequence`, `src/core/window/frame/`): settle, resolve,
-layout, describe, present, collect, draw
-([Painting and damage](painting-and-damage.md#the-frame)). A control never
+`Window` and `SubSurface` run one GUI.Forms frame sequence, written once
+([GUI.Forms painting and damage](painting-and-damage.md#the-frame)). A control never
 needs to know which kind of root it lives in. It reaches its root with
 `attached_surface_root()`; `attached_window()` is null inside a
 sub-surface.
@@ -93,12 +91,16 @@ path:
 | `ContentSurface` | a program's own engine, on a thread | a live surface its channel creates |
 | hosted content | a program in its own process | frame slots into that same channel |
 
-![Four producers, one route](diagrams/unified-surface.svg)
+The figure below shows the four producers on the left, each writing whole
+frames into one `LiveSurface`, and the window on the right reading the
+newest frame at its present tick.
+
+![Four producers (a raw producer, a sub-surface, a content surface and hosted content) each write whole frames into a LiveSurface of 2 to 8 buffers; the window's present tick reads the newest frame, places it, copies its rows into the window raster and repaints what is drawn above it; surface services carry size, scale, epoch and forwarded input back to the producers.](diagrams/unified-surface.svg)
 
 So these hold for all four, and are documented once, in
 [GUI.Forms live surfaces and pacing](live-surfaces.md): whole frames with a
 damage rectangle, premultiplied sRGB BGRA8; inventory pacing by default,
-display pacing where the owner chooses it; sized in device pixels, so frames are copied and never scaled;
+display pacing where the program chooses it; sized in device pixels, so frames are copied and never scaled;
 placed only while its control is shown, clipped by its ancestors'
 viewports, with what is drawn above it repainted over a new frame in the
 same tick; its control is not described again when a frame arrives.
@@ -108,12 +110,12 @@ same tick; its control is not described again when a frame arrives.
 | | raw `LiveSurface` | `SubSurfaceHost` | `ContentSurface` | hosted content |
 |---|---|---|---|---|
 | content | pixels | GUI.Forms controls | pixels | pixels |
-| told what size to draw | by its owner | a configuration with a content epoch | `request()` with a generation | size messages through `pump` |
+| told what size to draw | by the program | a configuration with a content epoch | `request()` with a generation | size messages through `pump` |
 | input | none | everything reaching the host, forwarded in order; unhandled keys return | GUI.Forms first; unhandled physical events forwarded | same, over its channel |
 | theme and settings | none | its window's | none: content brings its own look | none |
 | accessibility | none | snapshots stitched in as virtual children of the host | `publish_semantics` text | same |
 | if it stalls | last frame stays | last frame stays; the window is unaffected | watchdog: `stale`, veil, caption | same; the process can be ended |
-| stop | owner stops the producer | stop requested, pending invokes onto the parent revoked, then joined | stop token; abandoned after a grace | stop message, then a forced end |
+| stop | the program stops the producer | stop requested, pending invokes onto the parent revoked, then joined | stop token; abandoned after a grace | stop message, then a forced end |
 
 The rows differ by who is inside. A sub-surface holds GUI.Forms' own
 controls, so it gets its window's theme, ordered input and keys back, and

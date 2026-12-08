@@ -136,14 +136,4 @@ lines.
 three trees (generated headers mostly, and the LLVM headers of the clang
 tools), and 3 include a macro; none of them is an edge.
 
-## Rebuilding this page
-
-From a GUI.Forms checkout with stx and STXlib clones beside it:
-
-```sh
-python3 -B tools/one_display/one_display.py --docs docs --locked \
-    gui_forms=. stx=../stx stxlib=../stxlib
-```
-
-It writes this page and the code map's data from the git trees, with no
-build and no network.
+The [code map](code-map.md) says how this page is made and how to rebuild it.

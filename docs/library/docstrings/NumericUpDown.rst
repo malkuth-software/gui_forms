@@ -47,6 +47,19 @@ hexadecimal : default ``false``
 button_width : default ``18``
     The width of the spin buttons, from 12 to 64; a width outside that range,
     or one that is not finite, throws `std::out_of_range`.
+scrub_glow_target
+    The level the scrub glow moves to: 1 while `scrubbing`, else 0.
+    `scrub_glow` is the level it has reached.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, `face` and `edge`, as `Panel` publishes
+    them; `field`, the child text box (which publishes its own well, content
+    and caret); and `increment_arrow`, `decrement_arrow`, `increment_glyph`
+    and `decrement_glyph`, the halves of the spin column and their marks.
+states
+    The published anatomy states, as fields: those of `ScrollableControl`,
+    plus `invalid` or `pending` while `visual_status` is
+    `ControlVisualStatus::invalid` or `ControlVisualStatus::pending`.
 
 Events
 ------
@@ -65,6 +78,10 @@ set_range
 initialize_control_tree
     Creates the editor and the spin buttons. `make_control` calls it; do not
     call it yourself.
+numeric_up_down_property_entries
+    The property table of `NumericUpDown`: `Panel`'s entries, then its own
+    eight, `value`, `minimum`, `maximum`, `increment`, `decimal_places`,
+    `scrub`, `thousands_separator` and `text_alignment`.
 
 See Also
 --------
@@ -73,7 +90,7 @@ TextBox : A field for free text.
 
 Notes
 -----
-Its `tool_tip_text` shows as grey hint text in the edit field when the
+Its `tool_tip_text` shows as gray hint text in the edit field when the
 field is empty and has focus, in place of a tooltip bubble.
 
 Typing commits as the user goes: each edit that leaves the editor holding a

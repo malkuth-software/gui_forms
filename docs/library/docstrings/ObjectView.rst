@@ -100,6 +100,26 @@ image_list
     `image_key`; an item without an image shows its `glyph`. Empty by
     default. The list must be alive and, while the view is in a window,
     belong to that window, or `std::invalid_argument` is thrown.
+parts
+    The view's parts and where they lie, in local coordinates after layout:
+    ``scrollable``, `ScrollableControl`'s parts; ``face`` and ``edge``,
+    `Panel`'s (the edge only while a border style is set); and ``header``,
+    the column header band of the details view, absent in the icon view or
+    without details columns.
+realized_items
+    The items the view shows, in paint order: each item's model index, its
+    stable ID, its parts (``cell``, ``glyph``, ``name``, ``secondary`` and
+    ``cell_focus``) and its states (`selected`, `hot`, `current` and
+    `disabled`).
+realized_columns
+    The details view's column headers the viewport shows, the ``column``
+    item system: each column's position in the details model, its stable
+    ID (the view's ID, ``.column.`` and the column's ID), its parts
+    (``column_header``, ``column_label``, ``sort_glyph``,
+    ``column_divider``, ``column_grip`` and ``column_focus``) and its states
+    (`pressed`, `captured`, `current`, and the application-defined
+    `sorted_ascending` and `sorted_descending`). Empty outside the details
+    view.
 
 Events
 ------

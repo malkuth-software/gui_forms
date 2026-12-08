@@ -1,38 +1,334 @@
-/* GUI.Forms documentation theme adjustments.
- *
- * Adapted from the NumPy documentation's numpy.css (BSD-3-Clause,
- * https://github.com/numpy/numpy/blob/main/doc/source/_static/numpy.css):
- * the same fonts, navbar sizing, overview cards and dark-mode icon handling
- * on top of the PyData Sphinx Theme.
+/* GUI.Forms documentation look.
+ * A soft desk with a fine wave-line texture; a white reading sheet with a real edge;
+ * a deep-blue title band; ruled, dense tables with gradient header cells and
+ * alternating rows; sunken code fields; Portsmouth type throughout.
+ * Body text meets the owner's targets: about 7:1 on the light sheet, about 39 %
+ * luminance on the dark sheet.
  */
-@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Open+Sans:ital,wght@0,400;0,600;1,400;1,600&display=swap');
+@font-face { font-family: 'Portsmouth'; src: url('Portsmouth.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Portsmouth'; src: url('Portsmouth-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Portsmouth'; src: url('Portsmouth-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Portsmouth Rapids'; src: url('PortsmouthRapids.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Portsmouth Rapids'; src: url('PortsmouthRapids-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Portsmouth Mono'; src: url('PortsmouthMono.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 
-.navbar-brand img {
-  height: 40px;
+html[data-theme=light] {
+  --gf-desk: #eceef1;          /* back: the greyest layer (recede) */
+  --gf-desk-glow: rgba(120, 150, 225, 0.22);
+  --gf-desk-waves: url('waves.svg');
+  --gf-sheet: #fdfeff;         /* surface: lighter than back, faintly toward the accent */
+  --gf-sheet-edge: #b7c4d5;
+  --gf-sheet-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 2px 10px rgba(30, 60, 110, .10);
+  --gf-band-a: #0b3a75;
+  --gf-band-b: #1d6cc2;
+  --gf-band-text: #f4f8ff;
+  --gf-text: #4d5563;          /* about 7.4:1 on white */
+  --gf-head: #0d3b78;
+  --gf-link: #0f5fb8;
+  --gf-th-a: #f7f9fc;
+  --gf-th-b: #dde6f1;
+  --gf-th-rule: #8c9cb2;
+  --gf-row-alt: #f2f6fa;
+  --gf-rule: #cbd5e1;
+  --gf-field: #f6f8fb;
+  --gf-field-dark: #8c9cb2;
+  --gf-field-light: #ffffff;
+  --gf-lamp: #1d6cc2;
+  --gf-fold-shade: rgba(40, 70, 120, .16);
+  --gf-fold-light: rgba(255, 255, 255, .9);
+  /* figures */
+  --fig-panel: #ffffff;        /* raised: lighter or equal, with a shadow (depth order, light) */
+  --fig-panel-edge: #c9d4e2;
+  --fig-panel-shadow: 0 1px 4px rgba(30, 60, 110, .12);
+  --fig-ink: #1d2733; --fig-muted: #4f5a68; --fig-line: #8a97a8; --fig-band: #e9eff6; --fig-box: #ffffff;
+  --fig-acc: #1559b8; --fig-amb: #8a5d00; --fig-grn: #1d7a3a; --fig-pur: #6f45c9;
+
+  --pst-color-background: var(--gf-desk);
+  --pst-color-on-background: var(--gf-sheet);
+  --pst-color-text-base: var(--gf-text);
+  --pst-color-text-muted: #66707f;
+  --pst-color-primary: var(--gf-link);
+  --pst-color-link: var(--gf-link);
+  --pst-color-link-hover: #0b3a75;
+  --pst-color-heading: var(--gf-head);
+  --pst-color-border: var(--gf-rule);
+  --pst-color-surface: var(--gf-field);
+  --pst-color-inline-code: #1d4f8f;
+  --pst-color-table-row-hover-bg: #e3ecf7;
 }
 
-.navbar-brand {
-  height: 75px;
+html[data-theme=dark] {
+  --gf-desk: #101317;          /* back: greyest */
+  --gf-desk-glow: rgba(60, 100, 190, 0.22);
+  --gf-desk-waves: url('waves-dark.svg');
+  --gf-sheet: #18202a;
+  --gf-sheet-edge: #2e3a4a;
+  --gf-sheet-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 2px 12px rgba(0,0,0,.45);
+  --gf-band-a: #081f40;
+  --gf-band-b: #123f78;
+  --gf-band-text: #c9d8ee;
+  --gf-text: #a0a9b5;          /* about 39 % luminance */
+  --gf-head: #86aee3;
+  --gf-link: #7fb0f0;
+  --gf-th-a: #253040;
+  --gf-th-b: #1d2632;
+  --gf-th-rule: #4a5a6e;
+  --gf-row-alt: #1c2530;
+  --gf-rule: #303c4b;
+  --gf-field: #121920;
+  --gf-field-dark: #070b10;
+  --gf-field-light: #2c3746;
+  --gf-lamp: #5f9ae6;
+  --gf-fold-shade: rgba(0, 0, 0, .45);
+  --gf-fold-light: rgba(255, 255, 255, .05);
+  --fig-panel: #1f2833;        /* raised: lighter than surface in dark */
+  --fig-panel-edge: #34414f;
+  --fig-panel-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  --fig-ink: #b8c2cf; --fig-muted: #8e99a7; --fig-line: #66758a; --fig-band: #26313e; --fig-box: #18202a;
+  --fig-acc: #78a9ec; --fig-amb: #d6a64a; --fig-grn: #6cc286; --fig-pur: #b39af0;
+
+  --pst-color-background: var(--gf-desk);
+  --pst-color-on-background: var(--gf-sheet);
+  --pst-color-text-base: var(--gf-text);
+  --pst-color-text-muted: #7f8a98;
+  --pst-color-primary: var(--gf-link);
+  --pst-color-link: var(--gf-link);
+  --pst-color-link-hover: #a9caf5;
+  --pst-color-heading: var(--gf-head);
+  --pst-color-border: var(--gf-rule);
+  --pst-color-surface: var(--gf-field);
+  --pst-color-inline-code: #9cc0ee;
+  --pst-color-table-row-hover-bg: #223040;
 }
 
-.navbar-brand .title {
-  font-family: 'Lato', sans-serif;
-  font-weight: 900;
-  font-size: 1.6rem;
+html {
+  --pst-font-family-base: 'Portsmouth', system-ui, sans-serif;
+  --pst-font-family-heading: 'Portsmouth Rapids', 'Portsmouth', system-ui, sans-serif;
+  --pst-font-family-monospace: 'Portsmouth Mono', ui-monospace, monospace;
+  --pst-font-size-base: 16px;
 }
 
+/* The desk: soft glow from the upper left (the catalog's light), fine waves under the band. */
 body {
-  font-family: 'Open Sans', sans-serif;
-  font-size: medium;
+  font-family: var(--pst-font-family-base);
+  color: var(--gf-text);
+  background-color: var(--gf-desk);
+  background-image:
+    radial-gradient(900px 520px at 8% 0%, var(--gf-desk-glow), transparent 70%),
+    var(--gf-desk-waves);
+  background-repeat: no-repeat, no-repeat;
+  background-size: auto, 1600px 560px;
+  background-position: 0 0, center 20px;
+  background-attachment: fixed, fixed;
 }
 
-/* Keep the navbar on one line. NumPy narrows the logo column to 15% for its
-   image logo; the text logo here needs its natural width. */
-.bd-header .navbar-header-items__start {
-  flex: 0 0 auto;
-  margin-right: 1.5rem;
+/* The title band: deep blue, Win98-style horizontal fall, textured so it may sit on a light page. */
+.bd-header.navbar {
+  background: linear-gradient(90deg, var(--gf-band-a), var(--gf-band-b)), var(--gf-band-a);
+  background-image: url('waves-band.svg'), linear-gradient(90deg, var(--gf-band-a), var(--gf-band-b));
+  background-size: 1600px 560px, auto;
+  background-position: center -230px, 0 0;
+  background-repeat: no-repeat;
+  box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 -1px 0 rgba(0,0,0,.35) inset;
+  border-bottom: 0;
+}
+.bd-header .navbar-brand { height: 60px; }
+.bd-header .navbar-brand .title,
+.bd-header .navbar-brand p {
+  font-family: 'Portsmouth Rapids', sans-serif; font-weight: 700; font-size: 1.5rem;
+  color: var(--gf-band-text); letter-spacing: .01em;
+}
+.bd-header .navbar-brand img { height: 34px; }
+.bd-header .navbar-brand .only-light { display: none !important; }
+.bd-header .navbar-brand .only-dark { display: inline-block !important; }
+.bd-header .navbar-nav .nav-link,
+.bd-header .navbar-nav .nav-item > a,
+.bd-header .navbar-header-items button,
+.bd-header .navbar-header-items .btn,
+.bd-header .navbar-header-items i,
+.bd-header .navbar-header-items svg { color: var(--gf-band-text) !important; }
+.bd-header .navbar-nav li a.nav-link { font-family: 'Portsmouth Rapids', sans-serif; }
+.bd-header .navbar-nav li.current > a,
+.bd-header .navbar-nav li a:hover { text-decoration: none; box-shadow: inset 0 -3px 0 #9cc3ff; }
+/* Commands are flat at rest and rise when hot. */
+.bd-header .navbar-header-items .btn:hover {
+  background: rgba(255,255,255,.12);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.35);
 }
 
+/* The sheet: the article and its page contents sit on one white sheet with a real edge. */
+.bd-container { padding-top: 18px; }
+.bd-main {
+  background: var(--gf-sheet);
+  border: 1px solid var(--gf-sheet-edge);
+  border-radius: 3px;
+  box-shadow: var(--gf-sheet-shadow);
+  margin: 0 16px 24px 4px;
+}
+.bd-main .bd-content .bd-article-container { padding-top: .6rem; }
+.bd-sidebar-secondary { background: transparent; }
+
+/* The section navigation sits on the desk: no box; captions over a soft fold. */
+.bd-sidebar-primary { background: transparent; border-right: 0; }
+.bd-sidebar-primary .caption,
+.bd-sidebar-primary p.caption {
+  font-family: 'Portsmouth Rapids', sans-serif; font-weight: 700;
+  font-size: .78rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--gf-head);
+  padding-bottom: 4px; margin-top: 1.1rem;
+  box-shadow: 0 1px 0 var(--gf-fold-shade), 0 2px 0 var(--gf-fold-light);
+}
+.bd-sidebar-primary .bd-links a { font-size: .9rem; color: var(--gf-text); padding-top: .18rem; padding-bottom: .18rem; }
+.bd-sidebar-primary .bd-links a:hover { color: var(--gf-link); text-decoration: none; }
+/* The current page: a lamp, not a dark face. */
+.bd-sidebar-primary .bd-links .current > a {
+  color: var(--gf-head); font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--gf-lamp);
+  background: transparent;
+}
+
+/* Headings */
+h1, h2, h3, h4 { font-family: var(--pst-font-family-heading); color: var(--gf-head); }
+h1 { font-weight: 700; font-size: 2.2rem; margin-bottom: .6rem; }
+h2 {
+  font-weight: 700; font-size: 1.45rem; margin-top: 2.2rem; padding: 0 0 .3rem;
+  background: linear-gradient(90deg, var(--gf-lamp), transparent 70%) left bottom / 100% 2px no-repeat;
+}
+h3 { font-size: 1.15rem; font-weight: 700; }
+.bd-article { line-height: 1.6; }
+
+/* Links: plain and underlined, as on a catalog page. */
+.bd-article a:not(.headerlink) { color: var(--gf-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+
+/* Tables: ruled, dense; gradient header cells; alternating rows. */
+.bd-article table.table {
+  border: 1px solid var(--gf-th-rule);
+  border-collapse: collapse;
+  font-size: .9rem; line-height: 1.4;
+  background: var(--gf-sheet);
+}
+.bd-article table.table thead th {
+  background: linear-gradient(var(--gf-th-a), var(--gf-th-b));
+  color: var(--gf-head);
+  font-family: 'Portsmouth Rapids', sans-serif; font-weight: 700;
+  border: 1px solid var(--gf-th-rule);
+  padding: .3rem .55rem;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6);
+}
+.bd-article table.table td { border: 1px solid var(--gf-rule); padding: .3rem .55rem; vertical-align: top; }
+.bd-article table.table td p, .bd-article table.table th p { margin: 0; }
+.bd-article table.table thead { border-bottom: 0; }
+.bd-article table.table thead th { border-bottom: 1px solid var(--gf-th-rule) !important; }
+/* No visible permalink marks on headings (owner). The anchor stays for links. */
+a.headerlink { display: none !important; }
+
+/* Code identifiers and keywords: orange in both modes, tuned to each ground
+   (light about 5.2:1 on white; dark about 36 % luminance). */
+html[data-theme=light] { --gf-code-accent: #ad5500; }
+html[data-theme=dark]  { --gf-code-accent: #df8f3c; }
+html { --pst-color-inline-code: var(--gf-code-accent); }
+code.literal, code.literal .pre, .sig-name, .sig-name .pre,
+html .highlight .k, html .highlight .kc, html .highlight .kd, html .highlight .kn,
+html .highlight .kp, html .highlight .kr, html .highlight .kt,
+html .highlight .nf, html .highlight .nc, html .highlight .fm,
+html[data-theme] .highlight .k, html[data-theme] .highlight .kc, html[data-theme] .highlight .kd,
+html[data-theme] .highlight .kn, html[data-theme] .highlight .kp, html[data-theme] .highlight .kr,
+html[data-theme] .highlight .kt, html[data-theme] .highlight .nf, html[data-theme] .highlight .nc,
+html[data-theme] .highlight .fm { color: var(--gf-code-accent) !important; }
+
+/* The rest of the code palette, held to the same targets as body text: plain code in the
+   text color; strings green (dark: near the owner's green-on-black anchor #82B361);
+   comments muted. Nothing in a code field is brighter than body text on dark. */
+html[data-theme=light] { --gf-code-string: #2d6a2d; --gf-code-comment: #6b7380; --gf-code-number: #1d6a7a; }
+html[data-theme=dark]  { --gf-code-string: #82b361; --gf-code-comment: #7a8594; --gf-code-number: #6fb3c0; }
+html[data-theme] .highlight pre,
+html[data-theme] .highlight .n, html[data-theme] .highlight .p, html[data-theme] .highlight .o,
+html[data-theme] .highlight .w, html[data-theme] .highlight .nn, html[data-theme] .highlight .nv,
+html[data-theme] .highlight .na, html[data-theme] .highlight .nb, html[data-theme] .highlight .nt,
+html[data-theme] .highlight .ow { color: var(--gf-text) !important; }
+html[data-theme] .highlight .s, html[data-theme] .highlight .s1, html[data-theme] .highlight .s2,
+html[data-theme] .highlight .sa, html[data-theme] .highlight .sc, html[data-theme] .highlight .se,
+html[data-theme] .highlight .dl { color: var(--gf-code-string) !important; }
+html[data-theme] .highlight .c, html[data-theme] .highlight .c1, html[data-theme] .highlight .cm,
+html[data-theme] .highlight .cp, html[data-theme] .highlight .cpf, html[data-theme] .highlight .cs
+{ color: var(--gf-code-comment) !important; font-style: italic; }
+html[data-theme] .highlight .m, html[data-theme] .highlight .mi, html[data-theme] .highlight .mf,
+html[data-theme] .highlight .mh { color: var(--gf-code-number) !important; }
+html[data-theme] .highlight { background: transparent; }
+.bd-article table.table tbody tr:nth-child(even) td { background: var(--gf-row-alt); }
+
+/* Code: a sunken field. */
+div.highlight pre, pre {
+  font-family: var(--pst-font-family-monospace);
+  background: var(--gf-field);
+  border: 0; border-radius: 2px;
+  box-shadow: inset 1px 1px 0 var(--gf-field-dark), inset -1px -1px 0 var(--gf-field-light);
+}
+code.literal, code.literal .pre, code {
+  font-family: var(--pst-font-family-monospace); font-variant-ligatures: none;
+}
+code.literal { background: transparent; border: 0; padding: 0 .1em; }
+
+/* Search: a field that glows when it takes focus. */
+.bd-search, .search-button-field {
+  border-radius: 2px;
+  box-shadow: inset 1px 1px 0 var(--gf-field-dark), inset -1px -1px 0 var(--gf-field-light);
+}
+.bd-search:focus-within { box-shadow: 0 0 0 3px rgba(140, 180, 255, .45), inset 1px 1px 0 var(--gf-field-dark); }
+
+/* Figures: drawn in the site's colors, on a panel. */
+figure.gf-figure {
+  margin: 1.2rem 0 1.4rem;
+  background: var(--fig-panel);
+  border: 1px solid var(--fig-panel-edge);
+  border-radius: 3px;
+  padding: 14px;
+  box-shadow: var(--fig-panel-shadow);
+}
+figure.gf-figure svg { display: block; width: 100%; height: auto; font-family: 'Portsmouth', sans-serif; }
+figure.gf-figure figcaption { font-size: .85rem; color: var(--pst-color-text-muted); margin-top: .5rem; }
+
+/* Footer on the desk. */
+.bd-footer { background: transparent; border-top: 0; }
+
+/* Motion, per GUI.Forms' motion rules: short transitions well under the 400 ms ceiling;
+   reduced motion turns them off. Hover stays quiet (a small lightness step). */
+.bd-header .navbar-header-items .btn, .bd-sidebar-primary .bd-links a, .bd-article a {
+  transition: background-color 120ms ease-out, box-shadow 120ms ease-out, color 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Figures fit the column (no sideways scroll); a click opens them full screen (figure-zoom.js). */
+figure.gf-figure { max-width: 100%; overflow: hidden; cursor: zoom-in; }
+figure.gf-figure:focus-visible { outline: 2px solid var(--gf-lamp); outline-offset: 2px; }
+html.gf-zoom-open, html.gf-zoom-open body { overflow: hidden; }
+.gf-zoom {
+  position: fixed; inset: 0; z-index: 2000; overflow: hidden;
+  background: var(--fig-panel); cursor: zoom-out; touch-action: none;
+}
+.gf-zoom-stage { position: absolute; left: 0; top: 0; will-change: transform; }
+.gf-zoom-stage svg { display: block; font-family: 'Portsmouth', sans-serif; }
+.gf-zoom-close {
+  position: fixed; top: 12px; right: 14px; width: 34px; height: 34px;
+  font: 700 20px/1 'Portsmouth Rapids', sans-serif; color: var(--gf-head);
+  background: var(--gf-sheet); border: 1px solid var(--fig-panel-edge); border-radius: 3px;
+  cursor: pointer;
+}
+/* A key: flat at rest, rises when hot. */
+.gf-zoom-close:hover, .gf-zoom-close:focus-visible {
+  box-shadow: inset 1px 1px 0 var(--gf-field-light), inset -1px -1px 0 var(--gf-field-dark), 0 1px 3px rgba(0,0,0,.2);
+  outline: none;
+}
+.gf-zoom-hint {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  font-size: .8rem; color: var(--pst-color-text-muted);
+  background: var(--gf-sheet); border: 1px solid var(--fig-panel-edge); border-radius: 3px;
+  padding: 2px 10px; pointer-events: none;
+}
+
+/* ---- Landing cards, reference tables and previews. The card rules are adapted from the
+   NumPy documentation's numpy.css (BSD-3-Clause,
+   https://github.com/numpy/numpy/blob/main/doc/source/_static/numpy.css). ---- */
 /* Main index page overview cards */
 .sd-card {
   background-color: var(--pst-color-on-background);
@@ -86,3 +382,41 @@ figure.gf-preview figcaption {
 .gf-page-source {
   margin-top: 1rem;
 }
+
+/* Kinds of proof (reliability pages): the cell's background says how a rule is held. */
+html[data-theme=light] {
+  --gf-proof-compiler: #dce8fa; --gf-proof-gate: #dff1e3; --gf-proof-verdict: #fbefd6;
+  --gf-proof-tested: #e9e3f8; --gf-proof-proved: #d9f0f0; --gf-proof-review: #eef0f3;
+}
+html[data-theme=dark] {
+  --gf-proof-compiler: #1f2f46; --gf-proof-gate: #1f3a2a; --gf-proof-verdict: #3d3220;
+  --gf-proof-tested: #2c2742; --gf-proof-proved: #1d3a3c; --gf-proof-review: #262c34;
+}
+.proof-compiler { background: var(--gf-proof-compiler) !important; }
+.proof-gate { background: var(--gf-proof-gate) !important; }
+.proof-verdict { background: var(--gf-proof-verdict) !important; }
+.proof-tested { background: var(--gf-proof-tested) !important; }
+.proof-proved { background: var(--gf-proof-proved) !important; }
+.proof-review { background: var(--gf-proof-review) !important; }
+td:has(> .proof-compiler) { background: var(--gf-proof-compiler) !important; }
+td:has(> .proof-gate) { background: var(--gf-proof-gate) !important; }
+td:has(> .proof-verdict) { background: var(--gf-proof-verdict) !important; }
+td:has(> .proof-tested) { background: var(--gf-proof-tested) !important; }
+td:has(> .proof-proved) { background: var(--gf-proof-proved) !important; }
+td:has(> .proof-review) { background: var(--gf-proof-review) !important; }
+td:has(> p > .proof-compiler) { background: var(--gf-proof-compiler) !important; }
+td:has(> p > .proof-gate) { background: var(--gf-proof-gate) !important; }
+td:has(> p > .proof-verdict) { background: var(--gf-proof-verdict) !important; }
+td:has(> p > .proof-tested) { background: var(--gf-proof-tested) !important; }
+td:has(> p > .proof-proved) { background: var(--gf-proof-proved) !important; }
+td:has(> p > .proof-review) { background: var(--gf-proof-review) !important; }
+
+/* Footer: the edition the docs describe. */
+.gf-edition { margin: 0; font-family: 'Portsmouth Rapids', sans-serif; color: var(--gf-head); }
+
+/* sphinx-design buttons and cards take the site's blue, not the theme's purple. */
+html[data-theme=light] { --sd-color-primary: #1d6cc2; --sd-color-primary-highlight: #0b3a75; --sd-color-primary-text: #ffffff; }
+html[data-theme=dark]  { --sd-color-primary: #2f6fbf; --sd-color-primary-highlight: #4a86d0; --sd-color-primary-text: #f4f8ff; }
+.sd-btn-primary { background-image: linear-gradient(#2a7bd2, #1663b6); border: 1px solid #0f4f96; }
+.sd-btn-primary:hover { box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.3); }
+figure.gf-figure .gf-mono, .gf-zoom .gf-mono { font-family: 'Portsmouth Mono', ui-monospace, monospace; }

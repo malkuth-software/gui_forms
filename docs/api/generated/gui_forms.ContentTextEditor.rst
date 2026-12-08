@@ -38,8 +38,12 @@ gui_forms::ContentTextEditor
    :Parameters:
 
       **stable_id** : ``StableId``
+         Identity of the editor, unique within its window. Logs, automation and
+         semantic actions address it by this ID.
 
       **initial_text** : ``std::string``, default ``{}``
+         The starting text (UTF-8), with no undo history and the caret at the
+         end.
 
    :Properties:
 
@@ -60,6 +64,11 @@ gui_forms::ContentTextEditor
          layout's lines (:cpp:func:`set_multiline <gui_forms::ContentTextEditor::set_multiline>`); false by default.
 
       **accepts_tab** : ``bool``
+         Whether Tab inserts a tab character in a multiline editor
+         (:cpp:func:`set_accepts_tab <gui_forms::ContentTextEditor::set_accepts_tab>`), as Windows Forms' ``AcceptsTab``; false by default,
+         which leaves Tab to focus navigation. A single-line editor always passes
+         Tab on, and so does any editor while an input method composes or while
+         Ctrl or Command is held.
 
       **can_redo** : ``bool``, read-only
          Whether redo would change the text.
@@ -82,13 +91,23 @@ gui_forms::ContentTextEditor
          The same boxes as quads (ContentQuad), mapped by the layout's transform: exact for turned or sheared text, where caret_rectangle and selection_rectangles give each quad's axis-aligned bounds. Without a transform a quad's corners are its rectangle's.
 
       **selection_quads** : ``std::vector<ContentQuad>``, read-only
+         The selection's boxes as :cpp:class:`ContentQuad <gui_forms::ContentQuad>` corners mapped by the layout's
+         transform: exact for turned or sheared text, where
+         :cpp:func:`selection_rectangles <gui_forms::ContentTextEditor::selection_rectangles>` gives only each quad's bounds. Without a
+         transform each quad's corners are its rectangle's. Empty without a
+         current layout.
 
       **composition_range** : ``stxlib::Optional<Utf8Range>``, read-only
          The input method's unfinished composition (marked text) as a range of the text, for a consumer that draws the text and underlines it: set while a composition is open and the text has not changed by another edit since its last update, none otherwise. It changes only with the text, so read it after text_changed. composition_rectangles and composition_quads are its boxes by the current layout (empty without one), as the selection's.
 
       **composition_rectangles** : ``std::vector<Rect>``, read-only
+         The boxes of :cpp:func:`composition_range <gui_forms::ContentTextEditor::composition_range>`, the input method's unfinished text,
+         in local coordinates by the current layout, one per cluster part, for a
+         consumer that underlines it. Empty without a composition or a layout.
 
       **composition_quads** : ``std::vector<ContentQuad>``, read-only
+         The same boxes as :cpp:func:`composition_rectangles <gui_forms::ContentTextEditor::composition_rectangles>`, as quads mapped by the
+         layout's transform.
 
       **draws_selection** : ``bool``
          Whether the editor draws the selection highlight and the caret over the
@@ -96,8 +115,18 @@ gui_forms::ContentTextEditor
          draws them itself reads :cpp:func:`caret_rectangle <gui_forms::ContentTextEditor::caret_rectangle>` and :cpp:func:`selection_rectangles <gui_forms::ContentTextEditor::selection_rectangles>`.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``scrollable``, the
+         :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts (its ``focus`` covers the client area); then
+         ``content``, the consumer's frame, present once :cpp:func:`open_frames <gui_forms::ContentTextEditor::open_frames>` has made a
+         surface; ``caret``, the bar while it shows (focused, in the blink's on
+         phase, with an empty selection and a current layout); and ``selection``,
+         the union of the highlight's boxes, drawn in the selected and focused
+         states.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused``, ``focus_visible``, and :cpp:func:`read_only <gui_forms::ContentTextEditor::read_only>` while the editor
+         refuses edits.
 
    :Events:
 
@@ -133,7 +162,7 @@ gui_forms::ContentTextEditor
       * - :cpp:func:`replace_selection <gui_forms::ContentTextEditor::replace_selection>`
         - Programmatic edits at the selection, for a consumer's own commands (a ribbon's Delete, an inserted symbol): replace_selection puts ``replacement`` (UTF-8) in place of the selection, or inserts it at the caret when the selection is empty, and leaves the caret after it; delete_selection removes a non-empty selection.
       * - :cpp:func:`delete_selection <gui_forms::ContentTextEditor::delete_selection>`
-        -  
+        - Removes a nonempty selection as one undo step, through the read-only state, the edit filter and the limits, as :cpp:class:`TextBox <gui_forms::TextBox>` does.
       * - :cpp:func:`redo <gui_forms::ContentTextEditor::redo>`
         - Redoes the last undone edit; returns whether the text changed.
       * - :cpp:func:`submit_layout <gui_forms::ContentTextEditor::submit_layout>`
@@ -143,7 +172,7 @@ gui_forms::ContentTextEditor
       * - :cpp:func:`position_at <gui_forms::ContentTextEditor::position_at>`
         - ``position_at(point)`` returns the text offset nearest a local point by the current layout (the end of the text without one).
       * - :cpp:func:`content_text_editor_property_entries <gui_forms::ContentTextEditor::content_text_editor_property_entries>`
-        -  
+        - The property table: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then :cpp:func:`draws_selection <gui_forms::ContentTextEditor::draws_selection>` and :cpp:func:`multiline <gui_forms::ContentTextEditor::multiline>`, so a ``.form`` or a composite's ``.control`` document sets them (``<content-text-editor multiline="false" draws-selection="false"/>``).
       * - :cpp:func:`set_edit_filter <gui_forms::ContentTextEditor::set_edit_filter>`
         - The edit filter (TextBox::set_edit_filter, with the same rules): it sees every user edit after the editor's own checks (read-only, UTF-8, grapheme boundaries) and before it is applied, including a replacement by the same bytes, and may refuse or rewrite it.
 
@@ -229,9 +258,15 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: bool accepts_tab() const noexcept
 
+      Whether Tab inserts a tab character in a multiline editor
+      (:cpp:func:`set_accepts_tab <gui_forms::ContentTextEditor::set_accepts_tab>`), as Windows Forms' ``AcceptsTab``; false by default,
+      which leaves Tab to focus navigation. A single-line editor always passes
+      Tab on, and so does any editor while an input method composes or while
+      Ctrl or Command is held.
+
    .. cpp:function:: void set_accepts_tab(bool accepts)
 
-      Whether Tab inserts a tab in a multiline editor (Windows Forms' AcceptsTab, as TextBox's accepts_tab) instead of going on to focus navigation; false (the default) leaves Tab to the window. A single-line editor always lets Tab go on, and so does any editor while an input method composes or with Ctrl or Command held.
+      Sets :cpp:func:`accepts_tab <gui_forms::ContentTextEditor::accepts_tab>`; see the property's description above.
 
    .. cpp:function:: bool can_redo() const noexcept
 
@@ -261,13 +296,26 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: std::vector<ContentQuad> selection_quads() const
 
+      The selection's boxes as :cpp:class:`ContentQuad <gui_forms::ContentQuad>` corners mapped by the layout's
+      transform: exact for turned or sheared text, where
+      :cpp:func:`selection_rectangles <gui_forms::ContentTextEditor::selection_rectangles>` gives only each quad's bounds. Without a
+      transform each quad's corners are its rectangle's. Empty without a
+      current layout.
+
    .. cpp:function:: stxlib::Optional<Utf8Range> composition_range() const
 
       The input method's unfinished composition (marked text) as a range of the text, for a consumer that draws the text and underlines it: set while a composition is open and the text has not changed by another edit since its last update, none otherwise. It changes only with the text, so read it after text_changed. composition_rectangles and composition_quads are its boxes by the current layout (empty without one), as the selection's.
 
    .. cpp:function:: std::vector<Rect> composition_rectangles() const
 
+      The boxes of :cpp:func:`composition_range <gui_forms::ContentTextEditor::composition_range>`, the input method's unfinished text,
+      in local coordinates by the current layout, one per cluster part, for a
+      consumer that underlines it. Empty without a composition or a layout.
+
    .. cpp:function:: std::vector<ContentQuad> composition_quads() const
+
+      The same boxes as :cpp:func:`composition_rectangles <gui_forms::ContentTextEditor::composition_rectangles>`, as quads mapped by the
+      layout's transform.
 
    .. cpp:function:: bool draws_selection() const noexcept
 
@@ -281,7 +329,19 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``scrollable``, the
+      :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts (its ``focus`` covers the client area); then
+      ``content``, the consumer's frame, present once :cpp:func:`open_frames <gui_forms::ContentTextEditor::open_frames>` has made a
+      surface; ``caret``, the bar while it shows (focused, in the blink's on
+      phase, with an empty selection and a current layout); and ``selection``,
+      the union of the highlight's boxes, drawn in the selected and focused
+      states.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused``, ``focus_visible``, and :cpp:func:`read_only <gui_forms::ContentTextEditor::read_only>` while the editor
+      refuses edits.
 
 
    .. rubric:: Events
@@ -312,6 +372,13 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: bool delete_selection()
 
+      Removes a nonempty selection as one undo step, through the read-only
+      state, the edit filter and the limits, as :cpp:class:`TextBox <gui_forms::TextBox>` does. Raises
+      :cpp:func:`text_changed <gui_forms::ContentTextEditor::text_changed>` and :cpp:func:`layout_requested <gui_forms::ContentTextEditor::layout_requested>`, but not :cpp:func:`user_edit <gui_forms::ContentTextEditor::user_edit>`, which
+      reports only the user's input. Returns false, changing nothing, when the
+      editor is read-only, the filter refuses the edit or the selection is
+      empty.
+
    .. cpp:function:: bool redo()
 
       Redoes the last undone edit; returns whether the text changed.
@@ -336,6 +403,11 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: static const std::array<PropertyEntry, content_text_editor_property_count>& content_text_editor_property_entries() noexcept
 
+      The property table: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then :cpp:func:`draws_selection <gui_forms::ContentTextEditor::draws_selection>` and
+      :cpp:func:`multiline <gui_forms::ContentTextEditor::multiline>`, so a ``.form`` or a composite's ``.control`` document sets them
+      (``<content-text-editor multiline="false" draws-selection="false"/>``).
+      Neither raises a change event and neither is bindable.
+
    .. cpp:function:: void set_edit_filter(Delegate<TextEdit&> filter) noexcept
 
       The edit filter (TextBox::set_edit_filter, with the same rules): it sees every user edit after the editor's own checks (read-only, UTF-8, grapheme boundaries) and before it is applied, including a replacement by the same bytes, and may refuse or rewrite it. It does not see set_text, undo or redo. The delegate does not own its target; clear it (an empty Delegate) before the target goes away.
@@ -345,11 +417,20 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
@@ -357,69 +438,117 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
+
    .. cpp:function:: detail::TextEditingEngine* editing_engine() const noexcept override
 
       *Protected.*
+
+      Overrides ``TextBoxBase::editing_engine``: The engine the surface edits, or null before the leaf made it. The leaf owns it (MaskedTextBox: its field does).
 
    .. cpp:function:: void apply_selection(TextSelection selection) override
 
       *Protected.*
 
+      Overrides ``TextBoxBase::apply_selection``: Shows ``selection``, already checked against the text, the leaf's way (its caret, scrolling and selection_changed).
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
       *Protected.*
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Panel::on_attached_to_window``: A panel paints on the backplane (under the window's controls) while every ancestor below the root does too; under a control that paints on the control plane (a custom control hosting it, as a docking pane hosts its content) it paints on the control plane, so it shows over that ancestor as a WinForms child does. Decided at attach, unless a subclass chose the control plane itself (a field, a list, an up-down: they always paint with the controls).
 
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``ScrollableControl::on_mouse_down``: The scroll bars' pointer handling, then the event.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 
       *Protected.*
+
+      Overrides ``Control::on_text_input``: Override to receive committed or composing text while this control has
+      focus.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
       *Protected.*
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
       *Protected.*
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override
 
       *Protected.*
 
+      Overrides ``Control::on_semantic_text_layout``: Editable text for hosts (owner decision A-T1, 12.13), reached only through Window::semantic_text_layout and Window::set_semantic_text_selection, which have already refused stale identities and calls during paint. A control whose own node publishes editable text fills ``layout`` (empty on entry) with offsets into the value its descriptor publishes and returns done. It may build the stale layout its next paint would build (such as a multiline box's rows and scroll bars) but changes no text, selection or scroll position. The base returns no_text.
+
    .. cpp:function:: SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override
 
       *Protected.*
 
+      Overrides ``Control::on_set_semantic_text_selection``: Moves the selection of the published text to ``selection`` without moving focus, as the user's own selection would (selection_changed is raised; the text is unchanged). Refuses an offset off a grapheme boundary with off_boundary and changes nothing then. The base returns no_text.
+
    .. cpp:function:: stxlib::Optional<Rect> text_input_caret() const override
 
       *Protected.*
+
+      Overrides ``Control::text_input_caret``: Where an input method places its composition and candidate windows while this control has focus: the caret's box, in local coordinates. The base returns none, and SurfaceRoot::text_input_caret then uses a one-unit-wide box at the control's left edge.
 
    .. cpp:member:: constexpr std::size_t content_text_editor_property_count
 

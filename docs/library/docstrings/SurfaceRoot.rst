@@ -2,18 +2,14 @@ The root of one retained control tree and the thread that owns it.
 
 A `SurfaceRoot` holds what every root of a control tree has, whatever
 presents it: the thread its tree belongs to, the queue of work posted to that
-thread, and the instrumentation counters its work reports into. A `Window` is
-a surface root presented through a native host. A threaded sub-surface
-(stage S2) will be one whose frames go to a `LiveSurface`. The root is bound
-to the thread that constructs it and never changes thread.
-
-The threaded sub-surfaces stage S1 moved the control-root part of `Window`
-here with no change of behaviour: the thread identity, the dispatcher and
-the metrics (S1.1), then the control tree with its layout, focus, input,
-painting, overlays, accelerators, tooltips and command routing (S1.2). What
-binds a root to a native window (resizing and scale, the cursor, the
-presentation declaration and the live-surface presentation queue) stays on
-`Window`.
+thread, and the instrumentation counters its work reports into, with the
+control tree's layout, focus, input, painting, overlays, accelerators,
+tooltips and command routing. A `Window` is a surface root presented through
+a native host; a `SubSurface` is one whose frames go to a `LiveSurface`
+inside another window, through a `SubSurfaceHost`. The root is bound to the
+thread that constructs it and never changes thread. What binds a root to a
+native window (resizing and scale, the cursor, the presentation declaration
+and the live-surface presentation queue) is on `Window`.
 
 Properties
 ----------
@@ -28,7 +24,7 @@ metrics_snapshot
     mutations, damage, input, focus, disposals, wrong-thread rejections and
     more. `MetricsSnapshot::to_json` serializes it.
 dispatcher_snapshot
-    Counters of the posted-work queue: posted, invoked, cancelled and
+    Counters of the posted-work queue: posted, invoked, canceled and
     faulted callbacks, pending work and wake-ups.
 focus_regions
     The window's ordered list of focus regions (a ribbon, a work pane, side
@@ -129,10 +125,11 @@ key_map
     `Control::effective_key_map`.
 key_bindings
     The window's `KeyBindings`, which an application shares among all its
-    windows (decision DK-44): `Application::run` gives every window the
+    windows: `Application::run` gives every window the
     application's one set, and a floating window takes its main window's.
-    A window made on its own has a set of its own. `set_key_bindings` shares
-    another set; a null set throws `std::invalid_argument`.
+    A window with neither reads the PC convention, and this is null, until
+    a command is rebound on it, which makes a set of its own.
+    `set_key_bindings` shares another set; a null set throws `std::invalid_argument`.
 needs_frame
     Whether painting is pending.
 motion_clock
@@ -167,6 +164,149 @@ tool_tip_visible
     Whether a tooltip shows; `tool_tip_target`, `tool_tip_item_id` and
     `tool_tip_text` name what it describes (the item ID is empty for a whole
     control).
+chrome_insets : default ``{0, 0, 0, 0}``
+    Insets inside the root slot that the window's own chrome occupies, in
+    client coordinates. The root is measured and arranged in the slot less
+    these insets; damage and clipping still cover the whole client area.
+    `set_chrome_insets` throws `std::invalid_argument` for a value that is
+    negative or not finite, and lays the root out again.
+invalidation_overlay_setting
+    The window's own setting for the invalidation overlay, which outlines
+    each damaged area as the window repaints: on, off, or none to follow the
+    process switch (`set_invalidation_overlay_default`, read from
+    `GUI_FORMS_DEBUG_INVALIDATION` at first). `invalidation_overlay_enabled`
+    tells whether it is on now.
+band_presented_requested
+    Whether the window asked, with `set_band_presented`, for its outer band
+    to be composed by the host at present time instead of painted into the
+    raster. `band_presented` tells whether that is in force: it needs a
+    framebuffer painter.
+blend_study_setting
+    The window's own setting for the blend study, which counts how each
+    paint wrote its frame's device pixels (`BlendFrameCounters`): a
+    `BlendStudyMode`, or none to follow the process switch
+    (`GUI_FORMS_DEBUG_BLEND`). `blend_study_mode` gives the mode in force.
+text_metrics_provider
+    The text engine the host installed for measuring and shaping text, or
+    null; without one, text is measured by an estimate.
+    `set_text_metrics_provider` replaces it and marks every control for
+    measure. The window does not own it.
+theme_ptr
+    The theme the window shows (`theme`), as a shared pointer that keeps it
+    alive.
+non_opaque_declared : default ``false``
+    Whether the window declared, before a host attached, that it may be
+    presented non-opaque (`declare_non_opaque`). A host fixes what a native
+    window can show when it creates it, so the declaration is refused once a
+    host session is bound.
+content_surface_declared : default ``false``
+    Whether the window declared that its content draws every surface it
+    shows (`declare_content_surface`), as a menu panel, drop-down list or
+    tooltip bubble does: over a non-opaque grant its backplane is clear. It
+    implies `non_opaque_declared`.
+backdrop_grant
+    The backdrop in force: the first entry of `backdrop_request` that the
+    host's compositor state and the presentation settings allow, else
+    `opaque`, with the reason. It is resolved again whenever the state, the
+    settings or the declaration change, and `backdrop_changed` is raised.
+backdrop_chain
+    The window's backdrop chain, set by the theme's `backdrop:` property or
+    by the application, or none. A chain with a blur asks the host for the
+    system material; GUI.Forms paints only the chain's tint as the window's
+    base. `set_backdrop_chain` throws `std::invalid_argument` for a chain
+    `backdrop_chain_valid` refuses. Once the application sets one, the
+    theme's no longer applies.
+backplane_colour
+    The single color of the window's backplane as the theme shown draws it
+    now (a solid fill's color, a gradient's first stop, and so on;
+    transparent with no fill): what a consumer lays under a snapshot taken
+    without the backplane. `backplane_material` gives the whole material.
+paint_lease_snapshot
+    The paint lease's state and counters: content, rendered and presented
+    revisions, the surface epoch, leases started, completed and abandoned,
+    wakes queued and coalesced, and presentation receipts accepted and
+    rejected. For hosts and tests.
+scroll_copies_supported : default ``false``
+    Whether the host can move the pixels it holds. When on, a scroll that
+    only translates a viewport's children by whole device pixels records a
+    `ScrollCopy` and damages only the exposed band. A host turns it on with
+    `set_scroll_copies_supported` and applies the copies from
+    `take_scroll_copies` before painting.
+next_wake
+    When the window next wants a frame (a paint deadline, a timer, motion),
+    or none. A host arms its wake for it after each `poll_frame_schedule`.
+image_resources
+    The `ImageRegistry` of the window's `ApplicationResources`, shared with
+    every window that shares the resources.
+image_resource_snapshot
+    The image registry's revision, resource count, and encoded and decoded
+    bytes.
+focus_scope_depth
+    How many focus scopes are open (`begin_focus_scope`), at most 32.
+active_focus_scope_root
+    The root control of the innermost open focus scope, or null when none is
+    open.
+dialog_key_snapshot
+    The window's dialog-key counters: mnemonic attempts, handled, candidates,
+    collisions and cycles; accept and cancel key attempts and handled; and
+    activations refused by validation.
+captured_pointer_id
+    The host's identity of the pointer that holds the capture: 1 for the
+    mouse, a touch or pen contact's own identity otherwise.
+relative_pointer_owner
+    The control that holds the window's relative pointer mode, or null. One
+    control holds it at a time.
+pointer_release_regions
+    The shell's release regions, in window logical units: over one, a
+    confined or locked relative pointer mode is suspended and the ordinary
+    pointer reaches the region. `set_pointer_release_regions` returns false,
+    changing nothing, for more than `maximum_pointer_release_regions`, or a
+    region that is empty or not finite. The window keeps them across modes.
+relative_pointer_snapshot
+    The relative pointer state (active, suspended, mode, raw, host relative)
+    and counters: grants, samples, suspensions, resumptions and ends, with
+    the last end's reason.
+tool_tip_item_id
+    The authored part whose tooltip shows, such as a strip item's ID, or
+    empty when the tooltip describes a whole control or none shows.
+tool_tip_text
+    The text of the tooltip that shows, or empty when none shows.
+gesture_input_requested
+    Whether the window asks its host for touchpad gestures: set by the window
+    itself (`set_gesture_input`) or by a control in its tree
+    (`Control::set_gesture_input`). On Windows the host engages
+    DirectManipulation only while it holds; macOS and X11 report gestures
+    always.
+deferred_input_snapshot
+    The input held back while a paint lease is active: pending events and
+    capacity (1024), deferred, delivered, coalesced moves and drag-overs,
+    rejected for capacity, abandoned, faults and drains. Critical input is
+    kept in order or counted as rejected; none enters application code
+    during a paint.
+drag_engine_if_made
+    The window's drag engine, which runs one drag session at a time for its
+    controls, or null before its first use.
+dropped_layout_diagnostics
+    How many layout diagnostics were dropped because
+    `maximum_layout_diagnostics` were already kept. `clear_layout_diagnostics`
+    resets it.
+layout_audit : default ``false``
+    Whether the layout audit runs: each measure and arrange the layout pass
+    calls is recorded, up to `maximum_layout_runs` between takes, for
+    `take_layout_runs`. Turning it on or off empties the record.
+dropped_layout_runs
+    How many audited layout runs were dropped since the last take because
+    the record was full.
+dropped_overflow_records
+    How many overflow records were dropped because `maximum_overflow_records`
+    were already kept. `overflow_records` holds the rest.
+containing_block_watch_count
+    How many controls the window watches because a container resolved an
+    absolutely positioned child's containing block through them.
+containing_block_subtree_arranges
+    How many times a watched control with more than
+    `maximum_containing_block_dependents` dependents marked its whole subtree
+    for arrange instead of each dependent.
 
 Events
 ------
@@ -205,10 +345,27 @@ help_requested
     raises `HelpRequested` on a message box's owner form: the Help button of
     a message box the window owns, or F1 while one is open, or
     `request_help`. The `HelpRequestEvent` names the root control, at the
-    window's centre. When no handler sets `handled`, the window's
+    window's center. When no handler sets `handled`, the window's
     :cpp:class:`HelpProvider <gui_forms::HelpProvider>` objects are offered it in creation order until one handles it.
     Handlers run while the box is open: they may open other windows but
     cannot close it.
+key_up
+    Windows Forms' `KeyUp` with `KeyPreview` on: raised on the window for a
+    key release before the focused control's `key_up`. A handler that sets
+    `handled` keeps the key from the control. When the window loses
+    activation it raises one for each held key with
+    `released_by_deactivation` set.
+key_press
+    Windows Forms' `KeyPress` with `KeyPreview` on: raised on the window with
+    the text a key produced, before the focused control's `key_press`. A
+    handler that sets `handled` keeps the text from the control.
+key_state_changed
+    The raw press and release of each physical key, once each (never for an
+    auto-repeat), before any route can consume the key and whatever control
+    has focus, so a game can keep key state without text input or focus in
+    the way. It carries `KeyStateChange`: the key codes, the modifiers,
+    `down`, and `released_by_deactivation` for the releases the window makes
+    when it loses activation.
 
 Methods
 -------
@@ -343,7 +500,7 @@ offer_accelerators
     Offers a key press to the accelerators that wait for the focused route,
     as a key the window's own route declined; true when one took it. A
     floating docking window passes the keys it did not use to its main
-    window this way (stage DK phase D4), so shortcuts work from it.
+    window this way, so shortcuts work from it.
 set_command_target
     Names the `CommandTarget` of one stage of the command routing chain:
     the active panel, the active document or the main window, or clears it
@@ -380,7 +537,7 @@ begin_focus_scope
     until `end_focus_scope`. Scopes nest up to 32 deep and by default restore
     the previous focus when they close.
 validate_control
-    Raises `Control::validating` and, if it is not cancelled,
+    Raises `Control::validating` and, if it is not canceled,
     `Control::validated` on a control, and returns whether it was valid.
 validate_children
     Validates the descendants of a container that match the given
@@ -414,6 +571,187 @@ withdraw_value
     and give their expressions' fallbacks.
 published_value
     The value published under a name, or none.
+create_framebuffer
+    Makes an offscreen `PaintFramebuffer` of a logical size at a scale,
+    through the framebuffer painter the host installed, or returns null
+    when none is installed. Root thread.
+resolve_text_layout_utf8
+    Lays out UTF-8 text in an already effective font through the installed
+    text engine, or by an estimate without one or for an invalid font.
+    `Control::resolve_text_layout_utf8` is the usual caller.
+shares_resources_with
+    Whether two roots share one `ApplicationResources`: the same image
+    registry and theme.
+report_frame_moved
+    Host only: reports that the native window moved or began a native move
+    or size loop, and raises `frame_moved`, so that popups placed against
+    the window close. Root thread.
+announce_menu_opening
+    Raises `menu_opening` before a menu opens on the window, so every menu
+    open on it closes first and the window shows one menu chain at a time.
+    The opening menu calls it before it subscribes itself. Root thread.
+schedule_paint
+    Asks for a frame for an attached control at a deadline and returns the
+    request's token; disposing the control or the token cancels it. Throws
+    `std::logic_error` for a control not attached here and
+    `std::length_error` past `maximum_scheduled_frame_requests` (256)
+    pending requests.
+poll_frame_schedule
+    Host only: fires the deadlines and timer ticks due at `now`, advances the
+    motion clock at most once, and returns a `FramePollResult` with the
+    counts, whether damage is pending and the next wake. A poll made from
+    inside a poll is deferred and reports so.
+cancel_frame_requests
+    Cancels every pending frame request and timer and ends motion, with each
+    moving value jumping to its end. Root thread.
+load_png
+    Decodes PNG bytes into the shared image registry and returns the new
+    `ImageId`, or an error such as a malformed image or a limit exceeded.
+    Root thread.
+load_bgra32_premultiplied
+    Adds premultiplied BGRA pixels of a width, height and row stride to the
+    shared image registry and returns the new `ImageId` or an error. Root
+    thread.
+replace_png
+    Replaces an image's pixels with decoded PNG bytes and returns the
+    identity that replaces it: the generation advances, so the old identity
+    is stale and refused from then on. Every window sharing the registry
+    repaints; the overload with a consumer control also damages that
+    control. A stale identity returns `stale_image_id` and is counted in
+    `MetricsSnapshot::stale_image_refusals`.
+replace_bgra32_premultiplied
+    Replaces an image's pixels with premultiplied BGRA pixels and damages
+    the consumer control, an attached control of this window. Returns the
+    replacing identity; the old one is stale afterwards.
+update_bgra32_premultiplied
+    Updates an image's pixels in place, keeping its identity, and marks the
+    consumer control for paint, as a live video frame does. Throws
+    `std::invalid_argument` for a consumer not attached here.
+remove_image
+    Removes an image from the shared registry and retires the retained paint
+    of every window sharing it, so nothing replays the dead image. Returns
+    false for an image that is not there.
+end_focus_scope
+    Closes a focus scope opened with `begin_focus_scope`, for an explicit
+    close or another `FocusScopeCloseReason`, restoring the previous focus
+    when the scope asked for it. Returns false for a scope that is not
+    open. `focus_scope_changed` is raised.
+command_target
+    The `CommandTarget` named for one stage of the command routing chain
+    (active panel, active document, main window), or null when none is named
+    or it has been destroyed.
+dispatch_drag
+    Host only: routes a drag event (enter, over, drop, leave) to the
+    controls under it, preview, target and bubble, and returns whether one
+    handled it and the effect it accepted. During a paint the event is
+    deferred; the result then reuses the session's last accepted effect, or
+    reports that the queue was full.
+cancel_drag
+    Ends the drag session in progress without a drop and discards any
+    deferred drag input.
+clear_layout_diagnostics
+    Empties `layout_diagnostics` and resets `dropped_layout_diagnostics`.
+set_text_scale
+    Sets the text scale of the window's own presentation settings
+    (`presentation_base`) and applies them; overrides still win. Throws
+    `std::invalid_argument` for a scale `validate_presentation_settings`
+    refuses.
+checked_client_extent
+    For a derived root's constructor: the client size as an extent, or
+    `std::invalid_argument` when it is negative or not finite.
+note_focused_record
+    For a derived root: writes the focused control into the surface's facts
+    in its segment, where the focus owner changes.
+add_damage_all_planes
+    For a derived root: damages a window rectangle in every paint plane
+    (backplane, control, overlay).
+attach_subtree
+    For a derived root: attaches a control and its subtree to this root
+    under a parent, registering every control and notifying each
+    `on_attached_to_window`; a throw undoes the whole attachment. Root
+    thread.
+eligible
+    Whether a control is in this root's tree and eligible for input.
+damage_veil
+    For a derived root: damages the control surfaces the model veil stripes
+    when it shows or hides.
+paint_damage_bounds_of
+    The window rectangle a control's paint covers: its arranged bounds
+    widened by both its current and its last painted `visual_outsets`, and
+    by an ancestor content effect's reach. Empty for a control that paints
+    nothing or is not arranged yet.
+touch_paint
+    For a derived root: advances the content revision and asks the host for
+    a paint wake.
+absolute_bounds_of
+    A control's arranged bounds in window coordinates, through its parent's
+    frame.
+owned_host_services
+    The `HostServices` the root holds, for `Window` and `SubSurface`.
+owned_model_sign
+    The model sign's state the root holds, for the derived roots.
+owned_tool_tips
+    The tooltip route the root holds, for the derived roots.
+owned_client_extent
+    The client extent the root holds, for the derived roots.
+owned_resources
+    The `ApplicationResources` the root holds, for the derived roots.
+owned_lifetime
+    The window lifetime record the root holds, which call-outs check to tell
+    whether the window survived.
+owned_backdrop_request
+    The backdrop request the root holds, for the derived roots.
+owned_presentation_settings
+    The presentation settings in force that the root holds, for the derived
+    roots.
+owned_root
+    The root control the root holds, for the derived roots.
+owned_presentation_base
+    The window's own presentation settings, before overrides, for the
+    derived roots.
+owned_inherited_key_bindings
+    The key bindings the root reads from its application or opener, for the
+    derived roots.
+owned_presenting_window
+    The `Window` that presents the root, for the derived roots.
+owned_application_tool_tips_shown
+    The application's shared tooltip switch the root reads, for the derived
+    roots.
+owned_metrics
+    The `Metrics` counters the root holds, for the derived roots.
+owned_alerts
+    The alert route the root holds, for the derived roots.
+owned_theme
+    The theme the root shows, for the derived roots.
+owned_semantic_generation
+    The semantic tree's generation counter, for the derived roots.
+owned_layout_pass_sequence
+    The layout pass counter, for the derived roots.
+owned_mutation_sequence
+    The tree mutation counter, for the derived roots.
+owned_occluded
+    The occlusion flag the root holds, for the derived roots.
+owned_content_wash
+    The content wash saturation (`Window::content_wash`), for the derived
+    roots.
+owned_application_window
+    The application window state the root belongs to, as a weak link, for
+    the derived roots.
+owned_popup_input_forward
+    The popup input forward the root holds, for the derived roots.
+owned_active
+    The activation flag the root holds, for the derived roots.
+owned_focus_wraps
+    Whether Tab past the last tab stop, or Shift+Tab before the first, wraps
+    around. A sub-surface does not wrap: the key goes back to its parent's
+    traversal.
+owned_focused
+    The focused control, as a weak link, for the derived roots.
+owned_band
+    The outer band's record (declaration, appearance, resolved strips) the
+    root holds, for the derived roots.
+owned_overlays
+    The list of open overlays the root holds, for the derived roots.
 
 See Also
 --------

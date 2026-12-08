@@ -23,7 +23,7 @@ gui_forms::GaugeBase
    :cpp:member:`decimal_places <gui_forms::GaugeBase::decimal_places>`, and the alarm limits :cpp:member:`low_alarm <gui_forms::GaugeBase::low_alarm>` and :cpp:member:`high_alarm <gui_forms::GaugeBase::high_alarm>`. A gauge
    whose value is below :cpp:member:`low_alarm <gui_forms::GaugeBase::low_alarm>` or above :cpp:member:`high_alarm <gui_forms::GaugeBase::high_alarm>` is in alarm: its
    reading takes the invalid state, which every stock theme draws in its
-   warning colours, and assistive technology hears the alarm with the value.
+   warning colors, and assistive technology hears the alarm with the value.
    :cpp:class:`LinearGauge <gui_forms::LinearGauge>` and :cpp:class:`RadialGauge <gui_forms::RadialGauge>` draw it; create one of them. For a value the
    user sets, use a :cpp:class:`Dial <gui_forms::Dial>` or a :cpp:class:`TrackBar <gui_forms::TrackBar>`.
 
@@ -83,7 +83,7 @@ gui_forms::GaugeBase
       * - :cpp:func:`ratio_of <gui_forms::GaugeBase::ratio_of>`
         - Where a value lies in the range, from 0 at the minimum to 1 at the maximum, clamped; 0 for an empty range.
       * - :cpp:func:`gauge_base_property_entries <gui_forms::GaugeBase::gauge_base_property_entries>`
-        -  
+        - The property table of :cpp:class:`GaugeBase <gui_forms::GaugeBase>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own four.
 
    .. seealso::
 
@@ -163,12 +163,21 @@ gui_forms::GaugeBase
 
    .. cpp:function:: static const std::array<PropertyEntry, gauge_base_property_count>& gauge_base_property_entries() noexcept
 
+      The property table of :cpp:class:`GaugeBase <gui_forms::GaugeBase>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its
+      own four. A derived gauge joins its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: FontSpec value_font(double size) const noexcept
 
@@ -183,6 +192,8 @@ gui_forms::GaugeBase
       The states a gauge's reading (its trace and indicator) is drawn in: the control's, with invalid while in alarm.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t gauge_base_property_count
 

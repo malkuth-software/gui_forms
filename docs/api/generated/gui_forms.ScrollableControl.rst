@@ -24,7 +24,7 @@ gui_forms::ScrollableControl
    is larger than the viewport, and moves the children as the user scrolls. With
    :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>` off you drive each axis yourself through :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>` and
    :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`. You rarely create one directly: use a :cpp:class:`Panel <gui_forms::Panel>` for a
-   scrolling surface (:cpp:class:`GroupBox <gui_forms::GroupBox>` and :cpp:class:`TabPage <gui_forms::TabPage>` inherit the same behaviour), and a
+   scrolling surface (:cpp:class:`GroupBox <gui_forms::GroupBox>` and :cpp:class:`TabPage <gui_forms::TabPage>` inherit the same behavior), and a
    standalone :cpp:class:`ScrollBar <gui_forms::ScrollBar>` when your own control does the scrolling.
 
    *Status:* stable. *Windows Forms counterpart:* ``ScrollableControl``.
@@ -111,8 +111,15 @@ gui_forms::ScrollableControl
          Whether a smooth scroll moves on either axis.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``, ``viewport``,
+         each bar's decrement arrow, track, thumb and increment arrow
+         (``horizontal_...``, ``vertical_...``), ``scroll_corner`` and ``focus``, in local
+         coordinates after layout.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``pressed``,
+         ``captured``, ``enabled``, ``disabled``, ``focused`` and ``focus_visible``.
+         ``pressed`` and ``captured`` hold while the user drags a thumb.
 
    :Events:
 
@@ -150,7 +157,7 @@ gui_forms::ScrollableControl
       * - :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`
         - Scrolls the shortest distance that brings a descendant, plus :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, into the viewport, then subtracts the descendant's ``auto_scroll_offset``.
       * - :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`
-        -  
+        - The property table of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: :cpp:class:`Control <gui_forms::Control>`'s 42 entries, then its own five.
       * - :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`
         - Sets or clears flags.
 
@@ -176,7 +183,7 @@ gui_forms::ScrollableControl
    placed inside the viewport and do not scroll.
 
    The bars are drawn over the control, 16 logical pixels thick, in the theme's
-   colours, and children are painted and hit-tested only inside
+   colors, and children are painted and hit-tested only inside
    :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, so nothing covers the bars. No bar is visible before
    the first layout, so a :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>` before then has nothing to move.
 
@@ -362,7 +369,16 @@ gui_forms::ScrollableControl
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``, ``viewport``,
+      each bar's decrement arrow, track, thumb and increment arrow
+      (``horizontal_...``, ``vertical_...``), ``scroll_corner`` and ``focus``, in local
+      coordinates after layout.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``pressed``,
+      ``captured``, ``enabled``, ``disabled``, ``focused`` and ``focus_visible``.
+      ``pressed`` and ``captured`` hold while the user drags a thumb.
 
 
    .. rubric:: Events
@@ -422,6 +438,9 @@ gui_forms::ScrollableControl
 
    .. cpp:function:: static const std::array<PropertyEntry, scrollable_control_property_count>& scrollable_control_property_entries() noexcept
 
+      The property table of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: :cpp:class:`Control <gui_forms::Control>`'s 42 entries, then
+      its own five. A derived type joins its table after it.
+
    .. cpp:function:: void set_scroll_state(std::uint32_t bit, bool value)
 
       Sets or clears flags. The first three are the same as setting
@@ -437,6 +456,10 @@ gui_forms::ScrollableControl
 
    .. cpp:function:: Rect display_rectangle() const noexcept override
 
+      Overrides ``Control::display_rectangle``: The area children are laid out in, in local coordinates. The base
+      returns ``client_rectangle``; :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` returns the scrolled
+      display area, as Windows Forms' ``DisplayRectangle``.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
@@ -444,13 +467,28 @@ gui_forms::ScrollableControl
 
    .. cpp:function:: void on_pointer_bubble(PointerEvent& event) override
 
+      Overrides ``Control::on_pointer_bubble``: The bubble phase of the pointer route: called on each ancestor of the
+      target, parent first, after the target's raiser, until a handler sets
+      ``handled``. The base does nothing.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -462,17 +500,30 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void scroll_pointer(MouseEventArgs& arguments)
 
@@ -490,9 +541,16 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
+      For a derived control that handles pointer input first: clears the
+      hot bar part when the pointer leaves, as the base ``on_mouse_leave``
+      does. Call it from an ``on_mouse_leave`` override that does not call
+      ``ScrollableControl::on_mouse_leave``.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: virtual void on_scroll_position_changed()
 
@@ -537,13 +595,30 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
+      Windows Forms' ``AdjustFormScrollbars``. Called with false, it hides both
+      bars, stops any smooth scroll and returns the position to the origin,
+      calling ``on_scroll_position_changed`` when the position moved. With true
+      the base does nothing; layout shows the bars the content needs.
+
    .. cpp:function:: virtual Point scroll_to_control(const Control& control) const
 
       *Protected.*
 
+      Windows Forms' ``ScrollToControl``: the scroll position that brings a
+      descendant, plus :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, into the viewport by the
+      shortest move, less the descendant's ``auto_scroll_offset``, and never
+      negative. It changes nothing; :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>` applies it. A
+      detached tree is measured by requested bounds. Override to choose
+      another position.
+
    .. cpp:function:: void set_display_rect_location(Point location)
 
       *Protected.*
+
+      Windows Forms' ``SetDisplayRectLocation``: places the display rectangle's
+      origin at a location, which scrolls to its negation, clamped to zero
+      and to the reachable range. Throws ``std::invalid_argument`` for a
+      location that is not finite.
 
    .. cpp:function:: void glide_to(Point target)
 
@@ -567,9 +642,14 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
+      Overrides ``Control::on_paint_overlay``: Framework chrome is recorded after application paint. Descendant replay and hit testing are clipped to the local child viewport, letting a retained scroll container reserve its bars without a platform HWND.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: bool reveal_focused_descendant(const Control& descendant) override
 
@@ -581,6 +661,8 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
+      Overrides ``Control::child_viewport_rectangle``: Published as visual_outsets is (stage C, 2.2), under the same contract: the answer may change only together with a mark on the control or inside its arrange.
+
    .. cpp:function:: bool content_scrolls() const noexcept override
 
       *Protected.*
@@ -591,6 +673,8 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: Parts scrollable_parts() const
 
       *Protected.*
@@ -598,6 +682,8 @@ gui_forms::ScrollableControl
       The region, viewport, scroll axes and focus as currently laid out.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::uint32_t scroll_state_auto_scrolling
 
@@ -625,7 +711,7 @@ gui_forms::ScrollableControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 18 supported, 0 deferred, 0 excluded, 20 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 18 supported, 0 deferred, 1 excluded, 16 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -659,31 +745,31 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - property
      - ``DockPadding``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``HorizontalScroll``
      - ``horizontal_scroll``
      - supported
    * - property
      - ``HScroll``
-     - none
-     - unclassified (unmatched)
+     - ``hscroll``
+     - supported
    * - property
      - ``VerticalScroll``
      - ``vertical_scroll``
      - supported
    * - property
      - ``VScroll``
-     - none
-     - unclassified (unmatched)
+     - ``vscroll``
+     - supported
    * - event
      - ``Scroll``
      - ``scroll``
      - supported
    * - method
      - ``AdjustFormScrollbars``
-     - none
-     - unclassified (unmatched)
+     - ``adjust_scrollbars``
+     - unclassified (untested)
    * - method
      - ``GetScrollState``
      - ``get_scroll_state``
@@ -691,7 +777,7 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - method
      - ``OnScroll``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`scroll\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``ScrollControlIntoView``
      - ``scroll_control_into_view``
@@ -702,19 +788,15 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
      - unclassified (untested)
    * - method
      - ``SetAutoScrollMargin``
-     - none
-     - unclassified (unmatched)
+     - ``auto_scroll_margin``
+     - unclassified (untested)
    * - method
      - ``SetDisplayRectLocation``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``SetScrollState``
      - ``set_scroll_state``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``hscroll``
      - supported
    * - property
      - GUI.Forms-only
@@ -746,15 +828,7 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
      - supported
    * - property
      - GUI.Forms-only
-     - ``vscroll``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``wheel_scrolls``
-     - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``adjust_scrollbars``
      - unclassified (untested)
    * - method
      - GUI.Forms-only

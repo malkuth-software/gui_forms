@@ -53,11 +53,11 @@ Related types
    * - :cpp:class:`ButtonTextBox::ButtonParts <gui_forms::ButtonTextBox::ButtonParts>`
      - The "button" item system: one visible button, its identity the button's.
    * - :cpp:class:`ButtonTextBox::ButtonStates <gui_forms::ButtonTextBox::ButtonStates>`
-     -  
+     - One edit button's states in a :cpp:class:`ButtonTextBox <gui_forms::ButtonTextBox>`: ``hot``, ``pressed`` and ``disabled``.
    * - :cpp:class:`ButtonTextBox::Parts <gui_forms::ButtonTextBox::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`ButtonTextBox::RealizedButton <gui_forms::ButtonTextBox::RealizedButton>`
-     -  
+     - One visible edit button as ``ButtonTextBox::realized_buttons`` reports it, leading buttons first: its ``index``, its ``stable_id`` (the button's own), the geometry of its ``button``, ``button_glyph`` and ``button_label`` parts, and its states.
    * - :cpp:class:`ButtonTextBoxCapabilities <gui_forms::ButtonTextBoxCapabilities>`
      - Every ButtonTextBox capability, in the order the declaring class takes them.
    * - :cpp:class:`ButtonTextBoxPlaceholderTextCapability <gui_forms::ButtonTextBoxPlaceholderTextCapability>`
@@ -79,7 +79,7 @@ Related types
    * - :cpp:class:`MaskedTextBox::Parts <gui_forms::MaskedTextBox::Parts>`
      - Stage T1 anatomy, as dot members.
    * - :cpp:class:`MaskedTextBox::States <gui_forms::MaskedTextBox::States>`
-     -  
+     - The states a :cpp:class:`MaskedTextBox <gui_forms::MaskedTextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``), ``read_only`` while ``read_only`` holds, and ``invalid`` or ``pending`` while ``Control::visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
    * - :cpp:class:`MaskedTextBoxAllowPromptAsInputCapability <gui_forms::MaskedTextBoxAllowPromptAsInputCapability>`
      - Whether the prompt character is accepted as input (AllowPromptAsInput); a view onto the provider.
    * - :cpp:class:`MaskedTextBoxAsciiOnlyCapability <gui_forms::MaskedTextBoxAsciiOnlyCapability>`
@@ -113,15 +113,15 @@ Related types
    * - :cpp:class:`MaskValidation <gui_forms::MaskValidation>`
      - One run of the validation hook (Windows Forms' TypeValidationCompleted).
    * - :cpp:class:`RichTextBox::Item <gui_forms::RichTextBox::Item>`
-     -  
+     - One control-bar button as ``RichTextBox::realized_items`` reports it, left to right while the bar is shown: its ``index``, its ``stable_id``, which ``button`` it is, the geometry of its ``button``, ``button_label`` and ``button_glyph`` parts (the glyph is the heading button's drop-down arrow), and its states.
    * - :cpp:class:`RichTextBox::ItemParts <gui_forms::RichTextBox::ItemParts>`
      - A bar button's parts: its face, its label and, on the heading button, the drop-down arrow.
    * - :cpp:class:`RichTextBox::ItemStates <gui_forms::RichTextBox::ItemStates>`
-     -  
+     - One control-bar button's states: ``hot``, ``pressed``, ``checked`` (its format holds for the selection), ``indeterminate`` (its format holds for part of the selection), ``disabled`` (the box is read-only or disabled) and ``open`` (the heading button while its menu is open).
    * - :cpp:class:`RichTextBox::Parts <gui_forms::RichTextBox::Parts>`
      - Stage T1 anatomy, as dot members: TextBox's parts and the bar.
    * - :cpp:class:`RichTextBox::States <gui_forms::RichTextBox::States>`
-     -  
+     - The states a :cpp:class:`RichTextBox <gui_forms::RichTextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``) and ``read_only``, ``invalid`` and ``pending``.
    * - :cpp:class:`RichTextBoxAcceptsTabCapability <gui_forms::RichTextBoxAcceptsTabCapability>`
      - Whether Tab inserts a tab (AcceptsTab); off (the default), Tab moves the focus.
    * - :cpp:class:`RichTextBoxCapabilities <gui_forms::RichTextBoxCapabilities>`
@@ -153,7 +153,7 @@ Related types
    * - :cpp:class:`TextBox::Parts <gui_forms::TextBox::Parts>`
      - Stage T1 anatomy, as dot members.
    * - :cpp:class:`TextBox::States <gui_forms::TextBox::States>`
-     -  
+     - The states a :cpp:class:`TextBox <gui_forms::TextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``), ``read_only`` while the box is read-only, and ``invalid`` or ``pending`` while ``Control::visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
    * - :cpp:class:`TextBoxAcceptsEnterCapability <gui_forms::TextBoxAcceptsEnterCapability>`
      - In a single-line box Enter is the box's own only while it has something to accept: an open suggestion list or appended completion, or an input-method composition; otherwise Enter goes on to the containers and the window's accept button.
    * - :cpp:class:`TextBoxAcceptsEscapeCapability <gui_forms::TextBoxAcceptsEscapeCapability>`
@@ -211,15 +211,15 @@ Related types
    * - :cpp:class:`Token <gui_forms::Token>`
      - One accepted entry.
    * - :cpp:class:`TokenBox::Item <gui_forms::TokenBox::Item>`
-     -  
+     - One token laid out inside a :cpp:class:`TokenBox <gui_forms::TokenBox>`, as ``realized_items`` reports it, first to last: its ``id``, its ``index`` in the token list, its ``stable_id``, the geometry of its ``token_face``, ``token_label``, ``token_close`` and ``token_focus`` parts, and its states.
    * - :cpp:class:`TokenBox::ItemParts <gui_forms::TokenBox::ItemParts>`
-     -  
+     - The parts of one token: ``token_face``, its chip; ``token_label``, its text; ``token_close``, its remove button; and ``token_focus``, its focus cue.
    * - :cpp:class:`TokenBox::ItemStates <gui_forms::TokenBox::ItemStates>`
-     -  
+     - One token's states: ``selected``, ``hot`` and ``focus_visible``.
    * - :cpp:class:`TokenBox::Parts <gui_forms::TokenBox::Parts>`
      - Stage T1 anatomy, as dot members.
    * - :cpp:class:`TokenBox::States <gui_forms::TokenBox::States>`
-     -  
+     - The states a :cpp:class:`TokenBox <gui_forms::TokenBox>` publishes, read with ``states()``: ``normal``, ``enabled``, ``disabled``, ``focused`` and ``focus_visible``, as every control publishes them.
    * - :cpp:class:`TokenBoxAutoCompleteCustomSourceCapability <gui_forms::TokenBoxAutoCompleteCustomSourceCapability>`
      - The candidate list used when auto_complete_source is custom_source; null for none.
    * - :cpp:class:`TokenBoxAutoCompleteModeCapability <gui_forms::TokenBoxAutoCompleteModeCapability>`
@@ -251,6 +251,8 @@ Related types
 
    ``#include <gui_forms/controls/button_text_box.hpp>`` (:src:`source <include/gui_forms/controls/button_text_box.hpp>`)
 
+   One edit button's states in a :cpp:class:`ButtonTextBox <gui_forms::ButtonTextBox>`: ``hot``, ``pressed`` and ``disabled``.
+
    .. cpp:member:: bool hot
 
    .. cpp:member:: bool pressed
@@ -278,6 +280,8 @@ Related types
 .. cpp:struct:: ButtonTextBox::RealizedButton final
 
    ``#include <gui_forms/controls/button_text_box.hpp>`` (:src:`source <include/gui_forms/controls/button_text_box.hpp>`)
+
+   One visible edit button as ``ButtonTextBox::realized_buttons`` reports it, leading buttons first: its ``index``, its ``stable_id`` (the button's own), the geometry of its ``button``, ``button_glyph`` and ``button_label`` parts, and its states.
 
    .. cpp:member:: std::size_t index
 
@@ -323,7 +327,11 @@ Related types
 
    .. cpp:function:: static void assign(ButtonTextBoxPlaceholderTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).placeholder_text = value``: the declaring control stores the value in the inner editor's placeholder; the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const ButtonTextBoxPlaceholderTextCapability& capability)
+
+      Runs the read ``(*control).placeholder_text.read()`` and returns the current value from the inner editor's placeholder.
 
    .. cpp:member:: PropertyView<std::string, ButtonTextBoxPlaceholderTextCapability<Declaring>> placeholder_text
 
@@ -340,7 +348,11 @@ Related types
 
    .. cpp:function:: static void assign(ButtonTextBoxReadOnlyCapability& capability, bool incoming)
 
+      Runs the write ``(*control).read_only = value``: the declaring control stores the value in the inner editor's read-only setting; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const ButtonTextBoxReadOnlyCapability& capability)
+
+      Runs the read ``(*control).read_only.read()`` and returns the current value from the inner editor's read-only setting.
 
    .. cpp:member:: PropertyView<bool, ButtonTextBoxReadOnlyCapability<Declaring>> read_only
 
@@ -357,7 +369,11 @@ Related types
 
    .. cpp:function:: static void assign(ButtonTextBoxTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).text = value``: the declaring control stores the value in the inner editor's text (a change raises ``text_changed``); the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const ButtonTextBoxTextCapability& capability)
+
+      Runs the read ``(*control).text.read()`` and returns the current value from the inner editor's text.
 
    .. cpp:member:: PropertyView<std::string, ButtonTextBoxTextCapability<Declaring>> text
 
@@ -373,6 +389,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(DelimitersCapability& capability, std::string incoming)
+
+      Runs the write ``(*control).delimiters = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Anything but ASCII punctuation and the space throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, DelimitersCapability<Declaring>> delimiters
 
@@ -459,6 +477,8 @@ Related types
 
    .. cpp:function:: bool succeeded() const noexcept
 
+      Whether the edit was applied: true when ``hint`` is :cpp:enumerator:`MaskResultHint::success <gui_forms::MaskResultHint::success>` or :cpp:enumerator:`MaskResultHint::character_escaped <gui_forms::MaskResultHint::character_escaped>`.
+
    .. cpp:member:: MaskResultHint hint
 
       Default: ``{MaskResultHint::success}``.
@@ -486,6 +506,8 @@ Related types
 .. cpp:struct:: MaskedTextBox::States final
 
    ``#include <gui_forms/controls/masked_text_box.hpp>`` (:src:`source <include/gui_forms/controls/masked_text_box.hpp>`)
+
+   The states a :cpp:class:`MaskedTextBox <gui_forms::MaskedTextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``), ``read_only`` while ``read_only`` holds, and ``invalid`` or ``pending`` while ``Control::visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
 
    .. cpp:member:: bool normal
 
@@ -520,7 +542,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxAllowPromptAsInputCapability& capability, bool incoming)
 
+      Runs the write ``(*control).allow_prompt_as_input = value``: the declaring control stores the value in its mask provider; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const MaskedTextBoxAllowPromptAsInputCapability& capability)
+
+      Runs the read ``(*control).allow_prompt_as_input.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<bool, MaskedTextBoxAllowPromptAsInputCapability<Declaring>> allow_prompt_as_input
 
@@ -537,7 +563,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxAsciiOnlyCapability& capability, bool incoming)
 
+      Runs the write ``(*control).ascii_only = value``: the declaring control stores the value in its mask provider; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const MaskedTextBoxAsciiOnlyCapability& capability)
+
+      Runs the read ``(*control).ascii_only.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<bool, MaskedTextBoxAsciiOnlyCapability<Declaring>> ascii_only
 
@@ -617,7 +647,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxCultureCapability& capability, MaskCulture incoming)
 
+      Runs the write ``(*control).culture = value``: the declaring control stores the value in its mask provider, keeping as much of the text as the mask takes; the cell keeps no copy.
+
    .. cpp:function:: static MaskCulture read(const MaskedTextBoxCultureCapability& capability)
+
+      Runs the read ``(*control).culture.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<MaskCulture, MaskedTextBoxCultureCapability<Declaring>> culture
 
@@ -634,7 +668,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxMaskCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).mask = value``: the declaring control stores the value in its mask provider, keeping as much of the text as the new mask takes and raising ``mask_changed`` (an invalid mask throws ``std::invalid_argument``); the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const MaskedTextBoxMaskCapability& capability)
+
+      Runs the read ``(*control).mask.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<std::string, MaskedTextBoxMaskCapability<Declaring>> mask
 
@@ -651,6 +689,8 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxOverwriteModeCapability& capability, bool incoming)
 
+      Runs the write ``(*control).overwrite_mode = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A change raises ``overwrite_mode_changed``.
+
    .. cpp:member:: PropertyCell<bool, MaskedTextBoxOverwriteModeCapability<Declaring>> overwrite_mode
 
 .. cpp:namespace:: gui_forms
@@ -666,7 +706,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxPromptCharacterCapability& capability, char32_t incoming)
 
+      Runs the write ``(*control).prompt_character = value``: the declaring control stores the value in its mask provider (an unusable character throws ``std::invalid_argument``); the cell keeps no copy.
+
    .. cpp:function:: static char32_t read(const MaskedTextBoxPromptCharacterCapability& capability)
+
+      Runs the read ``(*control).prompt_character.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<char32_t, MaskedTextBoxPromptCharacterCapability<Declaring>> prompt_character
 
@@ -683,6 +727,8 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxReadOnlyCapability& capability, bool incoming)
 
+      Runs the write ``(*control).read_only = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. The editor follows the new value.
+
    .. cpp:member:: PropertyCell<bool, MaskedTextBoxReadOnlyCapability<Declaring>> read_only
 
 .. cpp:namespace:: gui_forms
@@ -697,6 +743,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(MaskedTextBoxRejectInputOnFirstFailureCapability& capability, bool incoming)
+
+      Runs the write ``(*control).reject_input_on_first_failure = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, MaskedTextBoxRejectInputOnFirstFailureCapability<Declaring>> reject_input_on_first_failure
 
@@ -713,7 +761,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxResetOnPromptCapability& capability, bool incoming)
 
+      Runs the write ``(*control).reset_on_prompt = value``: the declaring control stores the value in its mask provider; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const MaskedTextBoxResetOnPromptCapability& capability)
+
+      Runs the read ``(*control).reset_on_prompt.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<bool, MaskedTextBoxResetOnPromptCapability<Declaring>> reset_on_prompt
 
@@ -730,7 +782,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxResetOnSpaceCapability& capability, bool incoming)
 
+      Runs the write ``(*control).reset_on_space = value``: the declaring control stores the value in its mask provider; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const MaskedTextBoxResetOnSpaceCapability& capability)
+
+      Runs the read ``(*control).reset_on_space.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<bool, MaskedTextBoxResetOnSpaceCapability<Declaring>> reset_on_space
 
@@ -747,7 +803,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxSkipLiteralsCapability& capability, bool incoming)
 
+      Runs the write ``(*control).skip_literals = value``: the declaring control stores the value in its mask provider; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const MaskedTextBoxSkipLiteralsCapability& capability)
+
+      Runs the read ``(*control).skip_literals.read()`` and returns the current value from its mask provider.
 
    .. cpp:member:: PropertyView<bool, MaskedTextBoxSkipLiteralsCapability<Declaring>> skip_literals
 
@@ -764,7 +824,11 @@ Related types
 
    .. cpp:function:: static void assign(MaskedTextBoxTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).text = value``: the declaring control stores the value by clearing the box and placing the text from the first position, as ``place_text`` does; refused text leaves the box unchanged and raises ``mask_input_rejected`` instead of throwing; the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const MaskedTextBoxTextCapability& capability)
+
+      Runs the read ``(*control).text.read()`` and returns the current value from its mask provider, in ``text_mask_format`` (under an empty mask, the editor's text).
 
    .. cpp:member:: PropertyView<std::string, MaskedTextBoxTextCapability<Declaring>> text
 
@@ -780,6 +844,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(MaskedTextBoxTextMaskFormatCapability& capability, MaskTextFormat incoming)
+
+      Runs the write ``(*control).text_mask_format = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. An unknown format throws ``std::invalid_argument``; a change raises ``text_changed`` when ``text`` changes.
 
    .. cpp:member:: PropertyCell<MaskTextFormat, MaskedTextBoxTextMaskFormatCapability<Declaring>> text_mask_format
 
@@ -827,6 +893,8 @@ Related types
 
    ``#include <gui_forms/controls/rich_text_box.hpp>`` (:src:`source <include/gui_forms/controls/rich_text_box.hpp>`)
 
+   One control-bar button as ``RichTextBox::realized_items`` reports it, left to right while the bar is shown: its ``index``, its ``stable_id``, which ``button`` it is, the geometry of its ``button``, ``button_label`` and ``button_glyph`` parts (the glyph is the heading button's drop-down arrow), and its states.
+
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
@@ -858,6 +926,8 @@ Related types
 .. cpp:struct:: RichTextBox::ItemStates final
 
    ``#include <gui_forms/controls/rich_text_box.hpp>`` (:src:`source <include/gui_forms/controls/rich_text_box.hpp>`)
+
+   One control-bar button's states: ``hot``, ``pressed``, ``checked`` (its format holds for the selection), ``indeterminate`` (its format holds for part of the selection), ``disabled`` (the box is read-only or disabled) and ``open`` (the heading button while its menu is open).
 
    .. cpp:member:: bool hot
 
@@ -903,6 +973,8 @@ Related types
 
    ``#include <gui_forms/controls/rich_text_box.hpp>`` (:src:`source <include/gui_forms/controls/rich_text_box.hpp>`)
 
+   The states a :cpp:class:`RichTextBox <gui_forms::RichTextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``) and ``read_only``, ``invalid`` and ``pending``.
+
    .. cpp:member:: bool normal
 
    .. cpp:member:: bool pressed
@@ -935,6 +1007,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RichTextBoxAcceptsTabCapability& capability, bool incoming)
+
+      Runs the write ``(*control).accepts_tab = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, RichTextBoxAcceptsTabCapability<Declaring>> accepts_tab
 
@@ -991,6 +1065,8 @@ Related types
 
    .. cpp:function:: static void assign(RichTextBoxControlBarVisibleCapability& capability, bool incoming)
 
+      Runs the write ``(*control).control_bar_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A change closes the heading menu.
+
    .. cpp:member:: PropertyCell<bool, RichTextBoxControlBarVisibleCapability<Declaring>> control_bar_visible
 
       Default: ``{true}``.
@@ -1008,7 +1084,11 @@ Related types
 
    .. cpp:function:: static void assign(RichTextBoxReadOnlyCapability& capability, bool incoming)
 
+      Runs the write ``(*control).read_only = value``: the declaring control stores the value in the editing engine; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const RichTextBoxReadOnlyCapability& capability)
+
+      Runs the read ``(*control).read_only.read()`` and returns the current value from the editing engine.
 
    .. cpp:member:: PropertyView<bool, RichTextBoxReadOnlyCapability<Declaring>> read_only
 
@@ -1025,7 +1105,11 @@ Related types
 
    .. cpp:function:: static void assign(RichTextBoxTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).text = value``: the declaring control stores the value by replacing the document with markdown that reads back as that text, clearing the history and raising ``content_changed``, ``text_changed`` when the plain text changes, then ``selection_changed`` (invalid UTF-8 throws ``std::invalid_argument``; text past ``maximum_bytes`` throws ``std::length_error``); the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const RichTextBoxTextCapability& capability)
+
+      Runs the read ``(*control).text.read()`` and returns the document's plain text: its blocks with the markup removed, joined by line feeds.
 
    .. cpp:member:: PropertyView<std::string, RichTextBoxTextCapability<Declaring>> text
 
@@ -1041,6 +1125,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RichTextBoxWordWrapCapability& capability, bool incoming)
+
+      Runs the write ``(*control).word_wrap = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, RichTextBoxWordWrapCapability<Declaring>> word_wrap
 
@@ -1119,6 +1205,8 @@ Related types
 
    .. cpp:function:: static void assign(SearchFieldBusyCapability& capability, bool incoming)
 
+      Runs the write ``(*control).busy = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<bool, SearchFieldBusyCapability<Declaring>> busy
 
 .. cpp:namespace:: gui_forms
@@ -1161,7 +1249,11 @@ Related types
 
    .. cpp:function:: static void assign(SearchFieldPlaceholderTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).placeholder_text = value``: the declaring control stores the value in the inner editor's placeholder; the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const SearchFieldPlaceholderTextCapability& capability)
+
+      Runs the read ``(*control).placeholder_text.read()`` and returns the current value from the inner editor's placeholder.
 
    .. cpp:member:: PropertyView<std::string, SearchFieldPlaceholderTextCapability<Declaring>> placeholder_text
 
@@ -1177,6 +1269,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(SearchFieldSearchDelayCapability& capability, std::chrono::milliseconds incoming)
+
+      Runs the write ``(*control).search_delay = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A negative delay or one over 10 s throws ``std::invalid_argument``; a change applies to the next edit.
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, SearchFieldSearchDelayCapability<Declaring>> search_delay
 
@@ -1195,7 +1289,11 @@ Related types
 
    .. cpp:function:: static void assign(SearchFieldTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).text = value``: the declaring control stores the value in the inner editor's text (a change raises ``text_changed`` and, after ``search_delay``, ``search_requested``); the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const SearchFieldTextCapability& capability)
+
+      Runs the read ``(*control).text.read()`` and returns the current value from the inner editor's text.
 
    .. cpp:member:: PropertyView<std::string, SearchFieldTextCapability<Declaring>> text
 
@@ -1239,6 +1337,8 @@ Related types
 
    ``#include <gui_forms/controls/text_box.hpp>`` (:src:`source <include/gui_forms/controls/text_box.hpp>`)
 
+   The states a :cpp:class:`TextBox <gui_forms::TextBox>` publishes, read with ``states()``: those of :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (``normal``, ``pressed``, ``captured``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``), ``read_only`` while the box is read-only, and ``invalid`` or ``pending`` while ``Control::visual_status`` is :cpp:enumerator:`ControlVisualStatus::invalid <gui_forms::ControlVisualStatus::invalid>` or :cpp:enumerator:`ControlVisualStatus::pending <gui_forms::ControlVisualStatus::pending>`.
+
    .. cpp:member:: bool normal
 
    .. cpp:member:: bool pressed
@@ -1272,6 +1372,8 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxAcceptsEnterCapability& capability, bool incoming)
 
+      Runs the write ``(*control).accepts_enter = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<bool, TextBoxAcceptsEnterCapability<Declaring>> accepts_enter
 
 .. cpp:namespace:: gui_forms
@@ -1286,6 +1388,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextBoxAcceptsEscapeCapability& capability, bool incoming)
+
+      Runs the write ``(*control).accepts_escape = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, TextBoxAcceptsEscapeCapability<Declaring>> accepts_escape
 
@@ -1302,6 +1406,8 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxAcceptsTabCapability& capability, bool incoming)
 
+      Runs the write ``(*control).accepts_tab = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<bool, TextBoxAcceptsTabCapability<Declaring>> accepts_tab
 
 .. cpp:namespace:: gui_forms
@@ -1317,6 +1423,8 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxAutoCompleteCaseSensitiveCapability& capability, bool incoming)
 
+      Runs the write ``(*control).auto_complete_case_sensitive = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<bool, TextBoxAutoCompleteCaseSensitiveCapability<Declaring>> auto_complete_case_sensitive
 
 .. cpp:namespace:: gui_forms
@@ -1331,6 +1439,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextBoxAutoCompleteCustomSourceCapability& capability, std::shared_ptr<AutoCompleteStringCollection> incoming)
+
+      Runs the write ``(*control).auto_complete_custom_source = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Null throws ``std::invalid_argument``; the box shares the collection it is given.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<AutoCompleteStringCollection>, TextBoxAutoCompleteCustomSourceCapability<Declaring>> auto_complete_custom_source
 
@@ -1349,6 +1459,8 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxAutoCompleteModeCapability& capability, AutoCompleteMode incoming)
 
+      Runs the write ``(*control).auto_complete_mode = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<AutoCompleteMode, TextBoxAutoCompleteModeCapability<Declaring>> auto_complete_mode
 
       Default: ``{AutoCompleteMode::none}``.
@@ -1365,6 +1477,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextBoxAutoCompleteSourceCapability& capability, AutoCompleteSource incoming)
+
+      Runs the write ``(*control).auto_complete_source = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. :cpp:enumerator:`AutoCompleteSource::list_items <gui_forms::AutoCompleteSource::list_items>` throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<AutoCompleteSource, TextBoxAutoCompleteSourceCapability<Declaring>> auto_complete_source
 
@@ -1471,7 +1585,11 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxMaximumLengthCapability& capability, std::size_t incoming)
 
+      Runs the write ``(*control).maximum_length = value``: the declaring control stores the value in the editing engine without truncating the text (more than 16 Mi throws ``std::out_of_range``); the cell keeps no copy.
+
    .. cpp:function:: static std::size_t read(const TextBoxMaximumLengthCapability& capability)
+
+      Runs the read ``(*control).maximum_length.read()`` and returns the current value from the editing engine; zero admits any text that fits the store.
 
    .. cpp:member:: PropertyView<std::size_t, TextBoxMaximumLengthCapability<Declaring>> maximum_length
 
@@ -1488,6 +1606,8 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxMultilineCapability& capability, bool incoming)
 
+      Runs the write ``(*control).multiline = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Turning it on throws ``std::invalid_argument`` for a password box or a text multiline editing refuses.
+
    .. cpp:member:: PropertyCell<bool, TextBoxMultilineCapability<Declaring>> multiline
 
 .. cpp:namespace:: gui_forms
@@ -1502,6 +1622,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextBoxNewlineSequenceCapability& capability, std::string incoming)
+
+      Runs the write ``(*control).newline_sequence = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Anything but LF, CR or CRLF throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, TextBoxNewlineSequenceCapability<Declaring>> newline_sequence
 
@@ -1520,6 +1642,8 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxPasswordCharacterCapability& capability, char32_t incoming)
 
+      Runs the write ``(*control).password_character = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. In a multiline box, or for anything but ``U'\0'`` or one printable Unicode scalar, throws ``std::invalid_argument``.
+
    .. cpp:member:: PropertyCell<char32_t, TextBoxPasswordCharacterCapability<Declaring>> password_character
 
 .. cpp:namespace:: gui_forms
@@ -1534,6 +1658,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextBoxPlaceholderTextCapability& capability, std::string incoming)
+
+      Runs the write ``(*control).placeholder_text = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Invalid UTF-8 throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, TextBoxPlaceholderTextCapability<Declaring>> placeholder_text
 
@@ -1550,7 +1676,11 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxReadOnlyCapability& capability, bool incoming)
 
+      Runs the write ``(*control).read_only = value``: the declaring control stores the value in the editing engine, ending any completion; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const TextBoxReadOnlyCapability& capability)
+
+      Runs the read ``(*control).read_only.read()`` and returns the current value from the editing engine.
 
    .. cpp:member:: PropertyView<bool, TextBoxReadOnlyCapability<Declaring>> read_only
 
@@ -1566,6 +1696,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextBoxTextAlignmentCapability& capability, HorizontalAlignment incoming)
+
+      Runs the write ``(*control).text_alignment = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, TextBoxTextAlignmentCapability<Declaring>> text_alignment
 
@@ -1584,7 +1716,11 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).text = value``: the declaring control stores the value in the editing engine, ending any completion and composition, starting a new history, scrolling to the start and raising ``text_changed``, then ``selection_changed`` (``maximum_length`` does not truncate it; a multiline box refuses invalid UTF-8, more than 1 MiB or a line over 4096 bytes with ``std::invalid_argument``); the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const TextBoxTextCapability& capability)
+
+      Runs the read ``(*control).text.read()`` and returns the current value from the editing engine.
 
    .. cpp:member:: PropertyView<std::string, TextBoxTextCapability<Declaring>> text
 
@@ -1601,6 +1737,8 @@ Related types
 
    .. cpp:function:: static void assign(TextBoxUseSystemPasswordCharacterCapability& capability, bool incoming)
 
+      Runs the write ``(*control).use_system_password_character = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Turning it on in a multiline box throws ``std::invalid_argument``.
+
    .. cpp:member:: PropertyCell<bool, TextBoxUseSystemPasswordCharacterCapability<Declaring>> use_system_password_character
 
 .. cpp:namespace:: gui_forms
@@ -1615,6 +1753,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextBoxWordWrapCapability& capability, bool incoming)
+
+      Runs the write ``(*control).word_wrap = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, TextBoxWordWrapCapability<Declaring>> word_wrap
 
@@ -1687,6 +1827,8 @@ Related types
 
    .. cpp:function:: bool empty() const noexcept
 
+      Whether no layer holds a decoration.
+
    .. cpp:function:: bool changes_font() const noexcept
 
       Whether any decoration changes the font.
@@ -1708,13 +1850,19 @@ Related types
 
    .. cpp:function:: TextDecorationChange clear(TextDecorationLayer layer)
 
+      Removes every decoration of ``layer``, as :cpp:func:`replace <gui_forms::TextDecorations::replace>` with none does, and returns the range whose look changed.
+
    .. cpp:function:: TextDecorationChange clear_all()
+
+      Removes every layer and returns the union of their ranges, with ``layout`` set when any removed decoration changed the font. Ends every view :cpp:func:`items <gui_forms::TextDecorations::items>` lent.
 
    .. cpp:function:: void shift_for_edit(TextChange change)
 
       Follows one edit of the text: ranges after the edit shift; ranges the edit touches keep their outer bytes and take the replacement in (an insertion at a range's end joins it, one at its start does not); ranges the edit removes entirely are dropped.
 
    .. cpp:function:: TextDecorationLayer layer_at(std::size_t index) const
+
+      The layer at ``index`` in ascending layer order. An index at or past ``layer_count()`` throws ``std::out_of_range``.
 
    .. cpp:function:: BorrowedSpan<TextDecoration> items(TextDecorationLayer layer) const noexcept
 
@@ -1740,6 +1888,8 @@ Related types
       Whether the style changes the font (and therefore the layout).
 
    .. cpp:function:: bool empty() const noexcept
+
+      Whether the style sets no field, so it leaves its text as the layers under it draw it.
 
    .. cpp:member:: stxlib::Optional<TextInkRole> ink
 
@@ -1847,6 +1997,8 @@ Related types
 
    ``#include <gui_forms/controls/token_box.hpp>`` (:src:`source <include/gui_forms/controls/token_box.hpp>`)
 
+   One token laid out inside a :cpp:class:`TokenBox <gui_forms::TokenBox>`, as ``realized_items`` reports it, first to last: its ``id``, its ``index`` in the token list, its ``stable_id``, the geometry of its ``token_face``, ``token_label``, ``token_close`` and ``token_focus`` parts, and its states.
+
    .. cpp:member:: TokenId id
 
    .. cpp:member:: std::size_t index
@@ -1863,6 +2015,8 @@ Related types
 
    ``#include <gui_forms/controls/token_box.hpp>`` (:src:`source <include/gui_forms/controls/token_box.hpp>`)
 
+   The parts of one token: ``token_face``, its chip; ``token_label``, its text; ``token_close``, its remove button; and ``token_focus``, its focus cue.
+
    .. cpp:member:: PartGeometry token_face
 
    .. cpp:member:: PartGeometry token_label
@@ -1876,6 +2030,8 @@ Related types
 .. cpp:struct:: TokenBox::ItemStates final
 
    ``#include <gui_forms/controls/token_box.hpp>`` (:src:`source <include/gui_forms/controls/token_box.hpp>`)
+
+   One token's states: ``selected``, ``hot`` and ``focus_visible``.
 
    .. cpp:member:: bool selected
 
@@ -1905,6 +2061,8 @@ Related types
 
    ``#include <gui_forms/controls/token_box.hpp>`` (:src:`source <include/gui_forms/controls/token_box.hpp>`)
 
+   The states a :cpp:class:`TokenBox <gui_forms::TokenBox>` publishes, read with ``states()``: ``normal``, ``enabled``, ``disabled``, ``focused`` and ``focus_visible``, as every control publishes them.
+
    .. cpp:member:: bool normal
 
    .. cpp:member:: bool enabled
@@ -1928,7 +2086,11 @@ Related types
 
    .. cpp:function:: static void assign(TokenBoxAutoCompleteCustomSourceCapability& capability, std::shared_ptr<AutoCompleteStringCollection> incoming)
 
+      Runs the write ``(*control).auto_complete_custom_source = value``: the declaring control stores the value in the inner editor's auto-complete settings; the cell keeps no copy.
+
    .. cpp:function:: static std::shared_ptr<AutoCompleteStringCollection> read(const TokenBoxAutoCompleteCustomSourceCapability& capability)
+
+      Runs the read ``(*control).auto_complete_custom_source.read()`` and returns the current value from the inner editor's auto-complete settings; null for none.
 
    .. cpp:member:: PropertyView<std::shared_ptr<AutoCompleteStringCollection>, TokenBoxAutoCompleteCustomSourceCapability<Declaring>> auto_complete_custom_source
 
@@ -1945,7 +2107,11 @@ Related types
 
    .. cpp:function:: static void assign(TokenBoxAutoCompleteModeCapability& capability, AutoCompleteMode incoming)
 
+      Runs the write ``(*control).auto_complete_mode = value``: the declaring control stores the value in the inner editor's auto-complete settings (:cpp:enumerator:`AutoCompleteSource::list_items <gui_forms::AutoCompleteSource::list_items>` throws ``std::invalid_argument``); the cell keeps no copy.
+
    .. cpp:function:: static AutoCompleteMode read(const TokenBoxAutoCompleteModeCapability& capability)
+
+      Runs the read ``(*control).auto_complete_mode.read()`` and returns the current value from the inner editor's auto-complete settings.
 
    .. cpp:member:: PropertyView<AutoCompleteMode, TokenBoxAutoCompleteModeCapability<Declaring>> auto_complete_mode
 
@@ -1962,7 +2128,11 @@ Related types
 
    .. cpp:function:: static void assign(TokenBoxAutoCompleteSourceCapability& capability, AutoCompleteSource incoming)
 
+      Runs the write ``(*control).auto_complete_source = value``: the declaring control stores the value in the inner editor's auto-complete settings; the cell keeps no copy.
+
    .. cpp:function:: static AutoCompleteSource read(const TokenBoxAutoCompleteSourceCapability& capability)
+
+      Runs the read ``(*control).auto_complete_source.read()`` and returns the current value from the inner editor's auto-complete settings.
 
    .. cpp:member:: PropertyView<AutoCompleteSource, TokenBoxAutoCompleteSourceCapability<Declaring>> auto_complete_source
 

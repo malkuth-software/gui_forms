@@ -18,6 +18,13 @@ snapshot
     `read_acquires` counts, the `last_read_generation` sampled by a renderer,
     and whether a write lease is active, a frame exists and the previous
     epoch's frame is being carried.
+presentation_record
+    What the window's presenter last reported for this surface
+    (`LivePresentationRecord`): the display timing its tick was phased to
+    (refresh period, last vertical blank and timing source), the newest
+    generation it put on the screen, and the number of reports so far, one
+    per present tick that showed the surface. A producer reads it from any
+    thread to pace itself to the display.
 
 Methods
 -------
@@ -52,6 +59,13 @@ try_acquire_write
     written into it: an older frame, or zeros. Pass true to start from a copy
     of the newest publication, as you must when you publish only a damaged
     rectangle.
+notify_presented
+    Used by the window's presenter, not by applications: after a present
+    tick that showed the surface, it reports the generation shown and the
+    display timing. The presented generation only grows; a late report of
+    an older frame still counts as a tick. Buffers the presenter showed
+    before go back to the producer, every waiting pacer wakes, and each
+    presented wake is called on the presenter's thread.
 acquire_for_presentation
     Used by the window's presenter, not by applications. It acquires the
     newest frame and takes the damage accumulated since that presenter's
@@ -61,7 +75,8 @@ connect_presentation_wake
     that runs after every publication and every reconfiguration, on the thread
     that made it, once the surface's lock is released. It may only signal,
     for example post work to a dispatcher; it must not paint or touch
-    controls. Exceptions it throws are ignored. The returned
+    controls. An exception it throws is a defect: GUI.Forms writes the
+    report to standard error and ends the process. The returned
     `LiveSurfaceWakeConnection` disconnects when destroyed; an empty callback
     returns an unconnected one.
 
@@ -99,7 +114,7 @@ released.
 
 Examples
 --------
-Create an opaque surface in the host's pixel order, publish one grey frame and
+Create an opaque surface in the host's pixel order, publish one gray frame and
 read it back:
 
 .. code-block:: cpp

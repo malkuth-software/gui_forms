@@ -28,6 +28,14 @@ semantic_role : default ``SemanticRole::image``
 background : default ``Color::rgba(0, 0, 0, 0)``
     Fill drawn over the whole surface before the paint callback runs. The
     default is fully transparent.
+parts
+    The geometry of the published parts, as fields: `region`; `face`, the
+    `background` fill over the client area, present only while
+    `background` is not fully transparent; and `focus`. The application's
+    drawing is not a part.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`.
 
 Methods
 -------

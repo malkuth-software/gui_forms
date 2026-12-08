@@ -91,15 +91,29 @@ gui_forms::Window
          The client area's least size in logical units (Form.MinimumSize); zero each way keeps the window's own minimum. Each extent finite, 0 to 32768 (else std::invalid_argument).
 
       **cursor_metrics** : ``CursorMetrics``, read-only
+         The window's cursor identity: its cursor window ID, a generation that
+         advances when the client size or scale changes, the client size in
+         logical units and the scale. :cpp:func:`warp_cursor <gui_forms::Window::warp_cursor>` takes it, so a warp computed
+         for an old size or scale is refused as stale. Empty off the UI thread.
 
       **cursor_capabilities** : ``CursorCapabilities``, read-only
+         What the host can do with the pointer cursor: hide it, warp it. Both
+         false without a host or off the UI thread.
 
       **band_snapshot** : ``WindowBandSnapshot``, read-only
+         The window's outer band as it stands: whether it is declared and
+         reserved, the reserved widths per edge in logical units, its options and
+         appearance, the color the strips draw now, whether a flash runs, and the
+         corners it follows.
 
       **shaping_report** : ``WindowShapingReport``, read-only
          What the attached host lets the band rely on (WindowShapingReport): its corner and state reports, the corner shapes it may give, and the window's preference, corners and full-screen state now. Without a host, host_attached is false and only the window's own fields are filled. UI thread.
 
       **corner_preference** : ``WindowCornerPreference``
+         The corner shape the window asks its host for (:cpp:func:`set_corner_preference <gui_forms::Window::set_corner_preference>`).
+         The band follows the corners the host reports, not the preference; a
+         host without :cpp:enumerator:`HostCapability::window_corners <gui_forms::HostCapability::window_corners>` reports unknown corners
+         and the band draws square.
 
       **presentation_availability** : ``PresentationAvailability``, read-only
          The availability record: the host's declaration and the live lease.
@@ -108,12 +122,15 @@ gui_forms::Window
          Reports whether durable live-layer registrations keep a native display clock relevant.
 
       **popup_windows_available** : ``bool``, read-only
+         Whether the run can open warm Popup windows for this window: false
+         without a run, on a host without popup windows, or after a host refusal.
+         The caller then opens an overlay instead.
 
       **popup_windows_translucent** : ``bool``, read-only
          Whether this window's popup windows are translucent now: false on a run whose host draws them opaque (X11 without a compositing manager), where content shown in them casts no shadow and does not fade. The answer follows what this run's popup windows were really granted once one has opened: open the slot first (prepare_popup_window) so that content sized for its shadow fits the window that shows it.
 
       **host_close_reason** : ``stxlib::Optional<HostCloseReason>``, read-only
-         Why the host closed this window (the accepted HostClosedEvent's reason: the user, the program, the session ending, a quit), once it has; empty until then. Readable from the window's closed callback (ApplicationWindowOptions::closed). Set only by HostSession. ic: Fails empty (before the host session accepts the closed event (states constructed, attached, ic: close_authorized)), unchanged. Returns stxlib::Optional<HostCloseReason>, owned by the caller.
+         Why the host closed this window (the accepted HostClosedEvent's reason: the user, the program, the session ending, a quit), once it has; empty until then. Readable from the window's closed callback (ApplicationWindowOptions::closed). Set only by HostSession.
 
       **host_lifecycle_phase** : ``HostLifecyclePhase``, read-only
          The phase of the host session that drives this window (IC3, the window's public state query): constructed until a host attaches, then attached, close_authorized, closed and shutdown, as HostSession::snapshot().phase reports it; constructed for a window no host drives. Set only by HostSession; a window outlives its session's last phase write (shutdown is the session's, after which the window stays at the phase it had when its session ended without it).
@@ -123,6 +140,7 @@ gui_forms::Window
          was made, or the application was destroyed first.
 
       **toast_visible** : ``bool``, read-only
+         Whether a toast shows (:cpp:func:`show_toast <gui_forms::Window::show_toast>`).
 
       **toast_content** : ``Control::Ptr``, read-only
          The content of the toast that shows, or null.
@@ -145,9 +163,23 @@ gui_forms::Window
       **title_note** : ``char*``
          The note shown now; empty for none. Valid until the next set_title_note.
 
-      **content_wash** : ``double``
+      **content_wash** : ``double``, default ``1.0``
+         The saturation the window's content draws with: 1 draws it as it is and
+         costs nothing; below 1 the root's paint group carries a saturate color
+         filter. The automation sets it while a model drives the window. The
+         band, overlays and popup windows keep their color; forced high contrast
+         draws no wash. :cpp:func:`set_content_wash <gui_forms::Window::set_content_wash>` clamps to [0, 1] and throws
+         ``std::invalid_argument`` for a value that is not finite; a change
+         repaints the whole window.
 
-      **model_veil** : ``bool``
+      **model_veil** : ``bool``, default ``false``
+         Whether the automation's veil shows: still gray stripes over the
+         window's control surfaces (buttons, fields, lists, scroll bars, tabs,
+         menus, toolbars), never over content such as a canvas or an image, with
+         the X cursor over the whole window, while a model holds control. The
+         window paints them once when they show and once when they go; forced
+         high contrast draws none. Captures leave the veil out unless
+         ``WindowCaptureOptions::include_model_sign`` asks for it.
 
       **model_veil_frames** : ``std::uint64_t``, read-only
          How many frames the veil's stripes have asked for: always 0, since they stand still (kept for the tests that check it).
@@ -173,6 +205,8 @@ gui_forms::Window
    :Events:
 
       **popup_window_closed** : ``Event<std::size_t>``
+         Raised with the slot number when the host closes a Popup window slot
+         that shows content.
 
       **toast_dismissed** : ``Event<const ToastDismissal&>``
          Raised after a toast closed, last in the operation that closed it.
@@ -191,7 +225,7 @@ gui_forms::Window
       :widths: 35 65
 
       * - :cpp:func:`begin_cursor_hidden <gui_forms::Window::begin_cursor_hidden>`
-        -  
+        - Hides the pointer cursor through the host for as long as the returned :cpp:class:`CursorHiddenLease <gui_forms::CursorHiddenLease>` lives, as a game or a full-screen view does.
       * - :cpp:func:`warp_cursor <gui_forms::Window::warp_cursor>`
         - Synchronous client-DIP placement.
       * - :cpp:func:`resize <gui_forms::Window::resize>`
@@ -207,7 +241,7 @@ gui_forms::Window
       * - :cpp:func:`declare_presentation <gui_forms::Window::declare_presentation>`
         - Called by a host when it attaches this window (stage DP).
       * - :cpp:func:`queue_live_surface_presentation <gui_forms::Window::queue_live_surface_presentation>`
-        -  
+        - Registers a :cpp:class:`LiveSurface <gui_forms::LiveSurface>` to be presented over an attached control: the host places the surface's frames in the control's area, clipped and under crossing overlays, without a paint of the window.
       * - :cpp:func:`withdraw_live_surface_presentation <gui_forms::Window::withdraw_live_surface_presentation>`
         - Withdraws the registration queue_live_surface_presentation made for ``control``, while it still holds ``surface``: the window stops placing that surface over the control and lets it go.
       * - :cpp:func:`note_live_surface_presented <gui_forms::Window::note_live_surface_presented>`
@@ -223,15 +257,15 @@ gui_forms::Window
       * - :cpp:func:`prepare_popup_window <gui_forms::Window::prepare_popup_window>`
         - Opens ``slot``'s Popup window now, hidden, when it is not open yet (it stays warm for the slot's shows).
       * - :cpp:func:`show_popup_window <gui_forms::Window::show_popup_window>`
-        -  
+        - Shows a live detached root as the whole client of a warm Popup window slot (below ``maximum_popup_windows``, 8; a menu uses its depth), at bounds in this window's client coordinates kept inside the monitor's work area, replacing content already shown there.
       * - :cpp:func:`move_popup_window <gui_forms::Window::move_popup_window>`
-        -  
+        - Moves a slot's Popup window to new bounds in this window's client coordinates.
       * - :cpp:func:`hide_popup_window <gui_forms::Window::hide_popup_window>`
-        -  
+        - Hides a slot's Popup window and takes its content out; the window stays open, hidden, for the slot's next show.
       * - :cpp:func:`popup_window_model <gui_forms::Window::popup_window_model>`
-        -  
+        - The :cpp:class:`Window <gui_forms::Window>` that models a slot's Popup while the slot shows, or null.
       * - :cpp:func:`shown_popup_window <gui_forms::Window::shown_popup_window>`
-        -  
+        - One of the windows this window shows over itself, by index: slots 0 to 7 are the Popup slots and index 8 is the tooltip's Splash window.
       * - :cpp:func:`forward_input_to_popup_window <gui_forms::Window::forward_input_to_popup_window>`
         - While ``slot`` is set, every key and text event this window receives is offered first to ``popup_window_model(*slot)``, and routed here only when that leaves it unhandled; none ends the forwarding.
       * - :cpp:func:`popup_work_area <gui_forms::Window::popup_work_area>`
@@ -249,7 +283,7 @@ gui_forms::Window
       * - :cpp:func:`bind_document_area <gui_forms::Window::bind_document_area>`
         - Binds the document area (a DockSite calls it when it attaches), or unbinds it (when it leaves; nothing for another area).
       * - :cpp:func:`unbind_document_area <gui_forms::Window::unbind_document_area>`
-        -  
+        - Unbinds the docking document area, as a :cpp:class:`DockSite <gui_forms::DockSite>` does when it leaves the window; nothing for an area that is not bound.
       * - :cpp:func:`snapshot_control <gui_forms::Window::snapshot_control>`
         - A picture of a control and its descendants as last laid out: their retained painting is replayed, every paint plane in order, into an offscreen framebuffer of the host's own CPU raster at the given scale, and the pixels are registered as one of the window's images (premultiplied BGRA).
       * - :cpp:func:`capture_window <gui_forms::Window::capture_window>`
@@ -261,7 +295,7 @@ gui_forms::Window
       * - :cpp:func:`take_damage <gui_forms::Window::take_damage>`
         - Runs pending layout, then returns and clears the accumulated damage of every paint plane.
       * - :cpp:func:`set_scale <gui_forms::Window::set_scale>`
-        -  
+        - Host only: sets the device pixels per logical unit after the native window moved to a display of another scale.
       * - :cpp:func:`set_band_appearance <gui_forms::Window::set_band_appearance>`
         - What the band shows: paint only, never a layout; only the four strips repaint.
       * - :cpp:func:`set_live_surface_pairing_listener <gui_forms::Window::set_live_surface_pairing_listener>`
@@ -269,7 +303,7 @@ gui_forms::Window
       * - :cpp:func:`set_live_surface_idle_wake_handler <gui_forms::Window::set_live_surface_idle_wake_handler>`
         - Native host idle handshake.
       * - :cpp:func:`set_live_surface_idle_waiting <gui_forms::Window::set_live_surface_idle_waiting>`
-        -  
+        - Host only: tells the window whether the host waits idle for live-surface frames.
       * - :cpp:func:`set_system_border_colour <gui_forms::Window::set_system_border_colour>`
         - The platform's own window border in ``colour``, or the system's colour for none (HostServices::apply_system_border_colour: Windows 11 colours its border, other hosts have none to colour).
       * - :cpp:func:`set_framebuffer_painter <gui_forms::Window::set_framebuffer_painter>`
@@ -319,7 +353,7 @@ gui_forms::Window
    :cpp:class:`DispatchOperation <gui_forms::DispatchOperation>`; later callbacks still run. Dropping the operation does
    not cancel the work; call ``DispatchOperation::cancel``. ``invoke`` from another
    thread throws ``std::logic_error`` when no host is running, and
-   :cpp:class:`DispatchCancelledError <gui_forms::DispatchCancelledError>` if the work is cancelled before it runs.
+   :cpp:class:`DispatchCancelledError <gui_forms::DispatchCancelledError>` if the work is canceled before it runs.
 
    A pointer event goes first to ``Control::on_pointer_preview`` on each control
    from the root down to the target; a handler that sets ``handled`` stops it
@@ -412,11 +446,11 @@ gui_forms::Window
 
    .. cpp:function:: explicit Window(Control::Ptr root, Size client_size = {})
 
-      ic: Returns Window, owned by the caller.
+      Returns Window, owned by the caller.
 
    .. cpp:function:: Window(Application& application, Control::Ptr root, Size client_size = {})
 
-      Joins :cpp:func:`application <gui_forms::Window::application>` explicitly, for a program that wants the dependency visible: std::logic_error off its thread or once closed. ic: Fails logic_error (off the application's thread, or once the application has closed), unchanged. Returns ic: Window, owned by the caller.
+      Joins :cpp:func:`application <gui_forms::Window::application>` explicitly, for a program that wants the dependency visible: std::logic_error off its thread or once closed.
 
    .. cpp:function:: Window(Control::Ptr root, Size client_size, ImageRegistryLimits image_limits)
 
@@ -424,7 +458,7 @@ gui_forms::Window
 
    .. cpp:function:: Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources)
 
-      Shares an application's image registry and theme with every other Window constructed with the same resources (stage DK decision 8): an ImageId, an ImageList and the theme hold in all of them, so a control subtree moved between them keeps its images. Null resources are std::invalid_argument; resources made on another thread are std::logic_error. The window takes the resources' current theme. ic: Fails invalid_argument (null resources), unchanged; logic_error (resources made on another thread), ic: unchanged. Returns Window, owned by the caller.
+      Shares an application's image registry and theme with every other Window constructed with the same resources (stage DK decision 8): an ImageId, an ImageList and the theme hold in all of them, so a control subtree moved between them keeps its images. Null resources are std::invalid_argument; resources made on another thread are std::logic_error. The window takes the resources' current theme.
 
 
    .. rubric:: Properties
@@ -479,9 +513,22 @@ gui_forms::Window
 
    .. cpp:function:: CursorMetrics cursor_metrics() const noexcept
 
+      The window's cursor identity: its cursor window ID, a generation that
+      advances when the client size or scale changes, the client size in
+      logical units and the scale. :cpp:func:`warp_cursor <gui_forms::Window::warp_cursor>` takes it, so a warp computed
+      for an old size or scale is refused as stale. Empty off the UI thread.
+
    .. cpp:function:: CursorCapabilities cursor_capabilities() const noexcept
 
+      What the host can do with the pointer cursor: hide it, warp it. Both
+      false without a host or off the UI thread.
+
    .. cpp:function:: WindowBandSnapshot band_snapshot() const noexcept
+
+      The window's outer band as it stands: whether it is declared and
+      reserved, the reserved widths per edge in logical units, its options and
+      appearance, the color the strips draw now, whether a flash runs, and the
+      corners it follows.
 
    .. cpp:function:: WindowShapingReport shaping_report() const
 
@@ -489,9 +536,14 @@ gui_forms::Window
 
    .. cpp:function:: WindowCornerPreference corner_preference() const noexcept
 
+      The corner shape the window asks its host for (:cpp:func:`set_corner_preference <gui_forms::Window::set_corner_preference>`).
+      The band follows the corners the host reports, not the preference; a
+      host without :cpp:enumerator:`HostCapability::window_corners <gui_forms::HostCapability::window_corners>` reports unknown corners
+      and the band draws square.
+
    .. cpp:function:: void set_corner_preference(WindowCornerPreference preference)
 
-      The corners this window asks its host for (owner, 2026-11-08, answer 4): sent at once while a host is attached, and when one attaches. The band follows what the host reports (band_snapshot().corners), not the preference: a host without HostCapability::window_corners reports unknown corners, and the band draws square. std::invalid_argument for a value outside the enumeration, changing nothing. UI thread.
+      Sets :cpp:func:`corner_preference <gui_forms::Window::corner_preference>`; see the property's description above.
 
    .. cpp:function:: PresentationAvailability presentation_availability() const noexcept
 
@@ -503,13 +555,17 @@ gui_forms::Window
 
    .. cpp:function:: bool popup_windows_available() const
 
+      Whether the run can open warm Popup windows for this window: false
+      without a run, on a host without popup windows, or after a host refusal.
+      The caller then opens an overlay instead.
+
    .. cpp:function:: bool popup_windows_translucent() const
 
       Whether this window's popup windows are translucent now: false on a run whose host draws them opaque (X11 without a compositing manager), where content shown in them casts no shadow and does not fade. The answer follows what this run's popup windows were really granted once one has opened: open the slot first (prepare_popup_window) so that content sized for its shadow fits the window that shows it.
 
    .. cpp:function:: stxlib::Optional<HostCloseReason> host_close_reason() const noexcept
 
-      Why the host closed this window (the accepted HostClosedEvent's reason: the user, the program, the session ending, a quit), once it has; empty until then. Readable from the window's closed callback (ApplicationWindowOptions::closed). Set only by HostSession. ic: Fails empty (before the host session accepts the closed event (states constructed, attached, ic: close_authorized)), unchanged. Returns stxlib::Optional<HostCloseReason>, owned by the caller.
+      Why the host closed this window (the accepted HostClosedEvent's reason: the user, the program, the session ending, a quit), once it has; empty until then. Readable from the window's closed callback (ApplicationWindowOptions::closed). Set only by HostSession.
 
    .. cpp:function:: HostLifecyclePhase host_lifecycle_phase() const noexcept
 
@@ -521,6 +577,8 @@ gui_forms::Window
       was made, or the application was destroyed first.
 
    .. cpp:function:: bool toast_visible() const noexcept
+
+      Whether a toast shows (:cpp:func:`show_toast <gui_forms::Window::show_toast>`).
 
    .. cpp:function:: Control::Ptr toast_content() const noexcept
 
@@ -556,15 +614,31 @@ gui_forms::Window
 
    .. cpp:function:: double content_wash() const noexcept
 
+      The saturation the window's content draws with: 1 draws it as it is and
+      costs nothing; below 1 the root's paint group carries a saturate color
+      filter. The automation sets it while a model drives the window. The
+      band, overlays and popup windows keep their color; forced high contrast
+      draws no wash. :cpp:func:`set_content_wash <gui_forms::Window::set_content_wash>` clamps to [0, 1] and throws
+      ``std::invalid_argument`` for a value that is not finite; a change
+      repaints the whole window.
+
    .. cpp:function:: void set_content_wash(double saturation)
 
-      Draws the window's content with ``saturation`` of its colour (the automation's wash while a model drives the window, MCP round 1; ThemeDefinition::model_wash_saturation): 1, the default, draws it as it is and costs nothing; below 1 the root's paint group carries a saturate colour filter, after the root's own effect (a root effect with a colour table keeps its own and is not washed). The band, the window's overlays and its popup windows keep their colour; forced high contrast draws no wash. Clamped to [0, 1]; a non-finite value throws std::invalid_argument, changing nothing. The whole window repaints when it changes. UI thread.
+      Sets :cpp:func:`content_wash <gui_forms::Window::content_wash>`; see the property's description above.
 
    .. cpp:function:: bool model_veil() const noexcept
 
+      Whether the automation's veil shows: still gray stripes over the
+      window's control surfaces (buttons, fields, lists, scroll bars, tabs,
+      menus, toolbars), never over content such as a canvas or an image, with
+      the X cursor over the whole window, while a model holds control. The
+      window paints them once when they show and once when they go; forced
+      high contrast draws none. Captures leave the veil out unless
+      ``WindowCaptureOptions::include_model_sign`` asks for it.
+
    .. cpp:function:: void set_model_veil(bool shown)
 
-      The automation's AI-mode veil (owner, 2026-11-24), shown while a model holds control: grey barber-pole stripes, the progress bar's marching stripes in grey, over the window's control surfaces (buttons, fields, lists, scroll bars, tabs, menus, toolbars), never over content (a canvas, an image, a document); and the X cursor over the whole window (SurfaceRoot::model_cursor). The stripes stand still (MCP round 4: the sign costs no frames), so the window paints them once when they show and once when they go; forced high contrast draws none. Captures leave the veil out unless asked (WindowCaptureOptions::include_model_sign). UI thread.
+      Sets :cpp:func:`model_veil <gui_forms::Window::model_veil>`; see the property's description above.
 
    .. cpp:function:: std::uint64_t model_veil_frames() const noexcept
 
@@ -605,6 +679,9 @@ gui_forms::Window
 
    .. cpp:function:: Event<std::size_t>& popup_window_closed()
 
+      Raised with the slot number when the host closes a Popup window slot
+      that shows content.
+
    .. cpp:function:: Event<const ToastDismissal&>& toast_dismissed() noexcept
 
       Raised after a toast closed, last in the operation that closed it.
@@ -617,6 +694,11 @@ gui_forms::Window
    .. rubric:: Methods
 
    .. cpp:function:: CursorLeaseResult begin_cursor_hidden()
+
+      Hides the pointer cursor through the host for as long as the returned
+      :cpp:class:`CursorHiddenLease <gui_forms::CursorHiddenLease>` lives, as a game or a full-screen view does. The
+      status reports ``wrong_thread`` off the UI thread and ``stale_window``
+      without a host.
 
    .. cpp:function:: CursorStatus warp_cursor(CursorMetrics metrics, Point target)
 
@@ -650,6 +732,13 @@ gui_forms::Window
 
    .. cpp:function:: bool queue_live_surface_presentation(const Control::Ptr& control, std::shared_ptr<LiveSurface> surface)
 
+      Registers a :cpp:class:`LiveSurface <gui_forms::LiveSurface>` to be presented over an attached control: the
+      host places the surface's frames in the control's area, clipped and
+      under crossing overlays, without a paint of the window. Registering
+      again for the same control replaces the surface. Returns false for a
+      null or detached control or a null surface. :cpp:class:`ContentSurface <gui_forms::ContentSurface>`,
+      :cpp:class:`ContentTextEditor <gui_forms::ContentTextEditor>` and :cpp:class:`SubSurfaceHost <gui_forms::SubSurfaceHost>` call it for their content.
+
    .. cpp:function:: bool withdraw_live_surface_presentation(const Control::Ptr& control, const std::shared_ptr<LiveSurface>& surface) noexcept
 
       Withdraws the registration queue_live_surface_presentation made for ``control``, while it still holds ``surface``: the window stops placing that surface over the control and lets it go. False when there is no such registration. Never throws; does nothing off the root's thread.
@@ -680,13 +769,36 @@ gui_forms::Window
 
    .. cpp:function:: bool show_popup_window(std::size_t slot, const Control::Ptr& content, Rect bounds)
 
+      Shows a live detached root as the whole client of a warm Popup window
+      slot (below ``maximum_popup_windows``, 8; a menu uses its depth), at
+      bounds in this window's client coordinates kept inside the monitor's
+      work area, replacing content already shown there. A Popup never takes
+      focus: keys reach this window, and the control that opened it forwards
+      them. Returns false when the run cannot open one; the caller then opens
+      an overlay. Throws ``std::out_of_range`` for a slot out of range.
+
    .. cpp:function:: bool move_popup_window(std::size_t slot, Rect bounds)
+
+      Moves a slot's Popup window to new bounds in this window's client
+      coordinates. Returns false when the window has opened no Popup window
+      or the slot cannot move. Throws ``std::out_of_range`` for a slot out of range.
 
    .. cpp:function:: void hide_popup_window(std::size_t slot) noexcept
 
+      Hides a slot's Popup window and takes its content out; the window stays
+      open, hidden, for the slot's next show.
+
    .. cpp:function:: Window* popup_window_model(std::size_t slot) const noexcept
 
+      The :cpp:class:`Window <gui_forms::Window>` that models a slot's Popup while the slot shows, or null.
+      The opener forwards keys to it.
+
    .. cpp:function:: ShownPopupWindow shown_popup_window(std::size_t index) const
+
+      One of the windows this window shows over itself, by index: slots 0 to
+      7 are the Popup slots and index 8 is the tooltip's Splash window. Each
+      comes with its bounds in this window's client coordinates, or a null
+      model when nothing shows there. The automation's capture uses it.
 
    .. cpp:function:: void forward_input_to_popup_window(stxlib::Optional<std::size_t> slot)
 
@@ -721,6 +833,10 @@ gui_forms::Window
       Binds the document area (a DockSite calls it when it attaches), or unbinds it (when it leaves; nothing for another area). Binding an area unbinds the window's previous one and the area's previous window, then gives the area the written container and anchor settings. UI thread.
 
    .. cpp:function:: void unbind_document_area(const WindowDocumentArea& area) noexcept
+
+      Unbinds the docking document area, as a :cpp:class:`DockSite <gui_forms::DockSite>` does when it leaves
+      the window; nothing for an area that is not bound. The MDI calls then
+      change nothing until another area binds.
 
    .. cpp:function:: stxlib::Optional<ControlSnapshot> snapshot_control(const Control::Ptr& control, double scale)
 
@@ -766,6 +882,12 @@ gui_forms::Window
 
    .. cpp:function:: void set_scale(double scale)
 
+      Host only: sets the device pixels per logical unit after the native
+      window moved to a display of another scale. The whole tree is marked
+      for layout and paint, stock icons are prepared at the new scale, and
+      cursor metrics become stale. Throws ``std::invalid_argument`` unless the
+      scale is finite and positive.
+
    .. cpp:function:: void set_band_appearance(const WindowBandAppearance& appearance)
 
       What the band shows: paint only, never a layout; only the four strips repaint. Kept while the band is undeclared, and shown once it is declared. std::invalid_argument for an unknown state, changing nothing. UI thread.
@@ -779,6 +901,10 @@ gui_forms::Window
       Native host idle handshake. Install/arm on the UI thread. The handler may run on a producer thread and must only schedule lifetime-safe UI work. One publication wakes each armed idle period; arm also checks generations to cover a publication racing the host's final empty presentation drain.
 
    .. cpp:function:: void set_live_surface_idle_waiting(bool waiting)
+
+      Host only: tells the window whether the host waits idle for live-surface
+      frames. Armed, the idle wake handler runs at the next publication, and
+      at once when a surface already has a frame the host has not shown.
 
    .. cpp:function:: void set_system_border_colour(stxlib::Optional<Color> colour)
 
@@ -802,7 +928,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 289 supported, 0 deferred, 13 excluded, 137 unclassified; 299 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 302 supported, 27 deferred, 52 excluded, 56 unclassified; 297 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -824,7 +950,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - property
      - ``ActiveForm``
      - none
-     - unclassified (unmatched)
+     - deferred: No call names the active window; each Window reports its own \`active()\`.
    * - property
      - ``ActiveMdiChild``
      - ``active_mdi_child``
@@ -832,19 +958,19 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - property
      - ``AllowTransparency``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoScale``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - property
      - ``AutoScaleBaseSize``
      - none
-     - unclassified (unmatched)
+     - excluded: Controls lay out in logical units at the window's scale (\`SurfaceRoot::scale\`); nothing is rescaled.
    * - property
      - ``AutoSizeMode``
      - none
-     - unclassified (unmatched)
+     - deferred: A Window does not size itself to its content; \`ApplicationWindowHandle::request_client_size\` asks for a size.
    * - property
      - ``CancelButton``
      - ``cancel_button``
@@ -856,55 +982,55 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - property
      - ``ControlBox``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``DesktopBounds``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``DesktopLocation``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``DialogResult``
      - ``dialog_result``
      - supported
    * - property
      - ``FormBorderColor``
-     - none
-     - unclassified (unmatched)
+     - ``set_system_border_colour``
+     - supported
    * - property
      - ``FormBorderStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FormCaptionBackColor``
      - none
-     - unclassified (unmatched)
+     - deferred: Window colors only the system border (\`Window::set_system_border_colour\`); the native caption keeps the system's colors.
    * - property
      - ``FormCaptionTextColor``
      - none
-     - unclassified (unmatched)
+     - deferred: Window colors only the system border (\`Window::set_system_border_colour\`); the native caption keeps the system's colors.
    * - property
      - ``FormCornerPreference``
-     - none
-     - unclassified (unmatched)
+     - ``corner_preference``
+     - supported
    * - property
      - ``FormScreenCaptureMode``
      - none
-     - unclassified (unmatched)
+     - deferred: Window has no protection against screen capture.
    * - property
      - ``HelpButton``
      - none
-     - unclassified (unmatched)
+     - deferred: The title bar offers no help button.
    * - property
      - ``Icon``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``IsMdiChild``
      - none
-     - excluded: An MDI child is a document of the window's docking document area, named by its DockPanelId, never a second Window, so no window is an MDI child or has an MDI parent (DK decisions 60 to 63; Window::mdi_children).
+     - excluded: An MDI child is a document of the window's docking document area, named by its DockPanelId, never a second Window, so no window is an MDI child or has an MDI parent (\`Window::mdi_children\`).
    * - property
      - ``IsMdiContainer``
      - ``is_mdi_container``
@@ -912,15 +1038,15 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - property
      - ``IsRestrictedWindow``
      - none
-     - unclassified (unmatched)
+     - excluded: .NET partial-trust state; no GUI.Forms window is restricted.
    * - property
      - ``KeyPreview``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Location``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``MainMenuStrip``
      - ``main_menu_strip``
@@ -928,15 +1054,15 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - property
      - ``Margin``
      - none
-     - unclassified (unmatched)
+     - excluded: A Window is not placed by a parent's layout, so it has no margin.
    * - property
      - ``MaximizeBox``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MaximizedBounds``
      - none
-     - unclassified (unmatched)
+     - excluded: Window placement belongs to the host.
    * - property
      - ``MdiChildren``
      - ``mdi_children``
@@ -948,103 +1074,103 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - property
      - ``MdiParent``
      - none
-     - excluded: An MDI child is a document of the window's docking document area, named by its DockPanelId, never a second Window, so no window is an MDI child or has an MDI parent (DK decisions 60 to 63; Window::mdi_children).
+     - excluded: An MDI child is a document of the window's docking document area, named by its DockPanelId, never a second Window, so no window is an MDI child or has an MDI parent (\`Window::mdi_children\`).
    * - property
      - ``Menu``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 10.0:WFDEV006.
+     - excluded: Obsolete in Windows Forms (WFDEV006).
    * - property
      - ``MergedMenu``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 10.0:WFDEV006.
+     - excluded: Obsolete in Windows Forms (WFDEV006).
    * - property
      - ``MinimizeBox``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Modal``
      - none
-     - unclassified (unmatched)
+     - deferred: A Window does not report whether \`ApplicationWindows::show_modal\` opened it.
    * - property
      - ``Opacity``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``OwnedForms``
      - none
-     - unclassified (unmatched)
+     - deferred: No call lists the windows a window owns.
    * - property
      - ``Owner``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``RestoreBounds``
      - none
-     - unclassified (unmatched)
+     - deferred: The host does not report a window's restored bounds.
    * - property
      - ``RightToLeftLayout``
      - none
-     - unclassified (unmatched)
+     - excluded: RightToLeftLayout folds into the control-wide \`right_to_left\`.
    * - property
      - ``ShowIcon``
      - none
-     - unclassified (unmatched)
+     - deferred: Window has no switch that hides its title-bar icon.
    * - property
      - ``ShowInTaskbar``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowWithoutActivation``
      - none
-     - unclassified (unmatched)
+     - deferred: Window has no switch that shows it without activating it.
    * - property
      - ``Size``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``SizeGripStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: A Window draws no sizing grip; a \`StatusStrip\` shows one.
    * - property
      - ``StartPosition``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TabIndex``
      - none
-     - unclassified (unmatched)
+     - excluded: A Window is not a control in a tab order.
    * - property
      - ``TabStop``
      - none
-     - unclassified (unmatched)
+     - excluded: A Window is not a control in a tab order.
    * - property
      - ``TopLevel``
      - none
-     - unclassified (unmatched)
+     - excluded: A Window is always top-level, and a control never is.
    * - property
      - ``TopMost``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TransparencyKey``
      - none
-     - unclassified (unmatched)
+     - excluded: Color-key transparency is a Win32 layered-window feature; a non-opaque window (\`declare_non_opaque\`) shows its backdrop instead.
    * - property
      - ``WindowState``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``Activated``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``AutoSizeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: A Window does not size itself to its content.
    * - event
      - ``AutoValidateChanged``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``Closed``
      - on ``ThreadExceptionDialog``
@@ -1052,67 +1178,67 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - event
      - ``Closing``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``Deactivate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``DpiChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The window applies a scale change itself; \`Control::on_scale_settled\` lets a control rebake what it drew.
    * - event
      - ``FormBorderColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Window raises no event when its system border color changes.
    * - event
      - ``FormCaptionBackColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Window does not color the native caption.
    * - event
      - ``FormCaptionTextColorChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Window does not color the native caption.
    * - event
      - ``FormClosed``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``FormClosing``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``FormCornerPreferenceChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Window raises no event when its corner preference changes.
    * - event
      - ``HelpButtonClicked``
      - none
-     - unclassified (unmatched)
+     - deferred: The title bar offers no help button.
    * - event
      - ``InputLanguageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A Win32 keyboard-layout notification; no portable host reports it.
    * - event
      - ``InputLanguageChanging``
      - none
-     - unclassified (unmatched)
+     - excluded: A Win32 keyboard-layout notification; no portable host reports it.
    * - event
      - ``Load``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``MarginChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A Window is not placed by a parent's layout, so it has no margin.
    * - event
      - ``MaximizedBoundsChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Window placement belongs to the host.
    * - event
      - ``MaximumSizeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Window has no maximum size and raises no size-limit events.
    * - event
      - ``MdiChildActivate``
      - ``mdi_child_activate``
@@ -1120,27 +1246,27 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - event
      - ``MenuComplete``
      - none
-     - unclassified (unmatched)
+     - deferred: Window raises no event when a menu closes.
    * - event
      - ``MenuStart``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``MinimumSizeChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Window raises no event when \`minimum_size\` changes.
    * - event
      - ``ResizeBegin``
      - none
-     - unclassified (unmatched)
+     - deferred: Window raises no event at the start of a user resize.
    * - event
      - ``ResizeEnd``
      - none
-     - unclassified (unmatched)
+     - deferred: Window raises no event at the end of a user resize.
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: RightToLeftLayout folds into the control-wide \`right_to_left\`.
    * - event
      - ``Shown``
      - on ``ThreadExceptionDialog``
@@ -1148,15 +1274,15 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - event
      - ``TabIndexChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A Window is not a control in a tab order.
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A Window is not a control in a tab order.
    * - method
      - ``Activate``
      - none
-     - unclassified (unmatched)
+     - deferred: No call activates a window; \`ApplicationWindowHandle::bring_to_front\` orders it above the run's other windows without activating it.
    * - method
      - ``ActivateMdiChild``
      - ``activate_mdi_child``
@@ -1164,19 +1290,19 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - method
      - ``AddOwnedForm``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``ApplyAutoScaling``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - method
      - ``CenterToParent``
      - none
-     - unclassified (unmatched)
+     - deferred: Centering applies at first show through \`Window::start_position\`; afterwards a program computes a frame for \`request_frame\`.
    * - method
      - ``CenterToScreen``
      - none
-     - unclassified (unmatched)
+     - deferred: Centering applies at first show through \`Window::start_position\`; afterwards a program computes a frame for \`request_frame\`.
    * - method
      - ``Close``
      - on ``ThreadExceptionDialog``
@@ -1184,7 +1310,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - method
      - ``GetAutoScaleSize``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - method
      - ``LayoutMdi``
      - ``layout_mdi``
@@ -1192,119 +1318,119 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - method
      - ``OnActivated``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnClosed``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnClosing``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDeactivate``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDpiChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormBorderColorChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormCaptionBackColorChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormCaptionTextColorChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormClosed``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormClosing``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnFormCornerPreferenceChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnGetDpiScaledSize``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnHelpButtonClicked``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnInputLanguageChanged``
      - none
-     - excluded: Win32 keyboard-layout notification; no portable host capability (On\* hooks (d) list)
+     - excluded: Win32 keyboard-layout notification; no portable host capability.
    * - method
      - ``OnInputLanguageChanging``
      - none
-     - excluded: Win32 keyboard-layout notification; no portable host capability (On\* hooks (d) list)
+     - excluded: Win32 keyboard-layout notification; no portable host capability.
    * - method
      - ``OnLoad``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnMaximizedBoundsChanged``
      - none
-     - excluded: window placement belongs to the host (On\* hooks (d) list)
+     - excluded: Window placement belongs to the host.
    * - method
      - ``OnMaximumSizeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnMdiChildActivate``
      - none
-     - excluded: The document area raises mdi_child_activate; Window has no overridable raiser (DK decisions 60 to 63).
+     - excluded: The document area raises mdi_child_activate; Window has no overridable raiser.
    * - method
      - ``OnMenuComplete``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnMenuStart``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnMinimumSizeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnResizeBegin``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnResizeEnd``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``OnShown``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``RemoveOwnedForm``
      - none
-     - unclassified (unmatched)
+     - excluded: Ownership is fixed when a window opens (\`ApplicationWindow::owner_id\`).
    * - method
      - ``SetDesktopBounds``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``SetDesktopLocation``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``Show``
      - on ``ThreadExceptionDialog``
@@ -1312,15 +1438,15 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - method
      - ``ShowAsync``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``ShowDialog``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``ShowDialogAsync``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ApplicationWindows::show_modal\` runs a nested loop; there is no awaitable form.
    * - property
      - GUI.Forms-only
      - ``active``
@@ -1440,10 +1566,6 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - property
      - GUI.Forms-only
      - ``content_wash``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``corner_preference``
      - supported
    * - property
      - GUI.Forms-only
@@ -1732,7 +1854,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - method
      - ``Control.Scale``
      - ``scale``
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - property
      - GUI.Forms-only
      - ``scroll_copies_supported``
@@ -2448,10 +2570,6 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 289 support
    * - method
      - GUI.Forms-only
      - ``set_semantic_text_selection``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``set_system_border_colour``
      - supported
    * - method
      - GUI.Forms-only

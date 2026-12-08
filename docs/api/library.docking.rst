@@ -39,7 +39,7 @@ Related types
    * - :cpp:class:`DockAutoHideEntry <gui_forms::DockAutoHideEntry>`
      - A tool stack pinned out to an edge of the main site (auto-hide).
    * - :cpp:class:`DockAutoHideMemory <gui_forms::DockAutoHideMemory>`
-     -  
+     - Where a panel was when it was last auto-hidden: the ``stack`` it was in, the window ``edge`` that stack was pinned to, and the flyout's ``extent`` in logical units (240 by default).
    * - :cpp:class:`DockCaptionReach <gui_forms::DockCaptionReach>`
      - How much of a restored window must lie inside a work area so its caption can be reached: the caption's full height and this much of its width (DOCKING_STUDY.md section 5.8, step 4).
    * - :cpp:class:`DockDefaultPlacement <gui_forms::DockDefaultPlacement>`
@@ -55,9 +55,9 @@ Related types
    * - :cpp:class:`DockDropTarget <gui_forms::DockDropTarget>`
      - One accepted target: what a drop there does (``edit``, one DockLayout edit validated against the restrictions when the drag started) and the area the subject would take (``highlight``, in the site's coordinates).
    * - :cpp:class:`DockFloatingMemory <gui_forms::DockFloatingMemory>`
-     -  
+     - Where a panel was when it last floated: the floating ``site``, its ``frame`` in screen logical units and its ``monitor_id``.
    * - :cpp:class:`DockFloatingSite <gui_forms::DockFloatingSite>`
-     -  
+     - One floating site of a :cpp:class:`DockLayoutState <gui_forms::DockLayoutState>`: its ``id``, the ``root`` node of its tree, its window's ``frame`` in screen logical units, its ``monitor_id``, and whether the window is ``maximized``.
    * - :cpp:class:`DockFrameMemory <gui_forms::DockFrameMemory>`
      - Where a document's frame stands in the frames presentation (DK decision 61).
    * - :cpp:class:`DockFrameMetrics <gui_forms::DockFrameMetrics>`
@@ -65,9 +65,9 @@ Related types
    * - :cpp:class:`DockGroupDescriptor <gui_forms::DockGroupDescriptor>`
      - Which other groups a dock group admits into a stack beside its own panels (the second restriction layer).
    * - :cpp:class:`DockGroupId <gui_forms::DockGroupId>`
-     -  
+     - The name of a dock group: a set of panels that may share a stack.
    * - :cpp:class:`DockInvariantResult <gui_forms::DockInvariantResult>`
-     -  
+     - What ``DockLayout::check_invariants`` returns: whether the layout satisfies every structural rule (``valid``) and, when it does not, the first broken rule in words (``problem``).
    * - :cpp:class:`DockLayoutChange <gui_forms::DockLayoutChange>`
      - Published once per applied transaction, after the model is committed.
    * - :cpp:class:`DockLayoutState <gui_forms::DockLayoutState>`
@@ -75,47 +75,47 @@ Related types
    * - :cpp:class:`DockLayoutUpgradeHook <gui_forms::DockLayoutUpgradeHook>`
      - Called during restore when the saved application layout version differs from DockRestoreOptions::application_version, with the parsed state before panel identities are resolved.
    * - :cpp:class:`DockLayoutWriteResult <gui_forms::DockLayoutWriteResult>`
-     -  
+     - What ``DockLayout::write_xml`` returns: the layout document as XML ``text``, or the XML writer's ``error``.
    * - :cpp:class:`DockMonitor <gui_forms::DockMonitor>`
      - A monitor as restore needs it; convert from HostMonitor (id, work_area, primary).
    * - :cpp:class:`DockMonitorPlacement <gui_forms::DockMonitorPlacement>`
-     -  
+     - What ``place_on_monitor`` returns for a restored window: the ``frame``, in screen logical units, moved if needed so its caption is reachable; the ``monitor_id`` it landed on; how that monitor was chosen (``match``: none when no monitors were given, the saved ID, the most overlap, or the primary); and whether the frame was moved (``clamped``).
    * - :cpp:class:`DockNode <gui_forms::DockNode>`
      - One node of a site's tree.
    * - :cpp:class:`DockNodeId <gui_forms::DockNodeId>`
-     -  
+     - The number the layout assigns to a node of a site's tree (a split, a tool or document stack, the document area).
    * - :cpp:class:`DockPanelId <gui_forms::DockPanelId>`
      - Identities.
    * - :cpp:class:`DockPanelLocation <gui_forms::DockPanelLocation>`
-     -  
+     - Where ``DockLayout::locate`` finds a panel: its ``placement`` (docked, floating, auto-hidden, hidden, or absent when the layout has never held it), the ``stack`` holding it and its ``index`` there while it is in a stack, and the floating ``site`` while it floats.
    * - :cpp:class:`DockPanelRecord <gui_forms::DockPanelRecord>`
      - The layout's record of one panel: kept while the panel is placed and while it is hidden (then it is the placeholder), including for panel IDs no descriptor is registered for (a removed plugin's panel, kept so that its return restores it; DK decision 34).
    * - :cpp:class:`DockRefusal <gui_forms::DockRefusal>`
-     -  
+     - Why a :cpp:class:`DockTransaction <gui_forms::DockTransaction>` was refused: the ``reason``, the restriction ``layer`` that refused it (model, panel, group or site), the refused edit's position in the transaction (``edit_index``), and the panel concerned, when there is one.
    * - :cpp:class:`DockRestoreDiagnostic <gui_forms::DockRestoreDiagnostic>`
-     -  
+     - One finding of ``DockLayout::restore_xml``: its ``kind`` (unreadable XML, an older format migrated, an unknown element or panel kept as a placeholder, a monitor fallback, a clamped frame, a rejected upgrade, and the rest of :cpp:enum:`DockRestoreDiagnosticKind <gui_forms::DockRestoreDiagnosticKind>`) and a ``detail`` in words, such as an element path or a panel ID.
    * - :cpp:class:`DockRestoreOptions <gui_forms::DockRestoreOptions>`
-     -  
+     - How ``DockLayout::restore_xml`` reads a saved layout: the program's current layout version and the ``upgrade`` hook called when the saved version differs; the monitors now connected (empty skips the monitor fallback); the caption ``reach`` a restored window must keep inside a work area; and the XML limits (``dock_layout_xml_limits()`` by default).
    * - :cpp:class:`DockRestoreResult <gui_forms::DockRestoreResult>`
-     -  
+     - What ``DockLayout::restore_xml`` returns: the ``status`` (``restored``, the saved layout is now the layout; or ``kept_current``, the record was unreadable, invalid or rejected and the layout keeps what it held) and every :cpp:class:`DockRestoreDiagnostic <gui_forms::DockRestoreDiagnostic>` found on the way.
    * - :cpp:class:`DockSiteId <gui_forms::DockSiteId>`
-     -  
+     - The number the layout assigns to a floating site.
    * - :cpp:class:`DockSiteRestrictions <gui_forms::DockSiteRestrictions>`
      - What one site accepts (the third restriction layer).
    * - :cpp:class:`DockSplitSizes <gui_forms::DockSplitSizes>`
      - DK's own small split solver (DK decisions 5 and 18), which stage L may adopt or replace.
    * - :cpp:class:`DockSubject <gui_forms::DockSubject>`
-     -  
+     - What a dock edit moves: one panel (a tab drag) or a whole stack (a caption drag).
    * - :cpp:class:`DockTransaction <gui_forms::DockTransaction>`
      - Primitive edits applied together: validated first, then applied all or nothing, publishing one change (DOCKING_STUDY.md section 5.3).
    * - :cpp:class:`DockTransactionResult <gui_forms::DockTransactionResult>`
-     -  
+     - What a dock transaction returns: whether it was ``applied`` (all edits or none), the ``refusal`` when it was not, the layout's ``generation`` afterwards, and the elements whose kept unknown fields from a newer format were dropped because the transaction removed them.
    * - :cpp:class:`DockUnknownChild <gui_forms::DockUnknownChild>`
      - One unknown child element, whole, and how many of its parent's known children came before it in the file; it is written back after that many known children (or last, when there are fewer now).
    * - :cpp:class:`DockUnknownFields <gui_forms::DockUnknownFields>`
      - The unknown attributes (in file order; written after the known ones) and child elements of one known element.
    * - :cpp:class:`DockUnknownOwner <gui_forms::DockUnknownOwner>`
-     -  
+     - The known element of a saved layout that unknown fields from a newer format were found on and are written back to: its ``kind`` (the layout, the main site, its window, a floating site, an auto-hidden entry, a node, a panel in a stack, a panel record or one of its memories), the ``id`` of the site, stack or node where the kind has one, and the ``panel`` where it is a panel's.
    * - :cpp:class:`DockVisiblePanel <gui_forms::DockVisiblePanel>`
      - A panel in a stack, as the realizing controls need it: lazy creation builds only panels that are selected in a docked or floating stack, and the rest on first show (DK decision 34).
    * - :cpp:class:`DockWindowFrame <gui_forms::DockWindowFrame>`
@@ -133,6 +133,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: bool allows_side(DockSide side) const noexcept
+
+      Whether the panel may stand on ``side``: the value of the matching ``left``, ``top``, ``right`` or ``bottom`` field. Applies to the sides of the document area a docked stack may take and to the window edges the panel may be auto-hidden to.
 
    .. cpp:member:: bool docked
 
@@ -237,6 +239,8 @@ Related types
 .. cpp:struct:: DockAutoHideMemory final
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
+
+   Where a panel was when it was last auto-hidden: the ``stack`` it was in, the window ``edge`` that stack was pinned to, and the flyout's ``extent`` in logical units (240 by default). Written when the panel leaves an auto-hidden stack; ``show`` reads it to put the panel back.
 
    .. cpp:member:: DockNodeId stack
 
@@ -436,6 +440,8 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
+   Where a panel was when it last floated: the floating ``site``, its ``frame`` in screen logical units and its ``monitor_id``. Written when the panel leaves a floating site; ``show`` reads it to put the panel back.
+
    .. cpp:member:: DockSiteId site
 
    .. cpp:member:: Rect frame
@@ -447,6 +453,8 @@ Related types
 .. cpp:struct:: DockFloatingSite final
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
+
+   One floating site of a :cpp:class:`DockLayoutState <gui_forms::DockLayoutState>`: its ``id``, the ``root`` node of its tree, its window's ``frame`` in screen logical units, its ``monitor_id``, and whether the window is ``maximized``. A layout holds at most 32.
 
    .. cpp:member:: DockSiteId id
 
@@ -518,6 +526,8 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
+   The name of a dock group: a set of panels that may share a stack. The empty string is the default group. Which other groups a group admits into its stacks is set by its :cpp:class:`DockGroupDescriptor <gui_forms::DockGroupDescriptor>`.
+
 
    .. rubric:: Construction
 
@@ -532,6 +542,8 @@ Related types
 .. cpp:struct:: DockInvariantResult final
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
+
+   What ``DockLayout::check_invariants`` returns: whether the layout satisfies every structural rule (``valid``) and, when it does not, the first broken rule in words (``problem``). Converts to ``valid``.
 
    .. cpp:member:: bool valid
 
@@ -621,6 +633,8 @@ Related types
 
    ``#include <gui_forms/docking/dock_layout/dock_layout.hpp>`` (:src:`source <include/gui_forms/docking/dock_layout/dock_layout.hpp>`)
 
+   What ``DockLayout::write_xml`` returns: the layout document as XML ``text``, or the XML writer's ``error``. Converts to true when there is no error.
+
    .. cpp:member:: XmlError error
 
       Default: ``{XmlError::none}``.
@@ -648,6 +662,8 @@ Related types
 .. cpp:struct:: DockMonitorPlacement final
 
    ``#include <gui_forms/docking/dock_layout/dock_layout.hpp>`` (:src:`source <include/gui_forms/docking/dock_layout/dock_layout.hpp>`)
+
+   What ``place_on_monitor`` returns for a restored window: the ``frame``, in screen logical units, moved if needed so its caption is reachable; the ``monitor_id`` it landed on; how that monitor was chosen (``match``: none when no monitors were given, the saved ID, the most overlap, or the primary); and whether the frame was moved (``clamped``).
 
    .. cpp:member:: Rect frame
 
@@ -705,6 +721,8 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
+   The number the layout assigns to a node of a site's tree (a split, a tool or document stack, the document area). Saved with the layout; stable across edits and restores; never reused. 0 means none.
+
    .. cpp:member:: std::uint32_t value
 
 .. cpp:namespace:: gui_forms
@@ -729,6 +747,8 @@ Related types
 .. cpp:struct:: DockPanelLocation final
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
+
+   Where ``DockLayout::locate`` finds a panel: its ``placement`` (docked, floating, auto-hidden, hidden, or absent when the layout has never held it), the ``stack`` holding it and its ``index`` there while it is in a stack, and the floating ``site`` while it floats.
 
    .. cpp:member:: DockPlacementKind placement
 
@@ -778,6 +798,8 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
+   Why a :cpp:class:`DockTransaction <gui_forms::DockTransaction>` was refused: the ``reason``, the restriction ``layer`` that refused it (model, panel, group or site), the refused edit's position in the transaction (``edit_index``), and the panel concerned, when there is one.
+
    .. cpp:member:: DockRefusalReason reason
 
       Default: ``{DockRefusalReason::none}``.
@@ -800,6 +822,8 @@ Related types
 
    ``#include <gui_forms/docking/dock_layout/dock_layout.hpp>`` (:src:`source <include/gui_forms/docking/dock_layout/dock_layout.hpp>`)
 
+   One finding of ``DockLayout::restore_xml``: its ``kind`` (unreadable XML, an older format migrated, an unknown element or panel kept as a placeholder, a monitor fallback, a clamped frame, a rejected upgrade, and the rest of :cpp:enum:`DockRestoreDiagnosticKind <gui_forms::DockRestoreDiagnosticKind>`) and a ``detail`` in words, such as an element path or a panel ID.
+
    .. cpp:member:: DockRestoreDiagnosticKind kind
 
       Default: ``{DockRestoreDiagnosticKind::unreadable_xml}``.
@@ -813,6 +837,8 @@ Related types
 .. cpp:struct:: DockRestoreOptions final
 
    ``#include <gui_forms/docking/dock_layout/dock_layout.hpp>`` (:src:`source <include/gui_forms/docking/dock_layout/dock_layout.hpp>`)
+
+   How ``DockLayout::restore_xml`` reads a saved layout: the program's current layout version and the ``upgrade`` hook called when the saved version differs; the monitors now connected (empty skips the monitor fallback); the caption ``reach`` a restored window must keep inside a work area; and the XML limits (``dock_layout_xml_limits()`` by default).
 
    .. cpp:member:: std::uint32_t application_version
 
@@ -836,6 +862,8 @@ Related types
 
    ``#include <gui_forms/docking/dock_layout/dock_layout.hpp>`` (:src:`source <include/gui_forms/docking/dock_layout/dock_layout.hpp>`)
 
+   What ``DockLayout::restore_xml`` returns: the ``status`` (``restored``, the saved layout is now the layout; or ``kept_current``, the record was unreadable, invalid or rejected and the layout keeps what it held) and every :cpp:class:`DockRestoreDiagnostic <gui_forms::DockRestoreDiagnostic>` found on the way.
+
    .. cpp:member:: DockRestoreStatus status
 
       Default: ``{DockRestoreStatus::kept_current}``.
@@ -847,6 +875,8 @@ Related types
 .. cpp:struct:: DockSiteId final
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
+
+   The number the layout assigns to a floating site. Node and site IDs share one count; saved with the layout, stable across edits and restores, never reused. 0 means none.
 
    .. cpp:member:: std::uint32_t value
 
@@ -892,12 +922,18 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
+   What a dock edit moves: one panel (a tab drag) or a whole stack (a caption drag). Build it with :cpp:func:`of_panel <gui_forms::DockSubject::of_panel>` or :cpp:func:`of_stack <gui_forms::DockSubject::of_stack>`.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: static DockSubject of_panel(DockPanelId panel_id)
 
+      The subject that moves one panel, by its ID.
+
    .. cpp:function:: static DockSubject of_stack(DockNodeId stack_id)
+
+      The subject that moves a whole stack, by its node ID.
 
    .. cpp:member:: DockSubjectKind kind
 
@@ -926,6 +962,8 @@ Related types
 .. cpp:struct:: DockTransactionResult final
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
+
+   What a dock transaction returns: whether it was ``applied`` (all edits or none), the ``refusal`` when it was not, the layout's ``generation`` afterwards, and the elements whose kept unknown fields from a newer format were dropped because the transaction removed them. Converts to ``applied``.
 
    .. cpp:member:: bool applied
 
@@ -972,6 +1010,8 @@ Related types
 .. cpp:struct:: DockUnknownOwner final
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
+
+   The known element of a saved layout that unknown fields from a newer format were found on and are written back to: its ``kind`` (the layout, the main site, its window, a floating site, an auto-hidden entry, a node, a panel in a stack, a panel record or one of its memories), the ``id`` of the site, stack or node where the kind has one, and the ``panel`` where it is a panel's.
 
    .. cpp:member:: DockUnknownOwnerKind kind
 

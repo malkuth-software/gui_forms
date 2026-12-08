@@ -24,7 +24,7 @@ options
     fallback after the selected page leaves, the next page, else the previous,
     by default; whether pages may be pinned; the capacity), or a
     `PageViewOptions` naming the preset, whether pages may be pinned and the
-    capacity; the preset then chooses the fallback (strip: neighbour;
+    capacity; the preset then chooses the fallback (strip: neighbor;
     document: the most recently active page). An invalid preset throws
     `std::invalid_argument`.
 
@@ -56,6 +56,11 @@ ctrl_tab : default ``PageViewCtrlTab::select_next``
 focus_region : default ``false``
     Whether the view registers itself as an F6 region of its window. A view
     nested in another region is not registered.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region` and `focus`, the client rectangle; `strip`, the
+    child `PageStrip`'s bounds; and `content`, the selected page's content
+    area.
 
 Events
 ------
@@ -117,7 +122,7 @@ the view.
 
 Closing a page: the strip raises one ``page_close_requested`` per cause (the
 close button, a middle click, Ctrl+F4, the accessibility action). A handler
-that acts, or refuses (a document whose save prompt was cancelled), sets
+that acts, or refuses (a document whose save prompt was canceled), sets
 ``handled``; otherwise the close policy applies. When the selected page is
 removed, the set selects another by its fallback: in the document preset
 the most recently active page.

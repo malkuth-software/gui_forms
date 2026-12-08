@@ -20,11 +20,18 @@ Properties
 title : default ``"Runtime metrics"``
     Heading drawn on the card and published as the accessible name.
 style
-    The `BasicControlStyle` colours: the card is filled with `text`, the
+    The `BasicControlStyle` colors: the card is filled with `text`, the
     accent bar uses `accent`, the title `face_light` and the counters `face`.
 accent_width : default ``5.0``
     Width of the accent bar at the left edge, in layout units. It must be
     finite and from 1 to 32, or `std::invalid_argument` is thrown.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, `face` and `focus`, the client rectangle; and
+    `accent_strip`, the band `accent_width` wide along the left edge.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`.
 
 Notes
 -----

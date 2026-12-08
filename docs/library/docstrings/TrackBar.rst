@@ -28,8 +28,36 @@ show_ticks : default ``true``
 visual_style : default ``TrackBarVisualStyle::classic``
     `TrackBarVisualStyle::classic` draws a sunken track and a raised thumb.
     `TrackBarVisualStyle::filled` draws a thin track filled with the accent
-    colour up to the thumb. `TrackBarVisualStyle::compact` draws the filled
+    color up to the thumb. `TrackBarVisualStyle::compact` draws the filled
     track with a smaller thumb and no tick marks.
+track_bounds
+    The painted groove in local coordinates. It shares the value span's
+    extent along the axis: in the classic style it is the whole value span;
+    in the filled and compact styles it is a 2-unit groove centered in the
+    span.
+thumb_bounds
+    The thumb's square in local coordinates, centered on the value's
+    position along the value span: 14 units in the classic style, 12 filled,
+    8 compact, or `thumb_extent` when that is greater than zero. A mirrored
+    horizontal bar runs from the right.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole control; `track`, `fill` (empty in the
+    classic style), `ticks` (empty when no ticks are drawn) and `thumb`, as
+    their bounds members give them; and `focus`, which is the thumb: the
+    track bar shows focus on its thumb. The thumb is also pressed and
+    captured during a drag.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`, and `pressed` and `captured`
+    while the user drags the thumb (which clears `normal`).
+
+Methods
+-------
+track_bar_property_entries
+    The property table of `TrackBar`: `RangeControl`'s entries, then its own
+    three, `tick_frequency`, `visual_style` and `thumb_extent`. A derived
+    type joins its table after it.
 
 See Also
 --------

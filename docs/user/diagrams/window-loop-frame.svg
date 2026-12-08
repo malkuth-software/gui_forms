@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 648" width="680" height="648" font-family="Portsmouth, sans-serif" role="img" aria-label="GUI.Forms window loop: frame preparation, draw and present"><defs><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker><marker id="a8c959f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs><rect width="680" height="648" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms window loop: frame preparation, draw and present</text>
+<rect x="20.0" y="60.0" width="260.0" height="48.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="150.0" y="80.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">take_damage</text>
+<text x="150.0" y="98.0" font-size="14" fill="#57606a" text-anchor="middle">damage collection, step 3</text>
+<rect x="400.0" y="60.0" width="260.0" height="66.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="530.0" y="80.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">draw request</text>
+<text x="530.0" y="98.0" font-size="14" fill="#57606a" text-anchor="middle">from the OS, for the asked</text>
+<text x="530.0" y="116.0" font-size="14" fill="#57606a" text-anchor="middle">region</text>
+<polyline points="150.0,108.0 150.0,138.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<rect x="20" y="138.0" width="640" height="252.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="160.0" font-size="14" fill="#0b57d0" font-weight="700">FRAME PREPARATION</text>
+<text x="32.0" y="178.0" font-size="14" fill="#57606a">Window frame sequence (FrameSequence::prepare_frame); inside take_damage and</text>
+<text x="32.0" y="196.0" font-size="14" fill="#57606a">again at draw</text>
+<rect x="32.0" y="210.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="93.0" y="232.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">settle</text>
+<text x="93.0" y="262.0" font-size="14" fill="#57606a" text-anchor="middle">Evaluation</text>
+<rect x="172.0" y="210.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="233.0" y="232.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">resolve</text>
+<text x="233.0" y="262.0" font-size="14" fill="#57606a" text-anchor="middle">Acquisition</text>
+<polyline points="155.0,227.0 171.0,227.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="312.0" y="210.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="373.0" y="232.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">layout</text>
+<text x="373.0" y="262.0" font-size="14" fill="#57606a" text-anchor="middle">Evaluation</text>
+<polyline points="295.0,227.0 311.0,227.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="452.0" y="210.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="513.0" y="232.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">draw order</text>
+<text x="513.0" y="262.0" font-size="14" fill="#57606a" text-anchor="middle">Production</text>
+<polyline points="435.0,227.0 451.0,227.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="32.0" y="284.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="93.0" y="306.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">describe</text>
+<text x="93.0" y="336.0" font-size="14" fill="#57606a" text-anchor="middle">Production</text>
+<rect x="172.0" y="284.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="233.0" y="306.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">present</text>
+<text x="233.0" y="336.0" font-size="14" fill="#57606a" text-anchor="middle">Acquisition</text>
+<polyline points="155.0,301.0 171.0,301.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="312.0" y="284.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="373.0" y="306.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">plan</text>
+<text x="373.0" y="336.0" font-size="14" fill="#57606a" text-anchor="middle">Production</text>
+<polyline points="295.0,301.0 311.0,301.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="452.0" y="284.0" width="122.0" height="34.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="513.0" y="306.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">region</text>
+<text x="513.0" y="336.0" font-size="14" fill="#57606a" text-anchor="middle">Production</text>
+<polyline points="435.0,301.0 451.0,301.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<polyline points="574.0,227.0 588.0,227.0 588.0,272.0 24.0,272.0 24.0,301.0 31.0,301.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<text x="32.0" y="358.0" font-size="14" fill="#57606a">driven by per-control bits (resolve_owed, describe_owed, present_owed):</text>
+<text x="32.0" y="376.0" font-size="14" fill="#57606a">cost follows what changed</text>
+<polyline points="640.0,126.0 640.0,424.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="20" y="424.0" width="640" height="166.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="446.0" font-size="14" fill="#1f2328" font-weight="700">DRAW AND PRESENT</text>
+<rect x="32.0" y="460.0" width="63.5" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="63.7" y="480.0" font-size="14" fill="#1f2328" text-anchor="middle">open</text>
+<text x="63.7" y="498.0" font-size="14" fill="#1f2328" text-anchor="middle">frame</text>
+<rect x="107.5" y="460.0" width="71.5" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="143.2" y="480.0" font-size="14" fill="#1f2328" text-anchor="middle">scroll</text>
+<text x="143.2" y="498.0" font-size="14" fill="#1f2328" text-anchor="middle">copies</text>
+<polyline points="96.5,484.0 106.5,484.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="191.0" y="460.0" width="98.5" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="240.2" y="480.0" font-size="14" fill="#1f2328" text-anchor="middle">live frame</text>
+<text x="240.2" y="498.0" font-size="14" fill="#1f2328" text-anchor="middle">copies</text>
+<polyline points="180.0,484.0 190.0,484.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="301.5" y="460.0" width="92.4" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="347.7" y="480.0" font-size="14" fill="#1f2328" text-anchor="middle">paint</text>
+<text x="347.7" y="498.0" font-size="14" fill="#1f2328" text-anchor="middle">from plan</text>
+<polyline points="290.5,484.0 300.5,484.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="405.8" y="460.0" width="63.5" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="437.6" y="480.0" font-size="14" fill="#1f2328" text-anchor="middle">close</text>
+<text x="437.6" y="498.0" font-size="14" fill="#1f2328" text-anchor="middle">frame</text>
+<polyline points="394.8,484.0 404.8,484.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="481.4" y="460.0" width="78.0" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="520.4" y="489.0" font-size="14" fill="#1f2328" text-anchor="middle">present</text>
+<polyline points="470.4,484.0 480.4,484.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="571.3" y="460.0" width="76.7" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="609.7" y="489.0" font-size="14" fill="#1f2328" text-anchor="middle">receipt</text>
+<polyline points="560.3,484.0 570.3,484.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<polyline points="32.0,516.0 32.0,520.0 469.4,520.0 469.4,516.0" fill="none" stroke="#57606a" stroke-width="1.2"/>
+<polyline points="481.4,516.0 481.4,520.0 648.0,520.0 648.0,516.0" fill="none" stroke="#57606a" stroke-width="1.2"/>
+<text x="32.0" y="540.0" font-size="14" fill="#1f2328" font-weight="700">Generation</text>
+<text x="32.0" y="558.0" font-size="14" fill="#57606a">select items, generate pixels (open frame to close frame)</text>
+<text x="481.4" y="540.0" font-size="14" fill="#1f2328" font-weight="700">Emission</text>
+<text x="481.4" y="558.0" font-size="14" fill="#57606a">buffers, presentation,</text>
+<text x="481.4" y="576.0" font-size="14" fill="#57606a">pacing</text>
+<text x="20.0" y="618.0" font-size="14" fill="#57606a">Live surface publishing alone: row copy of changed rows plus repaint of what sits</text>
+<text x="20.0" y="636.0" font-size="14" fill="#57606a">above; no describe, no layout.</text>
+</svg>

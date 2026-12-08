@@ -13,7 +13,7 @@ gui_forms::TreeView
 
    ``#include <gui_forms/controls/tree_view.hpp>`` (:src:`source <include/gui_forms/controls/tree_view.hpp>`)
 
-   A hierarchy of labelled items that the user expands, collapses and selects.
+   A hierarchy of labeled items that the user expands, collapses and selects.
 
    .. gf-preview:: controls/tree_view
       :alt: A TreeView as the stock specimen shows it, in the windows-professional theme.
@@ -94,9 +94,16 @@ gui_forms::TreeView
          ``std::out_of_range``.
 
       **parts** : ``Parts``, read-only
+         The tree's parts and where they lie, in local coordinates after layout:
+         ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s parts; ``face`` and ``edge``,
+         :cpp:class:`Panel <gui_forms::Panel>`'s (the edge only while a border style is set); and ``content``,
+         the rows' area, 2 units inside the bounds.
 
       **realized_items** : ``std::vector<Item>``, read-only
-         The items currently realized, in paint order (owner decision 5).
+         The rows the tree shows, top to bottom, with the one row past them that
+         paint realizes: each row's model index, its stable ID, its parts
+         (``row``, ``expander``, ``icon``, ``label`` and ``row_focus``) and its
+         states (``selected``, ``hot``, ``current``, ``open``, ``closed`` and ``disabled``).
 
    :Events:
 
@@ -316,9 +323,17 @@ gui_forms::TreeView
 
    .. cpp:function:: Parts parts() const
 
+      The tree's parts and where they lie, in local coordinates after layout:
+      ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s parts; ``face`` and ``edge``,
+      :cpp:class:`Panel <gui_forms::Panel>`'s (the edge only while a border style is set); and ``content``,
+      the rows' area, 2 units inside the bounds.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
-      The items currently realized, in paint order (owner decision 5).
+      The rows the tree shows, top to bottom, with the one row past them that
+      paint realizes: each row's model index, its stable ID, its parts
+      (``row``, ``expander``, ``icon``, ``label`` and ``row_focus``) and its
+      states (``selected``, ``hot``, ``current``, ``open``, ``closed`` and ``disabled``).
 
 
    .. rubric:: Events
@@ -376,6 +391,9 @@ gui_forms::TreeView
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       Paints the rows in view with their indentation, expander arrows and
@@ -387,6 +405,9 @@ gui_forms::TreeView
       it.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
@@ -407,11 +428,22 @@ gui_forms::TreeView
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -424,17 +456,30 @@ gui_forms::TreeView
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -447,17 +492,25 @@ gui_forms::TreeView
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Panel::on_attached_to_window``: A panel paints on the backplane (under the window's controls) while every ancestor below the root does too; under a control that paints on the control plane (a custom control hosting it, as a docking pane hosts its content) it paints on the control plane, so it shows over that ancestor as a WinForms child does. Decided at attach, unless a subclass chose the control plane itself (a field, a list, an up-down: they always paint with the controls).
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: void on_font_changed()
 
@@ -467,7 +520,7 @@ gui_forms::TreeView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TreeView``. Members declared here and by the counterpart: 13 supported, 0 deferred, 2 excluded, 73 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TreeView``. Members declared here and by the counterpart: 21 supported, 31 deferred, 24 excluded, 7 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -489,55 +542,55 @@ Counterpart: ``TreeView``. Members declared here and by the counterpart: 13 supp
    * - property
      - ``CheckBoxes``
      - none
-     - unclassified (unmatched)
+     - deferred: Tree items have no check boxes.
    * - property
      - ``DrawMode``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TreeView\` paints its rows by role only; \`ListView::draw_mode\` offers content-only owner drawing.
    * - property
      - ``FullRowSelect``
      - none
-     - unclassified (unmatched)
+     - deferred: A row's selection plate always spans the full row; it cannot be narrowed to the label.
    * - property
      - ``HideSelection``
      - none
-     - unclassified (unmatched)
+     - deferred: The selection stays shown when the view loses focus; it cannot be hidden.
    * - property
      - ``HotTracking``
      - none
-     - unclassified (unmatched)
+     - excluded: The row under the pointer always takes the hot state, drawn by the GUI.Forms theme.
    * - property
      - ``ImageIndex``
      - none
-     - unclassified (unmatched)
+     - deferred: There is no default image for items; each \`TreeViewItem::image_key\` names its own.
    * - property
      - ``ImageKey``
      - none
-     - unclassified (unmatched)
+     - deferred: There is no default image for items; each \`TreeViewItem::image_key\` names its own.
    * - property
      - ``ImageList``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Indent``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ItemHeight``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``LabelEdit``
      - none
-     - unclassified (unmatched)
+     - deferred: Tree items cannot be edited in place; \`ListView::label_edit\` offers label editing.
    * - property
      - ``LineColor``
      - none
-     - unclassified (unmatched)
+     - excluded: Colors come from the GUI.Forms theme.
    * - property
      - ``Nodes``
-     - none
-     - unclassified (unmatched)
+     - ``items``
+     - supported
    * - property
      - ``Padding``
      - ``padding``
@@ -545,151 +598,151 @@ Counterpart: ``TreeView``. Members declared here and by the counterpart: 13 supp
    * - property
      - ``PathSeparator``
      - none
-     - unclassified (unmatched)
+     - deferred: Items have no full path; they are identified by stable ID.
    * - property
      - ``RightToLeftLayout``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms mirrors the tree through the control-wide \`right_to_left\` property (\`Control::layout_direction\`); there is no separate layout switch.
    * - property
      - ``Scrollable``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TreeView\` has no property that turns its scrolling off.
    * - property
      - ``SelectedImageIndex``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``SelectedImageKey``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``SelectedNode``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``ShowLines``
      - none
-     - unclassified (unmatched)
+     - deferred: The tree draws no lines between items.
    * - property
      - ``ShowNodeToolTips``
      - none
-     - excluded: Data items have no tooltips; the tree reveals cut-off text in place (owner, 2026-10-28).
+     - excluded: Data items have no tooltips; the tree reveals cut-off text in place.
    * - property
      - ``ShowPlusMinus``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ShowRootLines``
      - none
-     - unclassified (unmatched)
+     - deferred: The tree draws no lines between items.
    * - property
      - ``Sorted``
      - none
-     - unclassified (unmatched)
+     - deferred: The tree shows its items in the order given to \`TreeView::set_items\`; it does not sort them.
    * - property
      - ``StateImageList``
      - none
-     - unclassified (unmatched)
+     - deferred: Tree items show no state images.
    * - property
      - ``TopNode``
-     - none
-     - unclassified (unmatched)
+     - ``top_row``
+     - supported
    * - property
      - ``TreeViewNodeSorter``
      - none
-     - unclassified (unmatched)
+     - deferred: The tree shows its items in the order given to \`TreeView::set_items\`; it does not sort them.
    * - property
      - ``VisibleCount``
      - none
-     - unclassified (unmatched)
+     - deferred: The view does not report how many rows fit.
    * - event
      - ``AfterCheck``
      - none
-     - unclassified (unmatched)
+     - deferred: Tree items have no check boxes.
    * - event
      - ``AfterCollapse``
-     - none
-     - unclassified (unmatched)
+     - ``expansion_changed``
+     - supported
    * - event
      - ``AfterExpand``
-     - none
-     - unclassified (unmatched)
+     - ``expansion_changed``
+     - supported
    * - event
      - ``AfterLabelEdit``
      - none
-     - unclassified (unmatched)
+     - deferred: Tree items cannot be edited in place; \`ListView\` offers label editing.
    * - event
      - ``AfterSelect``
-     - none
-     - unclassified (unmatched)
+     - ``selection_changed``
+     - supported
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls have no background image.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls have no background image.
    * - event
      - ``BeforeCheck``
      - none
-     - unclassified (unmatched)
+     - deferred: Tree items have no check boxes.
    * - event
      - ``BeforeCollapse``
      - none
-     - unclassified (unmatched)
+     - deferred: No cancelable event comes before an item collapses; \`TreeView::expansion_changed\` follows the change.
    * - event
      - ``BeforeExpand``
      - none
-     - unclassified (unmatched)
+     - deferred: No cancelable event comes before an item expands; \`TreeView::expansion_changed\` follows the change.
    * - event
      - ``BeforeLabelEdit``
      - none
-     - unclassified (unmatched)
+     - deferred: Tree items cannot be edited in place; \`ListView\` offers label editing.
    * - event
      - ``BeforeSelect``
      - none
-     - unclassified (unmatched)
+     - deferred: No cancelable event comes before the selection changes; \`TreeView::selection_changed\` follows the change.
    * - event
      - ``DrawNode``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TreeView\` paints its rows by role only; \`ListView::draw_item_content\` offers content-only owner drawing.
    * - event
      - ``ItemDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: The view raises no event when the user begins dragging an item.
    * - event
      - ``NodeMouseClick``
      - none
-     - unclassified (unmatched)
+     - deferred: The view raises no event naming the item clicked; a click that changes the selection raises \`TreeView::selection_changed\`.
    * - event
      - ``NodeMouseDoubleClick``
-     - none
-     - unclassified (unmatched)
+     - ``item_activated``
+     - supported
    * - event
      - ``NodeMouseHover``
      - none
-     - unclassified (unmatched)
+     - deferred: The view raises no event for the pointer resting on an item.
    * - event
      - ``PaddingChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: \`TreeView\` paints its parts through the GUI.Forms theme and is final, so it raises no paint event.
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Mirroring follows the control-wide \`right_to_left\` property; \`Control::right_to_left_changed\` reports its changes.
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The view has no text of its own.
    * - method
      - ``BeginUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``CollapseAll``
      - ``collapse_all``
@@ -697,7 +750,7 @@ Counterpart: ``TreeView``. Members declared here and by the counterpart: 13 supp
    * - method
      - ``EndUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``ExpandAll``
      - ``expand_all``
@@ -705,114 +758,94 @@ Counterpart: ``TreeView``. Members declared here and by the counterpart: 13 supp
    * - method
      - ``GetItemRenderStyles``
      - none
-     - unclassified (unmatched)
+     - excluded: Item colors and fonts come from the GUI.Forms theme.
    * - method
      - ``GetNodeAt``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TreeView\` has no public hit test for the item under a point.
    * - method
      - ``GetNodeCount``
-     - none
-     - unclassified (unmatched)
+     - ``items``
+     - supported
    * - method
      - ``HitTest``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TreeView\` has no public hit test for the item under a point.
    * - method
      - ``OnAfterCheck``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnAfterCollapse``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnAfterExpand``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnAfterLabelEdit``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnAfterSelect``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBeforeCheck``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBeforeCollapse``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBeforeExpand``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBeforeLabelEdit``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBeforeSelect``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDrawNode``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemDrag``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnNodeMouseClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnNodeMouseDoubleClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnNodeMouseHover``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``Sort``
      - none
-     - unclassified (unmatched)
+     - deferred: The tree shows its items in the order given to \`TreeView::set_items\`; it does not sort them.
    * - property
      - GUI.Forms-only
      - ``active_id``
      - supported
    * - property
      - GUI.Forms-only
-     - ``items``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``realized_items``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``top_row``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``expansion_changed``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``item_activated``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``selection_changed``
      - supported
    * - method
      - GUI.Forms-only

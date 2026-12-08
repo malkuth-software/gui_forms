@@ -13,8 +13,12 @@ mistakes, if it had any, would stop the process instead of spreading.
 
 ### The usual approach, and how it fails
 
-General-purpose allocators are tuned first for speed and memory use, and
-most of them keep part of their bookkeeping inside the memory they manage.
+A Windows Forms application's managed objects live on the .NET
+garbage-collected heap, which the program can corrupt only through `unsafe`
+code or P/Invoke. Its native parts, and every C++ toolkit, allocate from a
+general-purpose allocator. These are tuned first for speed and memory use,
+and most of them keep part of their bookkeeping inside the memory they
+manage.
 
 - **glibc's malloc** keeps a size header beside every block, and threads
   its free lists through the freed blocks themselves. Its per-thread cache
@@ -22,7 +26,7 @@ most of them keep part of their bookkeeping inside the memory they manage.
   then confirms by a scan; the check is a heuristic, and a key copied into
   application data can match by chance
   ([the glibc patch that hardened it](https://sourceware.org/pipermail/libc-alpha/2021-July/128617.html)).
-  Its behaviour can be changed from outside the program through tunables
+  Its behavior can be changed from outside the program through tunables
   ([glibc manual](https://sourceware.org/glibc/manual/latest/html_node/Memory-Allocation-Tunables.html)).
 - **mimalloc** threads its free lists through free blocks too. Its secure
   modes encode those pointers, validate freed addresses, add guard pages
@@ -43,7 +47,7 @@ own data. Nothing happens at the faulty line. Many allocations later the
 allocator follows a corrupted link, hands out the same memory twice, or
 crashes inside `malloc` in an unrelated thread. A double free that the
 check misses turns into two owners for one block. The report, if there is
-one, points at the allocator, not at the bug. And because behaviour can
+one, points at the allocator, not at the bug. And because behavior can
 be changed through the environment, the same binary does not necessarily
 run the same way on two machines.
 
@@ -78,7 +82,7 @@ the start of a live block (a double release, a pointer into the middle of
 a block, a foreign pointer, an address inside the metadata) is refused
 with a result. The refusal reads and writes nothing at or near the address
 itself; that is deduced from the source, relative to the premise that the
-metadata tables are not the block or its neighbours. Aligned allocation
+metadata tables are not the block or its neighbors. Aligned allocation
 needs no second mechanism (there is a proof that the class of the size
 rounded up to the alignment is always aligned), so there are no interior
 pointers to confuse the check.
@@ -118,7 +122,7 @@ no option, no clock, no entropy, no output, no statistics. Failure to get
 memory is a null result at the call and changes nothing else: no `errno`,
 no handler, no waiting. Nothing in it can throw or call back, and it calls
 no host function that is a cancellation point, so it cannot be unwound or
-cancelled halfway through a change. Threads may call it during their own
+canceled halfway through a change. Threads may call it during their own
 exit and after their exit hook has run. On Windows, once process exit has
 begun (when other threads may have been stopped while holding a lock), it
 takes no lock at all.
@@ -126,15 +130,14 @@ takes no lock at all.
 ### Why it holds
 
 The decisive property, that concurrent releases never corrupt a page, is
-proved, not just tested. STXlib's deducer (`tools/ic_deduce.py`) discharges
+proved as well as tested. STXlib's deducer (`tools/ic_deduce.py`) discharges
 this statement: for any number of threads, pages and blocks and any
 interleaving, the page protocol never reaches an integrity stop, never
 refuses the release of a held block, and keeps its invariant. The
 invariant is that the held, free and remote bits partition each word's
 blocks, the summary covers every non-zero free word, and the counts
-agree. Each step is decided bit by bit and the counters as finite sums
-(the method is credited to an earlier allocator study, sxv). The proof
-holds relative to its premises:
+agree. Each step is decided bit by bit and the counters as finite sums.
+The proof holds relative to its premises:
 
 - the C++ memory model's coherence;
 - each stretch of code between step marks is atomic;
@@ -158,23 +161,19 @@ wrongly refused release, no deadlock and no page left behind. To show the
 checker can see, four deliberately broken protocols were run through it,
 and each was caught at one forced switch.
 
-% Not on main yet: the page-protocol and refusal deductions are on STXlib's claude/ic-full branch
-% (ea52d1c).
-
 ### What it costs
 
 Measured on one machine only (Apple M4, macOS arm64), with
 `tests/memory_bench.cpp` through `stxlib::memory`, best of seven, three
 runs: between 0.13 and 0.95 of the host `malloc`'s time on every workload,
 and nearly flat, about 3.7 to 3.8 ns per allocate or release from 16 bytes
-to 64 KiB. Against mimalloc v3.6.1, measured on the same machine while it
-was still in the tree: slower by under a nanosecond per call on blocks up
+to 64 KiB. Against mimalloc v3.6.1 on the same machine: slower by under a nanosecond per call on blocks up
 to 256 bytes (3.7 to 3.8 ns against 3.0 to 3.4) than mimalloc without
 release checking, level at 1 KiB, and faster from 8 KiB up, in batches of
 4 KiB blocks, at 1 MiB and across threads. Against mimalloc with its own
 checking on, it was level on the smallest blocks and faster on everything
 else. A churn of 100,000 live blocks remains slower than unchecked
-mimalloc (16 to 17 ns against about 14). Not measured on Linux, FreeBSD or
+mimalloc (16 to 17 ns against about 14). Measured on macOS only; not on Linux or
 Windows (STXlib `proofs/REPORT.md`).
 
 ### Limits
@@ -182,12 +181,7 @@ Windows (STXlib `proofs/REPORT.md`).
 - **What it serves.** stx_minmallocpp serves the memory STXlib allocates
   (its containers, text, glyph stores and thread records) and GUI.Forms'
   own types. Whether the `std::` containers and strings get it depends on
-  the route ([reliability](reliability.md)): the C ABI library replaces
-  `operator new` inside its own module, and a program that opts in with
-  `gui_forms_use_library_allocator` (GUI.Forms' own programs do) puts all
-  its C++ allocations on it. A program that links GUI.Forms statically
-  without opting in keeps its own `operator new`, and the `malloc` family,
-  which C code such as the image codecs uses, is never replaced.
+  the route ([Reliability by design](reliability.md#what-the-shield-does-not-cover)).
 - **Sanitizer builds** use the host allocator, which the sanitizers
   intercept.
 - **What is not proved.** The address-identity rule (every address that is
@@ -204,26 +198,9 @@ Windows (STXlib `proofs/REPORT.md`).
 
 GUI.Forms' own code follows the house style's first rule: every datum has
 one owner and a lifetime tied to it, ownership moves explicitly and leaves
-the former owner empty, and observing links do not own. Rules that can be
-checked are checked on every change.
-
-- **A borrow cannot outlive its source.** A function that returns a borrow
-  of an argument deletes its rvalue overload, so borrowing from a temporary
-  does not compile ({src}`tools/check_lifetime_rules.py`; clang's lifetime
-  analysis through {src}`tools/lifetime_lint.py`).
-- **Stale views are caught even when the bytes are still there.** In the
-  sanitizer tree, each lending container keeps a generation and each
-  borrowed view a stamp. A view used after its owner changed shape, which
-  AddressSanitizer misses while the old memory is still mapped, ends the
-  process with where the view was lent and where the owner last changed
-  ({src}`include/gui_forms/borrow/borrowed_view/borrowed_view.hpp`). In an
-  ordinary build the same names are plain spans and pointers, at no cost.
-- **No unbounded recursion.** Recursion over runtime-shaped data (control
-  trees, documents, parsers) is admitted only with a depth limit enforced
-  before traversal, and deep structures are torn down iteratively, so a
-  deep document cannot overflow the stack.
-- **Every `thread_local` is trivially destructible**, so nothing runs at
-  thread exit in an order the host chooses.
-- **Memory errors are defects in tests too.** The whole suite runs under
-  AddressSanitizer and UndefinedBehaviorSanitizer, and any report fails it
-  ([How we know](reliability-evidence)).
+the former owner empty, and observing links do not own. A borrow refuses
+temporaries, a loop never changes the list it walks, recursion over
+runtime-shaped data checks its depth first, and a borrowed view is checked
+against its owner's generation in the sanitizer tree. Each of these rules,
+with the check that enforces it, is in
+[STXC rules](reliability-stxc.md#memory-and-lifetime).

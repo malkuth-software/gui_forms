@@ -53,6 +53,19 @@ configure_menu_open
 state
     The part of the pane's state a program saves with its settings: whether
     it is collapsed, the button count, the hidden pages and the page order.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout, each empty while the layout does not show it: `region`,
+    the client rectangle; `header`, with `header_icon` and `header_label`;
+    `collapse_button` and its `collapse_glyph`; `content`, the selected
+    page's area; `grip_bar` and `grip`, which resize the button area;
+    `button_area`, the large buttons; `overflow_area`, the icon row;
+    `configure_button` and its `configure_glyph`; `collapsed_bar` and
+    `collapsed_label`, the bar and its turned caption while collapsed;
+    `overlay_shadow`, `overlay_face`, `overlay_header`, `overlay_label` and
+    `overlay_content`, the overlay while it is open, in the pane's
+    coordinates; and `focus`, the stop that has focus. The buttons, the grip
+    and the caption carry their hot and pressed states.
 
 Events
 ------
@@ -93,6 +106,9 @@ apply_state
     and one `state_changed` is raised. Apply it after adding the pages. A
     repeated identity throws `std::invalid_argument` and a count above the
     set's capacity `std::out_of_range`, both changing nothing.
+page_hidden
+    Whether the user or `set_page_hidden` hid a page from the buttons and
+    icons. False for a page that is shown or not in the set.
 
 See Also
 --------
@@ -108,7 +124,7 @@ page's control, as the single child of its content panel, and removes it
 from the tree when the selection moves; a control that already has a parent
 is not shown. A page without content shows an empty content area.
 
-The pane never saves anything itself (owner decision DK-33): the program
+The pane never saves anything itself: the program
 reads `state`, stores it with its settings and passes it to `apply_state`
 when it next builds the pane.
 
@@ -123,7 +139,7 @@ left has room), as tall as the pane and `expanded_width` wide, holding the
 content panel while it is open. Focus moves to its first Tab stop and comes
 back when it closes; the bar stays usable meanwhile. A press anywhere
 outside the pane and the overlay closes it and then goes on to the control
-under the pointer (owner decision DK-27). Escape closes it when the focused
+under the pointer. Escape closes it when the focused
 control inside leaves the key unhandled (a text box takes Escape for
 itself); so does clicking the title again or expanding the pane.
 

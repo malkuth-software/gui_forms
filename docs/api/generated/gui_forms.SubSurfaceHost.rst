@@ -48,6 +48,16 @@ gui_forms::SubSurfaceHost
          window copies its frames instead of blending them.
 
       **pacing** : ``LivePacingPolicy``
+         How the sub-surface's frames are paced (:cpp:class:`LivePacingPolicy <gui_forms::LivePacingPolicy>`), set with
+         :cpp:func:`set_pacing <gui_forms::SubSurfaceHost::set_pacing>`. Inventory pacing, the default, paints whenever the tree is
+         dirty and a buffer is free, up to ``frames_in_flight`` frames (1 or 2,
+         default 2) ahead of the screen, so a frame that costs more than a
+         refresh lowers the rate to that cost instead of halving it; it suits
+         animation and video. Display pacing keeps one frame in flight and
+         paints only once the window showed the last, for a latency-critical,
+         input-heavy region. An undefined pacing or ``frames_in_flight`` outside 1
+         to 2 throws ``std::invalid_argument``. A change reaches a running
+         sub-surface as a configuration under a new content epoch.
 
       **started** : ``bool``, read-only
          Whether the sub-surface's thread exists: started and not stopped.
@@ -79,8 +89,14 @@ gui_forms::SubSurfaceHost
          keyboard focus or left its window; they are not replayed in the window.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``; ``content``, the
+         composed frame over the region, present once the sub-surface has a
+         :cpp:class:`LiveSurface <gui_forms::LiveSurface>`; and ``focus``. The sub-surface's own controls are parts of
+         its tree, not of the host.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``.
 
    :Events:
 
@@ -109,7 +125,7 @@ gui_forms::SubSurfaceHost
       * - :cpp:func:`redraw_all <gui_forms::SubSurfaceHost::redraw_all>`
         - Sends a configuration under a new content epoch, carrying an update (:cpp:class:`SubSurfaceContentUpdate <gui_forms::SubSurfaceContentUpdate>`, or null for none), so that the sub-surface's first frame at that epoch shows it and the window composes no older frame once it pairs.
       * - :cpp:func:`request_statistics <gui_forms::SubSurfaceHost::request_statistics>`
-        -  
+        - The host's counters for the sub-surface's tooltip requests (:cpp:class:`SubSurfaceRequestStatistics <gui_forms::SubSurfaceRequestStatistics>`): received, shown by the window's tooltip presenter, declined by the window's policy, dropped as stale (measured in an older content epoch, or older than the pointer or focus leaving the host), revoked by the host, withdrawn by the sub-surface, and the alerts raised on the host for it.
       * - :cpp:func:`set_content <gui_forms::SubSurfaceHost::set_content>`
         - Sets the content to show (:cpp:class:`SubSurfaceContent <gui_forms::SubSurfaceContent>`) and whether it is opaque.
 
@@ -179,9 +195,20 @@ gui_forms::SubSurfaceHost
 
    .. cpp:function:: LivePacingPolicy pacing() const noexcept
 
+      How the sub-surface's frames are paced (:cpp:class:`LivePacingPolicy <gui_forms::LivePacingPolicy>`), set with
+      :cpp:func:`set_pacing <gui_forms::SubSurfaceHost::set_pacing>`. Inventory pacing, the default, paints whenever the tree is
+      dirty and a buffer is free, up to ``frames_in_flight`` frames (1 or 2,
+      default 2) ahead of the screen, so a frame that costs more than a
+      refresh lowers the rate to that cost instead of halving it; it suits
+      animation and video. Display pacing keeps one frame in flight and
+      paints only once the window showed the last, for a latency-critical,
+      input-heavy region. An undefined pacing or ``frames_in_flight`` outside 1
+      to 2 throws ``std::invalid_argument``. A change reaches a running
+      sub-surface as a configuration under a new content epoch.
+
    .. cpp:function:: void set_pacing(LivePacingPolicy pacing)
 
-      How the sub-surface's frames are paced (LivePacingPolicy; docs/user/animation-and-live-content.md, "Choose a pacing"). Inventory pacing, the default, suits animation, video and anything that should render as soon as it can: the sub-surface paints whenever its tree is dirty and a buffer is free, up to frames_in_flight frames ahead of the screen, so a frame that costs more than a refresh lowers the rate to that cost rather than halving it. Display pacing keeps one frame in flight and paints only once the window showed the last, for a latency-critical, input-heavy region. Throws std::invalid_argument for an undefined pacing or frames_in_flight outside 1 to 2. A change reaches a running sub-surface as a configuration (a new content epoch).
+      Sets :cpp:func:`pacing <gui_forms::SubSurfaceHost::pacing>`; see the property's description above.
 
    .. cpp:function:: bool started() const noexcept
 
@@ -222,7 +249,15 @@ gui_forms::SubSurfaceHost
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``; ``content``, the
+      composed frame over the region, present once the sub-surface has a
+      :cpp:class:`LiveSurface <gui_forms::LiveSurface>`; and ``focus``. The sub-surface's own controls are parts of
+      its tree, not of the host.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``.
 
 
    .. rubric:: Events
@@ -260,6 +295,13 @@ gui_forms::SubSurfaceHost
 
    .. cpp:function:: const SubSurfaceRequestStatistics& request_statistics() const noexcept
 
+      The host's counters for the sub-surface's tooltip requests
+      (:cpp:class:`SubSurfaceRequestStatistics <gui_forms::SubSurfaceRequestStatistics>`): received, shown by the window's tooltip
+      presenter, declined by the window's policy, dropped as stale (measured
+      in an older content epoch, or older than the pointer or focus leaving
+      the host), revoked by the host, withdrawn by the sub-surface, and the
+      alerts raised on the host for it.
+
    .. cpp:function:: void set_content(std::unique_ptr<SubSurfaceContent> content, bool opaque)
 
       Sets the content to show (:cpp:class:`SubSurfaceContent <gui_forms::SubSurfaceContent>`) and whether it is
@@ -275,6 +317,8 @@ gui_forms::SubSurfaceHost
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Arranges as any control, then reconfigures the sub-surface when its device size or scale changed. The window's theme and presentation settings travel with every configuration, and a change of either sends one.
@@ -285,7 +329,15 @@ gui_forms::SubSurfaceHost
 
    .. cpp:function:: stxlib::Optional<double> applied_viewport_scale() const noexcept override
 
-      The visible-area guarantee at a root (stage VA, phase VA1). With a design size (Control::design_size) the sub-surface's root is laid out at that size and placed in the region by the host's viewport_fit (place_viewport_content): contain and cover render it at the window's scale times the placement's, so text and pictures are drawn at their real pixel size, never stretched; scroll and clip show it at its own size from the region's top left (a sub-surface does not scroll: a scroll is recorded unanswered). Pointer positions, the semantic nodes, the input method's caret and tooltip anchors map through the placement. Without a design size the content fills the region at the window's scale, as before. Reports the placement's scale while it carries out a contain or cover; none otherwise.
+      The placement's scale while the host carries out a contain or cover of
+      its ``viewport_fit``, else none. With a ``design_size``, the sub-surface's
+      root is laid out at that size and placed in the region: contain and
+      cover render it at the window's scale times the placement's, so text and
+      pictures are drawn at their pixel size, never stretched; scroll and clip
+      show it at its own size from the region's top left. Pointer positions,
+      semantic nodes, the input method's caret and tooltip anchors map through
+      the placement. Without a design size the content fills the region at the
+      window's scale.
 
    .. cpp:function:: bool scales_design_space() const noexcept override
 
@@ -293,9 +345,13 @@ gui_forms::SubSurfaceHost
 
    .. cpp:function:: bool shows_media_content() const noexcept override
 
-      Media (stage VA, section 8): its contain has no floor but its fit's.
+      Returns true: the host counts as media, so a contain of its content is
+      bounded only by its ``viewport_fit``'s minimum scale, not by the
+      presentation settings' floor for controls.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
@@ -313,13 +369,21 @@ gui_forms::SubSurfaceHost
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
 
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -331,17 +395,30 @@ gui_forms::SubSurfaceHost
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -353,13 +430,24 @@ gui_forms::SubSurfaceHost
 
       *Protected.*
 
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
+
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 
       *Protected.*
 
+      Overrides ``Control::on_text_input``: Override to receive committed or composing text while this control has
+      focus.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
 
       *Protected.*
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: stxlib::Optional<Rect> text_input_caret() const override
 

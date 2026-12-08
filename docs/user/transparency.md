@@ -1,25 +1,27 @@
-# Transparency, glass and reflections
+# GUI.Forms transparency, glass and reflections
 
 A GUI.Forms window can be see-through in three ways, which build on one
 another:
 
 1. the window asks the window system for a **backdrop**, and its clear
    pixels then show the desktop or a system material
-   ([Hosts and capabilities](hosts-and-capabilities.md), "Compositor
-   cooperation");
+   ([Compositor cooperation](compositor-cooperation.md));
 2. a part drawn as **glass** blurs and tints whatever the window drew
-   under it, its *backplane*;
+   under it, its backplane;
 3. a part's material may carry a **reflection** of its own face or of the
    backplane under it.
 
 GUI.Forms draws all of it on the CPU, into the window's own frame. It
 never reads, copies or blurs the desktop: what lies outside the window
 reaches the screen only through the compositor, behind the window's clear
-pixels.
+pixels. Windows Forms has `Form.Opacity` and `TransparencyKey` for a whole
+window, and a control's transparent `BackColor` only paints its parent's
+background beneath it; GUI.Forms blurs and reflects what the window drew,
+per part. This page is the home of window backdrops.
 
 ## The window's backplane over each backdrop
 
-A window draws first its *backplane*: the window's background, and every
+A window draws first its **backplane**: the window's background, and every
 control drawn in the backplane plane (`Control::set_paint_plane(
 PaintPlane::backplane)`). Glass and backplane reflections sample it.
 
@@ -40,21 +42,21 @@ the desktop. Over a window granted `transparent`, glass over a clear
 backplane is its tint alone, partly clear; over a material it is the
 material's base, blurred and tinted, over the system's material.
 
-Glass's `recipe` names a recipe role whose material's colour filter
-(`backdrop-filter` colour functions) applies to the blurred backplane.
+Glass's `recipe` names a recipe role whose material's color filter
+(`backdrop-filter` color functions) applies to the blurred backplane.
 With `layers: material` glass draws that material's own layers over the
 filtered backplane in place of the tint: its fills (gradients included),
 inset shadows, over glows, border, single edges and keylines, so a frosted
 pane can also carry a gradient and hairlines. The backplane is clipped to
 the material's single corner radius (or the part's own); per-corner radii
-are not matched yet. Glass draws nothing past the part's box, so the
+are not matched. Glass draws nothing past the part's box, so the
 material's outer shadows, under glows, drop shadow and reflection are not
-drawn. Both are limitations of this step. A material with an image or procedural fill
+drawn. A material with an image or procedural fill
 or an image mask, or one too costly to bake, is refused and the part is
 drawn by the built-in recipe. Under reduced transparency the backplane is
 flattened and opaque, so the recipe is drawn opaque; in high contrast the
 part takes the forced high-contrast drawing instead. The default,
-`layers: filter`, keeps the tint and applies the colour filter only.
+`layers: filter`, keeps the tint and applies the color filter only.
 
 ## Reflections
 
@@ -62,16 +64,16 @@ part takes the forced high-contrast drawing instead. The default,
 part's finished face past one edge, at most 8 units out. With the final
 keyword `backplane` it mirrors the backplane under the part instead, so a
 part reflects what is drawn behind it, and is drawn again when that
-changes. See [Theme language](theme-language.md) for the full syntax.
+changes. See [Theme filters, masks and shapes](theme-filters-and-masks.md#reflections) for the full syntax.
 
 ## Window backdrops
 
-A window, and only a window, may carry a *backdrop chain*
-(`BackdropChain`, `gui_forms/presentation/backdrop/backdrop_chain.hpp`): an
+A window, and only a window, may carry a **backdrop chain**
+(`BackdropChain`, {src}`include/gui_forms/presentation/backdrop/backdrop_chain.hpp`): an
 ordered list of operations in the manner of CSS `backdrop-filter`, for
 what lies behind the window, under everything the window draws. The
 operations are `blur(radius)` (radius in logical units, at most 32),
-`saturate(factor)` (at most 4) and `tint(colour)`; a chain holds at most
+`saturate(factor)` (at most 4) and `tint(color)`; a chain holds at most
 eight and at most one blur.
 
 GUI.Forms never reads or blurs what lies outside a window's own surface:
@@ -137,5 +139,4 @@ gui_forms_compositor_lab_windows --backdrop window_material,transparent
 Each grant is printed as one JSON line: the host's capabilities, the
 compositor state, the request, the grant and its reason.
 `tools/t5_gate_record.py`, in `malkuth-software/gui_forms_tests`, runs the lab for each request with `--capture`
-and records the grants beside the presented frame's alpha, which is how
-stage T5's gate is recorded on each host.
+and records the grants beside the presented frame's alpha.

@@ -11,6 +11,10 @@ The base classes every control and nonvisual component derives from, with layout
    :class: autosummary longtable
    :widths: 35 65
 
+   * - :cpp:class:`BasicBorrowedSpan <gui_forms::BasicBorrowedSpan>`
+     - A view of elements that a GUI.Forms object lends from its own storage, checked against later changes to that storage in the sanitizer build.
+   * - :cpp:class:`BorrowedText <gui_forms::BorrowedText>`
+     - UTF-8 text that a GUI.Forms object lends from its own storage, checked against later changes to that storage in the sanitizer build.
    * - :cpp:class:`Component <gui_forms::Component>`
      - The base class for everything whose lifetime GUI.Forms tracks.
    * - :cpp:class:`Control <gui_forms::Control>`
@@ -21,6 +25,8 @@ The base classes every control and nonvisual component derives from, with layout
 .. toctree::
    :hidden:
 
+   generated/gui_forms.BasicBorrowedSpan
+   generated/gui_forms.BorrowedText
    generated/gui_forms.Component
    generated/gui_forms.Control
    generated/gui_forms.StableId
@@ -35,7 +41,7 @@ Related types
    * - :cpp:class:`AbsoluteAxisInput <gui_forms::AbsoluteAxisInput>`
      - One axis of an absolutely positioned box in its containing block's padding box: left and right with the width, or top and bottom with the height.
    * - :cpp:class:`AbsoluteAxisResult <gui_forms::AbsoluteAxisResult>`
-     -  
+     - One axis of an absolutely positioned box, from ``resolve_absolute_axis``: its border box's start edge (``position``) and ``size`` in the containing block's padding box, in logical units.
    * - :cpp:class:`AccentIndex <gui_forms::AccentIndex>`
      - A position in the theme's accent ramp (design language §8.5; owner decision RB-22): the ordered colours a theme offers for telling sets of items apart, such as a ribbon's contextual tab sets.
    * - :cpp:class:`AccessibleDescriptionCapability <gui_forms::AccessibleDescriptionCapability>`
@@ -70,10 +76,8 @@ Related types
      - One axis of a layout constraint.
    * - :cpp:class:`BackColorCapability <gui_forms::BackColorCapability>`
      - The own background colour; empty takes the parent's.
-   * - :cpp:class:`BasicBorrowedSpan <gui_forms::BasicBorrowedSpan>`
-     - A checked view of Element values (const-qualified for BorrowedSpan): the pointer and live length of the lender's storage and the stamp.
    * - :cpp:class:`BlockFlowContainerInput <gui_forms::BlockFlowContainerInput>`
-     -  
+     - The container's inputs to ``solve_block_flow``: the content box ``width`` the items are placed in, ``text_align`` for line boxes, the ``layout_direction`` (``inherit`` reads as left to right), the line ``strut`` every line box starts with, and whether the container's top margin adjoins its first item's (``shares_leading_margin``), in which case the margins before the first line box or nonempty block collapse through the container's top and are reported as the workspace's ``leading_margin``.
    * - :cpp:class:`BlockFlowItemInput <gui_forms::BlockFlowItemInput>`
      - One item's inputs.
    * - :cpp:class:`BlockFlowItemResult <gui_forms::BlockFlowItemResult>`
@@ -84,8 +88,6 @@ Related types
      - One line box, its items being items[first, first + count).
    * - :cpp:class:`BorrowedPointer <gui_forms::BorrowedPointer>`
      - A checked borrowed pointer: the address and the stamp of the link it was read from.
-   * - :cpp:class:`BorrowedText <gui_forms::BorrowedText>`
-     - A checked view of UTF-8 text: the pointer and length of the lender's characters and the stamp.
    * - :cpp:class:`BoxAlignment <gui_forms::BoxAlignment>`
      - CSS Box Alignment's six properties, shared by flex and grid containers and their items.
    * - :cpp:class:`BoxSides <gui_forms::BoxSides>`
@@ -107,7 +109,7 @@ Related types
    * - :cpp:class:`Control::Parts <gui_forms::Control::Parts>`
      - The parts and states every control publishes, as dot members.
    * - :cpp:class:`Control::States <gui_forms::Control::States>`
-     -  
+     - The states every control publishes, as ``bool`` members, read with ``Control::states()``: ``normal``, ``enabled``, ``disabled``, ``focused`` and ``focus_visible``.
    * - :cpp:class:`ControlAnatomy <gui_forms::ControlAnatomy>`
      - The anatomy of one control type.
    * - :cpp:class:`ControlCapabilities <gui_forms::ControlCapabilities>`
@@ -139,9 +141,9 @@ Related types
    * - :cpp:class:`FlexAvailableExtent <gui_forms::FlexAvailableExtent>`
      - One axis of the container's content box: a definite extent, or indefinite (sized from the items: the main axis never wraps then).
    * - :cpp:class:`FlexContainerInput <gui_forms::FlexContainerInput>`
-     -  
+     - The container's inputs to the flex solver (``resolve_flex_main_sizes``, ``place_flex_items``): its direction and wrapping, the ``justify-content``, ``align-content`` and ``align-items`` alignments, the resolved row and column gaps, the available width and height, and the layout direction (left to right or right to left; the caller resolves ``inherit``), which mirrors the inline axis at output.
    * - :cpp:class:`FlexContainerStyle <gui_forms::FlexContainerStyle>`
-     -  
+     - A flex container's own CSS properties: ``flex-direction`` (row by default) and ``flex-wrap`` (nowrap by default).
    * - :cpp:class:`FlexFactor <gui_forms::FlexFactor>`
      - Flex factors and grid fractions are unitless and never added to lengths.
    * - :cpp:class:`FlexItemCross <gui_forms::FlexItemCross>`
@@ -151,7 +153,7 @@ Related types
    * - :cpp:class:`FlexItemResult <gui_forms::FlexItemResult>`
      - One item's results.
    * - :cpp:class:`FlexItemStyle <gui_forms::FlexItemStyle>`
-     -  
+     - A flex item's CSS properties: ``flex-grow`` (0 by default), ``flex-shrink`` (1), ``flex-basis`` (``auto``) and ``order`` (0).
    * - :cpp:class:`FlexLayoutWorkspace <gui_forms::FlexLayoutWorkspace>`
      - Caller-owned storage both calls fill, reused from layout to layout (house style section 1): ``items`` has one record per input item, in input order; ``order`` the input positions in (order, position) order; ``lines`` the lines in order.
    * - :cpp:class:`FlexLine <gui_forms::FlexLine>`
@@ -175,7 +177,7 @@ Related types
    * - :cpp:class:`FormDocumentWindow <gui_forms::FormDocumentWindow>`
      - A document loaded into a window, to look at: the window, the document's title, and the load's check.
    * - :cpp:class:`FormMockup <gui_forms::FormMockup>`
-     -  
+     - A form document shown at run time with fixture data and a theme sheet, with no compiled code behind it (the devkit's ``gui-forms-mockup`` is built on it).
    * - :cpp:class:`FormMockupEvent <gui_forms::FormMockupEvent>`
      - One recorded event.
    * - :cpp:class:`FormMockupHandler <gui_forms::FormMockupHandler>`
@@ -183,15 +185,15 @@ Related types
    * - :cpp:class:`FormMockupText <gui_forms::FormMockupText>`
      - One text a mockup reads: its file name, for the diagnostics, and its UTF-8 bytes.
    * - :cpp:class:`FractionFactor <gui_forms::FractionFactor>`
-     -  
+     - A grid fraction (``fr``), unitless and never added to a length.
    * - :cpp:class:`GridAvailableExtent <gui_forms::GridAvailableExtent>`
-     -  
+     - How one axis of a grid container's content box is sized: against a definite ``extent`` in logical units, or from the items under a min-content or max-content constraint, when ``extent`` is not read (CSS Grid section 12.1).
    * - :cpp:class:`GridCell <gui_forms::GridCell>`
      - One cell of a grid, zero-based, row first (as grid-area and ``.form``'s ``cell: row column`` write it).
    * - :cpp:class:`GridContainerInput <gui_forms::GridContainerInput>`
-     -  
+     - The container's inputs to the grid solver's four calls: the ``justify-content``, ``align-content``, ``justify-items`` and ``align-items`` alignments, the resolved column and row gaps, the available width and height, and the layout direction (left to right or right to left; the caller resolves ``inherit``), which mirrors the columns at output.
    * - :cpp:class:`GridContainerStyle <gui_forms::GridContainerStyle>`
-     -  
+     - A grid container's CSS properties: ``grid-template-columns``, ``grid-template-rows``, ``grid-template-areas``, ``grid-auto-flow`` (row by default), and ``grid-auto-columns`` and ``grid-auto-rows`` (one ``auto`` track each by default).
    * - :cpp:class:`GridItemArea <gui_forms::GridItemArea>`
      - One item's area in the implicit grid: zero-based, half-open track ranges.
    * - :cpp:class:`GridItemContribution <gui_forms::GridItemContribution>`
@@ -199,17 +201,17 @@ Related types
    * - :cpp:class:`GridItemInput <gui_forms::GridItemInput>`
      - One item's inputs to every call.
    * - :cpp:class:`GridItemResult <gui_forms::GridItemResult>`
-     -  
+     - One item's result from the grid solver: its ``area`` in the implicit grid, whether its column and row placement came from its own lines rather than auto-placement (``column_definite``, ``row_definite``), and its border box in the container's content box, filled by ``arrange_grid_items``.
    * - :cpp:class:`GridItemStyle <gui_forms::GridItemStyle>`
-     -  
+     - A grid item's placement: its ``grid-column-start``, ``grid-column-end``, ``grid-row-start`` and ``grid-row-end`` lines, each ``auto`` by default.
    * - :cpp:class:`GridLayoutWorkspace <gui_forms::GridLayoutWorkspace>`
      - Caller-owned storage the four calls fill, reused from layout to layout (house style section 1): ``items`` has one record per input item, in input order; ``columns`` and ``rows`` the tracks of the implicit grid in line order.
    * - :cpp:class:`GridLayoutWorkspace::AxisPlacement <gui_forms::GridLayoutWorkspace::AxisPlacement>`
      - One item's placement on one axis during auto-placement: its start line (zero for the explicit grid's first line, negative before it), its span, and whether its lines fixed it.
    * - :cpp:class:`GridLayoutWorkspace::TrackFunction <gui_forms::GridLayoutWorkspace::TrackFunction>`
-     -  
+     - A track's sizing function with percentages resolved, as the track sizing algorithm reads it (CSS Grid section 12.4): the ``minimum`` and ``maximum`` breadth kinds and their values (the fixed maximum, the fraction, or the ``fit-content()`` limit).
    * - :cpp:class:`GridLine <gui_forms::GridLine>`
-     -  
+     - One grid line reference: ``auto``, a line ``number`` (one-based, negative counting from the end, never zero), ``span <n>``, or the edge of the named ``area``.
    * - :cpp:class:`GridMargin <gui_forms::GridMargin>`
      - One margin as the solver reads it: a resolved length, or ``auto``.
    * - :cpp:class:`GridNamedArea <gui_forms::GridNamedArea>`
@@ -247,15 +249,15 @@ Related types
    * - :cpp:class:`KeywordsCapability <gui_forms::KeywordsCapability>`
      - The control's help index keywords: ';' separates keywords and ',' a keyword from its subkeyword.
    * - :cpp:class:`LayoutAuditRun <gui_forms::LayoutAuditRun>`
-     -  
+     - One layout run a window's layout audit recorded while the audit was on (``SurfaceRoot::set_layout_audit``): the control's ``stable_id`` and ``runtime_id``, whether the run was its measure or its arrange, and its arranged size ``before`` and ``after`` the run.
    * - :cpp:class:`LayoutConstraint <gui_forms::LayoutConstraint>`
      - A measure query on both axes.
    * - :cpp:class:`LayoutDiagnostic <gui_forms::LayoutDiagnostic>`
-     -  
+     - One nonfatal layout diagnostic a window keeps (``Window::layout_diagnostics``): its severity, its code, and the stable IDs of the two controls involved: the child the pass placed and the ancestor whose box it was placed in, or, for ``arrange_outside_slot``, the control arranged directly and the control the pass was arranging.
    * - :cpp:class:`LayoutDirectionCapability <gui_forms::LayoutDirectionCapability>`
      - The control's own layout direction; inherit takes the parent's (RightToLeft).
    * - :cpp:class:`LayoutStyle <gui_forms::LayoutStyle>`
-     -  
+     - The typed CSS layout style of one element of a form document or fixture: ``display``, ``position`` and the insets, width and height with their minimums and maximums, margin, padding, row and column gaps, box alignment, flex container and item properties, grid container and item properties, ``text-align`` and ``vertical-align``.
    * - :cpp:class:`LayoutTransactionState <gui_forms::LayoutTransactionState>`
      - LayoutTransactionState exposes suspension depth, deferred work, and requested-versus-committed revisions without leaking a host layout engine.
    * - :cpp:class:`LengthPercentage <gui_forms::LengthPercentage>`
@@ -277,7 +279,7 @@ Related types
    * - :cpp:class:`OverflowRecord <gui_forms::OverflowRecord>`
      - One overflow a window knows of now (SurfaceRoot::overflow_records).
    * - :cpp:class:`OwnerDecorationRecipe <gui_forms::OwnerDecorationRecipe>`
-     -  
+     - One decoration a control paints in its own bounds, set with ``Control::set_owned_decorations`` (zero to eight per control): a ``size``, offsets from the control's edges (exactly one of ``left`` and ``right``, and one of ``top`` and ``bottom``), a ``rotation_degrees`` and the ``border_edges`` it draws.
    * - :cpp:class:`PaddingCapability <gui_forms::PaddingCapability>`
      - The space kept inside the control around its content (Padding).
    * - :cpp:class:`PaintEventArgs <gui_forms::PaintEventArgs>`
@@ -295,7 +297,7 @@ Related types
    * - :cpp:class:`PointerMotionCost <gui_forms::PointerMotionCost>`
      - The layout work a run of pointer moves caused (layout liveness, see docs/user/layout.md, "Retained layout"): the growth of the window's MetricsSnapshot counters over the moves.
    * - :cpp:class:`RadialLayout <gui_forms::RadialLayout>`
-     -  
+     - Items at equal angles around a center, as a pie menu places them: the ``center``, the ``radius`` from it to each item's anchor (finite and positive), each item's box size (finite, not negative), the first item's direction ``start_degrees`` (clockwise from +x in y-down coordinates, so -90, the default, is straight up), the item ``count`` (1 to 16) and how each box sits on its anchor.
    * - :cpp:class:`RadialPick <gui_forms::RadialPick>`
      - What a pointer picks: nothing within ``dead_zone`` of the centre (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction.
    * - :cpp:class:`RadialSlot <gui_forms::RadialSlot>`
@@ -303,7 +305,7 @@ Related types
    * - :cpp:class:`SafeInsets <gui_forms::SafeInsets>`
      - The edges of a window's client area that the host or the device hides (a notch, rounded corners, a television's overscan, a browser's toolbar over the canvas), in logical units.
    * - :cpp:class:`SizeValue <gui_forms::SizeValue>`
-     -  
+     - A CSS size (``width``, ``height``, their minimums and maximums, and ``flex-basis``): its ``kind`` (``auto``, ``none``, a length-percentage, ``min-content``, ``max-content``, ``fit-content()`` or ``content``) and the length-percentage ``value``, read for the length-percentage and ``fit-content()`` kinds.
    * - :cpp:class:`StableIdLiteral <gui_forms::StableIdLiteral>`
      - A stable ID written as a string literal, checked when the program is compiled.
    * - :cpp:class:`StateField <gui_forms::StateField>`
@@ -321,7 +323,7 @@ Related types
    * - :cpp:class:`ToolTipTextCapability <gui_forms::ToolTipTextCapability>`
      - The plain tooltip text; empty never shows.
    * - :cpp:class:`TrackBreadth <gui_forms::TrackBreadth>`
-     -  
+     - One end of a grid track's size: a length-percentage, a fraction (``fr``, a maximum only), or ``min-content``, ``max-content`` or ``auto``.
    * - :cpp:class:`ViewportFit <gui_forms::ViewportFit>`
      - A viewport owner's policy (Control::viewport_fit).
    * - :cpp:class:`ViewportFitCapability <gui_forms::ViewportFitCapability>`
@@ -399,6 +401,8 @@ Related types
 
    ``#include <gui_forms/layout/positioning/positioning.hpp>`` (:src:`source <include/gui_forms/layout/positioning/positioning.hpp>`)
 
+   One axis of an absolutely positioned box, from ``resolve_absolute_axis``: its border box's start edge (``position``) and ``size`` in the containing block's padding box, in logical units.
+
    .. cpp:member:: double position
 
       The border box's start edge and size in the containing block.
@@ -428,6 +432,8 @@ Related types
 
    .. cpp:function:: static void assign(AccessibleDescriptionCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).accessible_description = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<std::string, AccessibleDescriptionCapability<Declaring>> accessible_description
 
 .. cpp:namespace:: gui_forms
@@ -442,6 +448,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(AccessibleNameCapability& capability, std::string incoming)
+
+      Runs the write ``(*control).accessible_name = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<std::string, AccessibleNameCapability<Declaring>> accessible_name
 
@@ -540,6 +548,8 @@ Related types
 
    .. cpp:function:: static void assign(AlignSelfCapability& capability, SelfAlignment incoming)
 
+      Runs the write ``(*control).align_self = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<SelfAlignment, AlignSelfCapability<Declaring>> align_self
 
       Default: ``{SelfAlignment::automatic}``.
@@ -556,6 +566,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(AllowDropCapability& capability, bool incoming)
+
+      Runs the write ``(*control).allow_drop = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, AllowDropCapability<Declaring>> allow_drop
 
@@ -574,20 +586,34 @@ Related types
 
    .. cpp:function:: constexpr std::uint64_t standard_bits() const noexcept
 
+      The standard states as a 64-bit mask: bit n is set when the :cpp:enum:`AnatomyState <gui_forms::AnatomyState>` with value n is in the set.
+
    .. cpp:function:: constexpr std::uint16_t custom_bits() const noexcept
+
+      The custom states as a 16-bit mask: bit n is set when the custom state at :cpp:class:`CustomStateIndex <gui_forms::CustomStateIndex>` n is in the set.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: constexpr void insert(AnatomyState state) noexcept
 
+      Adds a standard state or a custom state. A custom index of 16 or more names no state and changes nothing.
+
    .. cpp:function:: constexpr void erase(AnatomyState state) noexcept
+
+      Removes a standard state; removing an absent state changes nothing.
 
    .. cpp:function:: constexpr bool contains(AnatomyState state) const noexcept
 
+      Whether the set holds the standard state or the custom state. A custom index of 16 or more is never held.
+
    .. cpp:function:: constexpr void insert(CustomStateIndex state) noexcept
 
+      Adds a standard state or a custom state. A custom index of 16 or more names no state and changes nothing.
+
    .. cpp:function:: constexpr bool contains(CustomStateIndex state) const noexcept
+
+      Whether the set holds the standard state or the custom state. A custom index of 16 or more is never held.
 
 .. cpp:namespace:: gui_forms
 
@@ -622,6 +648,8 @@ Related types
 
    .. cpp:function:: static void assign(AnchorCapability& capability, AnchorStyles incoming)
 
+      Runs the write ``(*control).anchor = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<AnchorStyles, AnchorCapability<Declaring>> anchor
 
       Default: ``{AnchorStyles::top | AnchorStyles::left}``.
@@ -651,6 +679,8 @@ Related types
 
    .. cpp:function:: static void assign(AutoSizeCapability& capability, bool incoming)
 
+      Runs the write ``(*control).auto_size = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<bool, AutoSizeCapability<Declaring>> auto_size
 
       Default: ``{false}``.
@@ -667,6 +697,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(AutoSizeModeCapability& capability, AutoSizeMode incoming)
+
+      Runs the write ``(*control).auto_size_mode = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<AutoSizeMode, AutoSizeModeCapability<Declaring>> auto_size_mode
 
@@ -699,86 +731,17 @@ Related types
 
    .. cpp:function:: static void assign(BackColorCapability& capability, stxlib::Optional<Color> incoming)
 
+      Runs the write ``(*control).back_color = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, BackColorCapability<Declaring>> back_color
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: template <typename Element> BasicBorrowedSpan final
-
-   ``#include <gui_forms/borrow/borrowed_view/borrowed_view.hpp>`` (:src:`source <include/gui_forms/borrow/borrowed_view/borrowed_view.hpp>`)
-
-   A checked view of Element values (const-qualified for BorrowedSpan): the pointer and live length of the lender's storage and the stamp. Made only by detail::lend_view and the subviews.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: BasicBorrowedSpan() noexcept
-
-      A view of nothing.
-
-   .. cpp:function:: BasicBorrowedSpan(Element* data, std::size_t size, detail::BorrowStamp stamp) noexcept
-
-      :cpp:func:`size <gui_forms::BasicBorrowedSpan::size>` elements at :cpp:func:`data <gui_forms::BasicBorrowedSpan::data>`, lent at ``stamp``.
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::size_t size() const noexcept
-
-   .. cpp:function:: std::size_t size_bytes() const noexcept
-
-   .. cpp:function:: bool empty() const noexcept
-
-   .. cpp:function:: Element* data() const noexcept
-
-   .. cpp:function:: Element& front() const noexcept
-
-   .. cpp:function:: Element& back() const noexcept
-
-   .. cpp:function:: iterator begin() const noexcept
-
-   .. cpp:function:: iterator end() const noexcept
-
-   .. cpp:function:: reverse_iterator rbegin() const noexcept
-
-   .. cpp:function:: reverse_iterator rend() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: BasicBorrowedSpan subspan(std::size_t offset, std::size_t count = std::dynamic_extent) const noexcept
-
-      The ``count`` elements from ``offset`` (to the end with dynamic_extent).
-
-   .. cpp:function:: BasicBorrowedSpan first(std::size_t count) const noexcept
-
-   .. cpp:function:: BasicBorrowedSpan last(std::size_t count) const noexcept
-
-   .. cpp:function:: template <typename Other> requires std::is_convertible_v<Element (*)[], Other (*)[]> operator std::span<Other>() const noexcept
-
-      The plain view, untracked from here on: the stamp is checked once. A mutable view also converts to the plain const view (as std::span<T> to std::span<const T>).
-
-   .. cpp:type:: element_type = Element
-
-   .. cpp:type:: value_type = std::remove_cv_t<Element>
-
-   .. cpp:type:: size_type = std::size_t
-
-   .. cpp:type:: difference_type = std::ptrdiff_t
-
-   .. cpp:type:: pointer = Element*
-
-   .. cpp:type:: reference = Element&
-
-   .. cpp:type:: iterator = detail::BorrowedIterator<Element>
-
-   .. cpp:type:: reverse_iterator = std::reverse_iterator<iterator>
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: BlockFlowContainerInput final
 
    ``#include <gui_forms/layout/block_flow_solver/block_flow_solver.hpp>`` (:src:`source <include/gui_forms/layout/block_flow_solver/block_flow_solver.hpp>`)
+
+   The container's inputs to ``solve_block_flow``: the content box ``width`` the items are placed in, ``text_align`` for line boxes, the ``layout_direction`` (``inherit`` reads as left to right), the line ``strut`` every line box starts with, and whether the container's top margin adjoins its first item's (``shares_leading_margin``), in which case the margins before the first line box or nonempty block collapse through the container's top and are reported as the workspace's ``leading_margin``. Lengths are logical units.
 
    .. cpp:member:: double width
 
@@ -871,7 +834,11 @@ Related types
 
    .. cpp:function:: BorrowedSpan<BlockFlowItemResult> items() const& noexcept
 
+      One result per input item, in input order: its border box in the container's content box and, for an inline-level item, its line. The view ends at the next solve or :cpp:func:`reserve <gui_forms::BlockFlowLayoutWorkspace::reserve>`. Not callable on a temporary.
+
    .. cpp:function:: BorrowedSpan<BlockFlowLine> lines() const& noexcept
+
+      The line boxes in order, each naming its items as a range of the item results. The view ends at the next solve or :cpp:func:`reserve <gui_forms::BlockFlowLayoutWorkspace::reserve>`. Not callable on a temporary.
 
    .. cpp:function:: double content_height() const noexcept
 
@@ -944,44 +911,7 @@ Related types
 
    .. cpp:function:: Target* get() const noexcept
 
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: BorrowedText final
-
-   ``#include <gui_forms/borrow/borrowed_view/borrowed_view.hpp>`` (:src:`source <include/gui_forms/borrow/borrowed_view/borrowed_view.hpp>`)
-
-   A checked view of UTF-8 text: the pointer and length of the lender's characters and the stamp.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: BorrowedText() noexcept
-
-   .. cpp:function:: BorrowedText(const char* data, std::size_t size, detail::BorrowStamp stamp) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::size_t size() const noexcept
-
-   .. cpp:function:: bool empty() const noexcept
-
-   .. cpp:function:: const char* data() const noexcept
-
-   .. cpp:function:: iterator begin() const noexcept
-
-   .. cpp:function:: iterator end() const noexcept
-
-   .. cpp:function:: std::size_t length() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: BorrowedText substr(std::size_t offset, std::size_t count = std::string_view::npos) const noexcept
-
-      The ``count`` bytes from ``offset`` (to the end with npos).
-
-   .. cpp:type:: iterator = detail::BorrowedIterator<const char>
+      The plain pointer, possibly null. In a checked-borrows build it first checks that the link it was read from has not changed and ends the process with a report when it has.
 
 .. cpp:namespace:: gui_forms
 
@@ -1044,6 +974,8 @@ Related types
 
    .. cpp:function:: static void assign(CausesValidationCapability& capability, bool incoming)
 
+      Runs the write ``(*control).causes_validation = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<bool, CausesValidationCapability<Declaring>> causes_validation
 
       Default: ``{true}``.
@@ -1061,6 +993,8 @@ Related types
 
    .. cpp:function:: static void assign(CeremonialCapability& capability, bool incoming)
 
+      Runs the write ``(*control).ceremonial = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A change repaints the control's subtree.
+
    .. cpp:member:: PropertyCell<bool, CeremonialCapability<Declaring>> ceremonial
 
 .. cpp:namespace:: gui_forms
@@ -1075,6 +1009,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ClassesCapability& capability, std::vector<std::string> incoming)
+
+      Runs the write ``(*control).classes = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A class name that is not 1 to 64 lowercase ASCII letters, digits, ``-`` and ``_`` starting with a letter throws ``std::invalid_argument``; repeated names are dropped.
 
    .. cpp:member:: PropertyCell<std::vector<std::string>, ClassesCapability<Declaring>> classes
 
@@ -1091,14 +1027,18 @@ Related types
 
    .. cpp:function:: double collapsed() const noexcept
 
+      The collapsed margin: ``positive + negative``, the largest positive margin plus the most negative one (CSS 2.1 section 8.3.1).
+
 
    .. rubric:: Methods
 
    .. cpp:function:: void adjoin(double margin) noexcept
 
-      Adjoins one more margin or set.
+      Adds one margin, or every margin of another set, to the set: ``positive`` keeps the larger and ``negative`` the smaller value.
 
    .. cpp:function:: void adjoin(const CollapsedMargin& other) noexcept
+
+      Adds one margin, or every margin of another set, to the set: ``positive`` keeps the larger and ``negative`` the smaller value.
 
    .. cpp:member:: double positive
 
@@ -1217,6 +1157,8 @@ Related types
 .. cpp:struct:: Control::States final
 
    ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
+
+   The states every control publishes, as ``bool`` members, read with ``Control::states()``: ``normal``, ``enabled``, ``disabled``, ``focused`` and ``focus_visible``. A type that declares its own anatomy hides this record with one of its own.
 
    .. cpp:member:: bool normal
 
@@ -1414,7 +1356,11 @@ Related types
 
    .. cpp:function:: void register_type(std::string type, Creator creator)
 
+      Registers ``creator`` for the type name ``type``. An empty name or an empty creator throws ``std::invalid_argument``; a name already registered throws ``std::logic_error``.
+
    .. cpp:function:: Control::Ptr create(std::string_view type, StableId stable_id) const
+
+      Calls the creator registered for ``type`` with ``stable_id`` and returns the control it makes. An unregistered type throws ``std::out_of_range``; a creator that returns null throws ``std::logic_error``.
 
    .. cpp:type:: Creator = std::function<Control::Ptr(StableId)>
 
@@ -1460,6 +1406,8 @@ Related types
 
    .. cpp:function:: static void assign(CursorCapability& capability, stxlib::Optional<CursorKind> incoming)
 
+      Runs the write ``(*control).cursor = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<stxlib::Optional<CursorKind>, CursorCapability<Declaring>> cursor
 
 .. cpp:namespace:: gui_forms
@@ -1494,6 +1442,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(DesignSizeCapability& capability, Size incoming)
+
+      Runs the write ``(*control).design_size = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A size whose sides are not finite, or not both zero or both positive, throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<Size, DesignSizeCapability<Declaring>> design_size
 
@@ -1541,6 +1491,8 @@ Related types
 
    .. cpp:function:: static void assign(DockCapability& capability, DockStyle incoming)
 
+      Runs the write ``(*control).dock = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<DockStyle, DockCapability<Declaring>> dock
 
       Default: ``{DockStyle::none}``.
@@ -1558,7 +1510,11 @@ Related types
 
    .. cpp:function:: static void assign(DoubleBufferedCapability& capability, bool incoming)
 
+      Runs the write ``(*control).double_buffered = value``: the declaring control stores the value in the :cpp:enumerator:`ControlStyles::double_buffer <gui_forms::ControlStyles::double_buffer>` and :cpp:enumerator:`ControlStyles::optimized_double_buffer <gui_forms::ControlStyles::optimized_double_buffer>` style bits, setting or clearing both; the cell keeps no copy.
+
    .. cpp:function:: static bool read(const DoubleBufferedCapability& capability)
+
+      Runs the read ``(*control).double_buffered.read()`` and returns whether either style bit is set.
 
    .. cpp:member:: PropertyView<bool, DoubleBufferedCapability<Declaring>> double_buffered
 
@@ -1574,6 +1530,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(EnabledCapability& capability, bool incoming)
+
+      Runs the write ``(*control).enabled = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, EnabledCapability<Declaring>> enabled
 
@@ -1596,6 +1554,8 @@ Related types
 .. cpp:struct:: FlexContainerInput final
 
    ``#include <gui_forms/layout/flex_solver/flex_solver.hpp>`` (:src:`source <include/gui_forms/layout/flex_solver/flex_solver.hpp>`)
+
+   The container's inputs to the flex solver (``resolve_flex_main_sizes``, ``place_flex_items``): its direction and wrapping, the ``justify-content``, ``align-content`` and ``align-items`` alignments, the resolved row and column gaps, the available width and height, and the layout direction (left to right or right to left; the caller resolves ``inherit``), which mirrors the inline axis at output.
 
    .. cpp:member:: FlexDirection direction
 
@@ -1637,6 +1597,8 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
+   A flex container's own CSS properties: ``flex-direction`` (row by default) and ``flex-wrap`` (nowrap by default).
+
    .. cpp:member:: FlexDirection direction
 
       Default: ``{FlexDirection::row}``.
@@ -1662,6 +1624,8 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: constexpr double value() const noexcept
+
+      The factor as a unitless number.
 
 .. cpp:namespace:: gui_forms
 
@@ -1759,6 +1723,8 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
+   A flex item's CSS properties: ``flex-grow`` (0 by default), ``flex-shrink`` (1), ``flex-basis`` (``auto``) and ``order`` (0).
+
    .. cpp:member:: FlexFactor grow
 
       Default: ``{0.0}``.
@@ -1784,15 +1750,23 @@ Related types
 
    .. cpp:function:: BorrowedSpan<FlexItemResult> items() const& noexcept
 
+      One result per input item, in input order: its flex base size, hypothetical and final main size, cross size, border box, line and freeze reason. The view ends at the next solve or :cpp:func:`reserve <gui_forms::FlexLayoutWorkspace::reserve>`. Not callable on a temporary.
+
    .. cpp:function:: BorrowedSpan<FlexLine> lines() const& noexcept
 
+      The flex lines in order, each naming its items as a range of ``order()``. The view ends at the next solve or :cpp:func:`reserve <gui_forms::FlexLayoutWorkspace::reserve>`. Not callable on a temporary.
+
    .. cpp:function:: BorrowedSpan<std::uint32_t> order() const& noexcept
+
+      The input positions of the items in CSS :cpp:func:`order <gui_forms::FlexLayoutWorkspace::order>`, then input, order. The view ends at the next solve or :cpp:func:`reserve <gui_forms::FlexLayoutWorkspace::reserve>`. Not callable on a temporary.
 
    .. cpp:function:: double content_main() const noexcept
 
       The content's extent: the longest line's main extent, and the lines' cross sizes with the gaps between them; filled by each call.
 
    .. cpp:function:: double content_cross() const noexcept
+
+      The content's cross extent: the lines' cross sizes with the gaps between them. Filled by each call.
 
 
    .. rubric:: Methods
@@ -1848,6 +1822,8 @@ Related types
 
    .. cpp:function:: static void assign(FocusableCapability& capability, bool incoming)
 
+      Runs the write ``(*control).focusable = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<bool, FocusableCapability<Declaring>> focusable
 
 .. cpp:namespace:: gui_forms
@@ -1870,6 +1846,8 @@ Related types
 
    .. cpp:function:: static void assign(FontCapability& capability, FontSpec incoming)
 
+      Runs the write ``(*control).font = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<FontSpec, FontCapability<Declaring>> font
 
 .. cpp:namespace:: gui_forms
@@ -1884,6 +1862,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ForeColorCapability& capability, stxlib::Optional<Color> incoming)
+
+      Runs the write ``(*control).fore_color = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, ForeColorCapability<Declaring>> fore_color
 
@@ -1911,7 +1891,11 @@ Related types
 
    .. cpp:function:: stxlib::usize count() const noexcept
 
+      How many diagnostics the check holds, errors and warnings; 0 for an empty check.
+
    .. cpp:function:: stxlib::usize error_count() const noexcept
+
+      How many of the diagnostics are errors; 0 for an empty check. The document compiles only when there are none.
 
 
    .. rubric:: Methods
@@ -1965,6 +1949,8 @@ Related types
 
    .. cpp:function:: stxlib::usize type_count() const noexcept
 
+      How many types a document may name in this schema.
+
 
    .. rubric:: Methods
 
@@ -2016,6 +2002,8 @@ Related types
 
    .. cpp:function:: stxlib::View<char> interaction(stxlib::usize index) const noexcept
 
+      The registered name of the interaction at ``index``, such as ``checked_changed``; an empty view at or past ``interaction_count()``. Borrowed from the schema.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: FormDocumentWindow final
@@ -2044,11 +2032,15 @@ Related types
 
    .. cpp:function:: const FormDocumentCheck& check() const& noexcept
 
+      The load's check: the diagnostics the document produced and, for a refused load, why the window is null. Not callable on a temporary.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: FormMockup final
 
    ``#include <gui_forms/forms/form_mockup/form_mockup.hpp>`` (:src:`source <include/gui_forms/forms/form_mockup/form_mockup.hpp>`)
+
+   A form document shown at run time with fixture data and a theme sheet, with no compiled code behind it (the devkit's ``gui-forms-mockup`` is built on it). :cpp:func:`load <gui_forms::FormMockup::load>` reads the document as the form compiler does, with the same E8xx diagnostics, except that bindings read the fixture, ``on-<interaction>`` handlers are recorded instead of refused, and the fixture fills the lists, grids and trees it names. A load that succeeds replaces the tree shown in the host control in one step; a refused load leaves the shown tree and says why in ``check()``. The tree is built once per load, never per frame or event. UI thread.
 
 
    .. rubric:: Construction
@@ -2066,6 +2058,8 @@ Related types
 
    .. cpp:function:: stxlib::u64 generation() const noexcept
 
+      How many loads have succeeded since the mockup was made.
+
    .. cpp:function:: const FormDocumentCheck& check() const& noexcept
 
       The last load's diagnostics, document's and fixture's together, in the order found; warnings only after a load that succeeded.
@@ -2075,6 +2069,8 @@ Related types
       The shown form's title and client size; empty and zero for a control root, a form that sets none, or no tree.
 
    .. cpp:function:: Size client_size() const noexcept
+
+      The shown form's client size; zero for a control root, a form that sets none, or no tree shown.
 
    .. cpp:function:: stxlib::usize handler_count() const noexcept
 
@@ -2104,6 +2100,8 @@ Related types
       The event at ``index`` (below event_count()); empty past the end.
 
    .. cpp:function:: void clear_events() noexcept
+
+      Drops every kept event. The sequence numbers of later events keep counting from where they were.
 
    .. cpp:function:: ThemeCompileResult set_theme(ThemeBase base, const FormMockupText& sheet)
 
@@ -2175,6 +2173,8 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
+   A grid fraction (``fr``), unitless and never added to a length.
+
 
    .. rubric:: Construction
 
@@ -2185,11 +2185,15 @@ Related types
 
    .. cpp:function:: constexpr double value() const noexcept
 
+      The fraction as a unitless number.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: GridAvailableExtent final
 
    ``#include <gui_forms/layout/grid_solver/grid_solver.hpp>`` (:src:`source <include/gui_forms/layout/grid_solver/grid_solver.hpp>`)
+
+   How one axis of a grid container's content box is sized: against a definite ``extent`` in logical units, or from the items under a min-content or max-content constraint, when ``extent`` is not read (CSS Grid section 12.1).
 
    .. cpp:member:: double extent
 
@@ -2214,6 +2218,8 @@ Related types
 .. cpp:struct:: GridContainerInput final
 
    ``#include <gui_forms/layout/grid_solver/grid_solver.hpp>`` (:src:`source <include/gui_forms/layout/grid_solver/grid_solver.hpp>`)
+
+   The container's inputs to the grid solver's four calls: the ``justify-content``, ``align-content``, ``justify-items`` and ``align-items`` alignments, the resolved column and row gaps, the available width and height, and the layout direction (left to right or right to left; the caller resolves ``inherit``), which mirrors the columns at output.
 
    .. cpp:member:: LayoutAlignment justify_content
 
@@ -2250,6 +2256,8 @@ Related types
 .. cpp:struct:: GridContainerStyle final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   A grid container's CSS properties: ``grid-template-columns``, ``grid-template-rows``, ``grid-template-areas``, ``grid-auto-flow`` (row by default), and ``grid-auto-columns`` and ``grid-auto-rows`` (one ``auto`` track each by default).
 
    .. cpp:member:: GridTrackList template_columns
 
@@ -2353,6 +2361,8 @@ Related types
 
    ``#include <gui_forms/layout/grid_solver/grid_solver.hpp>`` (:src:`source <include/gui_forms/layout/grid_solver/grid_solver.hpp>`)
 
+   One item's result from the grid solver: its ``area`` in the implicit grid, whether its column and row placement came from its own lines rather than auto-placement (``column_definite``, ``row_definite``), and its border box in the container's content box, filled by ``arrange_grid_items``.
+
    .. cpp:member:: GridItemArea area
 
    .. cpp:member:: bool column_definite
@@ -2370,6 +2380,8 @@ Related types
 .. cpp:struct:: GridItemStyle final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   A grid item's placement: its ``grid-column-start``, ``grid-column-end``, ``grid-row-start`` and ``grid-row-end`` lines, each ``auto`` by default.
 
    .. cpp:member:: GridLine column_start
 
@@ -2392,9 +2404,15 @@ Related types
 
    .. cpp:function:: BorrowedSpan<GridItemResult> items() const& noexcept
 
+      One result per input item, in input order. The view ends at the next solve or :cpp:func:`reserve <gui_forms::GridLayoutWorkspace::reserve>`. Not callable on a temporary.
+
    .. cpp:function:: BorrowedSpan<GridTrack> columns() const& noexcept
 
+      The column tracks of the implicit grid in line order, with their sizing functions, sizes and positions. The view ends at the next solve or :cpp:func:`reserve <gui_forms::GridLayoutWorkspace::reserve>`. Not callable on a temporary.
+
    .. cpp:function:: BorrowedSpan<GridTrack> rows() const& noexcept
+
+      The row tracks of the implicit grid in line order. The view ends at the next solve or :cpp:func:`reserve <gui_forms::GridLayoutWorkspace::reserve>`. Not callable on a temporary.
 
    .. cpp:function:: std::uint32_t leading_implicit_columns() const noexcept
 
@@ -2402,11 +2420,15 @@ Related types
 
    .. cpp:function:: std::uint32_t leading_implicit_rows() const noexcept
 
+      How many implicit rows precede the explicit grid, made by negative or out-of-range row lines.
+
    .. cpp:function:: double content_width() const noexcept
 
       The sized grid's extent on each axis: the tracks and their gaps.
 
    .. cpp:function:: double content_height() const noexcept
+
+      The sized grid's height: its row tracks and the gaps between them.
 
 
    .. rubric:: Methods
@@ -2441,6 +2463,8 @@ Related types
 
    ``#include <gui_forms/layout/grid_solver/grid_solver.hpp>`` (:src:`source <include/gui_forms/layout/grid_solver/grid_solver.hpp>`)
 
+   A track's sizing function with percentages resolved, as the track sizing algorithm reads it (CSS Grid section 12.4): the ``minimum`` and ``maximum`` breadth kinds and their values (the fixed maximum, the fraction, or the ``fit-content()`` limit). Internal to the grid solver.
+
    .. cpp:member:: Breadth minimum
 
       Default: ``{Breadth::automatic}``.
@@ -2460,6 +2484,8 @@ Related types
 .. cpp:struct:: GridLine final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   One grid line reference: ``auto``, a line ``number`` (one-based, negative counting from the end, never zero), ``span <n>``, or the edge of the named ``area``.
 
    .. cpp:member:: GridLineKind kind
 
@@ -2614,7 +2640,11 @@ Related types
 
    .. cpp:function:: static void assign(HelpCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).help = value``: the declaring control stores the value in its help record after ``check_locale_value`` accepts it (a refused value throws ``std::invalid_argument``, changing nothing); an equal value changes nothing and a change updates the control's semantics; the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const HelpCapability& capability)
+
+      Runs the read ``(*control).help.read()`` and returns the current value from its help record, empty when the control has none.
 
    .. cpp:member:: PropertyView<std::string, HelpCapability<Declaring>> help
 
@@ -2631,7 +2661,11 @@ Related types
 
    .. cpp:function:: static void assign(HelpLineCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).help_line = value``: the declaring control stores the value in its help record after ``check_locale_value`` accepts it (a refused value throws ``std::invalid_argument``, changing nothing); an equal value changes nothing and a change updates the control's semantics; the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const HelpLineCapability& capability)
+
+      Runs the read ``(*control).help_line.read()`` and returns the current value from its help record, empty when the control has none.
 
    .. cpp:member:: PropertyView<std::string, HelpLineCapability<Declaring>> help_line
 
@@ -2647,6 +2681,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(HitTestTransparentCapability& capability, bool incoming)
+
+      Runs the write ``(*control).hit_test_transparent = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, HitTestTransparentCapability<Declaring>> hit_test_transparent
 
@@ -2745,6 +2781,8 @@ Related types
 
    .. cpp:function:: static void assign(JustifySelfCapability& capability, SelfAlignment incoming)
 
+      Runs the write ``(*control).justify_self = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<SelfAlignment, JustifySelfCapability<Declaring>> justify_self
 
       Default: ``{SelfAlignment::automatic}``.
@@ -2762,7 +2800,11 @@ Related types
 
    .. cpp:function:: static void assign(KeywordsCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).keywords = value``: the declaring control stores the value in its help record after ``check_locale_value`` accepts it (a malformed list throws ``std::invalid_argument``, changing nothing); an equal value changes nothing and a change updates the control's semantics; the cell keeps no copy.
+
    .. cpp:function:: static std::string read(const KeywordsCapability& capability)
+
+      Runs the read ``(*control).keywords.read()`` and returns the current value from its help record, empty when the control has none.
 
    .. cpp:member:: PropertyView<std::string, KeywordsCapability<Declaring>> keywords
 
@@ -2771,6 +2813,8 @@ Related types
 .. cpp:struct:: LayoutAuditRun final
 
    ``#include <gui_forms/layout/diagnostics/layout_diagnostics.hpp>`` (:src:`source <include/gui_forms/layout/diagnostics/layout_diagnostics.hpp>`)
+
+   One layout run a window's layout audit recorded while the audit was on (``SurfaceRoot::set_layout_audit``): the control's ``stable_id`` and ``runtime_id``, whether the run was its measure or its arrange, and its arranged size ``before`` and ``after`` the run. A test drives scrolling, hovering or resizing and fails when a control's layout ran with its inputs unchanged. A window keeps at most 100,000 runs between takes and counts the rest.
 
    .. cpp:member:: std::string stable_id
 
@@ -2804,6 +2848,8 @@ Related types
 
    ``#include <gui_forms/layout/diagnostics/layout_diagnostics.hpp>`` (:src:`source <include/gui_forms/layout/diagnostics/layout_diagnostics.hpp>`)
 
+   One nonfatal layout diagnostic a window keeps (``Window::layout_diagnostics``): its severity, its code, and the stable IDs of the two controls involved: the child the pass placed and the ancestor whose box it was placed in, or, for ``arrange_outside_slot``, the control arranged directly and the control the pass was arranging. A window keeps at most 1000 and counts the rest.
+
    .. cpp:member:: LayoutDiagnosticSeverity severity
 
       Default: ``{LayoutDiagnosticSeverity::warning}``.
@@ -2831,6 +2877,8 @@ Related types
 
    .. cpp:function:: static void assign(LayoutDirectionCapability& capability, LayoutDirection incoming)
 
+      Runs the write ``(*control).layout_direction = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<LayoutDirection, LayoutDirectionCapability<Declaring>> layout_direction
 
       Default: ``{LayoutDirection::inherit}``.
@@ -2840,6 +2888,8 @@ Related types
 .. cpp:struct:: LayoutStyle final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   The typed CSS layout style of one element of a form document or fixture: ``display``, ``position`` and the insets, width and height with their minimums and maximums, margin, padding, row and column gaps, box alignment, flex container and item properties, grid container and item properties, ``text-align`` and ``vertical-align``. Every field starts at its CSS initial value, so a default :cpp:class:`LayoutStyle <gui_forms::LayoutStyle>` is an element with no layout declarations; lengths are logical units. The flex, grid and block containers read it.
 
    .. cpp:member:: DisplayKind display
 
@@ -2959,6 +3009,8 @@ Related types
 
    .. cpp:function:: constexpr double value() const noexcept
 
+      The length in logical units (device-independent pixels).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> MarginCapability
@@ -2971,6 +3023,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(MarginCapability& capability, Insets incoming)
+
+      Runs the write ``(*control).margin = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<Insets, MarginCapability<Declaring>> margin
 
@@ -2989,6 +3043,8 @@ Related types
 
    .. cpp:function:: static void assign(MaximumSizeCapability& capability, Size incoming)
 
+      Runs the write ``(*control).maximum_size = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<Size, MaximumSizeCapability<Declaring>> maximum_size
 
 .. cpp:namespace:: gui_forms
@@ -3003,6 +3059,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(MinimumSizeCapability& capability, Size incoming)
+
+      Runs the write ``(*control).minimum_size = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<Size, MinimumSizeCapability<Declaring>> minimum_size
 
@@ -3030,6 +3088,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(NameCapability& capability, std::string incoming)
+
+      Runs the write ``(*control).name = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<std::string, NameCapability<Declaring>> name
 
@@ -3073,6 +3133,8 @@ Related types
 
    ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
 
+   One decoration a control paints in its own bounds, set with ``Control::set_owned_decorations`` (zero to eight per control): a ``size``, offsets from the control's edges (exactly one of ``left`` and ``right``, and one of ``top`` and ``bottom``), a ``rotation_degrees`` and the ``border_edges`` it draws. ``layer`` puts it before the control's ``on_paint`` or after its content and overlay, under the active border. Sizes are greater than 0 and at most 4096, offsets at most 4096 in magnitude, the rotation at most 360 degrees in magnitude, and each border at most 64 units wide; a recipe outside those limits throws ``std::invalid_argument`` from the setter.
+
    .. cpp:member:: OwnerDecorationLayer layer
 
       Default: ``{OwnerDecorationLayer::after_content}``.
@@ -3105,6 +3167,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(PaddingCapability& capability, Insets incoming)
+
+      Runs the write ``(*control).padding = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<Insets, PaddingCapability<Declaring>> padding
 
@@ -3215,6 +3279,8 @@ Related types
 
    .. cpp:function:: std::span<const PartGeometry> parts() const noexcept
 
+      The first ``count`` records of ``geometry``, one per declared part in declaration order, as a read-only span over the buffer.
+
    .. cpp:member:: std::array<PartGeometry, maximum_control_parts> geometry
 
    .. cpp:member:: std::size_t count
@@ -3261,6 +3327,8 @@ Related types
 .. cpp:struct:: RadialLayout final
 
    ``#include <gui_forms/layout/radial_layout/radial_layout.hpp>`` (:src:`source <include/gui_forms/layout/radial_layout/radial_layout.hpp>`)
+
+   Items at equal angles around a center, as a pie menu places them: the ``center``, the ``radius`` from it to each item's anchor (finite and positive), each item's box size (finite, not negative), the first item's direction ``start_degrees`` (clockwise from +x in y-down coordinates, so -90, the default, is straight up), the item ``count`` (1 to 16) and how each box sits on its anchor. ``place_radial_items`` places the items, ``pick_radial_item`` picks the one a pointer's direction points at, and ``valid_radial_layout`` checks the limits.
 
    .. cpp:member:: Point center
 
@@ -3338,6 +3406,8 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
+   A CSS size (``width``, ``height``, their minimums and maximums, and ``flex-basis``): its ``kind`` (``auto``, ``none``, a length-percentage, ``min-content``, ``max-content``, ``fit-content()`` or ``content``) and the length-percentage ``value``, read for the length-percentage and ``fit-content()`` kinds.
+
    .. cpp:member:: SizeKind kind
 
       Default: ``{SizeKind::automatic}``.
@@ -3363,6 +3433,8 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: constexpr std::string_view value() const& noexcept
+
+      The literal's text, borrowed from its static storage. Not callable on a temporary.
 
 .. cpp:namespace:: gui_forms
 
@@ -3420,6 +3492,8 @@ Related types
 
    .. cpp:function:: static void assign(TabIndexCapability& capability, std::uint32_t incoming)
 
+      Runs the write ``(*control).tab_index = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<std::uint32_t, TabIndexCapability<Declaring>> tab_index
 
       Default: ``{0U}``.
@@ -3436,6 +3510,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TabStopCapability& capability, bool incoming)
+
+      Runs the write ``(*control).tab_stop = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, TabStopCapability<Declaring>> tab_stop
 
@@ -3454,7 +3530,11 @@ Related types
 
    .. cpp:function:: static void assign(TagCapability& capability, std::any incoming)
 
+      Runs the write ``(*control).tag = value``: the declaring control stores the value as its ``std::any`` tag, even when the value equals the old one; nothing else changes; the cell keeps no copy.
+
    .. cpp:function:: static std::any read(const TagCapability& capability)
+
+      Runs the read ``(*control).tag.read()`` and returns a copy of its ``std::any`` tag.
 
    .. cpp:member:: PropertyView<std::any, TagCapability<Declaring>> tag
 
@@ -3478,6 +3558,8 @@ Related types
 
    .. cpp:function:: static void assign(TextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).text = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<std::string, TextCapability<Declaring>> text
 
 .. cpp:namespace:: gui_forms
@@ -3493,6 +3575,8 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipTextCapability& capability, std::string incoming)
 
+      Runs the write ``(*control).tool_tip_text = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+
    .. cpp:member:: PropertyCell<std::string, ToolTipTextCapability<Declaring>> tool_tip_text
 
 .. cpp:namespace:: gui_forms
@@ -3500,6 +3584,8 @@ Related types
 .. cpp:struct:: TrackBreadth final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   One end of a grid track's size: a length-percentage, a fraction (``fr``, a maximum only), or ``min-content``, ``max-content`` or ``auto``. ``length`` is read for the length-percentage kind and ``fraction`` for the fraction kind.
 
    .. cpp:member:: TrackBreadthKind kind
 
@@ -3550,6 +3636,8 @@ Related types
 
    .. cpp:function:: static void assign(ViewportFitCapability& capability, ViewportFit incoming)
 
+      Runs the write ``(*control).viewport_fit = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A value ``valid_viewport_fit`` refuses throws ``std::invalid_argument``.
+
    .. cpp:member:: PropertyCell<ViewportFit, ViewportFitCapability<Declaring>> viewport_fit
 
       Default: ``{ViewportFit{OverflowAnswer::clip}}``.
@@ -3590,6 +3678,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(VisibleCapability& capability, bool incoming)
+
+      Runs the write ``(*control).visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
 
    .. cpp:member:: PropertyCell<bool, VisibleCapability<Declaring>> visible
 

@@ -2,7 +2,7 @@ A list box with a check box on each row.
 
 A checked list box lets the user turn each item on or off independently,
 for example to choose which features to install, while keeping the
-selection, scrolling and keyboard behaviour of a `ListBox`. A row can be
+selection, scrolling and keyboard behavior of a `ListBox`. A row can be
 unchecked, checked or indeterminate. By default the first click on a row
 selects it and a further click on the selected row toggles its check;
 with `check_on_click` the first click toggles too. Space toggles the
@@ -29,6 +29,13 @@ indicator_size : default ``14.0``
     Side of the square check indicator in logical pixels; the row text
     starts after it. Values outside 8 to 32, or not finite, throw
     `std::out_of_range`.
+realized_items
+    The rows the list shows, top to bottom, with the one row past them that
+    paint realizes: each row's model index, its stable ID, `ListBox`'s row
+    parts (``row``, ``label``, ``row_focus``) plus ``check_well``, the check
+    box, and ``check``, its mark; and the states `selected`, `hot`,
+    `current`, `checked` and `indeterminate`. The label starts after the
+    check box.
 
 Events
 ------
@@ -42,7 +49,7 @@ item_checking
 item_check_state_changed
     Raised after a row's check state changes, immediately after
     `item_checking`. It carries the row index and the new state, which the
-    row already has. It is not raised when the change was cancelled or
+    row already has. It is not raised when the change was canceled or
     left the state as it was.
 
 Methods
@@ -153,6 +160,6 @@ any attempt to uncheck the required first row:
 
    void example() {
        FeatureRules rules;
-       (*rules.features).set_item_checked(0U, false);   // cancelled: still checked
+       (*rules.features).set_item_checked(0U, false);   // canceled: still checked
        (*rules.features).set_item_checked(1U, true);    // rules.last_checked is 1
    }

@@ -1,6 +1,6 @@
 A ribbon: the File tab and core tabs over a command plane of groups.
 
-A ribbon (stage RB, phases 1 and 2b) shows a tab row that is always visible
+A ribbon shows a tab row that is always visible
 (the File tab, then the core tabs) over the command plane of the selected
 tab. The plane holds groups side by side, each with its commands, a caption
 beneath and, when authored, a dialog launcher in the caption's corner.
@@ -13,7 +13,9 @@ File tab opens the application menu (in two panes beside recent items) or,
 when the ribbon has one, a `BackstageView`. As the ribbon narrows its groups shrink through their layouts in the
 tab's reduction order, down to collapsed group buttons that open the group in
 an overlay, and below the narrowest layout the plane scrolls. Every part is
-painted through the by-role paint path.
+painted through the by-role paint path. Windows Forms has no ribbon; the
+model is the WPF `Ribbon` and the Windows Ribbon Framework, as in
+Microsoft Office.
 
 Parameters
 ----------
@@ -45,8 +47,8 @@ tabs
     layout that is not last or in a group of one command, sizes that grow, a
     size count other than the command count, rows outside 1 to 3, an icon-only
     command made large), a reduction step naming a group not on its tab or
-    shrinking a group past its last layout or its gallery past its minimum
-    (owner decision 29), an authored tab width outside 0 (exclusive) to
+    shrinking a group past its last layout or its gallery past its minimum,
+    an authored tab width outside 0 (exclusive) to
     `Ribbon::maximum_tab_width` (1024), or more than the development bounds.
     A refused definition leaves the previous tabs. A tab's `width`, when
     set, replaces its measured width; a tab that is not `enabled` shows in
@@ -69,18 +71,18 @@ minimized : default ``false``
     Whether the command plane is hidden, leaving the tab row.
 document_minimum_height : default ``0``
     The minimum height, in logical units, the document area under the ribbon
-    declares (owner decision 34); zero declares none.
+    declares; zero declares none.
     `set_document_minimum_height` throws `std::invalid_argument` for a
     negative or non-finite height.
 plane_hidden
-    Whether the document-area rule hides the command plane now.
+    Whether the document-area rule (see Notes) hides the command plane.
 ladder_step
     The selected tab's ladder entry the plane shows, or none while it is
     hidden or minimized.
 scrolling
     Whether the plane scrolls: from when even the narrowest entry is wider
     than the plane until the plane is `Ribbon::scroll_hysteresis` (8 units)
-    wider than that entry (owner decision 45).
+    wider than that entry.
 first_visible_group
     The first group shown while the plane scrolls.
 scaling_counters
@@ -137,6 +139,21 @@ realized_overlay_groups
     The open overlay's group and its parts, or nothing.
 realized_overlay_commands
     The open overlay's commands, their parts and states.
+plane_popup_open
+    Whether the minimized ribbon's plane popup (`show_plane_popup`) is open;
+    true also while it is closing. `plane_popup` returns its content
+    control.
+parts
+    The ribbon's own parts, in local coordinates after layout: ``region``;
+    ``tab_rail``, the tab row; ``application_button`` (the File tab) and
+    ``application_label`` inside its padding, hot, pressed, open while the
+    file area is open, and focus_visible; ``command_plane``, absent while
+    the plane is minimized or hidden, carrying the selected contextual
+    tab's accent; ``scroll_left`` and ``scroll_right`` with their glyphs,
+    present while the plane scrolls; ``help_button`` and ``help_label`` at
+    the tab row's right end while `help_button_visible`; and ``focus``. The
+    tabs, groups and commands are in `realized_tabs`, `realized_groups` and
+    `realized_commands`.
 quick_access_toolbar
     The `QuickAccessToolbar` the ribbon hosts, or null; a child of the
     ribbon while set. Its placement chooses where it shows: ``above_ribbon``
@@ -199,25 +216,49 @@ reduction_ladder
     if needed. Throws `std::out_of_range` for a tab past the end.
 tab_set_availability
     A set's `RibbonTabSetAvailability`. `set_tab_set_availability` changes it
-    and applies the selection rules (see Notes). Both throw
+    and applies the selection rules (see Notes). Throws
     `std::out_of_range` for an unknown set.
+set_tab_set_availability
+    Makes a contextual set not available, available (shown) or active
+    (shown and selected). Making it active selects the set's tab the user
+    chose last, else its first selectable tab; making it available changes
+    no selection; making it not available while one of its tabs is
+    selected selects the core tab chosen last, else the first core tab
+    shown. The accents are reassigned and the ribbon laid out again. Setting
+    the current availability does nothing. Throws `std::out_of_range` for
+    an unknown set.
 tab_set_accent
     The `AccentIndex` a shown set is tinted with, or none while it is hidden.
     Throws `std::out_of_range` for an unknown set.
 tab_shown
-    Whether a tab shows now, by its modes and its set's availability. Throws
+    Whether a tab shows, by its modes and its set's availability. Throws
     `std::out_of_range` for a tab past the end.
 show_plane_popup
     While the ribbon is minimized, opens the selected tab's plane in a
     temporary popup below the tab row, over the document instead of pushing
     it down; the tab's hosted controls move into it while it is open.
     Returns false when not minimized, without a selected tab or a window, or
-    while disabled. `close_plane_popup` closes it, `plane_popup_open` says
-    whether it is open and `plane_popup` returns its content control.
+    while disabled.
+close_plane_popup
+    Closes the plane popup: the tab's hosted controls return to the ribbon
+    and the press state the popup held is cleared. Nothing when it is not
+    open. A change of the tabs or the application modes closes it too.
 combo_box
-    The `ComboBox` a combo box command holds. `numeric_up_down`, `check_box`
-    and `text_box` return the other hosted controls. Each throws
-    `std::out_of_range` for an ID that names no command of that kind.
+    The `ComboBox` a combo box command holds, named
+    ``<stable_id>.<command id>``. Throws `std::out_of_range` for an ID that
+    names no combo box command.
+numeric_up_down
+    The `NumericUpDown` a numeric command holds, named
+    ``<stable_id>.<command id>``. Throws `std::out_of_range` for an ID that
+    names no numeric command.
+check_box
+    The `CheckBox` a check box command holds, named
+    ``<stable_id>.<command id>``. Throws `std::out_of_range` for an ID that
+    names no check box command.
+text_box
+    The `TextBox` a text box command holds, named
+    ``<stable_id>.<command id>``. Throws `std::out_of_range` for an ID that
+    names no text box command.
 merge
     Moves another ribbon's tabs into this one, as an MDI child's ribbon
     merges into the main window's: a core tab whose text matches one here
@@ -242,8 +283,8 @@ ContextMenu : The overlays the ribbon opens.
 Notes
 -----
 Clicking the selected tab minimizes the command plane, and clicking it again
-shows it; clicking another tab selects it and shows the plane (owner
-decision 19). There is no minimize button. While minimized, clicking
+shows it; clicking another tab selects it and shows the plane. There is no
+minimize button. While minimized, clicking
 another tab selects it and opens the plane in a temporary popup over the
 document (`show_plane_popup`); clicking the selected tab pins the plane open
 again. A click outside the popup is consumed and only closes it (a click on
@@ -252,40 +293,38 @@ from it.
 
 A large command shows a 32-unit icon over its label and fills the group's
 height; small and hosted commands take one of three rows, stacked in
-columns. Labels are shown at every size (decision 6); a compact command with an
-image may be authored icon-only (decision 30). A large split's face is its
+columns. Labels are shown at every size; a compact command with an image may
+be authored icon-only. A large split's face is its
 icon, and its arrow is the label and glyph beneath; a small split's arrow is
 the zone at its right end.
 
-Scaling (the WPF/MFC model, owner decision 5). Each group has layouts
+Scaling, as in WPF's and MFC's ribbons. Each group has layouts
 (`RibbonGroupLayout`: a size, large, medium, small or collapsed, the image
 size of each command and the compact commands per column, 1 to 3). A group
 that authors none gets generated layouts: its commands' own sizes, then, one
 layout per step, the rightmost run of up to three large commands made compact,
 then collapsed, except a group of one command, which never shrinks. Labels
-never drop (decision 6). A tab's reduction ladder starts with every group at
+never drop. A tab's reduction ladder starts with every group at
 its largest layout and its gallery at its most columns; each step shrinks one
-group, first in the tab's authored `reduction_order`, then by WPF's cycle
-(decision 32): from the rightmost group leftwards, one step per group,
+group, first in the tab's authored `reduction_order`, then by WPF's cycle: from the rightmost group leftwards, one step per group,
 wrapping, where a group with a gallery above its minimum gives up one column
-(decision 8) before it changes layout. A step that does not narrow the tab is
+before it changes layout. A step that does not narrow the tab is
 folded into the next entry, so widths strictly decrease. The plane shows the
 widest entry no wider than itself. Below the narrowest entry it scrolls at
-any width (decision 35), and it keeps scrolling until it is 8 units wider
-than that entry (decision 45; in that band the right button covers the last
-group): scroll buttons at the ends move by one group, a
+any width, and it keeps scrolling until it is 8 units wider than that entry
+(in that band the right button covers the last group): scroll buttons at the ends move by one group, a
 group that does not fit whole before the right button is not shown (the
 first is clipped), and the keyboard's stop scrolls its group into view.
 
 A collapsed group is one button the plane's height with the group's icon
 (`RibbonGroupSpec::image`, else its first command image), its caption and a
-chevron (decision 27). Pressing it, Enter, Space or Down opens the group at
+chevron. Pressing it, Enter, Space or Down opens the group at
 its largest layout in an overlay below the ribbon, casting the overlay shadow; a
 command run there, its launcher, a press elsewhere or Escape closes it, and it
 closes when the group grows back. In the overlay the arrows and Tab move
 through its commands.
 
-The hide rule (decisions 28, 34 to 36). The height the ribbon's parent offers
+The hide rule. The height the ribbon's parent offers
 it holds the ribbon and the document area beneath. The command plane, never
 the tab row, hides when that area (with the plane shown) would be shorter
 than `document_minimum_height`, or below zero when none is declared; a hidden
@@ -343,7 +382,7 @@ To accessibility the ribbon is a group holding the File tab (a
 `menu_button` with an overlay), the tab row (a `tab_group` of the shown tabs:
 core tabs positioned among the core tabs, a contextual tab among its set's,
 described by the set's caption)
-and the command plane (a group named after the selected tab, expanded while shown and collapsed while minimized or hidden; its expand and collapse actions restore and minimize it as a click on the selected tab does, owner decision 46)
+and the command plane (a group named after the selected tab, expanded while shown and collapsed while minimized or hidden; its expand and collapse actions restore and minimize it as a click on the selected tab does)
 with its groups, named by caption, and their commands: `button`,
 `split_button` or `menu_button`, with positions in their group and
 has-popup, and each launcher as a button. A collapsed group is a
@@ -352,27 +391,27 @@ buttons. The File tab, the tabs and the commands publish their mnemonics
 as access keys. Hosted controls describe themselves as children of the
 ribbon, or of the overlay while it is open.
 
-Contextual tab sets (owner decisions 14, 22 and 25). A tab whose
+Contextual tab sets. A tab whose
 `tab_set` names a set shows while the application makes the set available
 or active (for example while a picture is selected); the ribbon never infers
 it. A shown set is marked by a tint on its tabs' faces and on the command
 plane of its selected tab, from the theme's accent ramp: each `tab` part and
 the `command_plane` part carry the set's `AccentIndex`. There is no captioned
-band over the set (T4-2). A newly shown set takes an accent no other shown
+band over the set. A newly shown set takes an accent no other shown
 set has, keeping its previous one when that is free. The built-in selection
-rules (F3-1): a set becoming active selects the set's tab the user chose
+rules: a set becoming active selects the set's tab the user chose
 last, else its first tab; becoming available changes no selection; a set
 leaving while one of its tabs is selected selects the core tab chosen last,
 else the first core tab shown. The remembered set tab is forgotten when the
 user chooses a core tab or another set's tab.
 
-Application modes (F2-1, after the Windows Ribbon Framework). Every tab and
+Application modes, as in the Windows Ribbon Framework. Every tab and
 group belongs to the modes in its `modes` bit set (every mode by default),
 and shows while one of them is in `application_modes`. A mode switch
 replaces the tabs shown at once; a selected tab that no longer shows gives
 way as above, and groups that leave take no room and no ladder steps.
 
-The file area (phase 6; owner decisions 3, 23, 26). Without recent items or
+The file area. Without recent items or
 Backstage the File tab opens a `ContextMenu`. With recent items it opens a
 two-pane menu below the File tab, over the ribbon: Up and Down move within a
 pane, Left and Right between them, Enter, Space or a click activates (after
@@ -382,10 +421,12 @@ or a definitive command closes it, a press on the File tab closes it, a
 press on a tab closes it and selects that tab, and it follows the window's
 size.
 
-Not yet: icons in the two-pane menu, right-to-left mirroring, two-line
-large labels and ellipsized tab labels (tabs past the row's end are
-clipped); in the minimized popup, collapsed groups' overlays, drop-down
-menus and keyboard stops (the popup's hosted controls take focus as usual).
+Limits: the two-pane menu shows no icons; the ribbon does not mirror for
+right-to-left layout; large labels take one line; tab labels are not
+ellipsized, and tabs past the row's end are clipped. In the minimized
+plane popup, collapsed groups open no overlay, commands open no drop-down
+menu and the keyboard has no stops; the popup's hosted controls take focus
+as usual.
 
 Examples
 --------

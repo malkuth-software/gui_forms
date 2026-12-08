@@ -36,14 +36,21 @@ presentation_settings
     `presentation_changed` when its settings in force change. Invalid
     settings throw `std::invalid_argument` and change nothing.
 key_bindings
-    The application's one set of keyboard-command keys (owner decision
-    DK-44). `run` gives it to every window it runs, so a rebinding in any
+    The application's one set of keyboard-command keys.
+    `run` gives it to every window it runs, so a rebinding in any
     window holds in all.
 tool_tips_shown : default ``true``
     The program's tooltip switch (`set_tool_tips_shown`): whether tooltips
     show in every joined window whose own switch is unset
     (`Window::set_tool_tips_shown`). A tooltip that already shows stays
     until it closes. Any thread.
+invalidation_overlay
+    The program's invalidation overlay switch (`set_invalidation_overlay`).
+    On, every window and popup window without a setting of its own outlines
+    each area it presents again for 300 ms, naming the cause. It is the
+    process switch, so windows opened later follow it too; it starts as
+    `GUI_FORMS_DEBUG_INVALIDATION` asks. A window applies a change from its
+    next damage or paint. Any thread.
 
 Methods
 -------

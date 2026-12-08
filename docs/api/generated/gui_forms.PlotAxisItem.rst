@@ -78,7 +78,7 @@ gui_forms::PlotAxisItem
       * - :cpp:func:`axis_description <gui_forms::PlotAxisItem::axis_description>`
         - The axis as the plot's primitives describe it (``plots::Axis``), on a given side.
       * - :cpp:func:`plot_axis_item_property_entries <gui_forms::PlotAxisItem::plot_axis_item_property_entries>`
-        -  
+        - The property table of :cpp:class:`PlotAxisItem <gui_forms::PlotAxisItem>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own seven, :cpp:member:`direction <gui_forms::PlotAxisItem::direction>`, :cpp:member:`scale <gui_forms::PlotAxisItem::scale>`, :cpp:member:`minimum <gui_forms::PlotAxisItem::minimum>`, :cpp:member:`maximum <gui_forms::PlotAxisItem::maximum>`, :cpp:member:`label <gui_forms::PlotAxisItem::label>`, :cpp:member:`auto_fit <gui_forms::PlotAxisItem::auto_fit>` and :cpp:member:`follow_span <gui_forms::PlotAxisItem::follow_span>`.
 
    .. seealso::
 
@@ -152,16 +152,34 @@ gui_forms::PlotAxisItem
 
    .. cpp:function:: static const std::array<PropertyEntry, plot_axis_item_property_count>& plot_axis_item_property_entries() noexcept
 
+      The property table of :cpp:class:`PlotAxisItem <gui_forms::PlotAxisItem>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      seven, :cpp:member:`direction <gui_forms::PlotAxisItem::direction>`, :cpp:member:`scale <gui_forms::PlotAxisItem::scale>`, :cpp:member:`minimum <gui_forms::PlotAxisItem::minimum>`, :cpp:member:`maximum <gui_forms::PlotAxisItem::maximum>`, :cpp:member:`label <gui_forms::PlotAxisItem::label>`, :cpp:member:`auto_fit <gui_forms::PlotAxisItem::auto_fit>`
+      and :cpp:member:`follow_span <gui_forms::PlotAxisItem::follow_span>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t plot_axis_item_property_count
 

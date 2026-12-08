@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Callable
 
 from api_docs_parse import Declaration, EnumRecord, HeaderScope, Method, TypeRecord
 from api_docstrings import Docstring
@@ -510,9 +511,36 @@ class Sources:
     contract: dict
     member_summaries: dict[str, str]
     qualified: str
+    # For an override (`override` or `final`) with no description of its
+    # own: the base member it overrides, as (display name of the base type,
+    # the base member's own description, possibly empty), or None when no
+    # base declares it. Set by the generator, which knows the base types.
+    overridden: Callable[[Method], tuple[str, str] | None] | None = None
+    # For a member with no description of its own that is not an override:
+    # a description the generator derives from another reviewed source (a C
+    # ABI wrapper method's C slot comment), or "" for none.
+    delegated: Callable[[Method], str] | None = None
 
     def member(self, section: str, method: Method) -> str:
-        """A member's description.
+        """A member's description: its own (own_member), else, for an
+        override, "Overrides `Base::name`: " and the base member's
+        description, or "Overrides `Base::name`." when the base has none;
+        for any other member, the delegated description, if any.
+        """
+        own = self.own_member(section, method)
+        if own:
+            return own
+        if not is_override(method) or self.overridden is None:
+            return self.delegated(method) if self.delegated is not None else own
+        base = self.overridden(method)
+        if base is None:
+            return own
+        base_name, text = base
+        reference = f"Overrides `{base_name}::{method.name}`"
+        return f"{reference}: {first_paragraph(text)}" if text else f"{reference}."
+
+    def own_member(self, section: str, method: Method) -> str:
+        """A member's own description.
 
         A type with a docstring was reviewed against its implementation, so
         its own entries win and the older manual.json texts, which can be

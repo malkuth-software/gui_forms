@@ -35,7 +35,7 @@ gui_forms::GridPanel
 
    A child's record can also position it, as CSS's ``position`` does. A
    relative child is offset by its insets after layout without moving its
-   neighbours. An absolute child leaves the flow and is placed by its insets,
+   neighbors. An absolute child leaves the flow and is placed by its insets,
    size and margins in the padding box of its nearest positioned box: this
    panel when its own parent positions it, otherwise a positioned ancestor,
    or the window's client area. When that box is not this panel, the window
@@ -175,7 +175,7 @@ gui_forms::GridPanel
       :widths: 35 65
 
       * - :cpp:func:`grid_child_property_entries <gui_forms::GridPanel::grid_child_property_entries>`
-        -  
+        - The child properties the panel gives its direct children, as WPF's ``Grid.Row`` and ``Grid.Column`` attached properties do: :cpp:member:`area <gui_forms::GridPanel::area>`, :cpp:member:`cell <gui_forms::GridPanel::cell>` and ``item_style`` (the item layout as one CSS inline style), each stored per child, with no change event.
       * - :cpp:func:`define_span <gui_forms::GridPanel::define_span>`
         - ``define_span(span)`` adds a :cpp:class:`GridSpan <gui_forms::GridSpan>` and returns a :cpp:enum:`GridSpanOutcome <gui_forms::GridSpanOutcome>`: ``applied``, or the refusal, which changes nothing.
       * - :cpp:func:`remove_span <gui_forms::GridPanel::remove_span>`
@@ -187,7 +187,7 @@ gui_forms::GridPanel
       * - :cpp:func:`item_positioning <gui_forms::GridPanel::item_positioning>`
         - The child's ``position`` and insets, without copying its whole record; static for a control that is not a live direct child.
       * - :cpp:func:`grid_panel_property_entries <gui_forms::GridPanel::grid_panel_property_entries>`
-        -  
+        - The property table of :cpp:class:`GridPanel <gui_forms::GridPanel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then its own one, ``style``.
       * - :cpp:func:`set_item_layout <gui_forms::GridPanel::set_item_layout>`
         - ``set_item_layout(child, layout)`` sets a direct child's :cpp:class:`GridItemLayout <gui_forms::GridItemLayout>`: its :cpp:func:`placement <gui_forms::GridPanel::placement>` (:cpp:class:`GridItemStyle <gui_forms::GridItemStyle>`'s four :cpp:class:`GridLine <gui_forms::GridLine>` values: ``automatic``, a line number other than zero, negative from the end, ``span`` of at least one, or a named area's edge); ``justify_self`` and ``align_self``; its ``width``, ``height``, minimums and maximums; and which margins are ``auto``.
 
@@ -452,6 +452,11 @@ gui_forms::GridPanel
 
    .. cpp:function:: static const std::array<ChildPropertyEntry, grid_child_property_count>& grid_child_property_entries() noexcept
 
+      The child properties the panel gives its direct children, as WPF's
+      ``Grid.Row`` and ``Grid.Column`` attached properties do: :cpp:member:`area <gui_forms::GridPanel::area>`, :cpp:member:`cell <gui_forms::GridPanel::cell>` and
+      ``item_style`` (the item layout as one CSS inline style), each stored per
+      child, with no change event. ``child_property_table`` returns this table.
+
    .. cpp:function:: GridSpanOutcome define_span(const GridSpan& span)
 
       ``define_span(span)`` adds a :cpp:class:`GridSpan <gui_forms::GridSpan>` and returns a :cpp:enum:`GridSpanOutcome <gui_forms::GridSpanOutcome>`:
@@ -490,6 +495,9 @@ gui_forms::GridPanel
 
    .. cpp:function:: static const std::array<PropertyEntry, grid_panel_property_count>& grid_panel_property_entries() noexcept
 
+      The property table of :cpp:class:`GridPanel <gui_forms::GridPanel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then
+      its own one, ``style``.
+
    .. cpp:function:: void set_item_layout(const Control& child, const GridItemLayout& layout)
 
       ``set_item_layout(child, layout)`` sets a direct child's
@@ -508,9 +516,19 @@ gui_forms::GridPanel
 
    .. cpp:function:: std::span<const ChildPropertyEntry> child_property_table() const noexcept override
 
+      Overrides ``Control::child_property_table``: The properties this type provides to its direct children (attached properties: study sections 10 and 15.4), stored here per child. Empty by default; a container returns its constant child table (join_property_tables puts a base's entries first).
+
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
 
    .. cpp:function:: bool measures_children_in_arrange() const noexcept override
 
@@ -518,11 +536,19 @@ gui_forms::GridPanel
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 
       *Protected.*
+
+      Overrides ``Control::measure_intrinsic``: Answers one measure_for_layout miss; ``constraint`` is already valid. The default maps the query onto measure(Size) through measure_available_size: a definite or at-most axis passes its extent and a content axis the practical unbounded extent, so a control that cannot rewrap reports its preferred size as both its min-content and its max-content size. A definite axis then reports exactly its extent. Text that wraps (Label) overrides it to answer min-content from its widest unbreakable segment.
 
    .. cpp:function:: Point scrolled_slot_shift(Point position) const noexcept override
 
@@ -534,7 +560,11 @@ gui_forms::GridPanel
 
       *Protected.*
 
+      Overrides ``Control::child_leaving``: Called by remove_child and by the child's disposal while ``child`` is still this control's child, just before it leaves: a container erases what it stores for the child (its child property values), so a child added again starts from the defaults. It may not mutate the tree.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t grid_child_property_count
 

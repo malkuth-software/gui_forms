@@ -164,14 +164,14 @@ items from a group handler is supported; recursive replacement throws.
 
 - `CommandBar` runs an item's command before raising `invoked`. The
   `CommandItem&` stays valid for the whole dispatch even if a handler replaces
-  the items; do not keep it afterwards. A `shortcut` requires a `command` and
+  the items; do not keep it afterward. A `shortcut` requires a `command` and
   is active while the bar is attached to a window. The bar has toolbar
   semantics and one tab stop; arrow keys move among enabled, visible items.
 - `ChoiceGroup` keeps its selection in a local `Value<int>` (`selection()`)
   that `bind` connects to yours; `set_selected_index` changes it. Arrow keys
   select and focus the next available choice, shrinking the list clears a
   selection past its end to `-1`, and the group has radio-group semantics.
-- `ExpandableSections` stacks a 28-unit disclosure header over each content
+- `ExpandableSections` stacks a 28 px disclosure header over each content
   control, which keeps its requested height. Contents must be distinct and
   have no other parent. `set_single_open(true)` closes the others when one
   opens.

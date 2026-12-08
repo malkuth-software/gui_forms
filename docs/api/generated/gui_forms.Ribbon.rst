@@ -18,7 +18,7 @@ gui_forms::Ribbon
    .. gf-preview:: controls/ribbon
       :alt: A Ribbon as the stock specimen shows it, in the windows-professional theme.
 
-   A ribbon (stage RB, phases 1 and 2b) shows a tab row that is always visible
+   A ribbon shows a tab row that is always visible
    (the File tab, then the core tabs) over the command plane of the selected
    tab. The plane holds groups side by side, each with its commands, a caption
    beneath and, when authored, a dialog launcher in the caption's corner.
@@ -31,7 +31,9 @@ gui_forms::Ribbon
    when the ribbon has one, a :cpp:class:`BackstageView <gui_forms::BackstageView>`. As the ribbon narrows its groups shrink through their layouts in the
    tab's reduction order, down to collapsed group buttons that open the group in
    an overlay, and below the narrowest layout the plane scrolls. Every part is
-   painted through the by-role paint path.
+   painted through the by-role paint path. Windows Forms has no ribbon; the
+   model is the WPF :cpp:class:`Ribbon <gui_forms::Ribbon>` and the Windows Ribbon Framework, as in
+   Microsoft Office.
 
    *Status:* provisional.
 
@@ -52,7 +54,7 @@ gui_forms::Ribbon
 
       **document_minimum_height** : ``double``, default ``0``
          The minimum height, in logical units, the document area under the ribbon
-         declares (owner decision 34); zero declares none.
+         declares; zero declares none.
          ``set_document_minimum_height`` throws ``std::invalid_argument`` for a
          negative or non-finite height.
 
@@ -111,8 +113,8 @@ gui_forms::Ribbon
          layout that is not last or in a group of one command, sizes that grow, a
          size count other than the command count, rows outside 1 to 3, an icon-only
          command made large), a reduction step naming a group not on its tab or
-         shrinking a group past its last layout or its gallery past its minimum
-         (owner decision 29), an authored tab width outside 0 (exclusive) to
+         shrinking a group past its last layout or its gallery past its minimum,
+         an authored tab width outside 0 (exclusive) to
          ``Ribbon::maximum_tab_width`` (1024), or more than the development bounds.
          A refused definition leaves the previous tabs. A tab's ``width``, when
          set, replaces its measured width; a tab that is not ``enabled`` shows in
@@ -132,13 +134,13 @@ gui_forms::Ribbon
       **scrolling** : ``bool``, read-only
          Whether the plane scrolls: from when even the narrowest entry is wider
          than the plane until the plane is ``Ribbon::scroll_hysteresis`` (8 units)
-         wider than that entry (owner decision 45).
+         wider than that entry.
 
       **first_visible_group** : ``std::size_t``, read-only
          The first group shown while the plane scrolls.
 
       **plane_hidden** : ``bool``, read-only
-         Whether the document-area rule hides the command plane now.
+         Whether the document-area rule (see Notes) hides the command plane.
 
       **scaling_counters** : ``RibbonScalingCounters``, read-only
          :cpp:class:`RibbonScalingCounters <gui_forms::RibbonScalingCounters>`: ladders built, the last ladder's entries and
@@ -150,6 +152,9 @@ gui_forms::Ribbon
          commands and separators beside recent items.
 
       **plane_popup_open** : ``bool``, read-only
+         Whether the minimized ribbon's plane popup (:cpp:func:`show_plane_popup <gui_forms::Ribbon::show_plane_popup>`) is open;
+         true also while it is closing. :cpp:func:`plane_popup <gui_forms::Ribbon::plane_popup>` returns its content
+         control.
 
       **plane_popup** : ``Control::Ptr``, read-only
          The popup's content control while open (for tests and inspection).
@@ -193,6 +198,16 @@ gui_forms::Ribbon
          parts are in its local coordinates.
 
       **parts** : ``Parts``, read-only
+         The ribbon's own parts, in local coordinates after layout: ``region``;
+         ``tab_rail``, the tab row; ``application_button`` (the File tab) and
+         ``application_label`` inside its padding, hot, pressed, open while the
+         file area is open, and focus_visible; ``command_plane``, absent while
+         the plane is minimized or hidden, carrying the selected contextual
+         tab's accent; ``scroll_left`` and ``scroll_right`` with their glyphs,
+         present while the plane scrolls; ``help_button`` and ``help_label`` at
+         the tab row's right end while :cpp:member:`help_button_visible <gui_forms::Ribbon::help_button_visible>`; and ``focus``. The
+         tabs, groups and commands are in :cpp:func:`realized_tabs <gui_forms::Ribbon::realized_tabs>`, :cpp:func:`realized_groups <gui_forms::Ribbon::realized_groups>` and
+         :cpp:func:`realized_commands <gui_forms::Ribbon::realized_commands>`.
 
       **realized_tabs** : ``std::vector<Tab>``, read-only
          The tabs' parts and states.
@@ -259,7 +274,7 @@ gui_forms::Ribbon
       * - :cpp:func:`revert_merge <gui_forms::Ribbon::revert_merge>`
         - Restores this ribbon's own tabs and the source's tabs and availability.
       * - :cpp:func:`tab_shown <gui_forms::Ribbon::tab_shown>`
-        - Whether a tab shows now, by its modes and its set's availability.
+        - Whether a tab shows, by its modes and its set's availability.
       * - :cpp:func:`group_layouts <gui_forms::Ribbon::group_layouts>`
         - A group's layouts, largest first: as authored, or generated.
       * - :cpp:func:`reduction_ladder <gui_forms::Ribbon::reduction_ladder>`
@@ -267,7 +282,7 @@ gui_forms::Ribbon
       * - :cpp:func:`show_plane_popup <gui_forms::Ribbon::show_plane_popup>`
         - While the ribbon is minimized, opens the selected tab's plane in a temporary popup below the tab row, over the document instead of pushing it down; the tab's hosted controls move into it while it is open.
       * - :cpp:func:`close_plane_popup <gui_forms::Ribbon::close_plane_popup>`
-        -  
+        - Closes the plane popup: the tab's hosted controls return to the ribbon and the press state the popup held is cleared.
       * - :cpp:func:`show_application_menu <gui_forms::Ribbon::show_application_menu>`
         - Opens the File tab's file area: Backstage when the ribbon has one, otherwise the application menu over the ribbon, below the File tab (in two panes beside recent items).
       * - :cpp:func:`show_backstage <gui_forms::Ribbon::show_backstage>`
@@ -283,17 +298,17 @@ gui_forms::Ribbon
       * - :cpp:func:`close_group_overlay <gui_forms::Ribbon::close_group_overlay>`
         - Closes the group overlay; focus returns to the group's button.
       * - :cpp:func:`combo_box <gui_forms::Ribbon::combo_box>`
-        - The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box command holds.
+        - The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box command holds, named ``<stable_id>.<command id>``.
       * - :cpp:func:`numeric_up_down <gui_forms::Ribbon::numeric_up_down>`
-        -  
+        - The :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>` a numeric command holds, named ``<stable_id>.<command id>``.
       * - :cpp:func:`check_box <gui_forms::Ribbon::check_box>`
-        -  
+        - The :cpp:class:`CheckBox <gui_forms::CheckBox>` a check box command holds, named ``<stable_id>.<command id>``.
       * - :cpp:func:`text_box <gui_forms::Ribbon::text_box>`
-        -  
+        - The :cpp:class:`TextBox <gui_forms::TextBox>` a text box command holds, named ``<stable_id>.<command id>``.
       * - :cpp:func:`request_help <gui_forms::Ribbon::request_help>`
         - Raises help_button_clicked, as a click on the help button does, whether or not the button shows (an F1 binding may call it).
       * - :cpp:func:`set_tab_set_availability <gui_forms::Ribbon::set_tab_set_availability>`
-        -  
+        - Makes a contextual set not available, available (shown) or active (shown and selected).
 
    .. seealso::
 
@@ -312,8 +327,8 @@ gui_forms::Ribbon
    .. rubric:: Notes
 
    Clicking the selected tab minimizes the command plane, and clicking it again
-   shows it; clicking another tab selects it and shows the plane (owner
-   decision 19). There is no minimize button. While minimized, clicking
+   shows it; clicking another tab selects it and shows the plane. There is no
+   minimize button. While minimized, clicking
    another tab selects it and opens the plane in a temporary popup over the
    document (:cpp:func:`show_plane_popup <gui_forms::Ribbon::show_plane_popup>`); clicking the selected tab pins the plane open
    again. A click outside the popup is consumed and only closes it (a click on
@@ -322,40 +337,38 @@ gui_forms::Ribbon
 
    A large command shows a 32-unit icon over its label and fills the group's
    height; small and hosted commands take one of three rows, stacked in
-   columns. Labels are shown at every size (decision 6); a compact command with an
-   image may be authored icon-only (decision 30). A large split's face is its
+   columns. Labels are shown at every size; a compact command with an image may
+   be authored icon-only. A large split's face is its
    icon, and its arrow is the label and glyph beneath; a small split's arrow is
    the zone at its right end.
 
-   Scaling (the WPF/MFC model, owner decision 5). Each group has layouts
+   Scaling, as in WPF's and MFC's ribbons. Each group has layouts
    (:cpp:class:`RibbonGroupLayout <gui_forms::RibbonGroupLayout>`: a size, large, medium, small or collapsed, the image
    size of each command and the compact commands per column, 1 to 3). A group
    that authors none gets generated layouts: its commands' own sizes, then, one
    layout per step, the rightmost run of up to three large commands made compact,
    then collapsed, except a group of one command, which never shrinks. Labels
-   never drop (decision 6). A tab's reduction ladder starts with every group at
+   never drop. A tab's reduction ladder starts with every group at
    its largest layout and its gallery at its most columns; each step shrinks one
-   group, first in the tab's authored ``reduction_order``, then by WPF's cycle
-   (decision 32): from the rightmost group leftwards, one step per group,
+   group, first in the tab's authored ``reduction_order``, then by WPF's cycle: from the rightmost group leftwards, one step per group,
    wrapping, where a group with a gallery above its minimum gives up one column
-   (decision 8) before it changes layout. A step that does not narrow the tab is
+   before it changes layout. A step that does not narrow the tab is
    folded into the next entry, so widths strictly decrease. The plane shows the
    widest entry no wider than itself. Below the narrowest entry it scrolls at
-   any width (decision 35), and it keeps scrolling until it is 8 units wider
-   than that entry (decision 45; in that band the right button covers the last
-   group): scroll buttons at the ends move by one group, a
+   any width, and it keeps scrolling until it is 8 units wider than that entry
+   (in that band the right button covers the last group): scroll buttons at the ends move by one group, a
    group that does not fit whole before the right button is not shown (the
    first is clipped), and the keyboard's stop scrolls its group into view.
 
    A collapsed group is one button the plane's height with the group's icon
    (``RibbonGroupSpec::image``, else its first command image), its caption and a
-   chevron (decision 27). Pressing it, Enter, Space or Down opens the group at
+   chevron. Pressing it, Enter, Space or Down opens the group at
    its largest layout in an overlay below the ribbon, casting the overlay shadow; a
    command run there, its launcher, a press elsewhere or Escape closes it, and it
    closes when the group grows back. In the overlay the arrows and Tab move
    through its commands.
 
-   The hide rule (decisions 28, 34 to 36). The height the ribbon's parent offers
+   The hide rule. The height the ribbon's parent offers
    it holds the ribbon and the document area beneath. The command plane, never
    the tab row, hides when that area (with the plane shown) would be shorter
    than :cpp:member:`document_minimum_height <gui_forms::Ribbon::document_minimum_height>`, or below zero when none is declared; a hidden
@@ -413,7 +426,7 @@ gui_forms::Ribbon
    ``menu_button`` with an overlay), the tab row (a ``tab_group`` of the shown tabs:
    core tabs positioned among the core tabs, a contextual tab among its set's,
    described by the set's caption)
-   and the command plane (a group named after the selected tab, expanded while shown and collapsed while minimized or hidden; its expand and collapse actions restore and minimize it as a click on the selected tab does, owner decision 46)
+   and the command plane (a group named after the selected tab, expanded while shown and collapsed while minimized or hidden; its expand and collapse actions restore and minimize it as a click on the selected tab does)
    with its groups, named by caption, and their commands: ``button``,
    ``split_button`` or ``menu_button``, with positions in their group and
    has-popup, and each launcher as a button. A collapsed group is a
@@ -422,27 +435,27 @@ gui_forms::Ribbon
    as access keys. Hosted controls describe themselves as children of the
    ribbon, or of the overlay while it is open.
 
-   Contextual tab sets (owner decisions 14, 22 and 25). A tab whose
+   Contextual tab sets. A tab whose
    ``tab_set`` names a set shows while the application makes the set available
    or active (for example while a picture is selected); the ribbon never infers
    it. A shown set is marked by a tint on its tabs' faces and on the command
    plane of its selected tab, from the theme's accent ramp: each ``tab`` part and
    the ``command_plane`` part carry the set's :cpp:class:`AccentIndex <gui_forms::AccentIndex>`. There is no captioned
-   band over the set (T4-2). A newly shown set takes an accent no other shown
+   band over the set. A newly shown set takes an accent no other shown
    set has, keeping its previous one when that is free. The built-in selection
-   rules (F3-1): a set becoming active selects the set's tab the user chose
+   rules: a set becoming active selects the set's tab the user chose
    last, else its first tab; becoming available changes no selection; a set
    leaving while one of its tabs is selected selects the core tab chosen last,
    else the first core tab shown. The remembered set tab is forgotten when the
    user chooses a core tab or another set's tab.
 
-   Application modes (F2-1, after the Windows Ribbon Framework). Every tab and
+   Application modes, as in the Windows Ribbon Framework. Every tab and
    group belongs to the modes in its ``modes`` bit set (every mode by default),
    and shows while one of them is in :cpp:member:`application_modes <gui_forms::Ribbon::application_modes>`. A mode switch
    replaces the tabs shown at once; a selected tab that no longer shows gives
    way as above, and groups that leave take no room and no ladder steps.
 
-   The file area (phase 6; owner decisions 3, 23, 26). Without recent items or
+   The file area. Without recent items or
    Backstage the File tab opens a :cpp:class:`ContextMenu <gui_forms::ContextMenu>`. With recent items it opens a
    two-pane menu below the File tab, over the ribbon: Up and Down move within a
    pane, Left and Right between them, Enter, Space or a click activates (after
@@ -452,10 +465,12 @@ gui_forms::Ribbon
    press on a tab closes it and selects that tab, and it follows the window's
    size.
 
-   Not yet: icons in the two-pane menu, right-to-left mirroring, two-line
-   large labels and ellipsized tab labels (tabs past the row's end are
-   clipped); in the minimized popup, collapsed groups' overlays, drop-down
-   menus and keyboard stops (the popup's hosted controls take focus as usual).
+   Limits: the two-pane menu shows no icons; the ribbon does not mirror for
+   right-to-left layout; large labels take one line; tab labels are not
+   ellipsized, and tabs past the row's end are clipped. In the minimized
+   plane popup, collapsed groups open no overlay, commands open no drop-down
+   menu and the keyboard has no stops; the popup's hosted controls take focus
+   as usual.
 
    .. rubric:: Examples
 
@@ -492,7 +507,7 @@ gui_forms::Ribbon
    .. cpp:member:: double document_minimum_height
 
       The minimum height, in logical units, the document area under the ribbon
-      declares (owner decision 34); zero declares none.
+      declares; zero declares none.
       ``set_document_minimum_height`` throws ``std::invalid_argument`` for a
       negative or non-finite height.
 
@@ -561,8 +576,8 @@ gui_forms::Ribbon
       layout that is not last or in a group of one command, sizes that grow, a
       size count other than the command count, rows outside 1 to 3, an icon-only
       command made large), a reduction step naming a group not on its tab or
-      shrinking a group past its last layout or its gallery past its minimum
-      (owner decision 29), an authored tab width outside 0 (exclusive) to
+      shrinking a group past its last layout or its gallery past its minimum,
+      an authored tab width outside 0 (exclusive) to
       ``Ribbon::maximum_tab_width`` (1024), or more than the development bounds.
       A refused definition leaves the previous tabs. A tab's ``width``, when
       set, replaces its measured width; a tab that is not ``enabled`` shows in
@@ -590,7 +605,7 @@ gui_forms::Ribbon
 
       Whether the plane scrolls: from when even the narrowest entry is wider
       than the plane until the plane is ``Ribbon::scroll_hysteresis`` (8 units)
-      wider than that entry (owner decision 45).
+      wider than that entry.
 
    .. cpp:function:: std::size_t first_visible_group() const noexcept
 
@@ -598,7 +613,7 @@ gui_forms::Ribbon
 
    .. cpp:function:: bool plane_hidden() const noexcept
 
-      Whether the document-area rule hides the command plane now.
+      Whether the document-area rule (see Notes) hides the command plane.
 
    .. cpp:function:: RibbonScalingCounters scaling_counters() const noexcept
 
@@ -616,6 +631,10 @@ gui_forms::Ribbon
       Sets :cpp:func:`application_menu <gui_forms::Ribbon::application_menu>`; see the property's description above.
 
    .. cpp:function:: bool plane_popup_open() const noexcept
+
+      Whether the minimized ribbon's plane popup (:cpp:func:`show_plane_popup <gui_forms::Ribbon::show_plane_popup>`) is open;
+      true also while it is closing. :cpp:func:`plane_popup <gui_forms::Ribbon::plane_popup>` returns its content
+      control.
 
    .. cpp:function:: Control::Ptr plane_popup() const noexcept
 
@@ -676,6 +695,17 @@ gui_forms::Ribbon
       parts are in its local coordinates.
 
    .. cpp:function:: Parts parts() const
+
+      The ribbon's own parts, in local coordinates after layout: ``region``;
+      ``tab_rail``, the tab row; ``application_button`` (the File tab) and
+      ``application_label`` inside its padding, hot, pressed, open while the
+      file area is open, and focus_visible; ``command_plane``, absent while
+      the plane is minimized or hidden, carrying the selected contextual
+      tab's accent; ``scroll_left`` and ``scroll_right`` with their glyphs,
+      present while the plane scrolls; ``help_button`` and ``help_label`` at
+      the tab row's right end while :cpp:member:`help_button_visible <gui_forms::Ribbon::help_button_visible>`; and ``focus``. The
+      tabs, groups and commands are in :cpp:func:`realized_tabs <gui_forms::Ribbon::realized_tabs>`, :cpp:func:`realized_groups <gui_forms::Ribbon::realized_groups>` and
+      :cpp:func:`realized_commands <gui_forms::Ribbon::realized_commands>`.
 
    .. cpp:function:: std::vector<Tab> realized_tabs() const
 
@@ -744,7 +774,7 @@ gui_forms::Ribbon
    .. cpp:function:: RibbonTabSetAvailability tab_set_availability(std::string_view set_id) const
 
       A set's :cpp:enum:`RibbonTabSetAvailability <gui_forms::RibbonTabSetAvailability>`. :cpp:func:`set_tab_set_availability <gui_forms::Ribbon::set_tab_set_availability>` changes it
-      and applies the selection rules (see Notes). Both throw
+      and applies the selection rules (see Notes). Throws
       ``std::out_of_range`` for an unknown set.
 
    .. cpp:function:: stxlib::Optional<AccentIndex> tab_set_accent(std::string_view set_id) const
@@ -771,7 +801,7 @@ gui_forms::Ribbon
 
    .. cpp:function:: bool tab_shown(std::size_t tab) const
 
-      Whether a tab shows now, by its modes and its set's availability. Throws
+      Whether a tab shows, by its modes and its set's availability. Throws
       ``std::out_of_range`` for a tab past the end.
 
    .. cpp:function:: std::span<const RibbonGroupLayout> group_layouts(std::size_t tab, std::size_t group) const
@@ -790,10 +820,13 @@ gui_forms::Ribbon
       temporary popup below the tab row, over the document instead of pushing
       it down; the tab's hosted controls move into it while it is open.
       Returns false when not minimized, without a selected tab or a window, or
-      while disabled. :cpp:func:`close_plane_popup <gui_forms::Ribbon::close_plane_popup>` closes it, :cpp:func:`plane_popup_open <gui_forms::Ribbon::plane_popup_open>` says
-      whether it is open and :cpp:func:`plane_popup <gui_forms::Ribbon::plane_popup>` returns its content control.
+      while disabled.
 
    .. cpp:function:: void close_plane_popup() noexcept
+
+      Closes the plane popup: the tab's hosted controls return to the ribbon
+      and the press state the popup held is cleared. Nothing when it is not
+      open. A change of the tabs or the application modes closes it too.
 
    .. cpp:function:: bool show_application_menu(MenuOpenMode mode = MenuOpenMode::keyboard)
 
@@ -833,15 +866,27 @@ gui_forms::Ribbon
 
    .. cpp:function:: std::shared_ptr<ComboBox> combo_box(std::string_view command_id) const
 
-      The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box command holds. :cpp:func:`numeric_up_down <gui_forms::Ribbon::numeric_up_down>`, :cpp:func:`check_box <gui_forms::Ribbon::check_box>`
-      and :cpp:func:`text_box <gui_forms::Ribbon::text_box>` return the other hosted controls. Each throws
-      ``std::out_of_range`` for an ID that names no command of that kind.
+      The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box command holds, named
+      ``<stable_id>.<command id>``. Throws ``std::out_of_range`` for an ID that
+      names no combo box command.
 
    .. cpp:function:: std::shared_ptr<NumericUpDown> numeric_up_down(std::string_view command_id) const
 
+      The :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>` a numeric command holds, named
+      ``<stable_id>.<command id>``. Throws ``std::out_of_range`` for an ID that
+      names no numeric command.
+
    .. cpp:function:: std::shared_ptr<CheckBox> check_box(std::string_view command_id) const
 
+      The :cpp:class:`CheckBox <gui_forms::CheckBox>` a check box command holds, named
+      ``<stable_id>.<command id>``. Throws ``std::out_of_range`` for an ID that
+      names no check box command.
+
    .. cpp:function:: std::shared_ptr<TextBox> text_box(std::string_view command_id) const
+
+      The :cpp:class:`TextBox <gui_forms::TextBox>` a text box command holds, named
+      ``<stable_id>.<command id>``. Throws ``std::out_of_range`` for an ID that
+      names no text box command.
 
    .. cpp:function:: void request_help()
 
@@ -849,18 +894,47 @@ gui_forms::Ribbon
 
    .. cpp:function:: void set_tab_set_availability(std::string_view set_id, RibbonTabSetAvailability availability)
 
+      Makes a contextual set not available, available (shown) or active
+      (shown and selected). Making it active selects the set's tab the user
+      chose last, else its first selectable tab; making it available changes
+      no selection; making it not available while one of its tabs is
+      selected selects the core tab chosen last, else the first core tab
+      shown. The accents are reassigned and the ribbon laid out again. Setting
+      the current availability does nothing. Throws ``std::out_of_range`` for
+      an unknown set.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
 
+      Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: Dirty focus_invalidation() const noexcept override
 
@@ -868,77 +942,152 @@ gui_forms::Ribbon
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_attachment_committed() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_attachment_committed``: Called after the whole attachment of the control to a window has been
+      committed, when nothing can undo it any more. It must not throw. The
+      base does nothing.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: bool mnemonic_matches(char32_t character) const noexcept override
 
       *Protected.*
 
+      Overrides ``Control::mnemonic_matches``: Override to report whether a mnemonic character is the control's
+      access key, the character after ``&`` in its text. The window
+      collects the matching controls in Tab order and offers each the
+      character through ``process_mnemonic_self``. The base answers false.
+
    .. cpp:function:: bool process_mnemonic_self(char32_t character) override
 
       *Protected.*
+
+      Overrides ``Control::process_mnemonic_self``: Override to act on a matching mnemonic: a button clicks, a label focuses
+      the next control. Return true when handled. The base returns false.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:member:: constexpr std::size_t maximum_tabs
 

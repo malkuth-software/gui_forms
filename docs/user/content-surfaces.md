@@ -1,7 +1,7 @@
-# Content surfaces
+# GUI.Forms content surfaces
 
 Some of a program's window is not interface. A document page, a map, a
-game view or a preview is *content*. Your program renders it with its own
+game view or a preview is **content**. Your program renders it with its own
 engine and its own fonts, on its own thread, and sometimes in its own
 process. GUI.Forms draws the interface around that content. Its
 interface text uses only the fonts bundled with GUI.Forms (see
@@ -15,9 +15,9 @@ direct access to that process. A hosted program still runs with your
 application's rights. Neither is confined, and nothing on this page
 sandboxes untrusted code.
 
-The headers are `<gui_forms/content.hpp>` (all of the below) and
-`<gui_forms/content/hosted/hosted_client.hpp>` (the hosted program's end).
-The examples are in `examples/content_boundary/`.
+The headers are {src}`include/gui_forms/content.hpp` (all of the below) and
+{src}`include/gui_forms/content/hosted/hosted_client.hpp` (the hosted program's end).
+The examples are in {src}`examples/content_boundary/`.
 
 A content surface is carried by a live surface: its channel makes a
 `LiveSurface` and the control registers it for presentation, as a raw
@@ -69,12 +69,12 @@ status becomes `stale`, and the surface does three things:
 The next frame or heartbeat makes the surface `live` again. The watchdog
 runs on a timer that rests while the window is hidden. A gap longer than
 two periods restarts the interval instead of counting as silence, so a
-minimised window does not make healthy content look frozen.
+minimized window does not make healthy content look frozen.
 
 `terminate()` asks the content to stop and returns at once. It never
 waits. What happens next depends on where the content runs:
 
-- A program the surface started gets its stop token. If it honours the
+- A program the surface started gets its stop token. If it honors the
   token, its status becomes `ended`, or `failed` if it threw. If it is still
   running when the termination grace passes (`set_termination_grace`,
   250 ms by default), the surface **abandons** it: the channel is revoked
@@ -89,11 +89,11 @@ content thread.
 
 An abandoned thread keeps running until its code returns or the process
 exits. It keeps alive, by shared ownership, only its program object and
-its channel. Content that may hang must not share static state with the
-rest of the program. `abandoned_content_workers()` counts the abandoned
+its channel. Content that may hang shares no static state with the rest
+of the program; nothing checks this. `abandoned_content_workers()` counts the abandoned
 threads that are still running, for a shutdown report.
 
-`examples/content_boundary/freezing_renderer.cpp` is a renderer that draws
+{src}`examples/content_boundary/freezing_renderer.cpp` is a renderer that draws
 a few frames and then hangs without ever checking its stop token again.
 While it is hung:
 
@@ -150,7 +150,7 @@ target_link_libraries(my_hosted_program PRIVATE GUIForms::HostedClient)
 
 `tests/hosted_client_consumer`, in `malkuth-software/gui_forms_tests`, is an installed consumer with both ends: a
 parent that links `GUIForms::Controls`, and a program that links only
-`GUIForms::HostedClient`. `tools/verify_install.py <prefix> --hosted-client`
+`GUIForms::HostedClient`. {src}`tools/verify_install.py` `<prefix> --hosted-client`
 builds and runs it from a gui_forms_tests checkout beside this one.
 
 ### Input to the hosted program
@@ -158,7 +158,7 @@ builds and runs it from a gui_forms_tests checkout beside this one.
 A surface started with `start_hosted_content` forwards its pointer,
 keyboard, text and focus input to the program. The program reads it with
 `HostedClient::take_input` after each `pump`. The order follows the input
-rules in `manifests/abi/interaction_order.json`:
+rules recorded in {src}`manifests/abi/interaction_order.json`:
 
 - **GUI.Forms sees each event first.** The surface raises its own event
   (`key_down`, `mouse_down`, and so on) and runs its rules. Only an event
@@ -202,7 +202,7 @@ Pixels travel through a shared region of two slots: the program draws one
 slot while the application copies the other. Messages travel through a
 socket pair (a named pipe on Windows). Every integer on the wire is little-endian and written byte by
 byte, so the two ends need not share a compiler. The protocol is in
-`hosted_protocol.hpp`.
+{src}`include/gui_forms/content/hosted/hosted_protocol.hpp`.
 
 On macOS and Linux the program's exit is an event of the application's
 I/O loop (a pidfd on Linux, or a `SIGCHLD` handler where the kernel has
@@ -211,7 +211,7 @@ library then reaps the process with a single `waitpid`; it never polls for
 the exit. Where the loop cannot watch the process (the poll backend
 without a pidfd), the stop grace or the reap bound ends the wait instead.
 
-`examples/content_boundary/hosted_crash.cpp` starts `crashing_program`,
+{src}`examples/content_boundary/hosted_crash.cpp` starts `crashing_program`,
 which shows frames and then crashes. The surface reports the crash, the
 application's counter keeps counting, and Restart runs a new copy on the
 same surface. That copy crashes too, and the application is still
@@ -247,7 +247,7 @@ your frame, unless `set_draws_selection(false)` leaves them to you
 
 ## From C and C#
 
-The C ABI's `GF_TABLE_CONTENT` (since 1.4, `gf_content_table` in
+The C ABI's `GF_TABLE_CONTENT` (C ABI 1.4 and later, `gf_content_table` in
 `gf_abi.h`) covers all of this: a content surface's channel, termination,
 the status and its captions, the statistics and semantic text, content
 programs, hosted content and the content editor. The C# bindings negotiate
@@ -272,21 +272,22 @@ it as `Abi.content`.
   `GF_HOST_CAPABILITY_HOSTED_CONTENT` where it is available. Input is
   forwarded as described above; `hosted_input` reads the channel's state.
 - **Times are milliseconds,** at most `GF_CONTENT_MAXIMUM_WAIT_MS` (an hour).
-  The UI thread must not call `sink_wait_for_request`.
+  `sink_wait_for_request` blocks its caller, so calling it on the UI
+  thread blocks the interface; nothing refuses the call.
 
-The conformance kit's `gf_conformance_content.c` drives every slot.
+The conformance kit's {src}`src/abi/conformance/gf_conformance_content.c` drives every slot.
 
 ## Hosted content on Windows
 
 The Windows implementation
-(`src/surface/windows/hosted/hosted_content_windows.cpp` and
-`hosted_client_windows.cpp`) keeps the portable contract in
+({src}`src/surface/windows/hosted/hosted_content_windows.cpp` and
+{src}`src/surface/windows/hosted/hosted_client_windows.cpp`) keeps the portable contract in
 `hosted_content.hpp`, `hosted_client.hpp` and `hosted_protocol.hpp`, with
 Win32 primitives in place of the POSIX ones:
 
 1. **Support and capability.** `hosted_content_support()` returns
    `available`. The Win32 host reports `HostCapability::hosted_content`,
-   the `win32-dib` row of `manifests/abi/host_capabilities.json` lists
+   the `win32-dib` row of {src}`manifests/abi/host_capabilities.json` lists
    `hosted_content`, and the C ABI's `start_hosted` starts the program.
 2. **Starting the program.** `make_hosted_content` validates the options
    as the POSIX version does (an absolute executable path, at most

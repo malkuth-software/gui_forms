@@ -43,8 +43,13 @@ gui_forms::ImageAtlas
          life, because a fill writes the image in place.
 
       **image_width** : ``std::uint32_t``, read-only
+         The backing image's width in pixels: as many cells (a slot plus its
+         gutter on both sides) as fit across the registry's widest image, or the
+         slot count when fewer.
 
       **image_height** : ``std::uint32_t``, read-only
+         The backing image's height in pixels: the rows of cells the slot count
+         needs.
 
       **statistics** : ``ImageAtlasStatistics``, read-only
          Counts of hits, assignments, replacements, fills, draws, refusals and
@@ -144,7 +149,14 @@ gui_forms::ImageAtlas
 
    .. cpp:function:: std::uint32_t image_width() const noexcept
 
+      The backing image's width in pixels: as many cells (a slot plus its
+      gutter on both sides) as fit across the registry's widest image, or the
+      slot count when fewer.
+
    .. cpp:function:: std::uint32_t image_height() const noexcept
+
+      The backing image's height in pixels: the rows of cells the slot count
+      needs.
 
    .. cpp:function:: ImageAtlasStatistics statistics() const noexcept
 

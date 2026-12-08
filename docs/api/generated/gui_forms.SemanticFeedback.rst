@@ -209,6 +209,8 @@ gui_forms::SemanticFeedback
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:type:: Clock = std::function<std::uint64_t()>
 
 .. rubric:: Windows Forms correspondence

@@ -7,7 +7,7 @@ design width always covers half the box, whatever size the box is given.
 Use it for fixed compositions, such as a control panel drawn to a design,
 that must survive resizing without per-child anchors. Use a `GroupBox` when
 children should keep their own sizes, and a `ScaledPanel` for the same
-behaviour without a caption.
+behavior without a caption.
 
 Parameters
 ----------
@@ -38,6 +38,9 @@ arrange
     Scales each slot by the box's arranged width over the design width and
     its arranged height over the design height, and gives the result to the
     child.
+scaled_group_box_property_entries
+    The property table of `ScaledGroupBox`: `GroupBox`'s entries, then its
+    own one, `aspect`.
 
 See Also
 --------

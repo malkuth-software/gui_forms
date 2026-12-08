@@ -1,6 +1,6 @@
-# Effect verification
+# GUI.Forms effect verification
 
-Effect programs (`gui_forms/engine/effect/effect.hpp`) are bounded by
+Effect programs ({src}`include/gui_forms/engine/effect/effect.hpp`) are bounded by
 construction. The second pass of the GUI.Forms Clang plugin, the one that
 also records [localizable literals](localizable-literals.md), checks this
 during the normal compile of every file that registers an effect (each
@@ -31,7 +31,7 @@ during the normal compile of every file that registers an effect (each
   registry looks the record up when the effect is registered: an effect is
   `verified` only when the pass really ran on it.
 
-Signal programs (`gui_forms/plots/signal_program/signal_program.hpp`, the
+Signal programs ({src}`include/gui_forms/plots/signal_program/signal_program.hpp`, the
 generated data that feeds plots) are checked the same way in each file that
 registers one (each `make_signal_entry<P>()`): `P::run(frame, sink)` under the
 same rules and state checks, bounded against the declared
@@ -43,7 +43,7 @@ naming the effect.
 
 On CI, the Linux builds have Clang 22's development headers (`llvm-22-dev`
 and `libclang-22-dev`), build the plugin and verify every effect;
-`tools/ci_build.py` configures them with
+{src}`tools/ci_build.py` configures them with
 `GUI_FORMS_EFFECT_VERIFY_REQUIRED=ON`, so a plugin that cannot be built or
 loaded fails the configure instead of leaving the effects unverified. The
 pass's own cases (`tests/effect_pass/`, each a source whose first line says
@@ -54,18 +54,18 @@ whether the pass must reject, accept or warn) run in `malkuth-software/gui_forms
 Only Clang can load the plugin, so an MSVC project compiles its effect
 sources with clang-cl (LLVM 22): the Visual Studio generator's ClangCL
 toolset (`-T ClangCL`), or `CMAKE_CXX_COMPILER` set to `clang-cl`. The
-plugin's options then go behind `/clang:`, which the build does for you.
+plugin's options then go behind `/clang:`, which
+{src}`cmake/LocalizablePlugin.cmake` adds.
 Plain `cl.exe` is refused: `gui_forms_verify_effects` stops the configure
 with a message naming the target and its effect files, whatever
-`GUI_FORMS_EFFECT_VERIFY` says. The rest of the project may still use
+`GUI_FORMS_EFFECT_VERIFY` says. The rest of the project may use
 `cl.exe`; only the files that register effects need clang-cl.
 
 ## Turning it off
 
-The `GUI_FORMS_EFFECT_VERIFY` option is on by default, and turning it off is
-not recommended. With it off, or with a toolchain that cannot load the plugin
+The `GUI_FORMS_EFFECT_VERIFY` option is on by default. With it off, or with a toolchain that cannot load the plugin
 (see [Turning it on and off](localizable-literals.md#turning-it-on-and-off)),
-effects still build and run, unverified:
+effects build and run, unverified:
 
 - configure prints a warning naming each target whose effects are not
   checked;

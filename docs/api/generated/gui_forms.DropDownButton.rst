@@ -66,8 +66,15 @@ gui_forms::DropDownButton
          changes it; the application sets it while its menu is shown.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: :cpp:class:`Button <gui_forms::Button>`'s ``region``,
+         ``face``, ``icon``, ``label``, ``preselect`` and ``focus``; ``drop_down``, the
+         disclosure segment at :cpp:member:`drop_down_edge <gui_forms::DropDownButton::drop_down_edge>` (pressed while a press began on
+         it); and ``disclosure``, the 7 by 4 arrow inside that segment, drawn as
+         an 8-unit square moved down one unit while pressed or open.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: :cpp:class:`Button <gui_forms::Button>`'s, with ``open`` while
+         :cpp:func:`drop_down_open <gui_forms::DropDownButton::drop_down_open>` is set and ``closed`` otherwise.
 
       **drop_down_bounds** : ``Rect``, read-only
          The disclosure segment at the selected edge, in local coordinates.
@@ -233,7 +240,16 @@ gui_forms::DropDownButton
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: :cpp:class:`Button <gui_forms::Button>`'s ``region``,
+      ``face``, ``icon``, ``label``, ``preselect`` and ``focus``; ``drop_down``, the
+      disclosure segment at :cpp:member:`drop_down_edge <gui_forms::DropDownButton::drop_down_edge>` (pressed while a press began on
+      it); and ``disclosure``, the 7 by 4 arrow inside that segment, drawn as
+      an 8-unit square moved down one unit while pressed or open.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: :cpp:class:`Button <gui_forms::Button>`'s, with ``open`` while
+      :cpp:func:`drop_down_open <gui_forms::DropDownButton::drop_down_open>` is set and ``closed`` otherwise.
 
    .. cpp:function:: Rect drop_down_bounds() const noexcept
 
@@ -270,45 +286,91 @@ gui_forms::DropDownButton
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_activate() override
 
       *Protected.*
+
+      Overrides ``Button::on_activate``: Protected so DropDownButton's primary segment activates as a Button does (A-gf-controls-01-F4).
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStripSplitButton``. Members declared here and by the counterpart: 6 supported, 0 deferred, 0 excluded, 18 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStripSplitButton``. Members declared here and by the counterpart: 10 supported, 5 deferred, 6 excluded, 1 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -326,83 +388,75 @@ Counterpart: ``ToolStripSplitButton``. Members declared here and by the counterp
    * - property
      - ``AutoToolTip``
      - none
-     - unclassified (unmatched)
+     - deferred: Tooltips come only from \`tool_tip_text\`; the button's text is never shown as its tooltip.
    * - property
      - ``ButtonBounds``
      - none
-     - unclassified (unmatched)
+     - deferred: No member gives the primary region; it is the button's bounds less \`drop_down_bounds\`.
    * - property
      - ``ButtonPressed``
-     - none
-     - unclassified (unmatched)
+     - ``pressed_visual``
+     - supported
    * - property
      - ``ButtonSelected``
-     - none
-     - unclassified (unmatched)
+     - ``hovered_visual``
+     - supported
    * - property
      - ``DefaultItem``
      - none
-     - unclassified (unmatched)
+     - excluded: The button holds no menu items; its primary region runs its own command (\`ButtonBase::bind\`) or raises \`clicked\`.
    * - property
      - ``DropDownButtonBounds``
-     - none
-     - unclassified (unmatched)
-   * - property
-     - ``DropDownButtonPressed``
-     - none
-     - unclassified (unmatched)
-   * - property
-     - ``DropDownButtonSelected``
-     - none
-     - unclassified (unmatched)
-   * - property
-     - ``DropDownButtonWidth``
-     - none
-     - unclassified (unmatched)
-   * - property
-     - ``SplitterBounds``
-     - none
-     - unclassified (unmatched)
-   * - event
-     - ``ButtonClick``
-     - none
-     - unclassified (unmatched)
-   * - event
-     - ``ButtonDoubleClick``
-     - none
-     - unclassified (unmatched)
-   * - event
-     - ``DefaultItemChanged``
-     - none
-     - unclassified (unmatched)
-   * - method
-     - ``OnButtonClick``
-     - none
-     - unclassified (hook)
-   * - method
-     - ``OnButtonDoubleClick``
-     - none
-     - unclassified (hook)
-   * - method
-     - ``OnDefaultItemChanged``
-     - none
-     - unclassified (hook)
-   * - method
-     - ``PerformButtonClick``
-     - none
-     - unclassified (unmatched)
-   * - method
-     - ``ResetDropDownButtonWidth``
-     - none
-     - unclassified (unmatched)
-   * - property
-     - GUI.Forms-only
      - ``drop_down_bounds``
      - supported
    * - property
-     - GUI.Forms-only
+     - ``DropDownButtonPressed``
      - ``drop_down_open``
      - supported
+   * - property
+     - ``DropDownButtonSelected``
+     - none
+     - deferred: No member reports hover over the disclosure region alone.
+   * - property
+     - ``DropDownButtonWidth``
+     - none
+     - unclassified (untested-mapped)
+   * - property
+     - ``SplitterBounds``
+     - none
+     - deferred: No member gives the line between the primary and disclosure regions.
+   * - event
+     - ``ButtonClick``
+     - ``clicked``
+     - supported
+   * - event
+     - ``ButtonDoubleClick``
+     - none
+     - deferred: No event reports a double click on the primary region.
+   * - event
+     - ``DefaultItemChanged``
+     - none
+     - excluded: The button holds no menu items, so there is no default item.
+   * - method
+     - ``OnButtonClick``
+     - none
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
+   * - method
+     - ``OnButtonDoubleClick``
+     - none
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
+   * - method
+     - ``OnDefaultItemChanged``
+     - none
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
+   * - method
+     - ``PerformButtonClick``
+     - none
+     - supported
+   * - method
+     - ``ResetDropDownButtonWidth``
+     - none
+     - excluded: A designer reset; write 16 to \`drop_down_width\`.
    * - event
      - GUI.Forms-only
      - ``drop_down_close_requested``

@@ -61,7 +61,7 @@ gui_forms::RasterCanvas
 
       **transparency_grid** : ``bool``, default ``true``
          Whether a checkerboard is drawn under the visible part of the bitmap, so
-         that transparent pixels can be seen. Its two colours are set with
+         that transparent pixels can be seen. Its two colors are set with
          :cpp:func:`set_transparency_colors <gui_forms::RasterCanvas::set_transparency_colors>`; the defaults are ``Color::rgba(246, 247, 249)``
          and ``Color::rgba(211, 215, 220)``.
 
@@ -90,8 +90,14 @@ gui_forms::RasterCanvas
          clamped to the bitmap. It is empty when there is no bitmap.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``; ``face``, the
+         canvas background over the client area; ``image``, the visible part of the
+         bitmap in client coordinates, present while there is a bitmap and some
+         of it is in view; and ``focus``.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled``,
+         ``disabled``, ``focused`` and ``focus_visible``.
 
    :Inherited:
 
@@ -116,7 +122,7 @@ gui_forms::RasterCanvas
       * - :cpp:func:`set_view <gui_forms::RasterCanvas::set_view>`
         - ``set_view(zoom, origin)`` sets :cpp:member:`zoom <gui_forms::RasterCanvas::zoom>` and :cpp:member:`view_origin <gui_forms::RasterCanvas::view_origin>` together, with one repaint.
       * - :cpp:func:`set_transparency_colors <gui_forms::RasterCanvas::set_transparency_colors>`
-        - ``set_transparency_colors(first, second)`` sets the two checkerboard colours.
+        - ``set_transparency_colors(first, second)`` sets the two checkerboard colors.
 
    .. seealso::
 
@@ -133,12 +139,12 @@ gui_forms::RasterCanvas
 
    Editing the bitmap does not repaint the canvas. After each edit, made with
    ``set_pixel`` or a ``begin_edit`` and ``commit_edit`` pair, call
-   :cpp:func:`synchronize_bitmap <gui_forms::RasterCanvas::synchronize_bitmap>`. An edit that is cancelled with ``cancel_edit`` leaves
+   :cpp:func:`synchronize_bitmap <gui_forms::RasterCanvas::synchronize_bitmap>`. An edit that is canceled with ``cancel_edit`` leaves
    nothing to upload.
 
    The bitmap is uploaded when the canvas is attached to a window, or by
    ``set_bitmap`` on a canvas already attached, in tiles of at most 512 by 512
-   pixels, each with a one-pixel border shared with its neighbours. Detaching or
+   pixels, each with a one-pixel border shared with its neighbors. Detaching or
    disposing the canvas, clearing or replacing its bitmap removes the tiles from
    the window. When the upload on attachment fails, attaching throws
    ``std::runtime_error`` naming the resource error. An upload started by
@@ -273,7 +279,7 @@ gui_forms::RasterCanvas
    .. cpp:member:: bool transparency_grid
 
       Whether a checkerboard is drawn under the visible part of the bitmap, so
-      that transparent pixels can be seen. Its two colours are set with
+      that transparent pixels can be seen. Its two colors are set with
       :cpp:func:`set_transparency_colors <gui_forms::RasterCanvas::set_transparency_colors>`; the defaults are ``Color::rgba(246, 247, 249)``
       and ``Color::rgba(211, 215, 220)``.
 
@@ -308,7 +314,15 @@ gui_forms::RasterCanvas
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``; ``face``, the
+      canvas background over the client area; ``image``, the visible part of the
+      bitmap in client coordinates, present while there is a bitmap and some
+      of it is in view; and ``focus``.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled``,
+      ``disabled``, ``focused`` and ``focus_visible``.
 
 
    .. rubric:: Methods
@@ -351,12 +365,17 @@ gui_forms::RasterCanvas
    .. cpp:function:: void set_transparency_colors(Color first, Color second)
 
       ``set_transparency_colors(first, second)`` sets the two checkerboard
-      colours.
+      colors.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool shows_media_content() const noexcept override
 
@@ -364,27 +383,46 @@ gui_forms::RasterCanvas
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
 
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
+
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
 
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: void declare_paint_follows_view(bool follows) noexcept
 

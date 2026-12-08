@@ -7,7 +7,7 @@ ignored. The header shows the current page's title and description, and the
 step indicator names every page by its title. Next is available while the
 current page's ``can_advance`` is set, and Back on every page but the first.
 Finish raises `finished` and Cancel raises `cancelled`; the wizard itself
-stays as it is, and its owner closes it. Use a `TabControl` when the user
+stays as it is, and the program closes it. Use a `TabControl` when the user
 may visit the pages in any order.
 
 Parameters
@@ -35,13 +35,26 @@ pages
 page_count
     The number of pages.
 can_go_next
-    Whether Next (or Finish) is available now.
+    Whether Next (or Finish) is available.
 can_go_back
-    Whether Back is available now.
+    Whether Back is available.
 back_button
-    The Back `Button`; `next_button` and `cancel_button` are the others.
+    The Back `Button`, an internal child the wizard owns. Its text follows
+    `back_text` and it is enabled while `can_go_back`.
 step_indicator
     The wizard's `StepIndicator`.
+next_button
+    The Next `Button`, an internal child the wizard owns. Its text is
+    `finish_text` on the last page and `next_text` before it, and it is
+    enabled while `can_go_next`.
+cancel_button
+    The Cancel `Button`, an internal child the wizard owns, at the trailing
+    end of the button row. Its text follows `cancel_text`.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the client rectangle; `caption`, the shown
+    page's title line; `label`, its description line, empty while the page
+    has no description; and `divider`, the rule above the button row.
 
 Events
 ------
@@ -70,6 +83,15 @@ go_to
     range, is the current page, or the move is refused.
 cancel
     Raises `cancelled`.
+initialize_control_tree
+    Adds the step indicator and the Back, Next and Cancel buttons as
+    children and brings their texts and enabled states up to date.
+    `make_control` calls it once a shared owner exists; do not call it
+    yourself.
+wizard_property_entries
+    The property table of `Wizard`: `Control`'s entries, then its own six,
+    `current_page`, `show_step_indicator`, `back_text`, `next_text`,
+    `finish_text` and `cancel_text`.
 
 See Also
 --------

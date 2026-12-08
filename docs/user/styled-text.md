@@ -1,7 +1,7 @@
 # Styled text
 
 A multiline `TextBox` can draw parts of its text in other styles: syntax
-colours, error squiggles, search matches. The styles are **decorations**
+colors, error squiggles, search matches. The styles are **decorations**
 kept beside the text. They never change the text, they follow every edit,
 and the box composes them into runs only to lay out and paint the rows on
 screen.
@@ -23,9 +23,9 @@ it:
 | Field | What it does |
 |---|---|
 | `ink` | a theme ink (`TextInkRole`: `text`, `muted`, `link`, `visited_link`, `notice`), so the theme and high contrast style it |
-| `foreground` | an authored colour, standing over the ink except in high contrast |
+| `foreground` | an authored color, standing over the ink except in high contrast |
 | `weight`, `italic` | change the font (weight 1 to 1000). Decorated text is measured in its own font, so the caret, hit testing and the accessibility layout follow the glyphs |
-| `underline`, `underline_color` | `TextUnderline::single` or `squiggle`, in its own colour or the text's ink |
+| `underline`, `underline_color` | `TextUnderline::single` or `squiggle`, in its own color or the text's ink |
 | `background` | a flat ground under the text, under the selection band. It is left out in high contrast |
 
 ```cpp
@@ -38,7 +38,7 @@ namespace gf = gui_forms;
 
 constexpr gf::TextDecorationLayer syntax_layer{1};
 
-// Colours the bytes [start, end) of `box` as a keyword.
+// Colors the bytes [start, end) of `box` as a keyword.
 void mark_keyword(gf::TextBox& box, std::size_t start, std::size_t end) {
     gf::TextDecorationStyle keyword{};
     keyword.ink = gf::TextInkRole::link;
@@ -68,7 +68,7 @@ dropped.
 
 The box records every change of its text (typing, undo and redo,
 assignment) and shifts the decorations with it, so a highlighter only has to
-replace the range it re-reads. A change of colour, underline or ground
+replace the range it re-reads. A change of color, underline or ground
 repaints only the rows of its range. A change of weight or italics lays the
 text out again. The selection band and its ink stay over decorations;
 underlines show through it. A single-line box keeps decorations but draws
@@ -76,7 +76,7 @@ its text in one style.
 
 ## From C
 
-The C ABI (since 1.2, additively) has `gf_text_decoration` and five slots in
+C ABI 1.2 and later have `gf_text_decoration` and five slots in
 `GF_TABLE_TEXT_EDITING`: `set_decorations`, `replace_decorations`,
 `clear_decorations`, `decoration_count` and `decoration_at`. See the C ABI
-header `gui_forms/c/gf_abi.h`.
+header {src}`include/gui_forms/c/gf_abi.h`.

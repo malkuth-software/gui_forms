@@ -255,17 +255,29 @@ gui_forms::NotifyIcon
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 14 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 19 supported, 5 deferred, 0 excluded, 2 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -282,36 +294,36 @@ Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 12 su
      - supported
    * - property
      - ``BalloonTipIcon``
-     - none
-     - unclassified (unmatched)
+     - ``show_balloon_tip``
+     - supported
    * - property
      - ``BalloonTipText``
-     - none
-     - unclassified (unmatched)
+     - ``show_balloon_tip``
+     - supported
    * - property
      - ``BalloonTipTitle``
-     - none
-     - unclassified (unmatched)
+     - ``show_balloon_tip``
+     - supported
    * - property
      - ``ContextMenuStrip``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Icon``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Tag``
      - none
-     - unclassified (unmatched)
+     - deferred: \`NotifyIcon\` has no \`tag\` for application metadata.
    * - property
      - ``Text``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Visible``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``BalloonTipClicked``
      - ``balloon_tip_clicked``
@@ -323,7 +335,7 @@ Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 12 su
    * - event
      - ``BalloonTipShown``
      - none
-     - unclassified (unmatched)
+     - deferred: The hosts report a notification's click and close, not its showing.
    * - event
      - ``Click``
      - ``click``
@@ -334,24 +346,24 @@ Counterpart: ``NotifyIcon``. Members declared here and by the counterpart: 12 su
      - supported
    * - event
      - ``MouseClick``
-     - none
-     - unclassified (unmatched)
+     - ``click``
+     - supported
    * - event
      - ``MouseDoubleClick``
-     - none
-     - unclassified (unmatched)
+     - ``double_click``
+     - supported
    * - event
      - ``MouseDown``
      - none
-     - unclassified (unmatched)
+     - deferred: The hosts report clicks, double clicks and the context gesture on a tray icon, not presses, releases or movement.
    * - event
      - ``MouseMove``
      - none
-     - unclassified (unmatched)
+     - deferred: The hosts report clicks, double clicks and the context gesture on a tray icon, not presses, releases or movement.
    * - event
      - ``MouseUp``
      - none
-     - unclassified (unmatched)
+     - deferred: The hosts report clicks, double clicks and the context gesture on a tray icon, not presses, releases or movement.
    * - method
      - ``ShowBalloonTip``
      - ``show_balloon_tip``

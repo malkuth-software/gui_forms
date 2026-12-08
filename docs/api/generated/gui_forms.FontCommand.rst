@@ -79,7 +79,7 @@ gui_forms::FontCommand
          The first value command, with live preview.
 
       :cpp:class:`ColorCommand <gui_forms::ColorCommand>`
-         The colour picker's value command.
+         The color picker's value command.
 
    .. rubric:: Notes
 
@@ -160,9 +160,16 @@ gui_forms::FontCommand
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
 
    .. cpp:member:: constexpr double maximum_size
 

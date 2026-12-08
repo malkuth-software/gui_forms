@@ -88,6 +88,18 @@ gui_forms::NavigationPane
          it is collapsed, the button count, the hidden pages and the page order.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout, each empty while the layout does not show it: ``region``,
+         the client rectangle; ``header``, with ``header_icon`` and ``header_label``;
+         ``collapse_button`` and its ``collapse_glyph``; ``content``, the selected
+         page's area; ``grip_bar`` and ``grip``, which resize the button area;
+         ``button_area``, the large buttons; ``overflow_area``, the icon row;
+         ``configure_button`` and its ``configure_glyph``; ``collapsed_bar`` and
+         ``collapsed_label``, the bar and its turned caption while collapsed;
+         ``overlay_shadow``, ``overlay_face``, ``overlay_header``, ``overlay_label`` and
+         ``overlay_content``, the overlay while it is open, in the pane's
+         coordinates; and ``focus``, the stop that has focus. The buttons, the grip
+         and the caption carry their hot and pressed states.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The large buttons, then the icons, in page order.
@@ -124,7 +136,7 @@ gui_forms::NavigationPane
       * - :cpp:func:`show_fewer_buttons <gui_forms::NavigationPane::show_fewer_buttons>`
         - Shows one fewer; false when none are shown.
       * - :cpp:func:`page_hidden <gui_forms::NavigationPane::page_hidden>`
-        -  
+        - Whether the user or :cpp:func:`set_page_hidden <gui_forms::NavigationPane::set_page_hidden>` hid a page from the buttons and icons.
       * - :cpp:func:`open_overlay <gui_forms::NavigationPane::open_overlay>`
         - Opens the content overlay of a collapsed, attached pane; false otherwise.
       * - :cpp:func:`close_overlay <gui_forms::NavigationPane::close_overlay>`
@@ -155,7 +167,7 @@ gui_forms::NavigationPane
    from the tree when the selection moves; a control that already has a parent
    is not shown. A page without content shows an empty content area.
 
-   The pane never saves anything itself (owner decision DK-33): the program
+   The pane never saves anything itself: the program
    reads :cpp:func:`state <gui_forms::NavigationPane::state>`, stores it with its settings and passes it to :cpp:func:`apply_state <gui_forms::NavigationPane::apply_state>`
    when it next builds the pane.
 
@@ -170,7 +182,7 @@ gui_forms::NavigationPane
    content panel while it is open. Focus moves to its first Tab stop and comes
    back when it closes; the bar stays usable meanwhile. A press anywhere
    outside the pane and the overlay closes it and then goes on to the control
-   under the pointer (owner decision DK-27). Escape closes it when the focused
+   under the pointer. Escape closes it when the focused
    control inside leaves the key unhandled (a text box takes Escape for
    itself); so does clicking the title again or expanding the pane.
 
@@ -301,6 +313,19 @@ gui_forms::NavigationPane
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout, each empty while the layout does not show it: ``region``,
+      the client rectangle; ``header``, with ``header_icon`` and ``header_label``;
+      ``collapse_button`` and its ``collapse_glyph``; ``content``, the selected
+      page's area; ``grip_bar`` and ``grip``, which resize the button area;
+      ``button_area``, the large buttons; ``overflow_area``, the icon row;
+      ``configure_button`` and its ``configure_glyph``; ``collapsed_bar`` and
+      ``collapsed_label``, the bar and its turned caption while collapsed;
+      ``overlay_shadow``, ``overlay_face``, ``overlay_header``, ``overlay_label`` and
+      ``overlay_content``, the overlay while it is open, in the pane's
+      coordinates; and ``focus``, the stop that has focus. The buttons, the grip
+      and the caption carry their hot and pressed states.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
       The large buttons, then the icons, in page order.
@@ -347,6 +372,9 @@ gui_forms::NavigationPane
 
    .. cpp:function:: bool page_hidden(const PageId& page) const
 
+      Whether the user or :cpp:func:`set_page_hidden <gui_forms::NavigationPane::set_page_hidden>` hid a page from the buttons and
+      icons. False for a page that is shown or not in the set.
+
    .. cpp:function:: bool open_overlay()
 
       Opens the content overlay of a collapsed, attached pane; false otherwise.
@@ -382,69 +410,147 @@ gui_forms::NavigationPane
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_attachment_committed() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_attachment_committed``: Called after the whole attachment of the control to a window has been
+      committed, when nothing can undo it any more. It must not throw. The
+      base does nothing.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

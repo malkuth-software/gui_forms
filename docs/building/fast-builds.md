@@ -2,27 +2,25 @@
 
 GUI.Forms builds the same way on macOS, Windows and Linux, and CI keeps those
 builds quick by not compiling the same thing twice wherever it can
-prove it is the same. That is not one trick, such as a cache or a newer
-compiler. It is three parts used together:
+prove it is the same. It has three parts, used together:
 
 - **the configuration**: one pinned LLVM 22 toolchain, one fixed directory
   layout and one set of `ccache` settings, identical on every platform;
 - **the reuse**: a source tree that a platform's job already built and
-  checked is recognised and not rebuilt;
+  checked is recognized and not rebuilt;
 - **the caching**: each platform's checked object cache is published, so a
   fresh checkout, a later commit or another project starts warm.
 
 Each part depends on the other two. A cache built under a different layout or
-compiler identity is just a miss. Reuse is only safe because the configuration
+compiler identity is a miss. Reuse is only safe because the configuration
 pins everything the identity covers. This page describes the configuration and
 the loop it gives you. [Reusing CI caches](reusing-ci-caches.md) covers reuse,
 publication, restoring a published cache, and a checklist for copying the
-method into your own project. The method only works when it is copied exactly.
+method into your own project. The method works only when it is copied exactly.
 
-## The loop: edit, commit, forget
+## The loop: edit, commit, push
 
-At its best, you edit, commit and push, and then stop thinking about the
-build. `.github/workflows/native.yml` runs one job per platform (`macos-15`,
+A push needs no build step by hand. `.github/workflows/native.yml` runs one job per platform (`macos-15`,
 `ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2022`). Each job:
 
 1. reuses an earlier successful result for the identical tree if one exists;
@@ -40,16 +38,17 @@ The tests do not run in this repository's jobs. They live in
 against the test cache of the commit their `gui_forms.lock` names, and run in
 that repository's CI ([Build from source](index.md#tests)).
 
-`.github/workflows/release.yml` builds the demonstration programs on all
-four platforms, starting from the object caches the native jobs saved, packs
-the programs test cache, packages and smoke-launches the programs, and on a
-push to `main` publishes a `v*` release. What you
-get back is a result per platform, a published cache per platform, and
-release packages. A new push to the same branch cancels the run still in
-progress (`concurrency: cancel-in-progress`).
+`.github/workflows/release.yml` builds the deployment tree (the toolkit and
+the Gallery model, without the reference arithmetic) on all four platforms,
+starting from the object caches the native jobs saved, packs its test
+cache, packages the C ABI library and the source SDK, and on a push to
+`main` publishes a `v*` release. The demonstration programs are built and
+packaged by gui_forms_devkit against each passing revision. What you get
+back is a result per platform, a published cache per platform, and a
+release. A new push to the same branch cancels the run in progress
+(`concurrency: cancel-in-progress`).
 
-Day to day it is usually less tidy: edit, build locally, debug, commit, debug
-again in CI, then forget. The local build uses the same toolchain file and
+The local build uses the same toolchain file and
 `ccache` settings, so the second local build of a small edit only recompiles
 what changed. A developer machine rarely has a compiler binary and SDK
 byte-identical to a hosted runner's, and `CCACHE_COMPILERCHECK=content`
@@ -79,7 +78,7 @@ deployment target and the matched libc++ runtime in `GUI_FORMS_LLVM_RUNTIME`.
 | Linux x64, arm64 | `ubuntu-24.04`, `ubuntu-24.04-arm` | apt.llvm.org `llvm-toolchain-noble-22`, packages `clang-22` and `lld-22` |
 | Windows x64, arm64 | `windows-2022`, `windows-11-arm` | LLVM's own `clang+llvm-22.1.8-<arch>-pc-windows-msvc` archive with CMake's, Ninja's and ccache's own releases, sha256-pinned in template_harness `harness/windows_toolchain.json`, building `<arch>-pc-windows-msvc` on STXlib's own runtime (`tools/own_runtime.py`) |
 
-The macOS runtime and the Windows toolchain are artefacts in their own right,
+The macOS runtime and the Windows toolchain are artifacts in their own right,
 with manifests that are verified before use; see
 [Reusing CI caches](reusing-ci-caches.md#matching-the-toolchain).
 
@@ -173,9 +172,8 @@ deletes the generations each save supersedes.
 
 `CCACHE_COMPILERCHECK=content` hashes the compiler binary itself, not its
 path or timestamp. The two sloppiness options are those a precompiled header
-needs. They date from the time the test programs, which share precompiled
-headers, were built here; no unit of this tree reads a precompiled header
-now, so they change no hash. The Objective-C++ launcher
+needs. No unit of this tree reads a precompiled header, so the two
+options change no hash. The Objective-C++ launcher
 matters on macOS, where the AppKit host is Objective-C++. The CPU renderer and the
 text stack come from the stx package (`cmake/Stx.cmake`), which CI restores from an
 Actions cache keyed by `stx.lock`, the package recipe, the platform and the compiler;
@@ -196,9 +194,8 @@ language, with no renderer or platform code) in both with one cache, and
 requires byte-identical executables. It then edits one source file, one
 header and one compiler option, and fails unless each causes misses.
 `.github/workflows/cache-proof.yml` runs it weekly on Linux x64 and on
-demand. The recorded run below built the retained-control event test, the
-fixture before the tests moved to gui_forms_tests; LLVM 22.1.8 on an Apple M4
-Mac mini
+demand. The recorded run below built the retained-control event test
+fixture with LLVM 22.1.8 on an Apple M4 Mac mini
 ([`experiments/llvm22-platform-contract/cache-proof-summary.json`](https://github.com/malkuth-software/notes/blob/gui_forms/experiments/llvm22-platform-contract/cache-proof-summary.json)):
 
 | Step | Change | Missed compilations | Build time |
@@ -211,8 +208,5 @@ Mac mini
 
 Cold and relocated executables are the same 2,132,568 bytes. The times cover
 only this fixture. The proof's option change must be a real code-generation
-change: an earlier trial used an unused preprocessor definition, and `ccache`
-correctly reused the identical preprocessed output.
-
-Hosted CI job times, with workload and runs, are under
-[Reusing CI caches](reusing-ci-caches.md#ci-job-times).
+change: a preprocessor definition that no unit reads leaves the
+preprocessed output unchanged, and `ccache` reuses it.

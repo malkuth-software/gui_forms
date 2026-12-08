@@ -15,8 +15,6 @@ GUI.Forms documentation
    Release notes <release/index>
 
 
-**Version**: |version|
-
 **Download programs**:
 `Latest release <https://github.com/malkuth-software/gui_forms/releases/latest>`_
 
@@ -29,8 +27,7 @@ GUI.Forms documentation
 :doc:`The design in brief <user/why-gui-forms>`
 
 **What's new**:
-:doc:`Unreleased (1.0) <release/unreleased>` |
-:doc:`0.5, the ABI and API seal <release/0.5>` |
+:doc:`Release notes <release/index>` |
 :doc:`Roadmap <dev/roadmap>`
 
 GUI.Forms is a retained, CPU-rendered forms toolkit written in C++20. You
@@ -55,9 +52,9 @@ the repository by ``tools/code_statistics.py`` and reported on every push to
         Getting started
         ^^^
 
-        New to GUI.Forms? The devkit bootstraps your machine, fetches the
-        prebuilt SDK and builds a first program in a few commands; then your
-        first window introduces forms, models, themes and event handlers.
+        The GUI.Forms devkit (``gui_forms_devkit``) sets up a machine,
+        fetches the prebuilt SDK and builds a first program. Your first
+        window then introduces forms, models, themes and event handlers.
 
         +++
 
@@ -115,9 +112,8 @@ the repository by ``tools/code_statistics.py`` and reported on every push to
         Contributor's guide
         ^^^
 
-        Want to add to the codebase or the documentation? The contributing
-        guidelines cover the project's boundaries, house style, tests and
-        evidence.
+        The contributor's guide covers the boundaries the build enforces,
+        the house style, tests and evidence.
 
         +++
 

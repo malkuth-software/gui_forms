@@ -52,6 +52,12 @@ gui_forms::SearchField
          The inner TextBox, owned as the field's only child.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``, the client
+         area; ``well``, the field's ground; ``icon``, the search mark; ``content``,
+         the inner editor's slot; ``actuator``, the clear mark (empty while the
+         field is empty, and hot or pressed as the pointer is); ``activity``, the
+         busy strip (empty unless :cpp:member:`busy <gui_forms::SearchField::busy>`); and ``focus``, the cue over the well,
+         shown while the editor has the keyboard focus.
 
    :Events:
 
@@ -83,7 +89,7 @@ gui_forms::SearchField
       * - :cpp:func:`clear <gui_forms::SearchField::clear>`
         - Empties the field: raises :cpp:func:`cleared <gui_forms::SearchField::cleared>`, then :cpp:func:`search_requested <gui_forms::SearchField::search_requested>` with the empty query.
       * - :cpp:func:`search_field_property_entries <gui_forms::SearchField::search_field_property_entries>`
-        -  
+        - The property table of :cpp:class:`SearchField <gui_forms::SearchField>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three (:cpp:member:`text <gui_forms::SearchField::text>`, :cpp:member:`placeholder_text <gui_forms::SearchField::placeholder_text>` and :cpp:member:`busy <gui_forms::SearchField::busy>`).
 
    .. seealso::
 
@@ -154,6 +160,13 @@ gui_forms::SearchField
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``, the client
+      area; ``well``, the field's ground; ``icon``, the search mark; ``content``,
+      the inner editor's slot; ``actuator``, the clear mark (empty while the
+      field is empty, and hot or pressed as the pointer is); ``activity``, the
+      busy strip (empty unless :cpp:member:`busy <gui_forms::SearchField::busy>`); and ``focus``, the cue over the well,
+      shown while the editor has the keyboard focus.
+
 
    .. rubric:: Events
 
@@ -189,6 +202,9 @@ gui_forms::SearchField
 
    .. cpp:function:: static const std::array<PropertyEntry, search_field_property_count>& search_field_property_entries() noexcept
 
+      The property table of :cpp:class:`SearchField <gui_forms::SearchField>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      three (:cpp:member:`text <gui_forms::SearchField::text>`, :cpp:member:`placeholder_text <gui_forms::SearchField::placeholder_text>` and :cpp:member:`busy <gui_forms::SearchField::busy>`).
+
 
    .. rubric:: Extension points
 
@@ -198,37 +214,88 @@ gui_forms::SearchField
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
+
    .. cpp:function:: SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override
+
+      Overrides ``Control::on_semantic_text_layout``: Editable text for hosts (owner decision A-T1, 12.13), reached only through Window::semantic_text_layout and Window::set_semantic_text_selection, which have already refused stale identities and calls during paint. A control whose own node publishes editable text fills ``layout`` (empty on entry) with offsets into the value its descriptor publishes and returns done. It may build the stale layout its next paint would build (such as a multiline box's rows and scroll bars) but changes no text, selection or scroll position. The base returns no_text.
 
    .. cpp:function:: SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override
 
+      Overrides ``Control::on_set_semantic_text_selection``: Moves the selection of the published text to ``selection`` without moving focus, as the user's own selection would (selection_changed is raised; the text is unchanged). Refuses an offset off a grapheme boundary with off_boundary and changes nothing then. The base returns no_text.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_mouse_capture_changed() override
 
@@ -240,13 +307,20 @@ gui_forms::SearchField
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: bool on_ambient_frame(FrameTime now) override
 
@@ -255,6 +329,8 @@ gui_forms::SearchField
       One ambient frame of the busy strip: the segment advances to ``now``. False when the field was not drawn since the last frame.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_text_changed()
 

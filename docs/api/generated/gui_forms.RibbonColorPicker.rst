@@ -13,17 +13,19 @@ gui_forms::RibbonColorPicker
 
    ``#include <gui_forms/controls/ribbon_color_picker.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker.hpp>`)
 
-   A ribbon drop-down colour picker: a split button over a palette overlay.
+   A ribbon drop-down color picker: a split button over a palette overlay.
 
    .. gf-preview:: controls/ribbon_color_picker
       :alt: A RibbonColorPicker as the stock specimen shows it, in the windows-professional theme.
 
-   A colour picker (stage RB, phase 6) is a small split button. Its face shows
-   an icon over a bar of the current colour and applies that colour again; its
+   A color picker is a small split button. Its face shows
+   an icon over a bar of the current color and applies that color again; its
    arrow opens a palette overlay below it holding Automatic, a grid of palette
-   colours ten to a row, and the recent colours. Bound to a :cpp:class:`ColorCommand <gui_forms::ColorCommand>` the
+   colors ten to a row, and the recent colors. Bound to a :cpp:class:`ColorCommand <gui_forms::ColorCommand>` the
    picker shows and commits the command's value; without one it keeps its own.
    A :cpp:class:`Ribbon <gui_forms::Ribbon>` hosts it as :cpp:enumerator:`RibbonCommandKind::color_picker <gui_forms::RibbonCommandKind::color_picker>` on one row.
+   Windows Forms has no counterpart; the control follows the font and
+   highlight color buttons of the Microsoft Office ribbon.
 
    *Status:* provisional.
 
@@ -39,18 +41,18 @@ gui_forms::RibbonColorPicker
          The :cpp:class:`ColorCommand <gui_forms::ColorCommand>` it shows and commits to, or null.
 
       **value** : ``stxlib::Optional<Color>``
-         The colour shown, or none for Automatic: the command's, or the picker's
+         The color shown, or none for Automatic: the command's, or the picker's
          own. ``set_value`` sets it as the program does.
 
       **image** : ``ImageId``
-         The face's icon, over the colour bar.
+         The face's icon, over the color bar.
 
       **text** : ``std::string``, default ``"Colour"``
          The picker's accessible name, with an optional mnemonic.
 
-      **palette** : ``std::span<const Color>``, default the ten standard colours
-         The palette colours. :cpp:func:`set_palette <gui_forms::RibbonColorPicker::set_palette>` throws ``std::invalid_argument`` for an
-         empty palette, a repeated colour, or more than
+      **palette** : ``std::span<const Color>``, default the ten standard colors
+         The palette colors. :cpp:func:`set_palette <gui_forms::RibbonColorPicker::set_palette>` throws ``std::invalid_argument`` for an
+         empty palette, a repeated color, or more than
          ``RibbonColorPicker::maximum_palette`` (60).
 
       **natural_size** : ``Size``, read-only
@@ -67,6 +69,13 @@ gui_forms::RibbonColorPicker
          The palette's content control, null before the first opening.
 
       **parts** : ``Parts``, read-only
+         The picker's own parts, in local coordinates after layout: ``region``;
+         ``face``, the left part that applies the color again, and ``arrow``,
+         the rest, with ``arrow_glyph`` centered in it (each with hot, pressed or
+         disabled, and ``arrow`` open while the palette shows); ``icon``, the
+         :cpp:member:`image <gui_forms::RibbonColorPicker::image>` over the bar, absent without one; ``color_bar``, the well under
+         the icon; ``color_sample``, the fill inside the well carrying the value
+         as its content color, absent for Automatic; and ``focus``.
 
       **realized_entries** : ``std::vector<PaletteEntry>``, read-only
          The open palette's entries, their parts and states, in the palette's
@@ -106,41 +115,41 @@ gui_forms::RibbonColorPicker
    .. rubric:: Notes
 
    A click on the face (or Enter, Space or the press action) applies the
-   current colour again. The arrow, Down, F4 or the show-menu action opens the
+   current color again. The arrow, Down, F4 or the show-menu action opens the
    palette. In the palette the arrows move through the entries (Up and Down to
    the nearest entry of the row above or below), Home and End go to the ends,
    Enter, Space or a click commits and closes, and Escape or a click away
    closes without a choice; focus returns to the picker.
 
    The picker publishes ``region``, ``face``, ``icon``, ``color_bar`` (a well),
-   ``color_sample`` (a fill inside it carrying the value as its content colour,
+   ``color_sample`` (a fill inside it carrying the value as its content color,
    absent for Automatic), ``arrow``, ``arrow_glyph`` and ``focus``, and declares
    the ``palette_entry`` item system (``entry_face``, ``entry_well``,
-   ``entry_sample`` (a fill carrying the entry's colour; none for Automatic),
+   ``entry_sample`` (a fill carrying the entry's color; none for Automatic),
    ``entry_label``, ``entry_focus``; hot, selected, focus_visible) whose
    entries the open palette shows. To accessibility it is a ``split_button`` whose value
-   is the colour (``"#C00000"``, or ``"Automatic"``); the palette's entries are
+   is the color (``"#C00000"``, or ``"Automatic"``); the palette's entries are
    positioned buttons, the current one selected.
 
-   Every part paints by role. The colour samples are fills with a content
-   colour (owner decision W-7; design language §8.5): drawn exactly as given,
-   also in high contrast, where their wells keep them outlined, and while the
-   picker is disabled, when the wells, edges and labels show the state (T2
-   decision E2-1).
+   Every part paints by role. The color samples are fills with a content
+   color: drawn exactly as given, also in high contrast, where their wells keep
+   them outlined, and while the picker is disabled, when the wells, edges and
+   labels show the state.
 
-   Not yet: theme colour shades, a "More colours" dialog and live preview.
+   The palette has no theme color shades and no "More colors" entry, and an
+   entry under the pointer is not previewed in the document.
 
    .. rubric:: Examples
 
-   A text colour picker:
+   A text color picker:
 
    .. code-block:: cpp
 
       std::shared_ptr<gf::ColorCommand> command =
-          std::make_shared<gf::ColorCommand>(std::make_shared<gf::Command>("doc.colour", "Font colour"));
+          std::make_shared<gf::ColorCommand>(std::make_shared<gf::Command>("doc.color", "Font color"));
       std::shared_ptr<gf::RibbonColorPicker> picker =
-          gf::make_control<gf::RibbonColorPicker>(gf::StableId("doc.colour-picker"));
-      (*picker).text = "Font &colour";
+          gf::make_control<gf::RibbonColorPicker>(gf::StableId("doc.color-picker"));
+      (*picker).text = "Font &color";
       (*picker).command = command;
 
 
@@ -157,12 +166,12 @@ gui_forms::RibbonColorPicker
 
    .. cpp:member:: stxlib::Optional<Color> value
 
-      The colour shown, or none for Automatic: the command's, or the picker's
+      The color shown, or none for Automatic: the command's, or the picker's
       own. ``set_value`` sets it as the program does.
 
    .. cpp:member:: ImageId image
 
-      The face's icon, over the colour bar.
+      The face's icon, over the color bar.
 
    .. cpp:member:: std::string text
 
@@ -170,8 +179,8 @@ gui_forms::RibbonColorPicker
 
    .. cpp:function:: std::span<const Color> palette() const& noexcept
 
-      The palette colours. :cpp:func:`set_palette <gui_forms::RibbonColorPicker::set_palette>` throws ``std::invalid_argument`` for an
-      empty palette, a repeated colour, or more than
+      The palette colors. :cpp:func:`set_palette <gui_forms::RibbonColorPicker::set_palette>` throws ``std::invalid_argument`` for an
+      empty palette, a repeated color, or more than
       ``RibbonColorPicker::maximum_palette`` (60).
 
    .. cpp:function:: void set_palette(std::vector<Color> palette)
@@ -197,6 +206,14 @@ gui_forms::RibbonColorPicker
 
    .. cpp:function:: Parts parts() const
 
+      The picker's own parts, in local coordinates after layout: ``region``;
+      ``face``, the left part that applies the color again, and ``arrow``,
+      the rest, with ``arrow_glyph`` centered in it (each with hot, pressed or
+      disabled, and ``arrow`` open while the palette shows); ``icon``, the
+      :cpp:member:`image <gui_forms::RibbonColorPicker::image>` over the bar, absent without one; ``color_bar``, the well under
+      the icon; ``color_sample``, the fill inside the well carrying the value
+      as its content color, absent for Automatic; and ``focus``.
+
    .. cpp:function:: std::vector<PaletteEntry> realized_entries() const
 
       The open palette's entries, their parts and states, in the palette's
@@ -220,7 +237,7 @@ gui_forms::RibbonColorPicker
 
       Opens the palette below the picker; false while disabled, already open or
       not attached to a window. Opened by keyboard, the keyboard starts on the
-      current colour.
+      current color.
 
    .. cpp:function:: void close_palette() noexcept
 
@@ -231,49 +248,106 @@ gui_forms::RibbonColorPicker
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:member:: constexpr std::size_t maximum_palette
 

@@ -167,7 +167,7 @@ gui_forms::TextBoxBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 39 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 17 supported, 19 deferred, 3 excluded, 10 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -181,7 +181,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - property
      - ``AcceptsTab``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``BorderStyle``
      - ``border_style``
@@ -193,19 +193,19 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - property
      - ``HideSelection``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls have no setting that hides the selection when focus leaves.
    * - property
      - ``Lines``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls give no lines array; the text holds its line endings.
    * - property
      - ``MaxLength``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Modified``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls keep no modified flag.
    * - property
      - ``Multiline``
      - on ``TextBox``
@@ -217,7 +217,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - property
      - ``PreferredHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls compute no font-based preferred height; \`Control::get_preferred_size\` returns the requested size.
    * - property
      - ``ReadOnly``
      - on ``TextBox``
@@ -228,28 +228,28 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
      - supported
    * - property
      - ``SelectionLength``
-     - none
-     - unclassified (unmatched)
+     - ``selection``
+     - supported
    * - property
      - ``SelectionStart``
-     - none
-     - unclassified (unmatched)
+     - ``selection``
+     - supported
    * - property
      - ``ShortcutsEnabled``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls have no switch that turns off their editing shortcuts.
    * - property
      - ``TextLength``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``WordWrap``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``AcceptsTabChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls raise no accepts-tab change event.
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -257,15 +257,15 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BorderStyleChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no border style change event.
    * - event
      - ``Click``
      - ``click``
@@ -273,11 +273,11 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - event
      - ``HideSelectionChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls have no hide-selection setting.
    * - event
      - ``ModifiedChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls keep no modified flag.
    * - event
      - ``MouseClick``
      - ``mouse_click``
@@ -285,31 +285,31 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - event
      - ``MultilineChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TextBox\` raises no multiline change event.
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``ReadOnlyChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - supported
    * - method
      - ``AppendText``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls have no append call; write \`text\`, or \`replace_selection\` at the end.
    * - method
      - ``Clear``
      - on ``MaskedTextBox``, ``RichTextBox``
      - unclassified (carried)
    * - method
      - ``ClearUndo``
-     - none
-     - unclassified (unmatched)
+     - ``clear_undo_history``
+     - supported
    * - method
      - ``Copy``
      - ``copy``
@@ -321,31 +321,31 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - method
      - ``DeselectAll``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``GetCharFromPosition``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls give no public mapping between points and text positions.
    * - method
      - ``GetCharIndexFromPosition``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls give no public mapping between points and text positions.
    * - method
      - ``GetFirstCharIndexFromLine``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls give no public mapping between lines and text offsets.
    * - method
      - ``GetFirstCharIndexOfCurrentLine``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls give no public mapping between lines and text offsets.
    * - method
      - ``GetLineFromCharIndex``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls give no public mapping between lines and text offsets.
    * - method
      - ``GetPositionFromCharIndex``
      - none
-     - unclassified (unmatched)
+     - deferred: The text editing controls give no public mapping between points and text positions.
    * - method
      - ``Paste``
      - ``paste``
@@ -353,7 +353,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
    * - method
      - ``ScrollToCaret``
      - none
-     - unclassified (unmatched)
+     - deferred: \`TextBoxBase::select\` shows the caret; there is no separate call that scrolls to it.
    * - method
      - ``Select``
      - ``select``
@@ -366,17 +366,9 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 s
      - ``Undo``
      - ``undo``
      - supported
-   * - property
-     - GUI.Forms-only
-     - ``selection``
-     - supported
    * - method
      - GUI.Forms-only
      - ``apply_selection``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``clear_undo_history``
      - supported
    * - method
      - GUI.Forms-only

@@ -24,6 +24,13 @@ steps
     not valid UTF-8 throws `std::invalid_argument` and keeps the old steps.
     A current step past the new last step moves to the last, or to zero
     when there are none.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout; each joins one piece per step into the rectangle that
+    holds them all: `region`, the client rectangle; `chip`, the step
+    circles; `glyph`, the circles of the completed steps (before
+    `current_step`), which show a check; `divider`, the connectors between
+    steps; and `caption`, the step names.
 
 Events
 ------
@@ -36,6 +43,9 @@ Methods
 -------
 step_at
     The step whose chip or name contains a local point, or none.
+step_indicator_property_entries
+    The property table of `StepIndicator`: `Control`'s entries, then its own
+    one, `current_step`.
 
 See Also
 --------

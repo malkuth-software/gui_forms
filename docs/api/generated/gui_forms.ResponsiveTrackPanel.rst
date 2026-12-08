@@ -56,7 +56,7 @@ gui_forms::ResponsiveTrackPanel
          the panel's height; vertical tracks are rows that fill its width.
 
       **track_gap** : ``double``, default ``0.0``
-         Space between neighbouring tracks that are not collapsed. It must be
+         Space between neighboring tracks that are not collapsed. It must be
          finite and between 0 and 256.
 
       **track_specs** : ``std::span<const ResponsiveTrackSpec>``, default ``{ResponsiveTrackSpec{}}``
@@ -94,13 +94,13 @@ gui_forms::ResponsiveTrackPanel
       :widths: 35 65
 
       * - :cpp:func:`track_child_property_entries <gui_forms::ResponsiveTrackPanel::track_child_property_entries>`
-        -  
+        - The child property the panel gives its direct children, as WPF's attached properties do: :cpp:member:`child_track <gui_forms::ResponsiveTrackPanel::child_track>`, stored per child, with no change event.
       * - :cpp:func:`track_revealed <gui_forms::ResponsiveTrackPanel::track_revealed>`
         - Whether a track is protected by :cpp:func:`set_track_revealed <gui_forms::ResponsiveTrackPanel::set_track_revealed>`.
       * - :cpp:func:`clear_track_focus_fallback <gui_forms::ResponsiveTrackPanel::clear_track_focus_fallback>`
         - Removes a track's focus fallback.
       * - :cpp:func:`responsive_track_panel_property_entries <gui_forms::ResponsiveTrackPanel::responsive_track_panel_property_entries>`
-        -  
+        - The property table of :cpp:class:`ResponsiveTrackPanel <gui_forms::ResponsiveTrackPanel>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`orientation <gui_forms::ResponsiveTrackPanel::orientation>`, :cpp:member:`track_gap <gui_forms::ResponsiveTrackPanel::track_gap>` and :cpp:func:`track_specs <gui_forms::ResponsiveTrackPanel::track_specs>`.
       * - :cpp:func:`set_track_spec <gui_forms::ResponsiveTrackPanel::set_track_spec>`
         - Replaces one track's spec.
       * - :cpp:func:`set_track_revealed <gui_forms::ResponsiveTrackPanel::set_track_revealed>`
@@ -142,7 +142,7 @@ gui_forms::ResponsiveTrackPanel
      desired extent.
 
    Track boundaries are snapped to device pixels at the window's scale, so
-   neighbouring tracks never overlap or leave a crack.
+   neighboring tracks never overlap or leave a crack.
 
    Visible children are assigned to tracks in child order: a child put in a
    track with :cpp:member:`child_track <gui_forms::ResponsiveTrackPanel::child_track>` uses it, and any other child takes the next
@@ -242,7 +242,7 @@ gui_forms::ResponsiveTrackPanel
 
    .. cpp:member:: double track_gap
 
-      Space between neighbouring tracks that are not collapsed. It must be
+      Space between neighboring tracks that are not collapsed. It must be
       finite and between 0 and 256.
 
    .. cpp:function:: std::span<const ResponsiveTrackSpec> track_specs() const& noexcept
@@ -276,6 +276,10 @@ gui_forms::ResponsiveTrackPanel
 
    .. cpp:function:: static const std::array<ChildPropertyEntry, track_child_property_count>& track_child_property_entries() noexcept
 
+      The child property the panel gives its direct children, as WPF's
+      attached properties do: :cpp:member:`child_track <gui_forms::ResponsiveTrackPanel::child_track>`, stored per child, with no change
+      event. ``child_property_table`` returns this table.
+
    .. cpp:function:: bool track_revealed(std::size_t track) const noexcept
 
       Whether a track is protected by :cpp:func:`set_track_revealed <gui_forms::ResponsiveTrackPanel::set_track_revealed>`.
@@ -285,6 +289,9 @@ gui_forms::ResponsiveTrackPanel
       Removes a track's focus fallback.
 
    .. cpp:function:: static const std::array<PropertyEntry, responsive_track_panel_property_count>& responsive_track_panel_property_entries() noexcept
+
+      The property table of :cpp:class:`ResponsiveTrackPanel <gui_forms::ResponsiveTrackPanel>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then
+      its own three, :cpp:member:`orientation <gui_forms::ResponsiveTrackPanel::orientation>`, :cpp:member:`track_gap <gui_forms::ResponsiveTrackPanel::track_gap>` and :cpp:func:`track_specs <gui_forms::ResponsiveTrackPanel::track_specs>`.
 
    .. cpp:function:: void set_track_spec(std::size_t track, ResponsiveTrackSpec spec)
 
@@ -310,19 +317,39 @@ gui_forms::ResponsiveTrackPanel
 
    .. cpp:function:: std::span<const ChildPropertyEntry> child_property_table() const noexcept override
 
+      Overrides ``Control::child_property_table``: The properties this type provides to its direct children (attached properties: study sections 10 and 15.4), stored here per child. Empty by default; a container returns its constant child table (join_property_tables puts a base's entries first).
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
+      viewport, then moves every anchored child by the scroll position.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void child_leaving(const Control& child) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::child_leaving``: Called by remove_child and by the child's disposal while ``child`` is still this control's child, just before it leaves: a container erases what it stores for the child (its child property values), so a child added again starts from the defaults. It may not mutate the tree.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t track_child_property_count
 

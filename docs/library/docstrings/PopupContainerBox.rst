@@ -28,6 +28,12 @@ popup_size
     non-finite size, or one past `maximum_popup_extent`.
 popup_shown
     Whether the popup is open.
+parts
+    The field's parts and where they lie, in local coordinates after
+    layout: ``region``; ``well``, the field's ground; ``label``, its text;
+    ``actuator``, the drop-down button; ``glyph``, the button's arrow; and
+    ``focus``, over the well. The parts draw in the field's states, `open`
+    while the popup is.
 
 Events
 ------
@@ -37,8 +43,8 @@ popup_opened
     Raised after the popup opens.
 popup_closed
     Raised after the popup closes, with how (`PopupClosed`, whose reason is
-    a `PopupCloseReason`): accepted or cancelled by `close_popup`, or
-    cancelled by a click away or Escape.
+    a `PopupCloseReason`): accepted or canceled by `close_popup`, or
+    canceled by a click away or Escape.
 
 Methods
 -------
@@ -49,6 +55,10 @@ show_popup
 close_popup
     Closes the open popup and raises `popup_closed` with the reason given.
     Returns false when the popup is not open.
+popup_container_box_property_entries
+    The property table of `PopupContainerBox`: `Control`'s entries, then its
+    own one, `text`. `property_table` returns it; `.form` files and
+    property tools read and write `text` by name through it.
 
 See Also
 --------

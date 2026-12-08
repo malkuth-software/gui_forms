@@ -81,7 +81,7 @@ gui_forms::SevenSegmentDisplay
       :widths: 35 65
 
       * - :cpp:func:`seven_segment_display_property_entries <gui_forms::SevenSegmentDisplay::seven_segment_display_property_entries>`
-        -  
+        - The property table of :cpp:class:`SevenSegmentDisplay <gui_forms::SevenSegmentDisplay>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`text <gui_forms::SevenSegmentDisplay::text>`, :cpp:member:`digit_count <gui_forms::SevenSegmentDisplay::digit_count>` and :cpp:member:`ghost_segments <gui_forms::SevenSegmentDisplay::ghost_segments>`.
 
    .. seealso::
 
@@ -161,26 +161,54 @@ gui_forms::SevenSegmentDisplay
 
    .. cpp:function:: static const std::array<PropertyEntry, seven_segment_display_property_count>& seven_segment_display_property_entries() noexcept
 
+      The property table of :cpp:class:`SevenSegmentDisplay <gui_forms::SevenSegmentDisplay>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then
+      its own three, :cpp:member:`text <gui_forms::SevenSegmentDisplay::text>`, :cpp:member:`digit_count <gui_forms::SevenSegmentDisplay::digit_count>` and :cpp:member:`ghost_segments <gui_forms::SevenSegmentDisplay::ghost_segments>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t seven_segment_display_property_count
 

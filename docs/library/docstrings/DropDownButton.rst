@@ -39,6 +39,15 @@ drop_down_open : default ``false``
     Whether the button draws itself open, with a dark line along its lower
     edge, and reports itself to accessibility as expanded. The button never
     changes it; the application sets it while its menu is shown.
+parts
+    The geometry of the published parts, as fields: `Button`'s `region`,
+    `face`, `icon`, `label`, `preselect` and `focus`; `drop_down`, the
+    disclosure segment at `drop_down_edge` (pressed while a press began on
+    it); and `disclosure`, the 7 by 4 arrow inside that segment, drawn as
+    an 8-unit square moved down one unit while pressed or open.
+states
+    The published anatomy states, as fields: `Button`'s, with `open` while
+    `drop_down_open` is set and `closed` otherwise.
 
 Events
 ------

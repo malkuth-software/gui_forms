@@ -1,72 +1,71 @@
-# Strict forms: literal JSF AV 206 (design)
+# GUI.Forms bounded memory
 
-JSF AV 206 says that no allocation or deallocation happens after
-initialisation. GUI.Forms 1.0.7 does not meet it literally; it bounds memory
-instead. This page designs the literal form for the Pi phase, beside the
-bounded-memory application. Nothing on this page is code in 1.0.7 (owner,
-2026-11-28, STXC ledger B3 F3).
+JSF AV Rule 206 forbids allocation and deallocation after initialization.
+GUI.Forms bounds memory instead: a high-integrity build serves every
+allocation from one block of fixed size, each allocation takes a bounded
+number of steps, and a measurement build lists every allocation made after
+start-up. A normal build allocates after start-up, as a Windows Forms
+program does when it creates a control or grows a list. This page names the
+build switches and what each enforces. [Memory and the allocator](../user/reliability-memory)
+describes the allocator itself.
 
-## What 1.0.7 has
+## One fixed block
 
-- **One fixed block.** A high-integrity build can serve every allocation
-  from one block sized at build time
-  (`GUI_FORMS_HIGH_INTEGRITY_MEMORY` in `cmake/HighIntegrity.cmake`, over
-  STXlib's fixed-region backend). The block lives in static storage, in
-  `main`'s frame, or in one host reservation made at start-up. The
-  allocator refuses once the block is full. The object-surface gate
-  checks that nothing maps memory after start-up.
-- **Bounded time.** STXlib's allocator files free runs in a TLSF index,
-  so each allocation and release takes a fixed number of steps.
-- **The measurement.** A build with `GUI_FORMS_ALLOCATION_SITES=ON` records
-  the call site of every library allocation made after
-  `initialization_finished()`, and the peak of live library bytes
-  (`allocation_sites.hpp`). The site list is the work list below. The
-  peak sizes the block.
-- **Running out.** When the interface's own structures cannot get memory,
-  `fail_fast` reports and stops the program. A content allocation fails
-  with a named failure.
+A build configured with `GUI_FORMS_HIGH_INTEGRITY=ON` and
+`GUI_FORMS_HIGH_INTEGRITY_MEMORY` (`cmake/HighIntegrity.cmake`) serves every
+allocation from one block of `GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES`
+(256 MiB by default), over STXlib's fixed-region backend. The allocator
+refuses once the block is full. The option's value says where the block
+lives:
 
-## What literal AV 206 needs
+| Value | Block |
+|---|---|
+| `OFF` | no block: the host's address space |
+| `static` | in the program image |
+| `main` | in `main`'s frame, handed over with `stxlib::give_fixed_region` before the first allocation |
+| `reserved` | one host reservation at start-up, never another |
 
-An allocation after `initialization_finished()` stops the program. A
-strict build turns the measurement into the gate: the first post-start-up
-call site reaches `fail_fast` with its stack trace. For a real interface
-to run under that rule, these four things change.
+`static` and `main` need STXlib's compact regions, which 64-bit hosts lack,
+so 64-bit builds use `reserved`. The configure refuses
+`GUI_FORMS_HIGH_INTEGRITY_MEMORY` without `GUI_FORMS_HIGH_INTEGRITY`.
+`cmake/CheckObjectSurface.cmake` reads the high-integrity configuration's
+binaries and fails on any forbidden symbol they define or import.
 
-1. **Predefined layouts.** A strict form declares every control it will
-   ever show. Controls a form shows only sometimes are made at start-up and
-   hidden, not made on demand. Collections that grow (list rows, tree
-   nodes, tabs) declare a maximum, and their slots are made at start-up.
-   Layout already runs on change, never per event, so it allocates only
-   when the set of controls changes. Under strict forms that set does not
-   change.
-2. **Fixed members from the form generator.** Today `form_generator`
-   emits `gui_forms::make_control<T>(...)` for each control and keeps a
-   shared pointer to it. In strict mode it emits the controls as members of
-   the generated form class, built in place with the form, so their
-   storage is the form's own. The form itself is made once at start-up.
-   The parent-child links stay as they are; only the storage moves.
-3. **Text in reserved capacity.** Text controls and models reserve their
-   capacity at start-up from a declared maximum, and editing works within
-   it: an edit that would exceed it is refused and reported, never grown.
-   Prepared text (shaping, line breaks) uses buffers sized for that
-   maximum.
-4. **Reused display lists.** Each surface keeps its display lists and
-   reuses them from frame to frame: a repaint clears and refills, it does
-   not reallocate. Their capacity comes from the measured peak, plus a
-   declared margin.
+## Bounded time
 
-## The order of work
+STXlib's allocator files free runs in a two-level segregated index (TLSF),
+so each allocation and release takes a fixed number of steps, whatever the
+heap's state.
 
-1. Run the measurement over the Gallery and Pocket Reference, and file
-   each post-start-up site under one of the four headings above, or as a
-   bug where an allocation is not needed at all.
-2. Add the strict switch to `form_generator` (fixed members), and the
-   declared maxima to the growing collections.
-3. Add reserved capacity to the text paths and display-list reuse to the
-   surfaces.
-4. Turn the measurement into the gate in strict builds, and run the
-   bounded-memory application on the Pi with it on.
+## The measurement
 
-The cost of strict forms belongs to the strict build alone. A normal
-build keeps `make_control` and growing containers.
+A build configured with `GUI_FORMS_ALLOCATION_SITES=ON` counts every library
+allocation and its bytes from the start, keeps the peak of live library
+bytes, and records the call site, with a stack trace, of every library
+allocation made after `initialization_finished()`
+({src}`include/gui_forms/allocation/allocation_sites/allocation_sites.hpp`).
+`Application::run` calls `initialization_finished()` when its first window is
+ready; a program that runs a window through a host's own run
+(`host::run_macos` and its kin) calls it once its first window shows.
+`write_allocation_report` writes the sites, most frequent first, with their
+counts and bytes, then the peak, to standard error, and the measurement
+build also writes the report when the process exits. In any other build
+`initialization_finished` only marks the moment and the report is empty.
+
+The site list shows where a program allocates after start-up. The peak
+sizes the fixed block.
+
+## Running out
+
+When the interface's own structures cannot get memory, `fail_fast` reports
+the site and a stack and stops the program. A content allocation fails with
+its named failure ([When something goes wrong](../user/reliability-errors)).
+
+## Coming from Windows Forms
+
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Cap the program's memory | the CLR's GC heap hard limit (`GCHeapHardLimit`) | one fixed block (`GUI_FORMS_HIGH_INTEGRITY_MEMORY`) |
+| Find allocations after start-up | a memory profiler | `GUI_FORMS_ALLOCATION_SITES` and `write_allocation_report` |
+| Bounded allocation time | none: a GC pause has no fixed bound | TLSF: a fixed number of steps per call |
+| Out of memory | `OutOfMemoryException` | `fail_fast` for the interface's structures; a named failure for content |

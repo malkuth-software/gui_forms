@@ -11,12 +11,15 @@ The window-owned image registry, its PNG resource records, the image atlas of fi
    :class: autosummary longtable
    :widths: 35 65
 
+   * - :cpp:class:`ApplicationResources <gui_forms::ApplicationResources>`
+     - The image registry, theme, icons and locale an application's windows share.
    * - :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`
      - Many small images of one size kept in the slots of one backing image.
 
 .. toctree::
    :hidden:
 
+   generated/gui_forms.ApplicationResources
    generated/gui_forms.ImageAtlas
 
 Related types
@@ -26,18 +29,16 @@ Related types
    :class: autosummary longtable
    :widths: 35 65
 
-   * - :cpp:class:`ApplicationResources <gui_forms::ApplicationResources>`
-     - The image registry and the theme of an application (stage DK decision 8), shared by every Window constructed with it.
    * - :cpp:class:`IconDeclaration <gui_forms::IconDeclaration>`
      - One program icon a user theme may name, by its identifier.
    * - :cpp:class:`ImageAtlasAcquire <gui_forms::ImageAtlasAcquire>`
-     -  
+     - What ``ImageAtlas::acquire`` returns for a key: the ``slot`` handle and the ``outcome`` (``hit``, the key already has a slot; ``assigned``, a free slot; ``replaced``, the least recently used key's slot, whose handles go stale and whose users repaint; ``full``, every slot taken under the caller policy, nothing changed).
    * - :cpp:class:`ImageAtlasLayout <gui_forms::ImageAtlasLayout>`
-     -  
+     - The shape of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: each slot's size in image pixels (1 to 1024 a side), the number of slots (1 to 65536, within the registry's image limits), the ``gutter`` of repeated edge pixels round each slot (0 to 8; 1 by default), the controls remembered per slot for damage (1 to 64; 4 by default), the ``replacement`` policy when every slot is taken (least recently used, or the caller's), and the cells kept for fills deferred during a paint (one per slot by default; 0 refuses every fill during a paint).
    * - :cpp:class:`ImageAtlasSlot <gui_forms::ImageAtlasSlot>`
      - A slot's handle: its index and the generation the slot had when the handle was given.
    * - :cpp:class:`ImageAtlasStatistics <gui_forms::ImageAtlasStatistics>`
-     -  
+     - Counters of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: acquire hits, assignments, replacements and refusals when full; releases; fills written and refused; fills deferred during a paint, replaced while pending and dropped; damage failures; fills pending now; calls refused for a stale handle; draws and refused draws, user overflows and draws of an unfilled slot; controls asked to repaint; slots in use; and the bytes of the backing image and of the atlas's own tables.
    * - :cpp:class:`ImageLoadResult <gui_forms::ImageLoadResult>`
      - ImageLoadResult couples a stable nonzero image identity to a closed registry error.
    * - :cpp:class:`ImageMetadata <gui_forms::ImageMetadata>`
@@ -77,7 +78,7 @@ Related types
    * - :cpp:class:`VectorColours <gui_forms::VectorColours>`
      - The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
    * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
-     -  
+     - An SVG file read once (``read``) into a flat, immutable drawing and played three ways: ``rasterize`` or ``bake`` to premultiplied BGRA pixels at a size; ``role_coverage``, one coverage mask per color role the file leaves open (``currentColor`` and CSS variables), so a theme recolors an icon without baking it again; and ``paint``, through a :cpp:class:`Painter <gui_forms::Painter>`.
    * - :cpp:class:`VectorPack <gui_forms::VectorPack>`
      - A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse.
    * - :cpp:class:`VectorPaintReport <gui_forms::VectorPaintReport>`
@@ -88,170 +89,6 @@ Related types
      - One role's coverage (role_coverage): 0 to 255 per pixel, row by row.
    * - :cpp:class:`VectorSlotColour <gui_forms::VectorSlotColour>`
      - One role's colour.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: ApplicationResources final
-
-   ``#include <gui_forms/resources/application_resources/application_resources.hpp>`` (:src:`source <include/gui_forms/resources/application_resources/application_resources.hpp>`)
-
-   The image registry and the theme of an application (stage DK decision 8), shared by every Window constructed with it. In those windows an ImageId names the same image, an ImageList belongs to all of them and a theme set on one is the theme of all, so a control subtree moved from one window to another keeps its images and its look. A Window constructed without one makes its own, so a single-window program behaves as before. Ownership: shared by the windows (and by anyone else holding it); the registry and its images live until the last holder releases it. Each Window registers itself while it lives and the list only observes them. Every member runs on the thread that constructed the object, which must be the windows' UI thread.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit ApplicationResources(ImageRegistryLimits limits = {})
-
-      Loads the stock icon set (load_stock_icons) first, where no earlier resources have. A pack that does not load (a broken build) is no exception: the refusal is kept (stock_icons_refusal) and every stock icon lookup answers with the result its callers already handle, no vectors (stock_icon_vectors gives null: a theme's replacement still draws, a stock icon without one draws nothing).
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::string_view stock_icons_refusal() const& noexcept
-
-      Why the stock icon set did not load (static text), or empty when it did.
-
-   .. cpp:function:: bool check_access() const noexcept
-
-   .. cpp:function:: const ImageRegistry& images() const noexcept
-
-   .. cpp:function:: const Theme& theme() const noexcept
-
-   .. cpp:function:: void set_theme(std::shared_ptr<const Theme> theme)
-
-      Replaces the theme of every window sharing these resources; each remeasures and repaints, and publishes its theme_changed. The same as Window::set_theme on any of them. Null is invalid_argument, and so is a theme against which an inline style defining custom properties, of a control taking the windows' theme, does not compile: each such style is compiled against the new theme first, and nothing changes where one fails (P12b). A user theme (Theme with ThemeRuleSet::user) is invalid_argument. While a user theme replaces the program's (UserThemePolicy::replaces_program_sheet), the program's theme is kept (program_theme) and the windows keep the user theme.
-
-   .. cpp:function:: std::shared_ptr<const Theme> theme_ptr() const noexcept
-
-   .. cpp:function:: const Theme& program_theme() const noexcept
-
-      The program's own theme: theme() but while a user theme replaces it.
-
-   .. cpp:function:: std::shared_ptr<const Theme> program_theme_ptr() const noexcept
-
-      The program's theme shared, for other resources (a window of the same application with its own image quotas) to take the same theme.
-
-   .. cpp:function:: bool automatic_colour_scheme() const noexcept
-
-   .. cpp:function:: void set_automatic_colour_scheme(bool automatic)
-
-      Whether the windows follow the host's light or dark preference (T4 theme variants): off by default, so a program keeps the scheme it sets in each window's PresentationSettings::colour_scheme. On, each window takes the scheme its host reports (capability presentation_preferences; light where the host reports none) now and at each later report. A window whose theme has no variant for its scheme shows GUI.Forms' own theme in it (Window::theme_fallback).
-
-   .. cpp:function:: const SystemColourHints& system_colour_hints() const noexcept
-
-      The host's colour hints as a window last reported them (T4 theme variants), which compile_theme_package and compile_user_theme pass to the sheets' env() where the options give none. Empty before any.
-
-   .. cpp:function:: UserThemePolicy user_theme_policy() const noexcept
-
-   .. cpp:function:: void set_user_theme_policy(UserThemePolicy policy)
-
-      User themes (T3), chosen before the program's first window: once a window shares these resources, both are std::logic_error. The default policy is layered.
-
-   .. cpp:function:: bool theme_request_held() const noexcept
-
-      Whether a request is held and not yet settled.
-
-   .. cpp:function:: const ThemeRequestReport* theme_request_report() const noexcept
-
-      What the settled request did, or null before one was settled.
-
-   .. cpp:function:: const Theme* user_theme() const noexcept
-
-      The selected user theme, or null.
-
-   .. cpp:function:: void set_user_theme(std::shared_ptr<const Theme> theme)
-
-      Selects the user theme, or none for null. Under the layered policy it must be compiled as a user theme (ThemeRuleSet::user), and every part of these windows consults its rules beside its own theme's; under replaces_program_sheet as a program theme, which becomes theme(). Anything else is std::invalid_argument, and under the refused policy std::logic_error; nothing changes then.
-
-   .. cpp:function:: std::shared_ptr<const Theme> user_theme_ptr() const noexcept
-
-      The selected user theme shared, for resources of another thread (a sub-surface's) to layer the same immutable theme.
-
-   .. cpp:function:: const CompiledThemeRules* user_theme_rules() const noexcept
-
-      The layered user theme's rules, or null where none is layered.
-
-   .. cpp:function:: std::span<const IconDeclaration> icon_declarations() const& noexcept
-
-      The registered icons, in registration order, for a user theme's compilation (ThemeCompileOptions::icons).
-
-   .. cpp:function:: const HostLocale& locale() const noexcept
-
-      The locale these windows format dates and numbers with (exhibit gap E11): the portable default until the first HostSession seeds it with the host's (HostCapabilities::locale, when the host reports HostCapability::locale), or until the program sets one, which then stays over the host's. A change lays out and repaints every sharing window. locale_generation() changes with every change (0 for the portable default never changed), for a control's cache.
-
-   .. cpp:function:: void set_locale(HostLocale locale)
-
-      Sets the locale (a program's own choice, or a test's fixture). Throws std::invalid_argument, changing nothing, for a locale valid_host_locale refuses. On the UI thread (std::logic_error elsewhere).
-
-   .. cpp:function:: std::uint64_t locale_generation() const noexcept
-
-   .. cpp:function:: std::size_t window_count() const noexcept
-
-      The windows currently sharing these resources.
-
-
-   .. rubric:: Events
-
-   .. cpp:function:: Event<const SystemColourHints&>& system_colour_hints_changed() noexcept
-
-      Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent colour, Windows' "Accent colour"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: bool theme_variant_missing_reported(std::string_view theme_id, ColourScheme scheme) const noexcept
-
-      Whether the warning W403 ``theme_variant_missing`` has been written for ``theme_id`` in ``scheme`` by these resources' windows.
-
-   .. cpp:function:: ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLibrary& program, const ThemeCompileOptions& options, UserThemeHeader* header = nullptr)
-
-      Compiles a user theme into these resources' registry (compile_user_theme), at the levels the policy needs: a user theme's under the layered policy, a program theme's under replaces_program_sheet. ``options.icons`` is replaced by the icons registered here. Selects nothing (set_user_theme does); the theme's images live while it does. Under the refused policy std::logic_error.
-
-   .. cpp:function:: ThemeCompileResult compile_theme_package(const ThemePackage& package, const ThemeLibrary& library, const ThemeCompileOptions& options)
-
-      Compiles a program theme package into these resources' registry (compile_theme_package against ``library``), so the theme's images are images of every window sharing these resources. Selects nothing (set_theme does); the theme's images live while it does, and a refusal leaves none. On the UI thread (std::logic_error elsewhere).
-
-   .. cpp:function:: ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library, const ThemeCompileOptions& options)
-
-      As compile_theme_package, for an application's theme: the base, then ``packages`` in their order, as one cascade (compile_theme_packages). On the UI thread (std::logic_error elsewhere).
-
-   .. cpp:function:: void hold_theme_request(std::unique_ptr<DeferredThemeRequest> request)
-
-      The theme the process was started with (user_themes.hpp: --theme and GUI_FORMS_THEME_SHEET), held until the first window: settled (apply_theme_request) when the first window is made with these resources, after the program has chosen its policy and its own user theme, so the request wins over that choice for the run. Replaces a request held already; null holds none. std::logic_error once a window shares these resources.
-
-   .. cpp:function:: void settle_theme_request()
-
-      Settles the held request now, if any (the first window does it): the report replaces any earlier one and the request is released. Nothing once a window shares these resources. UI thread.
-
-   .. cpp:function:: void register_icon(std::string_view identifier, ImageId image, IconOverride policy)
-
-      Program icons (T3 user themes). Registers ``image``, an image of these resources, as the icon ``identifier``. std::invalid_argument when the identifier is invalid or already registered, or the image is not one of these resources'; nothing changes then. The image stays the program's: removing it leaves icon() naming an image no longer there.
-
-   .. cpp:function:: stxlib::Optional<ImageId> icon(std::string_view identifier) const noexcept
-
-      The image to draw for the icon ``identifier``: the selected user theme's override of an overridable icon, else the program's image; nullopt for an identifier not registered. A user theme is selected before the first window, so a window resolves the same image for its whole life.
-
-   .. cpp:function:: stxlib::Optional<ImageId> program_icon(std::string_view identifier) const noexcept
-
-      The program's own image for the icon ``identifier``, whatever user theme is selected; nullopt for an identifier not registered.
-
-   .. cpp:function:: std::shared_ptr<const engine_light::LightPlanes> lend_light_planes(std::string_view name)
-
-      The bake named ``name``: from the directory, else shipped; null when it is found nowhere, is defective or is not a name (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage cannot be had. On the UI thread (std::logic_error elsewhere).
-
-   .. cpp:function:: ImageLoadResult load_png(std::span<const std::byte> encoded)
-
-      Image operations, on the UI thread (std::logic_error elsewhere). Loads change no window. A replacement or removal without a named consumer repaints every sharing window, since any of them may show the image.
-
-   .. cpp:function:: ImageLoadResult load_bgra32_premultiplied(std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes, std::span<const std::byte> pixels)
-
-   .. cpp:function:: ImageLoadResult replace_png(ImageId image, std::span<const std::byte> encoded)
-
-   .. cpp:function:: bool remove_image(ImageId image)
-
-   .. cpp:function:: void set_light_plane_directory(FilePath directory)
-
-      Baked light planes (engine/light_planes) for the parts of these windows that composite them (PartPaint::light_planes, such as an IndicatorLamp's lens named by its light_planes property): the bakes the library ships (engine_light::shipped_light_plane_store) always, and before them those in ``directory`` (``<name>.f32`` or ``<name>.gflp``), each read the first time it is asked for and kept (LightPlaneCache). An empty path, the default, reads the shipped bakes alone. A new directory forgets the bakes read so far and lays out and repaints every sharing window (a bake's presence changes a part's aspect). On the UI thread (std::logic_error elsewhere).
 
 .. cpp:namespace:: gui_forms
 
@@ -273,6 +110,8 @@ Related types
 
    ``#include <gui_forms/resources/image_atlas/image_atlas.hpp>`` (:src:`source <include/gui_forms/resources/image_atlas/image_atlas.hpp>`)
 
+   What ``ImageAtlas::acquire`` returns for a key: the ``slot`` handle and the ``outcome`` (``hit``, the key already has a slot; ``assigned``, a free slot; ``replaced``, the least recently used key's slot, whose handles go stale and whose users repaint; ``full``, every slot taken under the caller policy, nothing changed). For ``replaced``, ``replaced_key`` names the key that lost its slot. A newly assigned or replaced slot must be filled before it draws.
+
    .. cpp:member:: ImageAtlasSlot slot
 
    .. cpp:member:: ImageAtlasAcquireOutcome outcome
@@ -288,6 +127,8 @@ Related types
 .. cpp:struct:: ImageAtlasLayout final
 
    ``#include <gui_forms/resources/image_atlas/image_atlas.hpp>`` (:src:`source <include/gui_forms/resources/image_atlas/image_atlas.hpp>`)
+
+   The shape of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: each slot's size in image pixels (1 to 1024 a side), the number of slots (1 to 65536, within the registry's image limits), the ``gutter`` of repeated edge pixels round each slot (0 to 8; 1 by default), the controls remembered per slot for damage (1 to 64; 4 by default), the ``replacement`` policy when every slot is taken (least recently used, or the caller's), and the cells kept for fills deferred during a paint (one per slot by default; 0 refuses every fill during a paint).
 
    .. cpp:member:: std::uint32_t slot_width
 
@@ -332,6 +173,8 @@ Related types
 .. cpp:struct:: ImageAtlasStatistics final
 
    ``#include <gui_forms/resources/image_atlas/image_atlas.hpp>`` (:src:`source <include/gui_forms/resources/image_atlas/image_atlas.hpp>`)
+
+   Counters of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: acquire hits, assignments, replacements and refusals when full; releases; fills written and refused; fills deferred during a paint, replaced while pending and dropped; damage failures; fills pending now; calls refused for a stale handle; draws and refused draws, user overflows and draws of an unfilled slot; controls asked to repaint; slots in use; and the bytes of the backing image and of the atlas's own tables.
 
    .. cpp:member:: std::uint64_t hits
 
@@ -408,7 +251,11 @@ Related types
 
    .. cpp:function:: static constexpr ImageLoadResult failure(ImageResourceError failure_error) noexcept
 
+      The result of a refused load: no image, and the :cpp:enum:`ImageResourceError <gui_forms::ImageResourceError>` that says why.
+
    .. cpp:function:: static constexpr ImageLoadResult success(ImageId loaded_image) noexcept
+
+      The result of a load that registered ``loaded_image``, with no error.
 
    .. cpp:member:: ImageId image
 
@@ -670,7 +517,11 @@ Related types
 
    .. cpp:function:: static constexpr PngValidationResult failure(ImageResourceError failure_error) noexcept
 
+      The result of a refused validation: the :cpp:enum:`ImageResourceError <gui_forms::ImageResourceError>` that says why, and empty metadata.
+
    .. cpp:function:: static constexpr PngValidationResult success(PngMetadata validated_metadata) noexcept
+
+      The result of a valid PNG, with its metadata (:cpp:class:`PngMetadata <gui_forms::PngMetadata>`) and no error.
 
    .. cpp:member:: ImageResourceError error
 
@@ -848,7 +699,11 @@ Related types
 
    .. cpp:function:: double grid() const noexcept
 
+      The size of the icon's square grid, in grid units: greater than 0, at most 256. Points and stroke widths are in these units, y down.
+
    .. cpp:function:: std::size_t layer_count() const noexcept
+
+      The number of layers, at least one.
 
 
    .. rubric:: Methods
@@ -862,6 +717,8 @@ Related types
       Layer ``index`` (below layer_count()) and its path, borrowed from these vectors: valid while they live. Not for a temporary.
 
    .. cpp:function:: PaintPathView layer_path(std::size_t index) const& noexcept
+
+      The path of layer ``index`` (below ``layer_count()``), as a view of these vectors' verbs and points. Valid while the vectors live; not callable on a temporary.
 
 .. cpp:namespace:: gui_forms
 
@@ -883,6 +740,8 @@ Related types
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
 
+   An SVG file read once (:cpp:func:`read <gui_forms::VectorDrawing::read>`) into a flat, immutable drawing and played three ways: :cpp:func:`rasterize <gui_forms::VectorDrawing::rasterize>` or :cpp:func:`bake <gui_forms::VectorDrawing::bake>` to premultiplied BGRA pixels at a size; :cpp:func:`role_coverage <gui_forms::VectorDrawing::role_coverage>`, one coverage mask per color role the file leaves open (``currentColor`` and CSS variables), so a theme recolors an icon without baking it again; and :cpp:func:`paint <gui_forms::VectorDrawing::paint>`, through a :cpp:class:`Painter <gui_forms::Painter>`. Reading is bounded and refuses by name; text, raster images, patterns, markers and filters are skipped and counted. Shared as ``std::shared_ptr<const VectorDrawing>``; never copied or moved.
+
 
    .. rubric:: Properties
 
@@ -900,15 +759,23 @@ Related types
 
    .. cpp:function:: std::string skipped_summary() const
 
+      What was skipped while reading, as ``kind xN`` items joined by commas (``"text x2, image x1"``); empty when nothing was.
+
    .. cpp:function:: bool has_text() const noexcept
 
       Whether the file holds text, raster images or filter effects, each skipped. Masks are drawn (the raster emitters exactly, the painter through a group's vector mask, PaintGroupMask); a mask the drawing cannot hold (stx_svg's Skipped::mask: one used inside its own content, or content in bounding-box units on a group) draws unmasked and counts as a filter here, as an effect the file asked for and does not get.
 
    .. cpp:function:: bool has_images() const noexcept
 
+      Whether the file holds raster images, which are skipped.
+
    .. cpp:function:: bool has_filters() const noexcept
 
+      Whether the file holds filter effects, or a mask the drawing cannot hold (one used inside its own content, or content in bounding-box units on a group); both are skipped and the content draws unfiltered or unmasked.
+
    .. cpp:function:: std::size_t draw_count() const noexcept
+
+      The number of draw records the read produced in the flat drawing.
 
 
    .. rubric:: Methods
@@ -945,6 +812,8 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: std::size_t size() const noexcept
+
+      The number of named drawings in the pack.
 
 
    .. rubric:: Methods

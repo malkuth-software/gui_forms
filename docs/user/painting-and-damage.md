@@ -1,8 +1,10 @@
-# Painting and damage
+# GUI.Forms painting and damage
 
 GUI.Forms paints on the CPU in response to damage or explicit frame requests.
-There is no GPU path and no perpetual redraw loop. This page explains how a
-mutation becomes a damaged rectangle, how a frame is painted and presented
+There is no GPU path and no perpetual redraw loop. Windows Forms paints each
+control window on its own `WM_PAINT`; GUI.Forms paints a window once per
+frame, from pictures it kept. This page is the home of the frame sequence: how
+a mutation becomes a damaged rectangle, how a frame is painted and presented
 coherently, and how to read the counters that prove it. To make something
 move (an animated control, a sub-surface or your own pixels), start with
 [Animation and live content](animation-and-live-content.md).
@@ -12,11 +14,13 @@ move (an animated control, a sub-surface or your own pixels), start with
 A write records a mark on its control and decides nothing. The frame turns
 the marks recorded since the last frame into pixels, in one fixed sequence,
 written once for every surface root that presents (`detail::FrameSequence`,
-`src/core/window/frame/`): a `Window` and a sub-surface's `SubSurface` both
-run it. The host starts it: `take_damage` runs the sequence up to collect
-and returns the region to repaint; `paint` runs it again for the marks that
-arrived since, then draws. Where the host calls in, and when, is
-[GUI.Forms window loop](the-window-loop.md).
+{src}`src/core/window/frame/frame_sequence.cpp`): a `Window` and a
+sub-surface's `SubSurface` both run it. The host starts it: `take_damage`
+runs the sequence through its damage step and returns the region to repaint;
+`paint` runs it again for the marks that arrived since, then draws. Where the
+host calls in, and when, is [GUI.Forms window loop](the-window-loop.md).
+"Frame", "paint" and "surface" each have several meanings in GUI.Forms; see
+[Words with more than one meaning](how-gui-forms-works.md#words-with-more-than-one-meaning).
 
 1. **Settle.** Each control marked since the last frame is settled once,
    from its final state. A paint mark owes the control its description. A
@@ -41,10 +45,10 @@ arrived since, then draws. Where the host calls in, and when, is
    reflection) described or presented, so it shows this frame's backplane.
 5. **Present.** Each control owing a presentation has its chunk recorded
    again from its specification. No routine runs.
-6. **Collect.** Each control described or presented puts on the repaint
-   list the union of its old and its new chunk's extents, each within the
+6. **Damage.** Each control described or presented adds to the repaint
+   region the union of its old and its new chunk's extents, each within the
    visual bounds it is drawn with and grown by the reach of the content
-   effects above it.
+   effects above it (`collect_region`).
 7. **Draw.** The window scans the kept draw order against the rectangles it
    paints and appends one item for each chunk under them to the frame
    batch, with the paint groups around them and the window's own drawing
@@ -62,24 +66,24 @@ The rules below say what each case does within that sequence.
   its subtree is damaged: where it was painted and where it is.
 - **A localized mark.** `invalidate(Rect)` states that the change lies
   inside the rectangle. The rectangle is the region; the description it owes
-  collects nothing more. Under published checking the claim is verified:
+  adds nothing to the region. Under published checking the claim is verified:
   outside the rectangle the old and the new chunk draw the same.
 - **A scroll copy.** The copy moves the pixels and damages the bands it
   exposes. A description owed only by the copy (and, for a list that keeps
-  rows, its items-moved mark) collects nothing more.
+  rows, its items-moved mark) adds nothing to the region.
 - **A new size alone.** A description owed only by a new committed size
-  collects nothing more: the arrange's damage is the region.
+  adds nothing to the region: the arrange's damage is the region.
 - **An engine part's presentation.** A part that reads an engine input (the
   pointer, a published value, the backplane) owes its control a
   presentation when the input changes. The part's extent is the region.
-- **An image that changes under the same id.** Every command that draws an
+- **An image that changes under the same ID.** Every command that draws an
   image records the image's revision in the registry. A consumer described
   after its image changed records a chunk that differs, and its extents are
-  collected. An image atlas repaints each user of a released or evicted
+  added to the region. An image atlas repaints each user of a released or evicted
   slot whole.
 - **An equal description.** A chunk that draws what the old one drew
-  collects nothing, and the frame paints nothing for it. When a frame
-  collects nothing at all, `take_damage` reports the content revision
+  adds nothing to the region, and the frame paints nothing for it. When a
+  frame's region is empty, `take_damage` reports the content revision
   rendered and presented, so that a host or a handshake waiting on that
   revision completes. A sub-surface publishes each configuration's epoch
   whole, so its parent's pairing completes.
@@ -94,7 +98,7 @@ The rules below say what each case does within that sequence.
 - **A live surface.** A chunk that draws a live surface is one item of the
   frame's batch, like any other. Where its turn comes it is drawn from the
   surface's newest frame (`acquire_latest`, which holds nothing past the
-  draw). Whether that frame covers is asked at Gather every frame, because
+  draw). The window plan asks every frame whether that frame covers, because
   a producer states its promise per frame:
   - the frame is promised opaque, so its pixels are solid;
   - at opacity one under a scale and translation, so it replaces what lies
@@ -106,14 +110,11 @@ The rules below say what each case does within that sequence.
   A cover that spans a painted rectangle starts the draw there, as any
   cover does. A frame that is not promised opaque hides nothing, and a
   control drawn after the surface blends over the newest frame.
-- **The blend study.** Its frames take the transaction: one frame-wide
-  recording, replayed into the host painter after the draw, which the study
-  walks.
 
 The window holds every chunk the batch names until `draw_frame` returns.
-Items that a later item covers are hidden at Gather and not drawn. The
-plan marks them when it settles, and asks live surfaces' covers each
-frame.
+Items that a later item covers are hidden and not drawn. The window plan
+marks them when it settles, and asks live surfaces' covers each frame
+([GUI.Forms Generation](generation.md#window-plan)).
 
 ### Specifying and presenting
 
@@ -135,15 +136,15 @@ next frame), resolve owed and present owed.
 - A frame of a theme transition, an ambient effect, an engine input a part
   reads, or a remembered variant made current owes a presentation.
 
-`take_damage` runs the frame to collect and returns the region; `paint`
-runs it again, then draws. A region collected outside the rectangles being
-painted stays damage for the next frame.
+`take_damage` runs the frame through its damage step and returns the
+region; `paint` runs it again, then draws. Damage outside the rectangles
+being painted stays damage for the next frame.
 
 ### State marks
 
 A hover, a focus change, the focus cue, an enablement change and
 `invalidate_states()` each record a state mark: the control's states
-changed and nothing else its routines read. The settle decides the mark
+changed and nothing else its routines read. The settle step decides the mark
 once, from the control's final states. A type that follows the framework's
 states (see
 [Custom controls](custom-controls.md#following-the-frameworks-states))
@@ -175,7 +176,7 @@ included. A capture at another scale records afresh at its own scale.
 | `GUI_FORMS_PUBLISHED_CHECKING=1` | Compares every published sample, remembered variant, kept resolution, localized claim and part entry with a fresh answer; stops the process on a difference. A control drawn with no current description stops it too. | The kept answers equal what the control would answer now. |
 | `GUI_FORMS_IMMEDIATE_PRESENTING` (or `detail::set_retained_presenting(false)`) | The reference path: the draw walk runs each marked control's routines as it reaches it, records ahead before it decides its covers, and `paint_part` paints at once. | The retained frame issues the same calls and pixels (`gui_forms_retained_reference_tests`). |
 | `detail::set_item_pieces(false)` | A `PartItemScope` is transparent: every row is drawn. | Kept rows draw what drawing them again draws. |
-| `GUI_FORMS_PARTIAL_PAINT_CHECK=1` (tests) | After each frame a test routes through it, the whole window is repainted into a scratch raster and compared with the raster the partial paint left. | The collected region covers every pixel the frame changed. |
+| `GUI_FORMS_PARTIAL_PAINT_CHECK=1` (tests) | After each frame a test routes through it, the whole window is repainted into a scratch raster and compared with the raster the partial paint left. | The frame's region covers every pixel the frame changed. |
 
 Set a switch before any window paints. Without published checking, a
 control the draw finds with no current description is counted
@@ -183,15 +184,13 @@ control the draw finds with no current description is counted
 says, after `take_damage`, how many controls the frame visited, described
 and presented again.
 
-Glyph coverage lives with the command that drew it and is released with
-its chunk. There is no global glyph cache and no eviction policy; memory
-follows the retained tree.
+Glyph memory follows the retained tree ([GUI.Forms text engine](text-engine.md#the-profile)).
 
 ## Damage regions
 
 Rectangles accumulate in a `DamageRegion` per paint plane. The region
 merges rectangles when their union fills its bounding box, and collapses to a
-bounding box when its fixed capacity is exceeded; `damage_region_compactions` and
+bounding box past 64 rectangles (`DamageRegion::maximum_rectangles`); `damage_region_compactions` and
 `damage_region_collapses` count both events, and `maximum_damage_rectangles`
 records the peak count held.
 
@@ -237,7 +236,7 @@ role, clips and transforms. The `Painter` is implemented by the private
 Skia-based CPU adapter on every host; the Windows host only presents its
 frames, from DIB sections. No Skia type is visible to a control, and the renderer can be
 replaced without touching one. How the CPU raster turns a batch into
-pixels (the window plan, Gather and Generate, the kernels) is
+pixels (the window plan, item selection, pixel generation, the kernels) is
 [GUI.Forms Generation](generation.md).
 
 Layout gives controls unsnapped logical boxes, identical at every display
@@ -264,7 +263,7 @@ instead of one registry image each. The atlas owns one backing image in the
 `ApplicationResources` it was made with, so its slots are valid in every
 window sharing them, and divides it into fixed-size slots
 (`ImageAtlasLayout`: the slot size, the slot count, a gutter of repeated
-edge pixels so that scaled drawing samples only the slot's own colours, and
+edge pixels so that scaled drawing samples only the slot's own colors, and
 the replacement policy).
 
 - **Slots.** `acquire(key)` gives a key a slot (`hit`, `assigned`, or
@@ -331,7 +330,7 @@ without discarding dirtiness, and exposure requests one wake. This is why a
 second window controlled by the first can mutate it and have it present
 without any input passing through the changed window.
 
-Animations request frames explicitly (ADR-016). A control that animates owns
+Animations request frames explicitly. A control that animates owns
 an `AnimationTimer`: each tick damages what it changed, and the timer waits
 for the next paint before it ticks again, so a hidden control or a covered
 window holds no wake. Work that is not drawing, such as a press-and-hold
@@ -410,7 +409,7 @@ and registers an image, it draws the backplane and registers nothing. What
 the host composites outside the window's own pixels (the system backdrop,
 the native frame and shadow) is not in it. A window of its own, such as an
 owned window or a splash, is captured through that window. It returns
-nothing without a framebuffer painter (a headless window, or fonts not yet
+nothing without a framebuffer painter (a headless window, or fonts not
 ready), during a paint, or for a scale outside (0, 8].
 
 ## Reading the counters
@@ -428,8 +427,8 @@ well below `paint_bounding_area`, the summed bounding box of each pass's
 painted rectangles. `cpu_only` is always true; the field exists so that a
 snapshot states it.
 
-What reaches the screen is counted apart, in device pixels (four bytes each
-in today's rasters). `retained_pixels_presented` and
+What reaches the screen is counted apart, in device pixels (four bytes
+each). `retained_pixels_presented` and
 `retained_rectangles_presented` count what each retained present copied;
 `live_frames_presented`, `live_pixels_presented`,
 `live_rectangles_presented` and `live_present_duration_nanoseconds` count
@@ -462,9 +461,9 @@ change, in the same frame. On X11 a frame that is not opaque is composed by
 retained painting over what lies beneath it.
 
 `Window::presentation_availability()` reports what the attached host offers:
-the paint-contract version it meets (`paint_contract_version`, now 2; a host
+the paint-contract version it meets (`paint_contract_version`, 2; a host
 that cannot meet it fails to attach), the optional extensions, and the live
-paint lease. Since version 2 every host presents the rectangle set it paints,
+paint lease. Under contract version 2 every host presents the rectangle set it paints,
 never their union; `partial_present` is reported true for readers of
 version 1. `to_json()` serializes it, and the Windows host includes it in its
 host diagnostics.

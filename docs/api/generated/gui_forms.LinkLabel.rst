@@ -18,9 +18,9 @@ gui_forms::LinkLabel
    .. gf-preview:: controls/link_label
       :alt: A LinkLabel as the stock specimen shows it, in the windows-professional theme.
 
-   A link label shows its caption in the theme's link colour with an underline.
+   A link label shows its caption in the theme's link color with an underline.
    Clicking it, pressing Space or Enter while it has focus, or pressing its
-   mnemonic marks it visited, which changes it to the visited-link colour, and
+   mnemonic marks it visited, which changes it to the visited-link color, and
    then raises ``clicked``; the application does the navigation, such as showing a
    help page or opening details. The whole caption is one link. Use a :cpp:class:`Label <gui_forms::Label>`
    for text that does nothing, and a :cpp:class:`Button <gui_forms::Button>` for an action that should look
@@ -41,13 +41,19 @@ gui_forms::LinkLabel
    :Properties:
 
       **visited** : ``bool``, default ``false``
-         Whether the link draws in the visited colour. Activation sets it to true;
+         Whether the link draws in the visited color. Activation sets it to true;
          set it back to false yourself if the target can become new again. It
          raises no event.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``; ``label``, the
+         text's line box on the baseline, inset 2 units from the left; ``underline``,
+         the 1-unit stroke 1.5 units below the baseline, as wide as the text;
+         and ``focus``, the whole control.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s, plus :cpp:member:`visited <gui_forms::LinkLabel::visited>`
+         while :cpp:member:`visited <gui_forms::LinkLabel::visited>` is set.
 
    :Inherited:
 
@@ -71,15 +77,15 @@ gui_forms::LinkLabel
    When the user activates the link, :cpp:member:`visited <gui_forms::LinkLabel::visited>` becomes true first and ``clicked``
    is raised afterwards, so a handler already sees the visited state.
 
-   The link is drawn as one line of text at the left, vertically centred, with
-   an underline as wide as the text, in the text colour of the theme's ``link``
+   The link is drawn as one line of text at the left, vertically centered, with
+   an underline as wide as the text, in the text color of the theme's ``link``
    recipe family, or of ``visited_link`` once visited, for the control's state:
    the built-in theme gives every enabled state its compatibility style's
-   ``link`` or ``visited_link`` colour (hover does not change it) and the disabled
+   ``link`` or ``visited_link`` color (hover does not change it) and the disabled
    state its ``disabled_text``. A style set with ``set_style`` keeps its own
    ``link``, ``visited_link`` and ``disabled_text`` outside high contrast. The
    ``underline`` part is drawn by the ``glyph`` role with the ``underline``
-   mark, in the text's colour. A link draws no plate. It does not draw the inherited
+   mark, in the text's color. A link draws no plate. It does not draw the inherited
    ``image``, and ignores ``text_alignment`` and multi-line captions. A focus
    rectangle is drawn around it when it has keyboard focus.
 
@@ -121,34 +127,60 @@ gui_forms::LinkLabel
 
    .. cpp:member:: bool visited
 
-      Whether the link draws in the visited colour. Activation sets it to true;
+      Whether the link draws in the visited color. Activation sets it to true;
       set it back to false yourself if the target can become new again. It
       raises no event.
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``; ``label``, the
+      text's line box on the baseline, inset 2 units from the left; ``underline``,
+      the 1-unit stroke 1.5 units below the baseline, as wide as the text;
+      and ``focus``, the whole control.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s, plus :cpp:member:`visited <gui_forms::LinkLabel::visited>`
+      while :cpp:member:`visited <gui_forms::LinkLabel::visited>` is set.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_activate() override
+
+      Overrides ``Control::on_activate``: Called by the window when the primary button is pressed and released
+      over the control. Buttons raise ``clicked`` from here.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``LinkLabel``. Members declared here and by the counterpart: 1 supported, 0 deferred, 0 excluded, 17 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``LinkLabel``. Members declared here and by the counterpart: 3 supported, 2 deferred, 10 excluded, 3 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -166,39 +198,39 @@ Counterpart: ``LinkLabel``. Members declared here and by the counterpart: 1 supp
    * - property
      - ``ActiveLinkColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors links through its \`link\` and \`visited_link\` roles in each state; \`ButtonBase::set_style\` overrides them.
    * - property
      - ``DisabledLinkColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors links through its \`link\` and \`visited_link\` roles in each state; \`ButtonBase::set_style\` overrides them.
    * - property
      - ``FlatStyle``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws every control face, so there is no flat or system style.
    * - property
      - ``LinkArea``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`LinkLabel\` is one link over its whole text, activated as a button.
    * - property
      - ``LinkBehavior``
      - none
-     - unclassified (unmatched)
+     - deferred: \`LinkLabel\` always underlines its link; there is no hover-only or no-underline setting.
    * - property
      - ``LinkColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors links through its \`link\` and \`visited_link\` roles in each state; \`ButtonBase::set_style\` overrides them.
    * - property
      - ``Links``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`LinkLabel\` is one link over its whole text, activated as a button.
    * - property
      - ``LinkVisited``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``OverrideCursor``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``Padding``
      - ``padding``
@@ -210,24 +242,24 @@ Counterpart: ``LinkLabel``. Members declared here and by the counterpart: 1 supp
    * - property
      - ``UseCompatibleTextRendering``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms draws all text with its own text engine, so there is no GDI or GDI+ rendering choice.
    * - property
      - ``VisitedLinkColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme colors links through its \`link\` and \`visited_link\` roles in each state; \`ButtonBase::set_style\` overrides them.
    * - event
      - ``LinkClicked``
-     - none
-     - unclassified (unmatched)
+     - ``clicked``
+     - supported
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no tab stop change event; only an override of \`Control::on_tab_stop_changed\` observes the change.
    * - method
      - ``OnLinkClicked``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``PointInLink``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`LinkLabel\` is one link over its whole text, activated as a button.

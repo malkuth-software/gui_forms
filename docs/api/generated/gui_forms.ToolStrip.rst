@@ -25,7 +25,12 @@ gui_forms::ToolStrip
    fit move to an overflow menu opened from a button at the strip's end. Give an
    item a shared :cpp:class:`Command <gui_forms::Command>` and the strip shows the command's text, enabled,
    visible and checked state, and executes it on a click; the same command can sit
-   in a :cpp:class:`MenuStrip <gui_forms::MenuStrip>`, a :cpp:class:`ContextMenu <gui_forms::ContextMenu>` and a :cpp:class:`CommandBar <gui_forms::CommandBar>`.
+   in a :cpp:class:`MenuStrip <gui_forms::MenuStrip>`, a :cpp:class:`ContextMenu <gui_forms::ContextMenu>` and a :cpp:class:`CommandBar <gui_forms::CommandBar>`. It corresponds to
+   Windows Forms' :cpp:class:`ToolStrip <gui_forms::ToolStrip>`; the item kinds correspond to ``ToolStripButton``,
+   ``ToolStripLabel``, ``ToolStripSeparator``, ``ToolStripDropDownButton``,
+   ``ToolStripSplitButton``, ``ToolStripComboBox``, ``ToolStripTextBox`` and
+   ``ToolStripProgressBar``, which in Windows Forms are objects in an ``Items``
+   collection.
 
    *Status:* stable. *Windows Forms counterpart:* ``ToolStrip``.
 
@@ -86,6 +91,12 @@ gui_forms::ToolStrip
          shared row this much.
 
       **parts** : ``Parts``, read-only
+         The strip's own parts, in local coordinates after layout: ``region`` and
+         ``face`` (the whole strip; ``face`` records the states it was drawn
+         in); ``grip`` at the start, empty while :cpp:member:`grip_visible <gui_forms::ToolStrip::grip_visible>` is false or on a
+         :cpp:class:`StatusStrip <gui_forms::StatusStrip>`; ``overflow_button`` at the end and ``overflow_glyph``
+         centered in it, empty while nothing overflows, with the states ``hot``
+         and ``open``; and ``focus``. :cpp:func:`realized_items <gui_forms::ToolStrip::realized_items>` gives each item's parts.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The items laid out on the strip (not those in the overflow menu), in strip order.
@@ -103,6 +114,11 @@ gui_forms::ToolStrip
          and carries the :cpp:class:`MenuItemInvocation <gui_forms::MenuItemInvocation>`.
 
       **item_focus_changed** : ``Event<const ToolStripItemFocus&>``
+         Raised while the strip has focus when the item the keyboard is on
+         changes: when the strip takes focus, when an arrow key moves to another
+         item, or when an accessibility focus action names one. It carries a
+         :cpp:class:`ToolStripItemFocus <gui_forms::ToolStripItemFocus>` with the strip's and the item's IDs. Pointer hover
+         does not raise it.
 
    :Inherited:
 
@@ -115,11 +131,11 @@ gui_forms::ToolStrip
       :widths: 35 65
 
       * - :cpp:func:`combo_box <gui_forms::ToolStrip::combo_box>`
-        - The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box item holds.
+        - The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box item holds, named ``<stable_id>.<item id>``.
       * - :cpp:func:`text_box <gui_forms::ToolStrip::text_box>`
-        -  
+        - The :cpp:class:`TextBox <gui_forms::TextBox>` a text box item holds (Windows Forms' ``ToolStripTextBox.TextBox``).
       * - :cpp:func:`progress_bar <gui_forms::ToolStrip::progress_bar>`
-        -  
+        - The :cpp:class:`ProgressBar <gui_forms::ProgressBar>` a progress bar item holds (Windows Forms' ``ToolStripProgressBar.ProgressBar``); set its value through it.
       * - :cpp:func:`item_checked <gui_forms::ToolStrip::item_checked>`
         - The checked state an item shows: its command's when it has one.
       * - :cpp:func:`show_drop_down <gui_forms::ToolStrip::show_drop_down>`
@@ -135,7 +151,7 @@ gui_forms::ToolStrip
       * - :cpp:func:`set_item_width <gui_forms::ToolStrip::set_item_width>`
         - Replaces a hosted item's width in logical units (0 for the default), which the strip scales by the text scale as it does the width the item was given.
       * - :cpp:func:`set_item_checked <gui_forms::ToolStrip::set_item_checked>`
-        -  
+        - Sets the checked state an item shows.
 
    .. seealso::
 
@@ -195,8 +211,10 @@ gui_forms::ToolStrip
    (Windows Forms shows them inside its overflow drop-down). Arrow keys skip
    them; Tab reaches them.
 
-   Not supported yet: hosted controls in the overflow menu, tool tips on items,
-   and dragging the grip.
+   An item's ``tool_tip_text`` shows over the item while the pointer rests on
+   it, and below the item while the keyboard is on it; a hosted item passes
+   it to its control. The grip drags the strip only inside a
+   :cpp:class:`ToolStripContainer <gui_forms::ToolStripContainer>`, which moves strips between its panels.
 
    .. rubric:: Examples
 
@@ -289,6 +307,13 @@ gui_forms::ToolStrip
 
    .. cpp:function:: Parts parts() const
 
+      The strip's own parts, in local coordinates after layout: ``region`` and
+      ``face`` (the whole strip; ``face`` records the states it was drawn
+      in); ``grip`` at the start, empty while :cpp:member:`grip_visible <gui_forms::ToolStrip::grip_visible>` is false or on a
+      :cpp:class:`StatusStrip <gui_forms::StatusStrip>`; ``overflow_button`` at the end and ``overflow_glyph``
+      centered in it, empty while nothing overflows, with the states ``hot``
+      and ``open``; and ``focus``. :cpp:func:`realized_items <gui_forms::ToolStrip::realized_items>` gives each item's parts.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
       The items laid out on the strip (not those in the overflow menu), in strip order.
@@ -310,23 +335,36 @@ gui_forms::ToolStrip
 
    .. cpp:function:: Event<const ToolStripItemFocus&>& item_focus_changed() noexcept
 
+      Raised while the strip has focus when the item the keyboard is on
+      changes: when the strip takes focus, when an arrow key moves to another
+      item, or when an accessibility focus action names one. It carries a
+      :cpp:class:`ToolStripItemFocus <gui_forms::ToolStripItemFocus>` with the strip's and the item's IDs. Pointer hover
+      does not raise it.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: std::shared_ptr<ComboBox> combo_box(std::string_view item_id) const
 
-      The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box item holds. :cpp:func:`text_box <gui_forms::ToolStrip::text_box>` and :cpp:func:`progress_bar <gui_forms::ToolStrip::progress_bar>`
-      return a text box or progress bar item's control. Each throws
-      ``std::out_of_range`` for an ID that names no item of that kind.
+      The :cpp:class:`ComboBox <gui_forms::ComboBox>` a combo box item holds, named ``<stable_id>.<item id>``.
+      Throws ``std::out_of_range`` for an ID that names no combo box item.
 
    .. cpp:function:: std::shared_ptr<TextBox> text_box(std::string_view item_id) const
 
+      The :cpp:class:`TextBox <gui_forms::TextBox>` a text box item holds (Windows Forms'
+      ``ToolStripTextBox.TextBox``). Throws ``std::out_of_range`` for an ID that
+      names no text box item.
+
    .. cpp:function:: std::shared_ptr<ProgressBar> progress_bar(std::string_view item_id) const
+
+      The :cpp:class:`ProgressBar <gui_forms::ProgressBar>` a progress bar item holds (Windows Forms'
+      ``ToolStripProgressBar.ProgressBar``); set its value through it. Throws
+      ``std::out_of_range`` for an ID that names no progress bar item.
 
    .. cpp:function:: bool item_checked(std::string_view item_id) const
 
       The checked state an item shows: its command's when it has one. An
-      unknown ID throws ``std::out_of_range``, as does :cpp:func:`set_item_checked <gui_forms::ToolStrip::set_item_checked>`.
+      unknown ID throws ``std::out_of_range``.
 
    .. cpp:function:: bool show_drop_down(std::string_view item_id, MenuOpenMode mode = MenuOpenMode::keyboard)
 
@@ -357,50 +395,120 @@ gui_forms::ToolStrip
 
    .. cpp:function:: void set_item_checked(std::string_view item_id, bool checked)
 
+      Sets the checked state an item shows. For an item with a command it sets
+      the command's checked state, which every item and menu row bound to that
+      command shows; otherwise it sets the strip's own state for the item and
+      repaints. Throws ``std::out_of_range`` for an unknown ID. Raises no
+      :cpp:func:`item_clicked <gui_forms::ToolStrip::item_clicked>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
+
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void strip_pointer(MouseEventArgs& arguments)
 
@@ -412,9 +520,21 @@ gui_forms::ToolStrip
 
       *Protected.*
 
+      ToolStrip's handling of the pointer leaving the strip, which
+      ``on_mouse_leave`` runs before raising the event: no item and not the
+      overflow button stays hot. A derived strip that handles the leave first
+      calls it from its own override.
+
    .. cpp:function:: void strip_key_down(KeyEventArgs& arguments)
 
       *Protected.*
+
+      ToolStrip's key handling, which ``on_key_down`` runs when the event was
+      not handled: the arrows along the strip move between enabled items
+      (reversed on a right-to-left horizontal strip), Enter and Space click or
+      open a drop-down button's menu, the arrow away from the strip opens a
+      menu, and Escape closes it. It acts only while the strip has focus and
+      marks the arguments handled for a key it used.
 
    .. cpp:function:: const Layout& layout() const
 
@@ -426,9 +546,19 @@ gui_forms::ToolStrip
 
       *Protected.*
 
+      Where each item, the grip, the overflow button, the sizing grip and the
+      end reserve sit for a given client rectangle, computed afresh. Items
+      hidden or moved to the overflow menu get empty rectangles.
+      ``layout`` returns the same for the current size, kept until the layout
+      key changes.
+
    .. cpp:function:: bool status_layout() const noexcept
 
       *Protected.*
+
+      Whether the strip was made with the status layout (true for
+      :cpp:class:`StatusStrip <gui_forms::StatusStrip>`): its items never overflow, spring labels share the free
+      width, it has no grip and it may show a sizing grip.
 
    .. cpp:function:: virtual void validate_items(const std::vector<ToolStripItemSpec>& items) const
 
@@ -440,17 +570,25 @@ gui_forms::ToolStrip
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: std::size_t realized_item_index(std::size_t item) const
 
@@ -466,7 +604,7 @@ gui_forms::ToolStrip
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 supported, 0 deferred, 2 excluded, 75 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 supported, 22 deferred, 22 excluded, 26 unclassified; 17 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -484,15 +622,15 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - property
      - ``AllowClickThrough``
      - none
-     - unclassified (unmatched)
+     - deferred: Strips have no setting that lets a click on an inactive window also click an item.
    * - property
      - ``AllowItemReorder``
      - none
-     - unclassified (unmatched)
+     - deferred: Strip items cannot be reordered by dragging.
    * - property
      - ``AllowMerge``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoScrollMargin``
      - on ``CommandBar``
@@ -512,35 +650,35 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - property
      - ``CanOverflow``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CausesValidation``
      - ``causes_validation``
      - unclassified (untested)
    * - property
      - ``Controls``
-     - none
-     - unclassified (unmatched)
+     - ``children``
+     - supported
    * - property
      - ``DefaultDock``
      - none
-     - unclassified (unmatched)
+     - excluded: A designer default for subclasses; set \`dock\` on the strip.
    * - property
      - ``DefaultDropDownDirection``
      - none
-     - unclassified (unmatched)
+     - deferred: The direction an item's drop-down opens in cannot be chosen.
    * - property
      - ``DefaultGripMargin``
      - none
-     - unclassified (unmatched)
+     - deferred: The grip's margin cannot be set.
    * - property
      - ``DefaultShowItemToolTips``
      - none
-     - unclassified (unmatched)
+     - deferred: Each item shows its \`tool_tip_text\` when set; there is no strip-wide switch.
    * - property
      - ``DisplayedItems``
-     - none
-     - unclassified (unmatched)
+     - ``realized_items``
+     - supported
    * - property
      - ``ForeColor``
      - ``fore_color``
@@ -548,23 +686,23 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - property
      - ``GripDisplayStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``GripMargin``
      - none
-     - unclassified (unmatched)
+     - deferred: The grip's margin cannot be set.
    * - property
      - ``GripRectangle``
-     - none
-     - unclassified (unmatched)
+     - ``parts``
+     - supported
    * - property
      - ``GripStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``HasChildren``
-     - none
-     - unclassified (unmatched)
+     - ``child_count``
+     - supported
    * - property
      - ``HorizontalScroll``
      - on ``CommandBar``
@@ -572,19 +710,19 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - property
      - ``ImageList``
      - none
-     - unclassified (unmatched)
+     - excluded: Items name their image by \`ImageId\` from the window's image registry (\`ToolStripItemSpec::image\`); a strip holds no image list.
    * - property
      - ``ImageScalingSize``
      - none
-     - unclassified (unmatched)
+     - deferred: Item images draw at 16 logical units, scaled with the text scale; the size cannot be set.
    * - property
      - ``IsCurrentlyDragging``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``IsDropDown``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`ToolStrip\` is never a drop-down; menus are \`ContextMenu\`.
    * - property
      - ``Items``
      - ``items``
@@ -592,39 +730,39 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - property
      - ``LayoutSettings``
      - none
-     - unclassified (unmatched)
+     - deferred: Strips stack horizontally or vertically; there are no flow or table layout settings.
    * - property
      - ``LayoutStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``MaxItemSize``
      - none
-     - unclassified (unmatched)
+     - deferred: No member gives the largest item size the strip allows.
    * - property
      - ``Orientation``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``OverflowButton``
-     - none
-     - unclassified (unmatched)
+     - ``parts``
+     - supported
    * - property
      - ``Renderer``
      - none
-     - unclassified (unmatched)
+     - excluded: ToolStripRenderer is replaced by the GUI.Forms theme; there is no renderer object.
    * - property
      - ``RenderMode``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws the strip; there is no render mode or renderer object.
    * - property
      - ``ShowItemToolTips``
      - none
-     - unclassified (unmatched)
+     - deferred: Each item shows its \`tool_tip_text\` when set; there is no strip-wide switch.
    * - property
      - ``Stretch``
      - none
-     - unclassified (unmatched)
+     - deferred: In a \`ToolStripPanel\` the last strip of a row takes the rest of the row; no strip setting changes that.
    * - property
      - ``TabStop``
      - ``tab_stop``
@@ -632,7 +770,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - property
      - ``TextDirection``
      - none
-     - unclassified (unmatched)
+     - deferred: Strip item text has no vertical direction.
    * - property
      - ``VerticalScroll``
      - on ``CommandBar``
@@ -644,7 +782,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - event
      - ``BeginDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: No event marks the start of a strip drag; \`ToolStripContainer::drag_phase\` reports it.
    * - event
      - ``CausesValidationChanged``
      - ``causes_validation_changed``
@@ -652,27 +790,27 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - event
      - ``ControlAdded``
      - none
-     - unclassified (unmatched)
+     - deferred: No event reports a child added; \`Control::children_revision\` advances on every change of the children.
    * - event
      - ``ControlRemoved``
      - none
-     - unclassified (unmatched)
+     - deferred: No event reports a child removed; \`Control::children_revision\` advances on every change of the children.
    * - event
      - ``CursorChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``EndDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: No event marks the end of a strip drag; \`ToolStripContainer::strip_moved\` follows a drag that moves the strip.
    * - event
      - ``ForeColorChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``ItemAdded``
      - none
-     - unclassified (unmatched)
+     - excluded: Items change only through \`ToolStrip::set_items\`, so the caller already knows.
    * - event
      - ``ItemClicked``
      - ``item_clicked``
@@ -680,103 +818,103 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - event
      - ``ItemRemoved``
      - none
-     - unclassified (unmatched)
+     - excluded: Items change only through \`ToolStrip::set_items\`, so the caller already knows.
    * - event
      - ``LayoutCompleted``
      - none
-     - unclassified (unmatched)
+     - deferred: No event follows a layout pass; \`Control::on_layout\` raises none.
    * - event
      - ``LayoutStyleChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``PaintGrip``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme paints the grip by role; there is no paint hook.
    * - event
      - ``RendererChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: ToolStripRenderer is replaced by the GUI.Forms theme; there is no renderer object.
    * - method
      - ``CreateDefaultItem``
      - none
-     - unclassified (unmatched)
+     - excluded: Items are records (\`ToolStripItemSpec\`); there is no item factory to override.
    * - method
      - ``CreateLayoutSettings``
      - none
-     - unclassified (unmatched)
+     - deferred: Strips have no layout settings.
    * - method
      - ``GetChildAtPoint``
      - ``get_child_at_point``
      - unclassified (untested)
    * - method
      - ``GetItemAt``
-     - none
-     - unclassified (unmatched)
+     - ``item_id_at``
+     - unclassified (untested)
    * - method
      - ``GetNextItem``
      - none
-     - unclassified (unmatched)
+     - deferred: No method returns the next item in arrow-key order; \`ToolStrip::focused_item_id\` reports the current one.
    * - method
      - ``OnBeginDrag``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnEndDrag``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemAdded``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemClicked``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`item_clicked\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemRemoved``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnLayoutCompleted``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnLayoutStyleChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnPaintGrip``
      - none
-     - excluded: the grip is painted by role (T4); no renderer hook (On\* hooks (d) list)
+     - excluded: The grip is painted by role; no renderer hook.
    * - method
      - ``OnRendererChanged``
      - none
-     - excluded: ToolStripRenderer is replaced by the theme engine; there is no renderer object (On\* hooks (d) list)
+     - excluded: ToolStripRenderer is replaced by the theme engine; there is no renderer object.
    * - method
      - ``ResetMinimumSize``
      - none
-     - unclassified (unmatched)
+     - excluded: A designer reset; write \`minimum_size\`.
    * - method
      - ``RestoreFocus``
      - none
-     - unclassified (unmatched)
+     - deferred: No method gives the focus back to the control that had it before the strip.
    * - method
      - ``SetAutoScrollMargin``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ToolStrip\` does not scroll; items that do not fit move to the overflow menu.
    * - method
      - ``SetDisplayedItems``
      - none
-     - unclassified (unmatched)
+     - deferred: A derived strip cannot replace the item layout.
    * - method
      - ``SetItemLocation``
      - none
-     - unclassified (unmatched)
+     - deferred: Item positions come from the strip's layout and cannot be set.
    * - method
      - ``SetItemParent``
      - none
-     - unclassified (unmatched)
+     - excluded: Items are records with no parent; move one by editing both strips' items, or with \`merge_strips\`.
    * - property
      - GUI.Forms-only
      - ``content_length``
@@ -792,10 +930,6 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
    * - property
      - GUI.Forms-only
      - ``overflow_item_ids``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``realized_items``
      - supported
    * - event
      - GUI.Forms-only
@@ -817,10 +951,6 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 17 sup
      - GUI.Forms-only
      - ``item_checked``
      - supported
-   * - method
-     - GUI.Forms-only
-     - ``item_id_at``
-     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``progress_bar``

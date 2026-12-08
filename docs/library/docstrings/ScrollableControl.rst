@@ -6,7 +6,7 @@ the control measures its children, shows a bar on each axis where the content
 is larger than the viewport, and moves the children as the user scrolls. With
 `auto_scroll` off you drive each axis yourself through `horizontal_scroll` and
 `vertical_scroll`. You rarely create one directly: use a `Panel` for a
-scrolling surface (`GroupBox` and `TabPage` inherit the same behaviour), and a
+scrolling surface (`GroupBox` and `TabPage` inherit the same behavior), and a
 standalone `ScrollBar` when your own control does the scrolling.
 
 Parameters
@@ -68,6 +68,15 @@ scroll_event_revision : default ``0``
 scroll_snapshot
     A copy of the whole scrolling state: mode, position, margin, minimum
     size, display and viewport rectangles, and both axes.
+parts
+    The geometry of the published parts, as fields: `region`, `viewport`,
+    each bar's decrement arrow, track, thumb and increment arrow
+    (`horizontal_...`, `vertical_...`), `scroll_corner` and `focus`, in local
+    coordinates after layout.
+states
+    The published anatomy states, as fields: `normal`, `pressed`,
+    `captured`, `enabled`, `disabled`, `focused` and `focus_visible`.
+    `pressed` and `captured` hold while the user drags a thumb.
 
 Events
 ------
@@ -124,6 +133,31 @@ arrange_scroll_viewport
 on_scroll_position_changed
     For container authors. Called after the position changes for any
     reason, including clamping during layout. It raises no event.
+scroll_pointer_left
+    For a derived control that handles pointer input first: clears the
+    hot bar part when the pointer leaves, as the base `on_mouse_leave`
+    does. Call it from an `on_mouse_leave` override that does not call
+    `ScrollableControl::on_mouse_leave`.
+adjust_scrollbars
+    Windows Forms' `AdjustFormScrollbars`. Called with false, it hides both
+    bars, stops any smooth scroll and returns the position to the origin,
+    calling `on_scroll_position_changed` when the position moved. With true
+    the base does nothing; layout shows the bars the content needs.
+scroll_to_control
+    Windows Forms' `ScrollToControl`: the scroll position that brings a
+    descendant, plus `auto_scroll_margin`, into the viewport by the
+    shortest move, less the descendant's `auto_scroll_offset`, and never
+    negative. It changes nothing; `scroll_control_into_view` applies it. A
+    detached tree is measured by requested bounds. Override to choose
+    another position.
+set_display_rect_location
+    Windows Forms' `SetDisplayRectLocation`: places the display rectangle's
+    origin at a location, which scrolls to its negation, clamped to zero
+    and to the reachable range. Throws `std::invalid_argument` for a
+    location that is not finite.
+scrollable_control_property_entries
+    The property table of `ScrollableControl`: `Control`'s 42 entries, then
+    its own five. A derived type joins its table after it.
 
 See Also
 --------
@@ -142,7 +176,7 @@ arranged bounds move, so repeated layouts never drift. Docked children are
 placed inside the viewport and do not scroll.
 
 The bars are drawn over the control, 16 logical pixels thick, in the theme's
-colours, and children are painted and hit-tested only inside
+colors, and children are painted and hit-tested only inside
 `viewport_rectangle`, so nothing covers the bars. No bar is visible before
 the first layout, so a `scroll_to` before then has nothing to move.
 

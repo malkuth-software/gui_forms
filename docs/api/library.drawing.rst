@@ -7,8 +7,23 @@ Drawing
 
 The renderer-neutral drawing vocabulary: bitmaps, brushes, paths, painters, framebuffers and live surfaces.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`HostedClient <gui_forms::HostedClient>`
+     - The child program's end of GUI.Forms hosted content: it receives frame slots and input from the parent window and publishes frames back.
+   * - :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>`
+     - An offscreen drawing target made by the window's renderer, with its own painter and pixels.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.HostedClient
+   generated/gui_forms.PaintFramebuffer
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
@@ -27,7 +42,7 @@ Types
    * - :cpp:class:`BrushSnapshot <gui_drawing::BrushSnapshot>`
      - BrushSnapshot is the complete renderer-neutral union record for solid, hatch, gradient, path-gradient, or texture recipes.
    * - :cpp:class:`BundledFontFace <gui_drawing::BundledFontFace>`
-     -  
+     - One face of a bundled font family, from the font substitution table built from ``assets/fonts/font-substitution.json``: the ``family``, the face's ``style`` (regular, bold, italic, bold italic), and the face ``file`` name inside the bundled font directory.
    * - :cpp:class:`CheckerBrush <gui_drawing::CheckerBrush>`
      - An alpha checkerboard brush (piece C7): square cells ``cell_size`` units wide in the recorder's coordinates, alternating ``first`` and ``second``, with the corner of a ``first`` cell at the coordinate origin, so the pattern stays put as the filled shape moves.
    * - :cpp:class:`Color <gui_drawing::Color>`
@@ -91,7 +106,7 @@ Types
    * - :cpp:class:`FontSnapshot <gui_drawing::FontSnapshot>`
      - FontSnapshot carries family, size, style bits, unit, and charset without a platform font handle.
    * - :cpp:class:`FontSubstitution <gui_drawing::FontSubstitution>`
-     -  
+     - One row of the font substitution table (``font_substitutions()``): the ``requested`` family name, matched ignoring ASCII case; the bundled ``family`` that answers it; whether the row is a substitution, an alias of one or a CSS generic name (``source``); how close the substitute is (``mapping``: metric-compatible or nearest); the substitution whose measurement it shares (``measured_as``); and the path of the measurement reports that justify its class (``evidence``).
    * - :cpp:class:`GraphicsPath <gui_drawing::GraphicsPath>`
      - GraphicsPath is a bounded retained vector-geometry state machine with explicit figure boundaries, line/quadratic/cubic/polygon/rectangle/ellipse/arc/pie vocabulary, affine transformation, hit testing, cloning, bounds, and immutable snapshots.
    * - :cpp:class:`GraphicsRecorder <gui_drawing::GraphicsRecorder>`
@@ -106,8 +121,6 @@ Types
      - A world-aligned grid for GraphicsRecorder::fill_grid_pattern: lines ``spacing`` apart through ``origin`` (the recorder's coordinates), every ``major_every``-th line from the origin in ``major``, the rest in ``minor``, each ``line_width`` wide.
    * - :cpp:class:`HatchBrush <gui_drawing::HatchBrush>`
      - HatchBrush retains one validated hatch vocabulary value plus foreground/background colors.
-   * - :cpp:class:`HostedClient <gui_forms::HostedClient>`
-     -  
    * - :cpp:class:`HostedClientInput <gui_forms::HostedClientInput>`
      - One input event the parent forwarded.
    * - :cpp:class:`HostedConfigureRecord <gui_forms::HostedConfigureRecord>`
@@ -115,7 +128,7 @@ Types
    * - :cpp:class:`HostedContent <gui_forms::HostedContent>`
      - What make_hosted_content makes: the program to start on a ContentSurface, and the input channel to its process.
    * - :cpp:class:`HostedContentOptions <gui_forms::HostedContentOptions>`
-     -  
+     - What ``make_hosted_content`` starts: the ``executable`` by absolute path (never looked up on ``PATH``) and its ``arguments``; ``slot_bytes``, each shared frame slot's size (frames larger than a slot are refused); ``start_timeout``, how long the program may take to send its hello before it is ended as failed (5000 ms by default); and ``stop_grace``, how long a stopped program may take to exit before it is killed (100 ms by default; keep it below the surface's termination grace).
    * - :cpp:class:`HostedFrameRecord <gui_forms::HostedFrameRecord>`
      - A frame in a slot: its shape (as ContentFrame) and damage, in the slot's pixels from the slot's first byte.
    * - :cpp:class:`HostedFrameView <gui_forms::HostedFrameView>`
@@ -149,7 +162,7 @@ Types
    * - :cpp:class:`LivePacingPolicy <gui_forms::LivePacingPolicy>`
      - A producer's pacing and, under inventory pacing, how many frames it may have in flight beyond the one on the screen: 1 (two buffers) or 2 (three buffers, the default).
    * - :cpp:class:`LivePacingResult <gui_forms::LivePacingResult>`
-     -  
+     - What ``LiveSurfacePacer::plan`` and ``wait_for_frame`` decide: the ``outcome`` (render now as a ``frame``; render now on a ``deadline`` because the presenter did not show the last frame within one and a half refreshes; ``pending``, look again at ``wake_at``; or ``stopped``); the display time the next frame will be shown for (``frame_time``, which the producer's motion uses as its now); the presented generation; and, for a deadline, how many whole refreshes the presenter missed.
    * - :cpp:class:`LivePresentationRecord <gui_forms::LivePresentationRecord>`
      - What the presenter last reported for one surface (LiveSurface:: notify_presented).
    * - :cpp:class:`LiveSurfaceDescription <gui_forms::LiveSurfaceDescription>`
@@ -174,8 +187,6 @@ Types
      - Oklch carries perceptual lightness, nonnegative chroma, degree hue, and straight alpha.
    * - :cpp:class:`OklchGamutMapping <gui_drawing::OklchGamutMapping>`
      - OklchGamutMapping preserves requested and deterministic 24-iteration chroma-reduced OKLCH plus its committed sRGB conversion.
-   * - :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>`
-     - Offscreen instance of the host's renderer, made on the UI thread (SurfaceRoot::create_framebuffer).
    * - :cpp:class:`PathElement <gui_drawing::PathElement>`
      - PathElement is the closed storage record for one retained figure/path verb and its relevant points, bounds, and angles.
    * - :cpp:class:`PathFlattening <gui_drawing::PathFlattening>`
@@ -195,7 +206,7 @@ Types
    * - :cpp:class:`RadialGradientBrush <gui_drawing::RadialGradientBrush>`
      - A radial gradient (owner, 2026-11-16: added to the drawing table before the seal).
    * - :cpp:class:`RecorderRasterResult <gui_drawing::RecorderRasterResult>`
-     -  
+     - What ``execute_recorder`` returns: the ``status`` (executed, wrong thread, invalid argument, limit exceeded, out of memory, not available, internal error) and how many commands from ``first_command`` on were drawn into the bitmap.
    * - :cpp:class:`RectF <gui_drawing::RectF>`
      - RectF provides validated finite logical containment, intersection, union, translation, and inflation.
    * - :cpp:class:`RectI <gui_drawing::RectI>`
@@ -244,6 +255,8 @@ Types
    .. rubric:: Properties
 
    .. cpp:function:: bool borrows_memory() const
+
+      Whether the bitmap draws into caller memory it borrowed (``Bitmap::borrow``, such as a native DIB section's pixels) rather than pixels it owns. Throws ``std::logic_error`` off the owning thread or after disposal.
 
    .. cpp:function:: const std::byte* borrowed_memory() const
 
@@ -507,6 +520,8 @@ Types
 
    ``#include <gui_forms/drawing/font_substitution/font_substitution.hpp>`` (:src:`source <include/gui_forms/drawing/font_substitution/font_substitution.hpp>`)
 
+   One face of a bundled font family, from the font substitution table built from ``assets/fonts/font-substitution.json``: the ``family``, the face's ``style`` (regular, bold, italic, bold italic), and the face ``file`` name inside the bundled font directory. ``bundled_font_faces()`` lists them.
+
    .. cpp:member:: std::string_view family
 
    .. cpp:member:: FontFaceStyle style
@@ -534,6 +549,8 @@ Types
    .. rubric:: Extension points
 
    .. cpp:function:: BrushSnapshot snapshot() const override
+
+      Overrides ``Brush::snapshot``: Requires each subtype to return a complete backend-neutral brush recipe.
 
 .. cpp:namespace:: gui_drawing
 
@@ -646,10 +663,14 @@ Types
 
    .. cpp:function:: void set_interpolation_colors(const ColorBlend& blend)
 
+      Replaces the two-color blend with a multicolor one (Windows Forms ``InterpolationColors``): 2 to 4096 colors at strictly ascending positions that start at 0 and end at 1, position 0 at ``start_angle`` and 1 one full turn later. Throws ``std::invalid_argument`` for any other blend, ``std::logic_error`` off the owning thread or after disposal.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: BrushSnapshot snapshot() const override
+
+      Overrides ``Brush::snapshot``: Requires each subtype to return a complete backend-neutral brush recipe.
 
 .. cpp:namespace:: gui_forms
 
@@ -681,18 +702,22 @@ Types
 
    .. cpp:function:: const ContentFrameSink& sink() const noexcept
 
+      The sink the program publishes frames, heartbeats and semantics through. Valid for the duration of ``ContentProgram::run``, on its thread.
+
    .. cpp:function:: stxlib::StopToken stop_token() const noexcept
 
       Fires when the surface asks the program to stop (terminate, close, leaving the window, the surface's destruction).
 
    .. cpp:function:: bool stop_requested() const noexcept
 
+      Whether the surface has asked the program to stop (terminate, close, leaving the window, the surface's destruction).
+
 
    .. rubric:: Methods
 
    .. cpp:function:: ContentFrameSink& sink() noexcept
 
-      The program publishes through the non-const sink; readers that only inspect it take the const one.
+      The sink the program publishes frames, heartbeats and semantics through. Valid for the duration of ``ContentProgram::run``, on its thread.
 
    .. cpp:function:: ContentRequest wait_for_request(std::uint64_t seen_generation, std::chrono::milliseconds timeout) const
 
@@ -750,13 +775,19 @@ Types
 
    .. cpp:function:: bool revoked() const noexcept
 
+      Whether the surface has revoked the channel, or the sink is empty. A revoked sink reports :cpp:func:`revoked <gui_forms::ContentFrameSink::revoked>` from every publication and touches nothing the interface reads. Any thread.
+
    .. cpp:function:: stxlib::StopToken stop_token() const noexcept
 
       The cooperative stop of the content's operation: fires when the surface asks the content to stop (ContentSurface::terminate, its destruction, a ContentWorker's stop). Content polls it or waits on it; GUI.Forms never stops a thread any other way. An empty sink's token never fires.
 
    .. cpp:function:: bool stop_requested() const noexcept
 
+      Whether the surface has asked the content to stop (``ContentSurface::terminate``, the surface's destruction, a :cpp:class:`ContentWorker <gui_forms::ContentWorker>` stop). Content polls it or waits on ``stop_token()``. False for an empty sink. Any thread.
+
    .. cpp:function:: ContentSurfaceStatistics statistics() const noexcept
+
+      The channel's counts (:cpp:class:`ContentSurfaceStatistics <gui_forms::ContentSurfaceStatistics>`): frames published, refused and dropped, heartbeats, watchdog stale and recovery transitions, semantics published and refused, publications after revocation, and the newest refusal. Any thread.
 
 
    .. rubric:: Methods
@@ -832,6 +863,8 @@ Types
 
    .. cpp:function:: bool empty() const noexcept
 
+      Whether the width or the height is 0. Where a damage rectangle is expected, an empty rectangle names the whole frame.
+
    .. cpp:member:: std::uint32_t x
 
    .. cpp:member:: std::uint32_t y
@@ -853,6 +886,8 @@ Types
 
    .. cpp:function:: bool empty() const noexcept
 
+      Whether the width or the height is 0.
+
    .. cpp:member:: std::uint32_t width
 
    .. cpp:member:: std::uint32_t height
@@ -869,6 +904,8 @@ Types
    .. rubric:: Extension points
 
    .. cpp:function:: virtual void run(ContentContext& context) = 0
+
+      The content operation, run on the thread a :cpp:class:`ContentWorker <gui_forms::ContentWorker>` starts for it. Returns when the content is done or a stop is requested (``ContentContext::stop_requested``); an exception it throws ends the operation as failed, with the exception's text. The program object is destroyed on the same thread after ``run`` returns.
 
 .. cpp:namespace:: gui_forms
 
@@ -1021,11 +1058,19 @@ Types
 
    .. cpp:function:: FrameInterval interval() const noexcept
 
+      How long the activity count may stay still before content is stale. 0 disables the watchdog; any other value is at least 50 ms.
+
    .. cpp:function:: bool enabled() const noexcept
+
+      Whether the interval is nonzero.
 
    .. cpp:function:: bool watching() const noexcept
 
+      Whether the watchdog is between :cpp:func:`start <gui_forms::ContentWatchdog::start>` and :cpp:func:`stop <gui_forms::ContentWatchdog::stop>`; observations outside change nothing.
+
    .. cpp:function:: bool stale() const noexcept
+
+      Whether the last observation found no activity for longer than the interval. Cleared by :cpp:func:`start <gui_forms::ContentWatchdog::start>` and by an observation that sees the count move.
 
    .. cpp:function:: FrameTime deadline() const noexcept
 
@@ -1073,6 +1118,8 @@ Types
       Whether the program's thread has ended (finished or failed). Never blocks.
 
    .. cpp:function:: ContentWorkerState state() const noexcept
+
+      Where the worker is: running; finished (``run`` returned and the program was destroyed); failed (``run`` threw; ``failure()`` says what); or abandoned (a stop did not finish within its bounded wait, so the thread was detached and the channel revoked).
 
    .. cpp:function:: std::string failure() const
 
@@ -1409,6 +1456,8 @@ Types
 
    ``#include <gui_forms/drawing/font_substitution/font_substitution.hpp>`` (:src:`source <include/gui_forms/drawing/font_substitution/font_substitution.hpp>`)
 
+   One row of the font substitution table (``font_substitutions()``): the ``requested`` family name, matched ignoring ASCII case; the bundled ``family`` that answers it; whether the row is a substitution, an alias of one or a CSS generic name (``source``); how close the substitute is (``mapping``: metric-compatible or nearest); the substitution whose measurement it shares (``measured_as``); and the path of the measurement reports that justify its class (``evidence``). ``resolve_font_family`` reads the table.
+
    .. cpp:member:: std::string_view requested
 
       As written in the table; requests match it ignoring ASCII case.
@@ -1545,6 +1594,8 @@ Types
       Flattening: the path as polylines, every curve within ``tolerance`` of the polyline that replaces it. Provisional, in the drawing ABI's 1.1 (GD_ABI_VERSION_1_1, outside the sealed 1.0); the C ABI's graphics_path_flatten and C#'s GraphicsPath.Flatten are the same operation. ``tolerance`` is a distance in the path's own coordinate units (the units its points are stored in, after any transform()): no point of a curve, arc or ellipse lies farther than ``tolerance`` from its chords (up to rounding). A caller drawing the path at scale s passes the device tolerance divided by s. It must be positive and finite, else std::invalid_argument is thrown. Figures follow the raster's reading of the elements: a line, curve or arc that does not start where the figure stands starts a new figure (an arc joins it with a straight edge instead, as Windows Forms' AddArc does); start_figure ends the figure open, close_figure ends it closed; a rectangle (clockwise from its top-left corner) and an ellipse (clockwise from its right-middle point) are closed figures of their own. Arc angles are the ellipse's parameter angles in degrees, as the raster draws them, with the sweep held to one turn either way. Lines keep their end points; a curve's last point is its end point exactly. A figure of fewer than two points is left out. flattened_size returns the counts flatten would write (status complete or limit_exceeded). flatten fills ``points`` and ``figures``, which the caller owns and sizes, and returns what it wrote. When either array is smaller than needed it writes nothing and returns the counts needed with status storage_too_small. The chord counts are a function of the tolerance and each element's geometry alone, so the two calls agree.
 
    .. cpp:function:: PathFlattening flatten(double tolerance, std::span<PointF> points, std::span<FlattenedFigure> figures) const
+
+      Writes the path as polylines into the caller's ``points`` and ``figures``, every curve, arc and ellipse within ``tolerance`` (path units, positive and finite) of its chords. Returns the counts written and ``complete``; when either array is too small, writes nothing and returns the counts needed with ``storage_too_small``; past 16,777,216 points, writes nothing and returns ``limit_exceeded``. :cpp:func:`flattened_size <gui_drawing::GraphicsPath::flattened_size>` gives the counts first. Throws ``std::invalid_argument`` for a bad tolerance. Windows Forms ``GraphicsPath.Flatten`` flattens in place.
 
    .. cpp:member:: constexpr std::size_t maximum_elements
 
@@ -1882,70 +1933,6 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: HostedClient final
-
-   ``#include <gui_forms/content/hosted/hosted_client.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_client.hpp>`)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::uint32_t slot_count() const noexcept
-
-   .. cpp:function:: std::uint64_t slot_bytes() const noexcept
-
-   .. cpp:function:: HostedConfigureRecord request() const noexcept
-
-      The region's device size and scale as last configured (zero before the first configure).
-
-   .. cpp:function:: bool stop_requested() const noexcept
-
-   .. cpp:function:: bool connected() const noexcept
-
-   .. cpp:function:: std::int32_t channel_descriptor() const noexcept
-
-      The channel's descriptor, for tests that write bytes outside the protocol; -1 once closed, and always on Windows, which has channel_handle() instead. The client's io loop reads and writes it, so a program neither reads it nor waits on it; write() on it goes between the client's own sends.
-
-   .. cpp:function:: std::uintptr_t channel_handle() const noexcept
-
-      Windows: the channel's HANDLE value, for the same use; 0 once closed, and always elsewhere. It is the child end of a named pipe opened with FILE_FLAG_OVERLAPPED and served by the client's io loop through its completion port, so a WriteFile of one's own passes an OVERLAPPED whose hEvent has its low bit set (no completion packet reaches the loop).
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static std::unique_ptr<HostedClient> connect()
-
-      Connects to the parent the environment names, maps the frame region and sends hello. None when the process was not started as hosted content (the variables are missing or name no usable descriptors).
-
-   .. cpp:function:: bool pump(std::chrono::milliseconds timeout)
-
-      Waits up to ``timeout`` for parent messages and handles every one that arrived: configure updates request(), release frees a slot, input (key, text, pointer, focus) is queued for take_input, stop sets stop_requested(). Returns false once a stop was asked for or the channel closed or broke.
-
-   .. cpp:function:: stxlib::Optional<std::uint32_t> acquire_slot(std::chrono::milliseconds timeout)
-
-      A slot the parent has released, pumping up to ``timeout`` for one; none on timeout, stop or a closed channel.
-
-   .. cpp:function:: std::span<std::byte> slot_pixels(std::uint32_t slot) noexcept
-
-      The slot's writable bytes, slot_bytes() long, valid while the client lives. An empty span for a slot that does not exist.
-
-   .. cpp:function:: bool publish(const HostedFrameRecord& record)
-
-      Sends the frame in ``record.slot``; the slot is in use until the parent releases it. False when the slot is not one acquire_slot gave, or the channel is closed.
-
-   .. cpp:function:: bool heartbeat()
-
-   .. cpp:function:: bool publish_semantics(const ContentSemantics& semantics)
-
-   .. cpp:function:: bool goodbye()
-
-      Says the program is about to exit on its own.
-
-   .. cpp:function:: void take_input(std::vector<HostedClientInput>& out)
-
-      Moves the input received so far to the end of ``out``.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: HostedClientInput final
 
    ``#include <gui_forms/content/hosted/hosted_client.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_client.hpp>`)
@@ -2001,6 +1988,8 @@ Types
 .. cpp:struct:: HostedContentOptions final
 
    ``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
+
+   What ``make_hosted_content`` starts: the ``executable`` by absolute path (never looked up on ``PATH``) and its ``arguments``; ``slot_bytes``, each shared frame slot's size (frames larger than a slot are refused); ``start_timeout``, how long the program may take to send its hello before it is ended as failed (5000 ms by default); and ``stop_grace``, how long a stopped program may take to exit before it is killed (100 ms by default; keep it below the surface's termination grace).
 
    .. cpp:member:: FilePath executable
 
@@ -2410,6 +2399,8 @@ Types
 
    ``#include <gui_forms/live_surface/pacer/live_surface_pacer.hpp>`` (:src:`source <include/gui_forms/live_surface/pacer/live_surface_pacer.hpp>`)
 
+   What ``LiveSurfacePacer::plan`` and ``wait_for_frame`` decide: the ``outcome`` (render now as a ``frame``; render now on a ``deadline`` because the presenter did not show the last frame within one and a half refreshes; ``pending``, look again at ``wake_at``; or ``stopped``); the display time the next frame will be shown for (``frame_time``, which the producer's motion uses as its now); the presented generation; and, for a deadline, how many whole refreshes the presenter missed.
+
    .. cpp:member:: LivePacingOutcome outcome
 
       Default: ``{LivePacingOutcome::pending}``.
@@ -2560,6 +2551,8 @@ Types
 
    .. cpp:function:: bool is_idle() const noexcept
 
+      Whether the producer declared itself idle (``idle()``) and nothing has armed it since: :cpp:func:`plan <gui_forms::LiveSurfacePacer::plan>` then answers pending with no wake time and :cpp:func:`wait_for_frame <gui_forms::LiveSurfacePacer::wait_for_frame>` waits only for ``arm()`` or the stop. Any thread.
+
 
    .. rubric:: Methods
 
@@ -2580,6 +2573,8 @@ Types
       A producer with nothing armed and nothing dirty: plan answers pending with no wake time and wait_for_frame waits for arm() or stop. Any thread may arm(); it wakes a waiting producer.
 
    .. cpp:function:: void arm() noexcept
+
+      Ends the idle state and wakes a producer blocked in :cpp:func:`wait_for_frame <gui_forms::LiveSurfacePacer::wait_for_frame>`. The one member any thread may call.
 
 .. cpp:namespace:: gui_forms
 
@@ -2701,6 +2696,8 @@ Types
       Buffer age: the generation of the frame the candidate buffer holds (0 when it holds none of this configuration) and the newest generation published when the lease was taken. Pixels outside the damage published after held_generation(), up to latest_generation(), already equal the newest frame, so a producer that keeps what each publication changed copies only that instead of the whole frame. With preserve_published_contents, held_generation() equals latest_generation().
 
    .. cpp:function:: std::uint64_t latest_generation() const noexcept
+
+      The newest generation published on the surface when the lease was taken. Pixels outside the damage published after ``held_generation()``, up to this generation, already equal the newest frame, so a producer that tracks damage copies only that. Equal to ``held_generation()`` with ``preserve_published_contents``.
 
 
    .. rubric:: Methods
@@ -2864,31 +2861,6 @@ Types
 
    .. cpp:member:: SrgbConversion srgb
 
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: PaintFramebuffer
-
-   ``#include <gui_forms/paint_framebuffer.hpp>`` (:src:`source <include/gui_forms/paint_framebuffer.hpp>`)
-
-   Offscreen instance of the host's renderer, made on the UI thread (SurfaceRoot::create_framebuffer). One thread uses it at a time: the maker, or the one it hands it to whole, which then alone uses and destroys it (a sub-surface's thread, SubSurfaceConfiguration). Pixels are premultiplied sRGB BGRA8 on every host: blue, green, red and alpha bytes in memory order, the one format of every surface and raster. The buffer survives begin/end; callers may restore cached pixels before drawing damage. A painter and pixel span are borrowed only for this object's lifetime; pixels() is a borrowed view stamped by the framebuffer (an implementation lends it from a detail::BorrowLender it keeps), so the sanitizer tree reports a use after the framebuffer died.
-
-
-   .. rubric:: Extension points
-
-   .. cpp:function:: virtual bool begin(const ImageRegistry& images, Rect damage) = 0
-
-   .. cpp:function:: virtual void end() = 0
-
-   .. cpp:function:: virtual Painter& painter() noexcept = 0
-
-   .. cpp:function:: virtual BorrowedMutableSpan<std::byte> pixels() noexcept = 0
-
-   .. cpp:function:: virtual std::size_t row_bytes() const noexcept = 0
-
-   .. cpp:function:: virtual std::uint32_t width() const noexcept = 0
-
-   .. cpp:function:: virtual std::uint32_t height() const noexcept = 0
-
 .. cpp:namespace:: gui_drawing
 
 .. cpp:struct:: PathElement final
@@ -3031,6 +3003,8 @@ Types
 
    .. cpp:function:: void set_line_cap(LineCap cap)
 
+      Sets the shape of open line ends: flat (the default, ending at the end point), square (extended by half the width) or round. Throws ``std::invalid_argument`` for a value outside :cpp:enum:`LineCap <gui_drawing::LineCap>`.
+
    .. cpp:function:: void set_trim(double start, double end, double offset)
 
       Keeps only part of each path and ellipse the pen draws (draw_path, draw_ellipse; owner, 2026-11-16): ``start`` and ``end`` fractions of the figure's whole length, each in [0, 1] and in either order, and ``offset`` (finite) moving the kept part along it, wrapping across its start. The cut is the core's (gui_forms::trim_paint_path at gui_forms::stroke_trim_tolerance), so the raster executor and a Painter replay keep the same sub-path. Start 0 and end 1 keep the whole figure, as before. Rectangles, lines and polylines draw whole. Throws std::invalid_argument, changing nothing, for a value out of range or not finite.
@@ -3137,6 +3111,8 @@ Types
 
    .. cpp:function:: void set_interpolation_colors(const ColorBlend& blend)
 
+      Replaces the center-to-edge blend with a multicolor one (Windows Forms ``InterpolationColors``): 2 to 4096 colors at strictly ascending positions that start at 0 (the center, or the focus once set) and end at 1 (the edge). Throws ``std::invalid_argument`` for any other blend, ``std::logic_error`` off the owning thread or after disposal.
+
    .. cpp:function:: void set_focus(PointF focus)
 
       Moves position 0 to ``focus``, which must lie strictly inside the circle or ellipse (std::invalid_argument otherwise; the brush is unchanged).
@@ -3147,16 +3123,22 @@ Types
 
    .. cpp:function:: void set_wrap_mode(WrapMode mode)
 
+      Sets how the blend continues past position 1: tile repeats it, the three flip modes reflect it, clamp (the default) holds its last color. Throws ``std::invalid_argument`` for a value outside :cpp:enum:`WrapMode <gui_drawing::WrapMode>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: BrushSnapshot snapshot() const override
+
+      Overrides ``Brush::snapshot``: Requires each subtype to return a complete backend-neutral brush recipe.
 
 .. cpp:namespace:: gui_drawing
 
 .. cpp:struct:: RecorderRasterResult final
 
    ``#include <gui_forms/drawing/recorder_raster/recorder_raster.hpp>`` (:src:`source <include/gui_forms/drawing/recorder_raster/recorder_raster.hpp>`)
+
+   What ``execute_recorder`` returns: the ``status`` (executed, wrong thread, invalid argument, limit exceeded, out of memory, not available, internal error) and how many commands from ``first_command`` on were drawn into the bitmap.
 
    .. cpp:member:: RecorderRasterStatus status
 

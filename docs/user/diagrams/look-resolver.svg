@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 958" width="680" height="958" font-family="Portsmouth, sans-serif" role="img" aria-label="GUI.Forms resolver: what it reads, and the resolved state it renews"><defs><marker id="a9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs><rect width="680" height="958" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms resolver: the state it renews</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Every line starts at whoever names and ends at what it names. Solid: writes or</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">creates. Dashed: reads. Stores (rule tables, Record, resolved state) name nothing.</text>
+<rect x="20" y="98.0" width="640" height="88.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="120.0" font-size="14" fill="#1f2328" font-weight="700">SPECIFICATION</text>
+<text x="32.0" y="138.0" font-size="14" fill="#57606a">the theme, compiled</text>
+<rect x="448.0" y="126.0" width="200.0" height="48.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="548.0" y="146.0" font-size="14" fill="#9a6700" text-anchor="middle" font-weight="700">rule tables</text>
+<text x="548.0" y="164.0" font-size="14" fill="#57606a" text-anchor="middle">compiled, per part</text>
+<rect x="20" y="226.0" width="640" height="114.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="248.0" font-size="14" fill="#1f2328" font-weight="700">INSTANTIATION</text>
+<rect x="32.0" y="262.0" width="228.0" height="66.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="146.0" y="282.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">WINDOW, its root</text>
+<text x="146.0" y="300.0" font-size="14" fill="#57606a" text-anchor="middle">theme in force, media facts,</text>
+<text x="146.0" y="318.0" font-size="14" fill="#57606a" text-anchor="middle">activity, scale; settles</text>
+<rect x="400.0" y="262.0" width="228.0" height="66.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="514.0" y="282.0" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">CONTROL</text>
+<text x="514.0" y="300.0" font-size="14" fill="#57606a" text-anchor="middle">anatomy, parts, states,</text>
+<text x="514.0" y="318.0" font-size="14" fill="#57606a" text-anchor="middle">values, its own logic</text>
+<rect x="20" y="434.0" width="640" height="214.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="456.0" font-size="14" fill="#1f2328" font-weight="700">RESOLVED STATE</text>
+<rect x="222.0" y="480.0" width="236.0" height="156.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="340.0" y="500.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">style place · recipe per</text>
+<text x="340.0" y="518.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">part and state · plan per</text>
+<text x="340.0" y="536.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">part · font · clarity ·</text>
+<text x="340.0" y="554.0" font-size="14" fill="#8250df" text-anchor="middle" font-weight="700">activity reading</text>
+<text x="340.0" y="572.0" font-size="14" fill="#57606a" text-anchor="middle">reached through</text>
+<text x="340.0" y="590.0" font-size="14" fill="#57606a" text-anchor="middle">product::part_recipe,</text>
+<text x="340.0" y="608.0" font-size="14" fill="#57606a" text-anchor="middle">part_plan, part_font,</text>
+<text x="340.0" y="626.0" font-size="14" fill="#57606a" text-anchor="middle">canvas_look</text>
+<rect x="20" y="692.0" width="640" height="142.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="714.0" font-size="14" fill="#1f2328" font-weight="700">ACCUMULATION</text>
+<rect x="222.0" y="738.0" width="236.0" height="84.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="340.0" y="758.0" font-size="14" fill="#9a6700" text-anchor="middle" font-weight="700">RESOLVER</text>
+<text x="340.0" y="776.0" font-size="14" fill="#57606a" text-anchor="middle">oversees state update</text>
+<text x="340.0" y="794.0" font-size="14" fill="#57606a" text-anchor="middle">transparent state engine:</text>
+<text x="340.0" y="812.0" font-size="14" fill="#57606a" text-anchor="middle">renews what others query</text>
+<polyline points="222.0,780.0 180.0,780.0 180.0,328.0" fill="none" stroke="#9a6700" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a9a6700)"/>
+<rect x="35.5" y="486.0" width="139.5" height="17" fill="#f6f8fa"/>
+<text x="172.0" y="498.0" font-size="14" fill="#9a6700" text-anchor="end">reads media facts,</text>
+<rect x="69.4" y="504.0" width="105.6" height="17" fill="#f6f8fa"/>
+<text x="172.0" y="516.0" font-size="14" fill="#9a6700" text-anchor="end">activity, text</text>
+<rect x="58.5" y="522.0" width="116.5" height="17" fill="#f6f8fa"/>
+<text x="172.0" y="534.0" font-size="14" fill="#9a6700" text-anchor="end">scale, theme in</text>
+<rect x="132.0" y="540.0" width="43.0" height="17" fill="#f6f8fa"/>
+<text x="172.0" y="552.0" font-size="14" fill="#9a6700" text-anchor="end">force</text>
+<polyline points="458.0,768.0 598.0,768.0 598.0,328.0" fill="none" stroke="#9a6700" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a9a6700)"/>
+<rect x="517.4" y="486.0" width="75.6" height="17" fill="#f6f8fa"/>
+<text x="590.0" y="498.0" font-size="14" fill="#9a6700" text-anchor="end">reads own</text>
+<rect x="484.6" y="504.0" width="108.4" height="17" fill="#f6f8fa"/>
+<text x="590.0" y="516.0" font-size="14" fill="#9a6700" text-anchor="end">facts, content</text>
+<rect x="497.6" y="522.0" width="95.4" height="17" fill="#f6f8fa"/>
+<text x="590.0" y="534.0" font-size="14" fill="#9a6700" text-anchor="end">marks, place</text>
+<rect x="472.1" y="540.0" width="120.9" height="17" fill="#f6f8fa"/>
+<text x="590.0" y="552.0" font-size="14" fill="#9a6700" text-anchor="end">among ancestors</text>
+<polyline points="458.0,792.0 652.0,792.0 652.0,150.0 648.0,150.0" fill="none" stroke="#9a6700" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a9a6700)"/>
+<rect x="427.4" y="199.0" width="219.6" height="17" fill="#ffffff"/>
+<text x="644.0" y="211.0" font-size="14" fill="#9a6700" text-anchor="end">reads rules, in cascade order</text>
+<polyline points="340.0,738.0 340.0,636.0" fill="none" stroke="#9a6700" stroke-width="1.6" marker-end="url(#a9a6700)"/>
+<rect x="347.0" y="663.0" width="128.6" height="17" fill="#ffffff"/>
+<text x="350.0" y="675.0" font-size="14" fill="#9a6700" font-weight="700">writes (renews)</text>
+<polyline points="236.0,328.0 236.0,480.0" fill="none" stroke="#1f2328" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a1f2328)"/>
+<rect x="243.0" y="348.0" width="107.7" height="17" fill="#ffffff"/>
+<text x="246.0" y="360.0" font-size="14" fill="#1f2328">reads activity</text>
+<rect x="243.0" y="366.0" width="128.5" height="17" fill="#ffffff"/>
+<text x="246.0" y="378.0" font-size="14" fill="#1f2328">reading at settle</text>
+<polyline points="434.0,328.0 434.0,480.0" fill="none" stroke="#0b57d0" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a0b57d0)"/>
+<rect x="441.0" y="348.0" width="109.4" height="17" fill="#ffffff"/>
+<text x="444.0" y="360.0" font-size="14" fill="#0b57d0">reads recipes,</text>
+<rect x="441.0" y="366.0" width="121.3" height="17" fill="#ffffff"/>
+<text x="444.0" y="378.0" font-size="14" fill="#0b57d0">plans, fonts for</text>
+<rect x="441.0" y="384.0" width="103.2" height="17" fill="#ffffff"/>
+<text x="444.0" y="396.0" font-size="14" fill="#0b57d0">its parts: its</text>
+<rect x="441.0" y="402.0" width="116.3" height="17" fill="#ffffff"/>
+<text x="444.0" y="414.0" font-size="14" fill="#0b57d0">look, only here</text>
+<text x="20.0" y="862.0" font-size="14" fill="#57606a">Resolved state is kept per control in its Record: tracker storage, ranked above</text>
+<text x="20.0" y="880.0" font-size="14" fill="#57606a">control. Data returns to a control without the control depending on resolver: results</text>
+<text x="20.0" y="898.0" font-size="14" fill="#57606a">are written into its Record and read from there. product:: calls are declared beside</text>
+<text x="20.0" y="916.0" font-size="14" fill="#57606a">Control and defined in resolver code.</text>
+<text x="20.0" y="940.0" font-size="14" fill="#57606a">Accumulation is part of no visible structure; it may name every layer above.</text>
+</svg>

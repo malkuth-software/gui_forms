@@ -5,7 +5,7 @@
 Pages
 =====
 
-The renderer-free page model shared by page strips, page views and docking stacks: stable page identities, order with a pinned group, cancellable selection, activation history, batches, and moving a page with its content between sets.
+The renderer-free page model shared by page strips, page views and docking stacks: stable page identities, order with a pinned group, cancelable selection, activation history, batches, and moving a page with its content between sets.
 
 .. list-table::
    :class: autosummary longtable
@@ -45,9 +45,9 @@ Related types
    * - :cpp:class:`PageSetChange <gui_forms::PageSetChange>`
      - Raised after pages entered, left, moved or changed.
    * - :cpp:class:`PageSetLimits <gui_forms::PageSetLimits>`
-     -  
+     - The capacity bounds of a :cpp:class:`PageSet <gui_forms::PageSet>`: ``default_capacity``, 256 pages, and ``maximum_capacity``, 4096 pages.
    * - :cpp:class:`PageSetOptions <gui_forms::PageSetOptions>`
-     -  
+     - How a :cpp:class:`PageSet <gui_forms::PageSet>` is made: which page is selected after the selected page leaves (``fallback``: the neighbor that took its position, else the one before it; or the most recently activated page), whether pinned pages are allowed (off by default), and the ``capacity``, 1 to 4096 pages (256 by default); an insert or put past it is refused with ``capacity_reached``.
    * - :cpp:class:`PageTakeResult <gui_forms::PageTakeResult>`
      - The result of ``PageSet::take``: on success the page with its content; on a refusal an empty page and the reason.
    * - :cpp:class:`TakenPage <gui_forms::TakenPage>`
@@ -84,7 +84,11 @@ Related types
 
    .. cpp:function:: static PagePlacement end_of_group() noexcept
 
+      The placement that appends the page to its own group: the pinned group for a pinned page, the ordinary pages otherwise.
+
    .. cpp:function:: static PagePlacement at(PagePosition position) noexcept
+
+      The placement that puts the page at ``position`` after the edit; the position must lie inside the page's group.
 
    .. cpp:member:: Kind kind
 
@@ -180,6 +184,8 @@ Related types
 
    .. cpp:function:: void close()
 
+      Closes the batch. Closing the outermost batch publishes one ``pages_changed`` when any edit applied and one ``selected_page_changed`` when the selection ends on another page than it began. A ``std::exception`` a handler throws reaches the caller; the edits stand and the set stays usable. A second call does nothing. Prefer it to the destructor where a handler may throw: an exception during the destructor's publication ends the process.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PageSetChange final
@@ -218,6 +224,8 @@ Related types
 
    ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
 
+   The capacity bounds of a :cpp:class:`PageSet <gui_forms::PageSet>`: ``default_capacity``, 256 pages, and ``maximum_capacity``, 4096 pages.
+
    .. cpp:member:: constexpr std::size_t default_capacity
 
       Default: ``256U``.
@@ -231,6 +239,8 @@ Related types
 .. cpp:struct:: PageSetOptions final
 
    ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
+
+   How a :cpp:class:`PageSet <gui_forms::PageSet>` is made: which page is selected after the selected page leaves (``fallback``: the neighbor that took its position, else the one before it; or the most recently activated page), whether pinned pages are allowed (off by default), and the ``capacity``, 1 to 4096 pages (256 by default); an insert or put past it is refused with ``capacity_reached``.
 
    .. cpp:member:: PageSelectionFallback fallback
 

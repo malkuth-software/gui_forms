@@ -29,10 +29,16 @@ image_index : default ``-1``
     index past the list's end, shows no image. Throws `std::out_of_range`
     below ``-1``.
 
+Methods
+-------
+tab_page_property_entries
+    The property table of `TabPage`: `Panel`'s entries, then its own one,
+    `text`.
+
 See Also
 --------
 TabControl : The control that holds and selects pages.
-Panel : The container behaviour a page inherits.
+Panel : The container behavior a page inherits.
 
 Notes
 -----
@@ -67,4 +73,4 @@ A page whose content scrolls when the tab control is too small for it:
    (*fonts).add_child(sample);
    (*fonts).auto_scroll = true;   // scroll the page, not the tab control
    (*tabs).add_page(fonts);
-   (*fonts).text = "Fonts and colours";   // the tab shows the new caption
+   (*fonts).text = "Fonts and colors";   // the tab shows the new caption

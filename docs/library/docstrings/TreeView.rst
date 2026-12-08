@@ -1,4 +1,4 @@
-A hierarchy of labelled items that the user expands, collapses and selects.
+A hierarchy of labeled items that the user expands, collapses and selects.
 
 A tree view shows nested items, such as folders, one row each, indented by
 depth. Expandable rows show an expander arrow; clicking it, or pressing
@@ -64,6 +64,16 @@ image_list
     alive and, while the tree is in a window, belong to that window, or
     `std::invalid_argument` is thrown; attaching the tree to a different
     window later throws `std::logic_error`.
+parts
+    The tree's parts and where they lie, in local coordinates after layout:
+    ``scrollable``, `ScrollableControl`'s parts; ``face`` and ``edge``,
+    `Panel`'s (the edge only while a border style is set); and ``content``,
+    the rows' area, 2 units inside the bounds.
+realized_items
+    The rows the tree shows, top to bottom, with the one row past them that
+    paint realizes: each row's model index, its stable ID, its parts
+    (``row``, ``expander``, ``icon``, ``label`` and ``row_focus``) and its
+    states (`selected`, `hot`, `current`, `open`, `closed` and `disabled`).
 
 Events
 ------

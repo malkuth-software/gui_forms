@@ -113,7 +113,7 @@ gui_forms::OpenFileDialog
       :widths: 35 65
 
       * - :cpp:func:`show_dialog <gui_forms::OpenFileDialog::show_dialog>`
-        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user accepted and no :cpp:func:`file_ok <gui_forms::OpenFileDialog::file_ok>` handler cancelled, ``cancel`` when the user cancelled, ``none`` when the dialog could not be shown.
+        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user accepted and no :cpp:func:`file_ok <gui_forms::OpenFileDialog::file_ok>` handler canceled, ``cancel`` when the user canceled, ``none`` when the dialog could not be shown.
       * - :cpp:func:`reset <gui_forms::OpenFileDialog::reset>`
         - Restores every setting to its default and forgets the chosen paths.
 
@@ -258,8 +258,8 @@ gui_forms::OpenFileDialog
    .. cpp:function:: DialogResult show_dialog(Window& owner)
 
       Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the
-      user accepted and no :cpp:func:`file_ok <gui_forms::OpenFileDialog::file_ok>` handler cancelled, ``cancel`` when the
-      user cancelled, ``none`` when the dialog could not be shown. Throws
+      user accepted and no :cpp:func:`file_ok <gui_forms::OpenFileDialog::file_ok>` handler canceled, ``cancel`` when the
+      user canceled, ``none`` when the dialog could not be shown. Throws
       ``std::logic_error`` for a disposed dialog, for one already showing, and
       off the window's UI thread.
 
@@ -274,9 +274,11 @@ gui_forms::OpenFileDialog
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 11 supported, 0 deferred, 0 excluded, 6 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 11 supported, 3 deferred, 2 excluded, 1 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -294,11 +296,11 @@ Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 1
    * - property
      - ``Multiselect``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ReadOnlyChecked``
      - none
-     - unclassified (unmatched)
+     - deferred: The open dialog has no read-only check box; the host dialog request has no field for one.
    * - property
      - ``SafeFileName``
      - ``safe_file_name``
@@ -310,19 +312,19 @@ Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 1
    * - property
      - ``SelectReadOnly``
      - none
-     - unclassified (unmatched)
+     - deferred: The host open dialog request has no field for refusing read-only files.
    * - property
      - ``ShowPreview``
      - none
-     - unclassified (unmatched)
+     - excluded: An option of the Windows \`IFileDialog\` only, with no counterpart in the other hosts' dialogs.
    * - property
      - ``ShowReadOnly``
      - none
-     - unclassified (unmatched)
+     - deferred: The open dialog has no read-only check box; the host dialog request has no field for one.
    * - method
      - ``OpenFile``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms reads no files for the program; open the chosen path with the program's own file code.
    * - property
      - ``FileDialog.FileNames``
      - ``file_names``

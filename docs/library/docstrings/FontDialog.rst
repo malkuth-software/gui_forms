@@ -51,6 +51,12 @@ cancel_button
     The Cancel button: closes and keeps `font`.
 apply_button
     The Apply button: takes the selection as `font` and raises `apply`.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, the `ScrollableControl` parts; `face`, the
+    client rectangle; `title`, the title line; `preview_well`, the sample's
+    sunken box; and `preview_text`, the sample text inside it, inset 8 by 4
+    units at text scale 1. They follow the last arrangement.
 
 Events
 ------
@@ -64,7 +70,7 @@ closed
 Methods
 -------
 show
-    Opens the dialog centred over the owner's window, above a layer that
+    Opens the dialog centered over the owner's window, above a layer that
     takes presses outside it, and holds the keyboard focus inside it until it
     closes. The controls start from `font`. Returns false when the owner is
     not attached or the dialog already has a parent (it is placed in a
@@ -91,8 +97,8 @@ style for the control role. Faces have regular and bold weights only.
 
 Windows Forms members with no meaning here are left out rather than faked:
 the script list (`FontRole` faces cover their scripts through fallback
-faces), effects (strikeout and underline: `FontSpec` has neither), colour
-(text colour belongs to the theme), fixed-pitch-only and vector-only
+faces), effects (strikeout and underline: `FontSpec` has neither), color
+(text color belongs to the theme), fixed-pitch-only and vector-only
 filters, and the choice of arbitrary installed fonts.
 
 Placed in a layout instead of shown, the dialog still works: OK and Cancel

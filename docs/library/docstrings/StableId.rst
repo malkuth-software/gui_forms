@@ -24,6 +24,10 @@ value
     built at run time is checked when the ID is constructed and throws
     `std::invalid_argument` when it breaks the rule (`valid_stable_id`). A
     bare `const char*` is refused at compile time; wrap it in `std::string`.
+literal
+    A string literal, through `StableIdLiteral`: checked when the program is
+    compiled, so an invalid literal fails to compile, and borrowed from the
+    literal's static storage.
 
 Properties
 ----------

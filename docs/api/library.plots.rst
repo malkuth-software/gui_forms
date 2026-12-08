@@ -7,17 +7,35 @@ Plots
 
 The plots package's primitives in ``GUIForms::PlotPrimitives``: bulk series columns and leased views, the ring channel, scales, ticks, axes, the plot transform, envelope decimation, colormaps, picking, the view and gesture model, legend layout, signal programs and the batched mark painters.
 
-Types
------
+.. list-table::
+   :class: autosummary longtable
+   :widths: 35 65
+
+   * - :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>`
+     - A retained 3D plot: surfaces, lines and scatters in a box, with a camera, drawn on the CPU into a premultiplied BGRA8 picture.
+   * - :cpp:class:`PlotTransform <gui_forms::plots::PlotTransform>`
+     - The mapping from data values to painter coordinates over one plot rectangle, made from an x axis and a y axis.
+   * - :cpp:class:`PlotViewModel <gui_forms::plots::PlotViewModel>`
+     - The view and gesture state of a plot: its axes and their visible ranges, the plot rectangle, the gesture in progress and the query selection.
+
+.. toctree::
+   :hidden:
+
+   generated/gui_forms.plots.Plot3DScene
+   generated/gui_forms.plots.PlotTransform
+   generated/gui_forms.plots.PlotViewModel
+
+Related types
+-------------
 
 .. list-table::
    :class: autosummary longtable
    :widths: 35 65
 
    * - :cpp:class:`AnnotationRequest <gui_forms::plots::AnnotationRequest>`
-     -  
+     - One label for ``layout_annotations`` to place: its ``anchor``, a data point already mapped to logical device coordinates, and its ``size``.
    * - :cpp:class:`Axis <gui_forms::plots::Axis>`
-     -  
+     - One plot axis: its scale ``kind``, its visible ``range`` in data units (always minimum below maximum), the ``side`` it is drawn on, whether it is ``inverted`` (the device direction flipped), which ends are locked against pan and zoom, when it fits its range to the data, its follow-tail setting, and symlog's linear width.
    * - :cpp:class:`AxisFollow <gui_forms::plots::AxisFollow>`
      - A follow-tail axis keeps its maximum on the newest data and its extent at ``span`` (scrolling time); the user's pan stops it until a fit or End.
    * - :cpp:class:`AxisLink <gui_forms::plots::AxisLink>`
@@ -25,7 +43,7 @@ Types
    * - :cpp:class:`BinSpec <gui_forms::plots::BinSpec>`
      - Fixed bins over [minimum, maximum]: ``count`` bins of equal width, right-open except the last, which is closed.
    * - :cpp:class:`BinTally <gui_forms::plots::BinTally>`
-     -  
+     - What one binning call counted: the values placed in bins (``binned``), the NaN values (``gaps``), and the values ``below`` and ``above`` the bin range.
    * - :cpp:class:`BorrowedSeries <gui_forms::plots::BorrowedSeries>`
      - A reader's borrowed series: a validated view and the lease it is read under.
    * - :cpp:class:`ChirpSignal <gui_forms::plots::ChirpSignal>`
@@ -33,9 +51,9 @@ Types
    * - :cpp:class:`CivilTime <gui_forms::plots::CivilTime>`
      - A calendar date and time in UTC from seconds since the Unix epoch (the proleptic Gregorian calendar; Howard Hinnant's days-from-civil in integers), and back.
    * - :cpp:class:`Colormap <gui_forms::plots::Colormap>`
-     -  
+     - A value mapping data to colors.
    * - :cpp:class:`ColormapStop <gui_forms::plots::ColormapStop>`
-     -  
+     - One stop of a :cpp:class:`Colormap <gui_forms::plots::Colormap>`: its ``offset`` from 0 to 1 (ignored by a qualitative map) and its ``color``.
    * - :cpp:class:`ColumnSamples <gui_forms::plots::ColumnSamples>`
      - x and y from two columns' spans of equal length.
    * - :cpp:class:`DecimationStatistics <gui_forms::plots::DecimationStatistics>`
@@ -49,7 +67,7 @@ Types
    * - :cpp:class:`ElementSequence <gui_forms::plots::ElementSequence>`
      - An element's absolute sequence number: how many elements were ever written before it.
    * - :cpp:class:`EnvelopePyramid <gui_forms::plots::EnvelopePyramid>`
-     -  
+     - Min-max levels over a series' y values, so the envelope of any visible range costs O(columns × log n) instead of O(n).
    * - :cpp:class:`EstimatedLabelMetrics <gui_forms::plots::EstimatedLabelMetrics>`
      - Estimates a label's extent as ``advance`` per byte: deterministic, for headless tests and for vertical axes (pass the line height and 0 per byte through a fixed extent instead).
    * - :cpp:class:`ImplicitXSamples <gui_forms::plots::ImplicitXSamples>`
@@ -57,11 +75,11 @@ Types
    * - :cpp:class:`LegendEntryLayout <gui_forms::plots::LegendEntryLayout>`
      - One entry's laid-out geometry, in the plot's coordinates.
    * - :cpp:class:`LegendLayout <gui_forms::plots::LegendLayout>`
-     -  
+     - What ``layout_legend`` returns: the legend's ``frame`` in the plot's coordinates, empty when there are no entries, and the ``entry_count`` it laid out.
    * - :cpp:class:`LegendStyle <gui_forms::plots::LegendStyle>`
-     -  
+     - How a plot legend is laid out: its ``place`` (one of nine positions, top right by default), whether it sits ``inside`` the plot or beside the plot's side that the place names (center is always inside), whether entries flow vertically or horizontally, and its metrics in logical units: ``padding`` (6), ``swatch`` size (12), ``swatch_gap`` (6), ``entry_gap`` (4), ``line_height`` (16) and ``margin`` from the plot's edge (8).
    * - :cpp:class:`MajorTick <gui_forms::plots::MajorTick>`
-     -  
+     - One major tick of a :cpp:class:`TickSet <gui_forms::plots::TickSet>`: its data ``value``, its ``device`` coordinate along the axis, whether its label is shown after thinning (``labelled``), and its ``label``.
    * - :cpp:class:`MarkStatistics <gui_forms::plots::MarkStatistics>`
      - What one painter call drew.
    * - :cpp:class:`NoiseSignal <gui_forms::plots::NoiseSignal>`
@@ -69,13 +87,13 @@ Types
    * - :cpp:class:`OccupancyGrid <gui_forms::plots::OccupancyGrid>`
      - A device pixel grid over a plot, reused between frames (decimation stage 4).
    * - :cpp:class:`Oscillator <gui_forms::plots::Oscillator>`
-     -  
+     - One sine of an :cpp:class:`OscillatorBank <gui_forms::plots::OscillatorBank>`: its ``frequency`` in hertz, its ``amplitude``, and its ``phase`` in radians.
    * - :cpp:class:`OscillatorBank <gui_forms::plots::OscillatorBank>`
      - A sum of up to maximum_oscillators sines.
    * - :cpp:class:`PickResult <gui_forms::plots::PickResult>`
-     -  
+     - The element a :cpp:class:`SeriesPicker <gui_forms::plots::SeriesPicker>` query found: whether one was ``found``, its ``series`` and ``element`` index, its data ``x`` and ``y``, its ``device`` point, and its Euclidean ``distance`` from the query point in logical device units (infinity until found).
    * - :cpp:class:`Plot3DCamera <gui_forms::plots::Plot3DCamera>`
-     -  
+     - The camera of a :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>`, after matplotlib's: ``elevation``, ``azimuth`` and ``roll`` in degrees (30, -60 and 0 by default), the ``zoom`` (0.1 to 20), the ``target`` it turns about in box units, perspective or orthographic ``projection``, and perspective's ``focal_length`` (0.2 to 20; 1, the default, is a 90-degree field of view).
    * - :cpp:class:`Plot3DColors <gui_forms::plots::Plot3DColors>`
      - The colours the caller resolves from its theme: the panes (translucent, drawn over the caller's own background), the grid, the axis lines and ticks, and the series colours an item without its own colour takes in turn.
    * - :cpp:class:`Plot3DFrame <gui_forms::plots::Plot3DFrame>`
@@ -89,45 +107,39 @@ Types
    * - :cpp:class:`Plot3DLineSpec <gui_forms::plots::Plot3DLineSpec>`
      - A polyline through points (matplotlib's plot).
    * - :cpp:class:`Plot3DOptions <gui_forms::plots::Plot3DOptions>`
-     -  
+     - How a :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>` draws its box: the box's side ratios (``box_aspect``, positive; 4:4:3 by default), whether the back panes, grid and axes show, whether tick and axis labels face the screen or run along their axes, and the three axis titles.
    * - :cpp:class:`Plot3DScatterSpec <gui_forms::plots::Plot3DScatterSpec>`
      - Markers at points (matplotlib's scatter).
-   * - :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>`
-     -  
    * - :cpp:class:`Plot3DSurfaceSpec <gui_forms::plots::Plot3DSurfaceSpec>`
      - A surface over a grid (matplotlib's plot_surface).
    * - :cpp:class:`PlotDataBounds <gui_forms::plots::PlotDataBounds>`
      - The data extents fit() fits to: one range per axis, in model order; an invalid range leaves its axis as it is.
    * - :cpp:class:`PlotModifiers <gui_forms::plots::PlotModifiers>`
-     -  
+     - The modifier keys held during a plot input: ``shift``, ``control`` and ``alt``.
    * - :cpp:class:`PlotRange <gui_forms::plots::PlotRange>`
      - A closed interval of data values on one axis.
    * - :cpp:class:`PlotSelection <gui_forms::plots::PlotSelection>`
      - A rectangle in data units of the primary axes: the query selection.
-   * - :cpp:class:`PlotTransform <gui_forms::plots::PlotTransform>`
-     -  
    * - :cpp:class:`PlotTransformResult <gui_forms::plots::PlotTransformResult>`
-     -  
+     - What ``PlotTransform::make`` returned: the ``check`` (valid, an invalid x or y axis, or an invalid plot rectangle or scale) and the ``transform``.
    * - :cpp:class:`PlotViewChange <gui_forms::plots::PlotViewChange>`
      - What one input changed.
-   * - :cpp:class:`PlotViewModel <gui_forms::plots::PlotViewModel>`
-     -  
    * - :cpp:class:`PlotZone <gui_forms::plots::PlotZone>`
-     -  
+     - Where a plot pointer input happens: outside the plot, in the plot rectangle, or over one axis (``x_axis`` or ``y_axis``, with the axis's position in the model in ``axis``).
    * - :cpp:class:`RectPick <gui_forms::plots::RectPick>`
      - Whether ``device`` lies in ``rects`` (bars, heatmap cells); the first containing rectangle's index, or none.
    * - :cpp:class:`SawSignal <gui_forms::plots::SawSignal>`
-     -  
+     - A sawtooth signal program: ``offset + amplitude × (2f - 1)``, f being the fraction of the current cycle at ``frequency`` hertz, rising from -``amplitude`` to ``amplitude`` each cycle.
    * - :cpp:class:`Scale <gui_forms::plots::Scale>`
-     -  
+     - A value mapping data to device coordinates along one axis: its ``kind`` (linear, log10, symlog, time in seconds since 1970-01-01 UTC, or category positions), the data ``domain``, the device coordinates the domain's minimum and maximum map to (``device_start`` greater than ``device_end`` for an inverted or y axis), and symlog's linear width.
    * - :cpp:class:`ScaleMapping <gui_forms::plots::ScaleMapping>`
      - A validated scale, prepared for mapping.
    * - :cpp:class:`ScaleMappingResult <gui_forms::plots::ScaleMappingResult>`
-     -  
+     - What ``ScaleMapping::make`` returned: the ``check`` (valid, or why the scale cannot map) and the ``mapping``, which is the default linear mapping when the scale was refused.
    * - :cpp:class:`SeriesChannelStatistics <gui_forms::plots::SeriesChannelStatistics>`
      - Counters of one channel, read by either thread.
    * - :cpp:class:`SeriesColumn <gui_forms::plots::SeriesColumn>`
-     -  
+     - One bulk coordinate stream of a plot, owning its elements (``double``, ``float``, ``int32_t`` or ``int64_t``).
    * - :cpp:class:`SeriesDirtyRange <gui_forms::plots::SeriesDirtyRange>`
      - The sequence numbers an edit touched, half open: [first, end).
    * - :cpp:class:`SeriesIdentity <gui_forms::plots::SeriesIdentity>`
@@ -137,13 +149,13 @@ Types
    * - :cpp:class:`SeriesLeaseState <gui_forms::plots::SeriesLeaseState>`
      - The lease's shared state, between the owner's SeriesLease and the readers' handles.
    * - :cpp:class:`SeriesMarkPainter <gui_forms::plots::SeriesMarkPainter>`
-     -  
+     - The plot kinds' painters, each one batched :cpp:class:`Painter <gui_forms::Painter>` call per series per frame: lines and stairs (``stroke_polyline``, decimated by envelope or pyramid), scatter (``draw_markers``, thinned by occupancy past one point per device pixel), shaded bands (``fill_band``), bars and histograms (``fill_rects``), error bars, stems, infinite lines and grids (``stroke_segments``) and heatmaps (``fill_rects_each``).
    * - :cpp:class:`SeriesPicker <gui_forms::plots::SeriesPicker>`
-     -  
+     - Finds the element nearest a device point, for hover readout, crosshair snapping, legend highlight, selection and the accessible point cursor.
    * - :cpp:class:`SeriesPin <gui_forms::plots::SeriesPin>`
      - A pin held for one read of a borrowed series (one frame): ``held()`` is false when the lease was released (read nothing).
    * - :cpp:class:`SeriesRingChannel <gui_forms::plots::SeriesRingChannel>`
-     -  
+     - How a live plot's data crosses threads: one producer writes samples through a :cpp:class:`SeriesWriteLease <gui_forms::plots::SeriesWriteLease>`, and one consumer, the live plot's frame, copies the samples it has not seen into its own ring columns once per frame with ``consume``.
    * - :cpp:class:`SeriesSpans <gui_forms::plots::SeriesSpans>`
      - A column's live elements, oldest first: one span, or two for a wrapped ring (``first`` then ``second``).
    * - :cpp:class:`SeriesView <gui_forms::plots::SeriesView>`
@@ -163,15 +175,15 @@ Types
    * - :cpp:class:`SignalSink <gui_forms::plots::SignalSink>`
      - Where a program writes: fixed capacity, times in seconds from the program's start.
    * - :cpp:class:`SineSignal <gui_forms::plots::SineSignal>`
-     -  
+     - A sine signal program: ``offset + amplitude × sin(2π × frequency × t + phase)``, frequency in hertz and phase in radians, through STXlib's sine with the phase reduced to one cycle first.
    * - :cpp:class:`SquareSignal <gui_forms::plots::SquareSignal>`
-     -  
+     - A square-wave signal program: ``offset + amplitude`` for the first ``duty`` fraction of each cycle at ``frequency`` hertz, and ``offset - amplitude`` for the rest.
    * - :cpp:class:`TickLabel <gui_forms::plots::TickLabel>`
-     -  
+     - A tick's label text in fixed storage: at most 31 bytes of UTF-8 in ``bytes``, ``length`` of them live.
    * - :cpp:class:`TickLabelMetrics <gui_forms::plots::TickLabelMetrics>`
      - Measures labels for thinning: their extent along the axis in device units (a horizontal axis's widths, a vertical axis's line heights).
    * - :cpp:class:`TickRequest <gui_forms::plots::TickRequest>`
-     -  
+     - What ``generate_ticks`` is asked for: the fewest device units between two major ticks (``minimum_spacing``, 64), the fewest between two labels' facing edges (``label_gap``, 8), a category scale's names by position (borrowed for the call), and a linear scale's label form: plain numbers, or durations with ``unit_seconds`` seconds per axis unit, labeled in one SI unit chosen by the major step.
    * - :cpp:class:`TickSet <gui_forms::plots::TickSet>`
      - Caller-owned output of TickGenerator::generate: capacity fixed, live counts stated.
    * - :cpp:class:`ViewSamples <gui_forms::plots::ViewSamples>`
@@ -182,6 +194,8 @@ Types
 .. cpp:struct:: AnnotationRequest final
 
    ``#include <gui_forms/plots/plot_legend/plot_legend.hpp>`` (:src:`source <include/gui_forms/plots/plot_legend/plot_legend.hpp>`)
+
+   One label for ``layout_annotations`` to place: its ``anchor``, a data point already mapped to logical device coordinates, and its ``size``. The label tries above right, above left, below right and below left of the anchor, 4 units clear of it, clamped inside the plot, and takes the first placement that overlaps no label placed before it, else the first.
 
    .. cpp:member:: Point anchor
 
@@ -194,6 +208,8 @@ Types
 .. cpp:struct:: Axis final
 
    ``#include <gui_forms/plots/axis/axis.hpp>`` (:src:`source <include/gui_forms/plots/axis/axis.hpp>`)
+
+   One plot axis: its scale ``kind``, its visible ``range`` in data units (always minimum below maximum), the ``side`` it is drawn on, whether it is ``inverted`` (the device direction flipped), which ends are locked against pan and zoom, when it fits its range to the data, its follow-tail setting, and symlog's linear width. ``axis_scale`` turns it into the :cpp:class:`Scale <gui_forms::plots::Scale>` over a device interval; at most four axes of one orientation per plot.
 
    .. cpp:member:: ScaleKind kind
 
@@ -251,6 +267,8 @@ Types
 
    .. cpp:function:: PlotRange range() const noexcept
 
+      The range the linked axes share, in data units.
+
    .. cpp:function:: bool set_range(PlotRange range) noexcept
 
       Sets the shared range; an invalid range or an equal one changes nothing. Returns whether it changed.
@@ -282,6 +300,8 @@ Types
 .. cpp:struct:: BinTally final
 
    ``#include <gui_forms/plots/decimation/decimation.hpp>`` (:src:`source <include/gui_forms/plots/decimation/decimation.hpp>`)
+
+   What one binning call counted: the values placed in bins (``binned``), the NaN values (``gaps``), and the values ``below`` and ``above`` the bin range. ``refused`` is set, with nothing counted, when the bin spec has an empty or non-finite range or no bins, or the counts are shorter than the bin count.
 
    .. cpp:member:: std::uint64_t binned
 
@@ -317,9 +337,15 @@ Types
 
    .. cpp:function:: SeriesViewCheck check() const noexcept
 
+      Why the view did not validate, or :cpp:enumerator:`SeriesViewCheck::valid <gui_forms::plots::SeriesViewCheck::valid>`. A view that did not validate is kept empty.
+
    .. cpp:function:: const SeriesView<Element>& view() const noexcept
 
+      The validated view, empty when it did not validate.
+
    .. cpp:function:: const std::shared_ptr<SeriesLeaseState>& lease() const noexcept
+
+      The lease state the series is read under, shared by every copy.
 
 .. cpp:namespace:: gui_forms::plots
 
@@ -333,6 +359,8 @@ Types
    .. rubric:: Methods
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
+
+      Writes the frame's samples: ``amplitude × sin(2π × cycles)``, the frequency rising linearly from ``frequency`` to ``end_frequency`` over each sweep of ``sweep_seconds``, then restarting. Writes nothing for a sweep that is not positive or a frame outside the limits.
 
    .. cpp:member:: constexpr SignalDeclaration declaration
 
@@ -386,6 +414,8 @@ Types
 
    ``#include <gui_forms/plots/colormap/colormap.hpp>`` (:src:`source <include/gui_forms/plots/colormap/colormap.hpp>`)
 
+   A value mapping data to colors. A qualitative map gives value k its stop k, wrapping; a continuous map interpolates 2 to 16 stops at offsets from 0 to 1, in linear sRGB by default or in encoded sRGB (:cpp:enumerator:`ColormapSpace::srgb_encoded <gui_forms::plots::ColormapSpace::srgb_encoded>`, which the built-in viridis family uses). ``stop_count`` of the 16 ``stops`` are live, and ``gap_color`` is the color of NaN values. ``valid_colormap`` checks the limits, ``sample_colormap`` samples it, and ``built_in_colormap`` gives viridis, magma, inferno, plasma and the GUI.Forms default.
+
    .. cpp:member:: ColormapKind kind
 
       Default: ``{ColormapKind::continuous}``.
@@ -410,6 +440,8 @@ Types
 
    ``#include <gui_forms/plots/colormap/colormap.hpp>`` (:src:`source <include/gui_forms/plots/colormap/colormap.hpp>`)
 
+   One stop of a :cpp:class:`Colormap <gui_forms::plots::Colormap>`: its ``offset`` from 0 to 1 (ignored by a qualitative map) and its ``color``.
+
    .. cpp:member:: double offset
 
    .. cpp:member:: Color color
@@ -427,12 +459,18 @@ Types
 
    .. cpp:function:: std::size_t size() const noexcept
 
+      The number of samples: the shorter of the two columns' lengths.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: double x(std::size_t index) const noexcept
 
+      The x value of sample ``index`` as a double. ``index`` must be less than ``size()``.
+
    .. cpp:function:: double y(std::size_t index) const noexcept
+
+      The y value of sample ``index`` as a double. ``index`` must be less than ``size()``.
 
    .. cpp:member:: SeriesSpans<XElement> xs
 
@@ -491,6 +529,8 @@ Types
 
    .. cpp:function:: std::size_t count() const noexcept
 
+      How many elements the range holds: ``end - first``, or 0 when ``end`` is not past ``first``.
+
    .. cpp:member:: std::size_t first
 
    .. cpp:member:: std::size_t end
@@ -511,16 +551,22 @@ Types
 
    ``#include <gui_forms/plots/decimation/decimation.hpp>`` (:src:`source <include/gui_forms/plots/decimation/decimation.hpp>`)
 
+   Min-max levels over a series' y values, so the envelope of any visible range costs O(columns × log n) instead of O(n). Level 0's buckets hold 4 elements and each higher level joins two buckets of the level below; a bucket stores the element indices of its minimum and maximum, the earliest on ties. :cpp:func:`reserve <gui_forms::plots::EnvelopePyramid::reserve>` allocates once for a capacity; :cpp:func:`build <gui_forms::plots::EnvelopePyramid::build>` fills it in O(n), :cpp:func:`extend <gui_forms::plots::EnvelopePyramid::extend>` updates only the buckets of appended elements, and :cpp:func:`envelope <gui_forms::plots::EnvelopePyramid::envelope>` returns the same points as the linear envelope. A series with gaps, more elements than reserved, or more than 32-bit indices reach is declined, and the caller uses the linear envelope.
+
 
    .. rubric:: Properties
 
    .. cpp:function:: std::size_t size() const noexcept
+
+      How many elements the pyramid was built or extended over.
 
    .. cpp:function:: std::size_t capacity() const noexcept
 
       The elements reserve() made room for.
 
    .. cpp:function:: std::size_t level_count() const noexcept
+
+      How many levels hold at least one whole bucket for the current size; 0 after a refused build or :cpp:func:`reserve <gui_forms::plots::EnvelopePyramid::reserve>`.
 
 
    .. rubric:: Methods
@@ -547,6 +593,8 @@ Types
 
    .. cpp:function:: inline std::uint32_t maximum_index(std::size_t level, std::size_t bucket) const noexcept
 
+      The element index of the maximum of bucket ``bucket`` at ``level``, the earliest on ties. Neither argument is checked.
+
    .. cpp:function:: template <typename Source> DecimationStatistics envelope(const Source& source, ElementRange range, const PlotTransform& transform, std::span<Point> out) const noexcept
 
       The envelope of ``range``, as decimate_envelope writes it, with each column's minimum and maximum taken from the pyramid. ``source`` must be the one built (no gaps, monotone x).
@@ -569,6 +617,8 @@ Types
 
    .. cpp:function:: double label_extent(std::string_view label) const override
 
+      Overrides ``TickLabelMetrics::label_extent``: The extent of ``label`` along the axis in device units: its width on a horizontal axis, its line height on a vertical one. ``generate_ticks`` thins labels so that none overlap by these extents.
+
 .. cpp:namespace:: gui_forms::plots
 
 .. cpp:struct:: template <SeriesElement YElement> ImplicitXSamples final
@@ -582,12 +632,18 @@ Types
 
    .. cpp:function:: std::size_t size() const noexcept
 
+      The number of samples: the y column's length.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: double x(std::size_t index) const noexcept
 
+      The implied x of sample ``index``: ``x_start + index × x_step``.
+
    .. cpp:function:: double y(std::size_t index) const noexcept
+
+      The y value of sample ``index`` as a double. ``index`` must be less than ``size()``.
 
    .. cpp:member:: SeriesSpans<YElement> ys
 
@@ -617,6 +673,8 @@ Types
 
    ``#include <gui_forms/plots/plot_legend/plot_legend.hpp>`` (:src:`source <include/gui_forms/plots/plot_legend/plot_legend.hpp>`)
 
+   What ``layout_legend`` returns: the legend's ``frame`` in the plot's coordinates, empty when there are no entries, and the ``entry_count`` it laid out.
+
    .. cpp:member:: Rect frame
 
    .. cpp:member:: std::size_t entry_count
@@ -626,6 +684,8 @@ Types
 .. cpp:struct:: LegendStyle final
 
    ``#include <gui_forms/plots/plot_legend/plot_legend.hpp>`` (:src:`source <include/gui_forms/plots/plot_legend/plot_legend.hpp>`)
+
+   How a plot legend is laid out: its ``place`` (one of nine positions, top right by default), whether it sits ``inside`` the plot or beside the plot's side that the place names (center is always inside), whether entries flow vertically or horizontally, and its metrics in logical units: ``padding`` (6), ``swatch`` size (12), ``swatch_gap`` (6), ``entry_gap`` (4), ``line_height`` (16) and ``margin`` from the plot's edge (8).
 
    .. cpp:member:: LegendPlace place
 
@@ -669,6 +729,8 @@ Types
 
    ``#include <gui_forms/plots/tick_generator/tick_generator.hpp>`` (:src:`source <include/gui_forms/plots/tick_generator/tick_generator.hpp>`)
 
+   One major tick of a :cpp:class:`TickSet <gui_forms::plots::TickSet>`: its data ``value``, its ``device`` coordinate along the axis, whether its label is shown after thinning (``labelled``), and its ``label``.
+
    .. cpp:member:: double value
 
    .. cpp:member:: double device
@@ -708,6 +770,8 @@ Types
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
 
+      Writes the frame's samples: uniform noise in [-``amplitude``, ``amplitude``] plus ``offset``, from :cpp:class:`EffectRandom <gui_forms::EffectRandom>`'s hash keyed by ``seed`` and the sample index, so a sample depends only on its index.
+
    .. cpp:member:: constexpr SignalDeclaration declaration
 
       Default: ``{"noise", 40U}``.
@@ -735,12 +799,18 @@ Types
 
    .. cpp:function:: std::size_t columns() const noexcept
 
+      The grid's width in device pixels, as last reserved.
+
    .. cpp:function:: std::size_t rows() const noexcept
+
+      The grid's height in device pixels, as last reserved.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: inline void reserve(std::size_t columns, std::size_t rows)
+
+      Allocates ``columns × rows`` cells, all clear. :cpp:func:`thin <gui_forms::plots::OccupancyGrid::thin>` needs a grid reserved at least at the plot's device size.
 
    .. cpp:function:: template <typename Source> DecimationStatistics thin(const Source& source, const PlotTransform& transform, std::span<Point> out) noexcept
 
@@ -751,6 +821,8 @@ Types
 .. cpp:struct:: Oscillator final
 
    ``#include <gui_forms/plots/signal_program/signal_program.hpp>`` (:src:`source <include/gui_forms/plots/signal_program/signal_program.hpp>`)
+
+   One sine of an :cpp:class:`OscillatorBank <gui_forms::plots::OscillatorBank>`: its ``frequency`` in hertz, its ``amplitude``, and its ``phase`` in radians.
 
    .. cpp:member:: double frequency
 
@@ -775,6 +847,8 @@ Types
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
 
+      Writes the frame's samples: ``offset`` plus the sum of the first ``count`` oscillators' sines (at most 8), each ``amplitude × sin(2π × frequency × t + phase)``.
+
    .. cpp:member:: constexpr SignalDeclaration declaration
 
       Default: ``{"oscillators", 64U * maximum_oscillators}``.
@@ -790,6 +864,8 @@ Types
 .. cpp:struct:: PickResult final
 
    ``#include <gui_forms/plots/series_picker/series_picker.hpp>`` (:src:`source <include/gui_forms/plots/series_picker/series_picker.hpp>`)
+
+   The element a :cpp:class:`SeriesPicker <gui_forms::plots::SeriesPicker>` query found: whether one was ``found``, its ``series`` and ``element`` index, its data ``x`` and ``y``, its ``device`` point, and its Euclidean ``distance`` from the query point in logical device units (infinity until found). One result can be carried across several series' queries; a nearer element replaces it.
 
    .. cpp:member:: bool found
 
@@ -812,6 +888,8 @@ Types
 .. cpp:struct:: Plot3DCamera final
 
    ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
+
+   The camera of a :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>`, after matplotlib's: ``elevation``, ``azimuth`` and ``roll`` in degrees (30, -60 and 0 by default), the ``zoom`` (0.1 to 20), the ``target`` it turns about in box units, perspective or orthographic ``projection``, and perspective's ``focal_length`` (0.2 to 20; 1, the default, is a 90-degree field of view). ``Plot3DScene::set_camera`` clamps zoom, focal length and target and refuses a non-finite field.
 
    .. cpp:member:: double elevation
 
@@ -973,6 +1051,8 @@ Types
 
    ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
 
+   How a :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>` draws its box: the box's side ratios (``box_aspect``, positive; 4:4:3 by default), whether the back panes, grid and axes show, whether tick and axis labels face the screen or run along their axes, and the three axis titles. ``Plot3DScene::set_options`` throws ``std::invalid_argument`` for a box aspect that is not positive and finite.
+
    .. cpp:member:: std::array<double, 3> box_aspect
 
       The box's side ratios (positive); matplotlib's default 4:4:3. Default: ``{4.0, 4.0, 3.0}``.
@@ -1020,117 +1100,6 @@ Types
       Default: ``{Plot3DMarker::circle}``.
 
    .. cpp:member:: std::string_view label
-
-.. cpp:namespace:: gui_forms::plots
-
-.. cpp:class:: Plot3DScene final
-
-   ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: Plot3DScene()
-
-   .. cpp:function:: Plot3DScene(Plot3DScene&& other) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::size_t item_count() const noexcept
-
-   .. cpp:function:: const Plot3DCamera& camera() const noexcept
-
-      -- view ------------------------------------------------------------------
-
-   .. cpp:function:: bool set_camera(const Plot3DCamera& camera)
-
-      Takes the camera with its zoom, focal length and target clamped; false (unchanged) for a non-finite field. True when it changed.
-
-   .. cpp:function:: const Plot3DOptions& options() const noexcept
-
-   .. cpp:function:: void set_options(const Plot3DOptions& options)
-
-      std::invalid_argument for a box aspect that is not positive and finite.
-
-   .. cpp:function:: const Plot3DColors& colors() const noexcept
-
-   .. cpp:function:: void set_colors(const Plot3DColors& colors)
-
-   .. cpp:function:: std::span<const Plot3DLabel> labels() const& noexcept
-
-      The labels of the last render, valid until the next render.
-
-   .. cpp:function:: std::uint64_t render_count() const noexcept
-
-      -- diagnostics ------------------------------------------------------------ Renders done and data meshes built since the scene was made.
-
-   .. cpp:function:: std::uint64_t mesh_build_count() const noexcept
-
-   .. cpp:function:: std::size_t triangles_drawn() const noexcept
-
-      The last render's triangles drawn (data and panes).
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: Plot3DItemId add_surface(const Plot3DSurfaceSpec& spec)
-
-      -- items ----------------------------------------------------------------- Each copies its spec; std::invalid_argument for a shape that cannot be drawn (the scene unchanged).
-
-   .. cpp:function:: Plot3DItemId add_line(const Plot3DLineSpec& spec)
-
-   .. cpp:function:: Plot3DItemId add_scatter(const Plot3DScatterSpec& spec)
-
-   .. cpp:function:: bool remove(Plot3DItemId item)
-
-      False when no item has the identity.
-
-   .. cpp:function:: void clear()
-
-   .. cpp:function:: std::string_view item_label(Plot3DItemId item) const& noexcept
-
-      An item's label; empty for an unknown identity.
-
-   .. cpp:function:: PlotRange limits(Plot3DAxis axis) const
-
-      The data limits along an axis (all items' finite values, widened when they are one value).
-
-   .. cpp:function:: bool reset_camera()
-
-      Back to the default angles, zoom and target; the projection stays.
-
-   .. cpp:function:: bool rotate_by(double dx, double dy)
-
-      -- gestures (logical units of the last render's picture) ----------------- Turntable rotation by a pointer movement (matplotlib's azel style): across turns the azimuth, down and up the elevation, half a turn per picture width or height.
-
-   .. cpp:function:: bool pan_by(double dx, double dy)
-
-      Moves the target so the picture follows the pointer.
-
-   .. cpp:function:: bool zoom_by(double factor, stxlib::Optional<Point> about)
-
-      Multiplies the zoom by ``factor``, keeping the point under ``about`` (logical, from the picture's top left) in place when given.
-
-   .. cpp:function:: static DeviceExtent device_extent(const Plot3DFrame& frame) noexcept
-
-      -- picture --------------------------------------------------------------- The device size of a frame's picture (its logical size times its scale, rounded); zero for an unusable frame.
-
-   .. cpp:function:: Plot3DCheck render(const Plot3DFrame& frame, const PartRasterView& destination)
-
-      Draws the view into ``destination`` (premultiplied BGRA8, transparent where nothing is drawn, of device_extent(frame)) and lays out the labels. Builds the data mesh first when it is stale.
-
-   .. cpp:function:: Plot3DHit hit(Point point) const
-
-      What lies under ``point`` (logical, from the picture's top left) in the last picture; none before the first render, and none after an add, remove or clear until the next render (the picture's items are gone).
-
-   .. cpp:function:: std::string readout(const Plot3DHit& hit) const
-
-      The status-line readout of a hit (matplotlib's coordinate readout): "x=…, y=…, z=…", after the item's label when it has one; empty for none.
-
-   .. cpp:member:: constexpr std::uint32_t maximum_side
-
-      The most device pixels per side a render draws. Default: ``8192U``.
 
 .. cpp:namespace:: gui_forms::plots
 
@@ -1196,6 +1165,8 @@ Types
 
    ``#include <gui_forms/plots/plot_view_model/plot_view_model.hpp>`` (:src:`source <include/gui_forms/plots/plot_view_model/plot_view_model.hpp>`)
 
+   The modifier keys held during a plot input: ``shift``, ``control`` and ``alt``. Shift turns an arrow-key pan into a page pan, Control with an arrow key zooms one axis, and Control with a right drag is the query gesture.
+
    .. cpp:member:: bool shift
 
    .. cpp:member:: bool control
@@ -1215,6 +1186,8 @@ Types
 
    .. cpp:function:: double extent() const noexcept
 
+      ``maximum - minimum``.
+
    .. cpp:function:: bool valid() const noexcept
 
       Finite ends with minimum strictly below maximum.
@@ -1223,6 +1196,8 @@ Types
    .. rubric:: Methods
 
    .. cpp:function:: bool contains(double value) const noexcept
+
+      Whether ``value`` lies in the closed interval from ``minimum`` to ``maximum``.
 
    .. cpp:member:: double minimum
 
@@ -1244,64 +1219,11 @@ Types
 
 .. cpp:namespace:: gui_forms::plots
 
-.. cpp:class:: PlotTransform final
-
-   ``#include <gui_forms/plots/plot_transform/plot_transform.hpp>`` (:src:`source <include/gui_forms/plots/plot_transform/plot_transform.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: PlotTransform() noexcept = default
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: const ScaleMapping& x() const noexcept
-
-   .. cpp:function:: const ScaleMapping& y() const noexcept
-
-   .. cpp:function:: Rect plot() const noexcept
-
-   .. cpp:function:: Rect clip() const noexcept
-
-      The rectangle marks are clipped to: the plot rectangle.
-
-   .. cpp:function:: double device_scale() const noexcept
-
-   .. cpp:function:: std::size_t column_count() const noexcept
-
-      The number of device pixel columns across the plot (at least 1).
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: static PlotTransformResult make(const Axis& x_axis, const Axis& y_axis, Rect plot, double device_scale) noexcept
-
-   .. cpp:function:: Point to_device(double x, double y) const noexcept
-
-   .. cpp:function:: double x_from_device(double device_x) const noexcept
-
-      The data point at a device point.
-
-   .. cpp:function:: double y_from_device(double device_y) const noexcept
-
-   .. cpp:function:: DeviceColumn column_of(double device_x) const noexcept
-
-      The device pixel column holding device x (floor of x times the scale, relative to the plot's left edge).
-
-   .. cpp:function:: std::size_t map_points(std::span<const double> xs, std::span<const double> ys, std::span<Point> out) const noexcept
-
-      Maps ``xs`` and ``ys`` (equal lengths) into ``out`` (at least as long); returns the count written (0 when the sizes do not fit). A point with a NaN coordinate stays NaN: it is a gap.
-
-   .. cpp:function:: double snap_line(double coordinate, double width) const noexcept
-
-      ``coordinate`` moved to the nearest device pixel centre for a stroke of ``width`` logical units whose device width rounds to an odd number of pixels; to the nearest pixel boundary for an even one.
-
-.. cpp:namespace:: gui_forms::plots
-
 .. cpp:struct:: PlotTransformResult final
 
    ``#include <gui_forms/plots/plot_transform/plot_transform.hpp>`` (:src:`source <include/gui_forms/plots/plot_transform/plot_transform.hpp>`)
+
+   What ``PlotTransform::make`` returned: the ``check`` (valid, an invalid x or y axis, or an invalid plot rectangle or scale) and the ``transform``.
 
    .. cpp:member:: PlotTransformCheck check
 
@@ -1331,92 +1253,11 @@ Types
 
 .. cpp:namespace:: gui_forms::plots
 
-.. cpp:class:: PlotViewModel final
-
-   ``#include <gui_forms/plots/plot_view_model/plot_view_model.hpp>`` (:src:`source <include/gui_forms/plots/plot_view_model/plot_view_model.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: PlotViewModel() = default
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: PlotGestureAxes gesture_axes() const noexcept
-
-   .. cpp:function:: void set_gesture_axes(PlotGestureAxes axes) noexcept
-
-      An unknown value is taken as both.
-
-   .. cpp:function:: std::span<const Axis> x_axes() const noexcept
-
-   .. cpp:function:: std::span<const Axis> y_axes() const noexcept
-
-   .. cpp:function:: Rect plot() const noexcept
-
-   .. cpp:function:: void set_plot(Rect plot) noexcept
-
-   .. cpp:function:: PlotGesture gesture() const noexcept
-
-   .. cpp:function:: stxlib::Optional<Rect> drag_box() const noexcept
-
-      The box being dragged in logical units (box zoom or query); none otherwise.
-
-   .. cpp:function:: const stxlib::Optional<PlotSelection>& selection() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: bool x_following(std::size_t index) const noexcept
-
-      Whether axis ``index`` of its orientation still follows the tail.
-
-   .. cpp:function:: void clear_selection() noexcept
-
-   .. cpp:function:: PlotViewChange pointer_pressed(Point position, PlotPointerButton button, PlotModifiers modifiers, PlotZone zone) noexcept
-
-      -- input ------------------------------------------------------------------
-
-   .. cpp:function:: PlotViewChange pointer_moved(Point position) noexcept
-
-   .. cpp:function:: PlotViewChange pointer_released(Point position) noexcept
-
-   .. cpp:function:: PlotViewChange cancel_gesture() noexcept
-
-      Ends a gesture without applying it (capture lost, Escape).
-
-   .. cpp:function:: PlotViewChange wheel(Point position, double notches, PlotZone zone) noexcept
-
-      ``notches`` > 0 zooms in.
-
-   .. cpp:function:: PlotViewChange key(PlotKey key, PlotModifiers modifiers, const PlotDataBounds& bounds) noexcept
-
-   .. cpp:function:: PlotViewChange fit(const PlotDataBounds& bounds) noexcept
-
-      Fits every axis that is not locked at both ends to ``bounds``, and resumes following.
-
-   .. cpp:function:: bool follow_tail(double newest) noexcept
-
-      Moves each following x axis so its maximum is ``newest`` (its extent kept at its follow span). Returns whether a range changed.
-
-   .. cpp:function:: void set_axes(std::span<const Axis> x_axes, std::span<const Axis> y_axes) noexcept
-
-      -- configuration --------------------------------------------------------- Replaces the axes (at most maximum_axes_per_orientation each; the excess is ignored). The first of each is the primary axis.
-
-   .. cpp:function:: void set_box_zoom_binding(BoxZoomBinding binding) noexcept
-
-   .. cpp:function:: bool set_x_range(std::size_t index, PlotRange range) noexcept
-
-      -- direct changes (rules, the axis menu, tests) ------------------------------ Sets an axis's range; refused (false) when inadmissible or locked at a moving end.
-
-   .. cpp:function:: bool set_y_range(std::size_t index, PlotRange range) noexcept
-
-.. cpp:namespace:: gui_forms::plots
-
 .. cpp:struct:: PlotZone final
 
    ``#include <gui_forms/plots/plot_view_model/plot_view_model.hpp>`` (:src:`source <include/gui_forms/plots/plot_view_model/plot_view_model.hpp>`)
+
+   Where a plot pointer input happens: outside the plot, in the plot rectangle, or over one axis (``x_axis`` or ``y_axis``, with the axis's position in the model in ``axis``). A gesture in the plot moves every axis the gesture axes admit; a gesture over an axis moves that axis alone.
 
    .. cpp:member:: PlotZoneKind kind
 
@@ -1442,10 +1283,14 @@ Types
 
    ``#include <gui_forms/plots/signal_program/signal_program.hpp>`` (:src:`source <include/gui_forms/plots/signal_program/signal_program.hpp>`)
 
+   A sawtooth signal program: ``offset + amplitude × (2f - 1)``, f being the fraction of the current cycle at ``frequency`` hertz, rising from -``amplitude`` to ``amplitude`` each cycle.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
+
+      Writes the frame's samples into ``sink``, at most ``samples_per_tick`` per tick, each at the time its sample index gives. Writes nothing for a frame outside the limits.
 
    .. cpp:member:: constexpr SignalDeclaration declaration
 
@@ -1466,6 +1311,8 @@ Types
 .. cpp:struct:: Scale final
 
    ``#include <gui_forms/plots/scale/scale.hpp>`` (:src:`source <include/gui_forms/plots/scale/scale.hpp>`)
+
+   A value mapping data to device coordinates along one axis: its ``kind`` (linear, log10, symlog, time in seconds since 1970-01-01 UTC, or category positions), the data ``domain``, the device coordinates the domain's minimum and maximum map to (``device_start`` greater than ``device_end`` for an inverted or y axis), and symlog's linear width. Values are mapped only through a validated :cpp:class:`ScaleMapping <gui_forms::plots::ScaleMapping>`.
 
    .. cpp:member:: ScaleKind kind
 
@@ -1505,6 +1352,8 @@ Types
 
    .. cpp:function:: const Scale& scale() const noexcept
 
+      The validated scale the mapping was prepared from.
+
 
    .. rubric:: Methods
 
@@ -1530,11 +1379,15 @@ Types
 
    .. cpp:function:: double untransform(double transformed) const noexcept
 
+      The data value at ``transformed`` in the scale's transformed space; the inverse of :cpp:func:`transform <gui_forms::plots::ScaleMapping::transform>`.
+
 .. cpp:namespace:: gui_forms::plots
 
 .. cpp:struct:: ScaleMappingResult final
 
    ``#include <gui_forms/plots/scale/scale.hpp>`` (:src:`source <include/gui_forms/plots/scale/scale.hpp>`)
+
+   What ``ScaleMapping::make`` returned: the ``check`` (valid, or why the scale cannot map) and the ``mapping``, which is the default linear mapping when the scale was refused.
 
    .. cpp:member:: ScaleCheck check
 
@@ -1568,6 +1421,8 @@ Types
 
    ``#include <gui_forms/plots/series_column/series_column.hpp>`` (:src:`source <include/gui_forms/plots/series_column/series_column.hpp>`)
 
+   One bulk coordinate stream of a plot, owning its elements (``double``, ``float``, ``int32_t`` or ``int64_t``). Each edit (:cpp:func:`assign <gui_forms::plots::SeriesColumn::assign>`, :cpp:func:`append <gui_forms::plots::SeriesColumn::append>`, :cpp:func:`write_range <gui_forms::plots::SeriesColumn::write_range>`, :cpp:func:`push_overwrite <gui_forms::plots::SeriesColumn::push_overwrite>`) records one dirty range of sequence numbers and bumps one revision, where a :cpp:class:`CollectionCell <gui_forms::CollectionCell>` records an edit per element. Capacity is reserved once: a growable column grows only by an explicit :cpp:func:`reserve <gui_forms::plots::SeriesColumn::reserve>` outside a frame and refuses an edit that would pass it; a ring never reallocates and drops its oldest elements. A column declared :cpp:enumerator:`XOrder::monotone <gui_forms::plots::XOrder::monotone>` refuses an edit that would make its finite values decrease. NaN is a gap. One thread owns a column; a live plot's producer writes through a :cpp:class:`SeriesRingChannel <gui_forms::plots::SeriesRingChannel>`.
+
 
    .. rubric:: Construction
 
@@ -1584,11 +1439,19 @@ Types
 
    .. cpp:function:: SeriesMode mode() const noexcept
 
+      Whether the column is growable or a ring.
+
    .. cpp:function:: XOrder order() const noexcept
+
+      The declared x order: monotone columns check every edit.
 
    .. cpp:function:: std::size_t capacity() const noexcept
 
+      The elements the column has room for.
+
    .. cpp:function:: std::size_t length() const noexcept
+
+      The live element count.
 
    .. cpp:function:: std::uint64_t revision() const noexcept
 
@@ -1662,6 +1525,8 @@ Types
 
    .. cpp:function:: bool empty() const noexcept
 
+      Whether the range holds no sequence number: ``first`` is not before ``end``.
+
    .. cpp:member:: ElementSequence first
 
    .. cpp:member:: ElementSequence end
@@ -1722,6 +1587,8 @@ Types
 
    .. cpp:function:: bool released() const noexcept
 
+      Whether the owner released the lease; later pins fail.
+
    .. cpp:function:: std::uint64_t refused_pins() const noexcept
 
       Pins refused because the lease was released.
@@ -1735,16 +1602,22 @@ Types
 
    .. cpp:function:: void unpin() noexcept
 
+      Releases a pin :cpp:func:`pin <gui_forms::plots::SeriesLeaseState::pin>` took. A release waiting for readers returns once the last pin is released.
+
 .. cpp:namespace:: gui_forms::plots
 
 .. cpp:class:: SeriesMarkPainter final
 
    ``#include <gui_forms/plots/mark_painters/mark_painters.hpp>`` (:src:`source <include/gui_forms/plots/mark_painters/mark_painters.hpp>`)
 
+   The plot kinds' painters, each one batched :cpp:class:`Painter <gui_forms::Painter>` call per series per frame: lines and stairs (``stroke_polyline``, decimated by envelope or pyramid), scatter (``draw_markers``, thinned by occupancy past one point per device pixel), shaded bands (``fill_band``), bars and histograms (``fill_rects``), error bars, stems, infinite lines and grids (``stroke_segments``) and heatmaps (``fill_rects_each``). It owns the scratch buffers the kinds map into, reserved once with :cpp:func:`reserve <gui_forms::plots::SeriesMarkPainter::reserve>` for a plot's device width and the largest series drawn without decimation; painting never allocates, and what does not fit is left out and counted in ``MarkStatistics::truncated``.
+
 
    .. rubric:: Properties
 
    .. cpp:function:: std::size_t point_capacity() const noexcept
+
+      The size of the main point buffer :cpp:func:`reserve <gui_forms::plots::SeriesMarkPainter::reserve>` allocated: the larger of twice the envelope capacity for the reserved columns and the reserved point count.
 
 
    .. rubric:: Methods
@@ -1807,6 +1680,8 @@ Types
 
    ``#include <gui_forms/plots/series_picker/series_picker.hpp>`` (:src:`source <include/gui_forms/plots/series_picker/series_picker.hpp>`)
 
+   Finds the element nearest a device point, for hover readout, crosshair snapping, legend highlight, selection and the accessible point cursor. A monotone series is searched by binary search on x and a window within the radius; an unordered series through a uniform grid over the plot, built on the first query after the data revision changes and reused after that, in storage :cpp:func:`reserve <gui_forms::plots::SeriesPicker::reserve>` allocates once. Bars and heatmap cells pick by containment with ``pick_rect``.
+
 
    .. rubric:: Properties
 
@@ -1847,11 +1722,15 @@ Types
 
    .. cpp:function:: bool held() const noexcept
 
+      Whether the pin was taken: false when the lease was already released, and then nothing may be read.
+
 .. cpp:namespace:: gui_forms::plots
 
 .. cpp:class:: SeriesRingChannel final
 
    ``#include <gui_forms/plots/series_ring_channel/series_ring_channel.hpp>`` (:src:`source <include/gui_forms/plots/series_ring_channel/series_ring_channel.hpp>`)
+
+   How a live plot's data crosses threads: one producer writes samples through a :cpp:class:`SeriesWriteLease <gui_forms::plots::SeriesWriteLease>`, and one consumer, the live plot's frame, copies the samples it has not seen into its own ring columns once per frame with :cpp:func:`consume <gui_forms::plots::SeriesRingChannel::consume>`. The channel's slots are the only shared storage, guarded by a sequence lock; samples overwritten before or while the consumer copies them are discarded and counted as overruns. A sample is :cpp:func:`stream_count <gui_forms::plots::SeriesRingChannel::stream_count>` interleaved doubles (1 to 4). Capacity and stream count are fixed at construction.
 
 
    .. rubric:: Construction
@@ -1865,7 +1744,11 @@ Types
 
    .. cpp:function:: std::size_t capacity() const noexcept
 
+      The samples the channel holds.
+
    .. cpp:function:: std::size_t stream_count() const noexcept
+
+      The doubles in each sample, 1 to 4.
 
    .. cpp:function:: std::uint64_t published() const noexcept
 
@@ -1873,7 +1756,11 @@ Types
 
    .. cpp:function:: std::uint64_t consumed_through() const noexcept
 
+      The sequence the consumer has seen through; equal to ``published()`` when it has seen everything. Consumer thread.
+
    .. cpp:function:: SeriesChannelStatistics statistics() const noexcept
+
+      The channel's counters: samples published, samples consumed and samples lost to overruns. Either thread.
 
 
    .. rubric:: Methods
@@ -1899,7 +1786,11 @@ Types
 
    .. cpp:function:: std::size_t size() const noexcept
 
+      The live element count: both spans together.
+
    .. cpp:function:: bool empty() const noexcept
+
+      Whether both spans are empty.
 
 
    .. rubric:: Methods
@@ -1958,7 +1849,11 @@ Types
 
    .. cpp:function:: std::uint64_t next_tick() const noexcept
 
+      The index of the next tick :cpp:func:`advance <gui_forms::plots::SignalClock::advance>` will run.
+
    .. cpp:function:: std::uint64_t skipped_ticks() const noexcept
+
+      How many ticks were skipped in total because a frame was due more than 4.
 
 
    .. rubric:: Methods
@@ -2007,6 +1902,8 @@ Types
    .. rubric:: Properties
 
    .. cpp:function:: double sample_rate() const noexcept
+
+      Samples per second: 60 ticks per second times ``samples_per_tick``.
 
    .. cpp:member:: std::uint64_t first_tick
 
@@ -2057,6 +1954,8 @@ Types
 
    .. cpp:function:: void clear() noexcept
 
+      Empties the sink (``count`` becomes 0) for the next frame; the arrays keep their values.
+
    .. cpp:function:: bool push(double time, double value) noexcept
 
       False (nothing written) when full.
@@ -2073,10 +1972,14 @@ Types
 
    ``#include <gui_forms/plots/signal_program/signal_program.hpp>`` (:src:`source <include/gui_forms/plots/signal_program/signal_program.hpp>`)
 
+   A sine signal program: ``offset + amplitude × sin(2π × frequency × t + phase)``, frequency in hertz and phase in radians, through STXlib's sine with the phase reduced to one cycle first.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
+
+      Writes the frame's samples into ``sink``, at most ``samples_per_tick`` per tick, each at the time its sample index gives. Writes nothing for a frame outside the limits.
 
    .. cpp:member:: constexpr SignalDeclaration declaration
 
@@ -2102,10 +2005,14 @@ Types
 
    ``#include <gui_forms/plots/signal_program/signal_program.hpp>`` (:src:`source <include/gui_forms/plots/signal_program/signal_program.hpp>`)
 
+   A square-wave signal program: ``offset + amplitude`` for the first ``duty`` fraction of each cycle at ``frequency`` hertz, and ``offset - amplitude`` for the rest.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
+
+      Writes the frame's samples into ``sink``, at most ``samples_per_tick`` per tick, each at the time its sample index gives. Writes nothing for a frame outside the limits.
 
    .. cpp:member:: constexpr SignalDeclaration declaration
 
@@ -2131,10 +2038,14 @@ Types
 
    ``#include <gui_forms/plots/tick_generator/tick_generator.hpp>`` (:src:`source <include/gui_forms/plots/tick_generator/tick_generator.hpp>`)
 
+   A tick's label text in fixed storage: at most 31 bytes of UTF-8 in ``bytes``, ``length`` of them live.
+
 
    .. rubric:: Properties
 
    .. cpp:function:: std::string_view text() const noexcept
+
+      The label's live bytes as a view into this label.
 
    .. cpp:member:: std::array<char, maximum_tick_label + 1U> bytes
 
@@ -2153,11 +2064,15 @@ Types
 
    .. cpp:function:: virtual double label_extent(std::string_view label) const = 0
 
+      The extent of ``label`` along the axis in device units: its width on a horizontal axis, its line height on a vertical one. ``generate_ticks`` thins labels so that none overlap by these extents.
+
 .. cpp:namespace:: gui_forms::plots
 
 .. cpp:struct:: TickRequest final
 
    ``#include <gui_forms/plots/tick_generator/tick_generator.hpp>`` (:src:`source <include/gui_forms/plots/tick_generator/tick_generator.hpp>`)
+
+   What ``generate_ticks`` is asked for: the fewest device units between two major ticks (``minimum_spacing``, 64), the fewest between two labels' facing edges (``label_gap``, 8), a category scale's names by position (borrowed for the call), and a linear scale's label form: plain numbers, or durations with ``unit_seconds`` seconds per axis unit, labeled in one SI unit chosen by the major step.
 
    .. cpp:member:: double minimum_spacing
 
@@ -2192,7 +2107,11 @@ Types
 
    .. cpp:function:: std::span<const MajorTick> majors() const noexcept
 
+      The live major ticks, ``major_count`` of them, as a view into the set.
+
    .. cpp:function:: std::span<const double> minors() const noexcept
+
+      The live minor ticks' device coordinates, ``minor_count`` of them, as a view into the set.
 
    .. cpp:member:: std::array<MajorTick, maximum_major_ticks> major
 
@@ -2225,12 +2144,18 @@ Types
 
    .. cpp:function:: std::size_t size() const noexcept
 
+      The number of samples: the smaller of the two views' counts.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: double x(std::size_t index) const noexcept
 
+      The x value of sample ``index`` as a double, copied out of the borrowed bytes. Read only under a pin of the view's lease.
+
    .. cpp:function:: double y(std::size_t index) const noexcept
+
+      The y value of sample ``index`` as a double, copied out of the borrowed bytes. Read only under a pin of the view's lease.
 
    .. cpp:member:: SeriesView<XElement> xs
 

@@ -26,6 +26,8 @@ gui_forms::RtfConversionResult
    :Properties:
 
       **succeeded** : ``bool``, read-only
+         Whether the conversion was an import or an export that completed; false
+         for a failure.
 
       **losses** : ``stxlib::Optional<MarkdownLossReport>``, read-only
          The losses of a conversion that succeeded; none for a failure.
@@ -46,11 +48,11 @@ gui_forms::RtfConversionResult
       :widths: 35 65
 
       * - :cpp:func:`imported <gui_forms::RtfConversionResult::imported>`
-        -  
+        - A completed import, with its losses and the body size its sizes are relative to.
       * - :cpp:func:`exported <gui_forms::RtfConversionResult::exported>`
-        -  
+        - A completed export, with its losses.
       * - :cpp:func:`failed <gui_forms::RtfConversionResult::failed>`
-        -  
+        - A failed conversion, with its error and the input offset where reading stopped.
 
    .. seealso::
 
@@ -92,6 +94,9 @@ gui_forms::RtfConversionResult
 
    .. cpp:function:: bool succeeded() const noexcept
 
+      Whether the conversion was an import or an export that completed; false
+      for a failure.
+
    .. cpp:function:: stxlib::Optional<MarkdownLossReport> losses() const noexcept
 
       The losses of a conversion that succeeded; none for a failure.
@@ -113,6 +118,14 @@ gui_forms::RtfConversionResult
 
    .. cpp:function:: static RtfConversionResult imported(const MarkdownLossReport& losses, RtfBodySize body) noexcept
 
+      A completed import, with its losses and the body size its sizes are
+      relative to. ``import_rtf`` returns it.
+
    .. cpp:function:: static RtfConversionResult exported(const MarkdownLossReport& losses) noexcept
 
+      A completed export, with its losses. ``export_rtf`` returns it.
+
    .. cpp:function:: static RtfConversionResult failed(RtfConversionError error, std::uint64_t offset) noexcept
+
+      A failed conversion, with its error and the input offset where reading
+      stopped.

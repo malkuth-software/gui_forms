@@ -1,4 +1,4 @@
-# Converting an existing application
+# Move a C++ GUI.Forms program onto a form
 
 This guide moves a GUI.Forms program written entirely in C++ onto the shape
 GUI.Forms recommends:
@@ -6,10 +6,10 @@ GUI.Forms recommends:
 - a **form document** for what exists and where it sits;
 - a **model** for the state the form binds to;
 - a **theme package** for the look;
-- **program code** for the behaviour, with handlers and window rules.
+- **program code** for the behavior, with handlers and window rules.
 
 Each step leaves a working program, so you can stop after any of them. The
-example is the template harness's `example_app`, a window with a label, a
+example is the devkit's `example_app`, a window with a label, a
 text box, a button and a list. Its finished form is GUI.Forms' reference app.
 
 ## Before
@@ -32,7 +32,7 @@ Greeter::Greeter()
 
 `main` makes a `Window` over `greeter.root` and runs it.
 
-## 1. Move the controls into a form document
+## Move the controls into a form document
 
 Write one object for each control you made. Use the same stable IDs, and
 nest each object as it is nested in the tree. The property values you set
@@ -64,15 +64,15 @@ gui_forms_add_form(example_app forms/greeter.form CLASS GreeterWindow NAMESPACE 
 
 `DERIVED` without `MODEL` generates a window class that takes no model. In
 `main`, replace the hand-built window with
-`std::make_unique<example_app::GreeterWindow>()`. The controls are now its
+`std::make_unique<example_app::GreeterWindow>()`. The controls become its
 members, `window.example_greet` and so on, so the constructor that made them
-goes away. The handler subscription stays for now and moves to a behaviour
-component in step 3.
+goes away. The handler subscription stays until the behavior moves to a
+component of its own (below).
 
-**Check:** the window looks and behaves as before. The document refuses a
+**Check:** the window looks and behaves as the hand-built one did. The document refuses a
 typo with its line and column. A wrong member name in C++ does not compile.
 
-## 2. Give the state a model and bind it
+## Give the state a model and bind it
 
 State the controls share, or state your logic reads, moves into a model, and
 the form binds to it:
@@ -108,9 +108,9 @@ What changes:
 - **Calls to `bind(...)` are removed.** A control that had one
   (`check.bind(value)`, `button.bind(command)`) is bound in the document
   instead, with a `bind` element, when the control is created
-  ([Forms](forms.md#bindings)).
+  ([Form documents](forms.md#bindings)).
 
-## 3. Attach the behaviour from program code
+## Attach the behavior from program code
 
 Handlers subscribe to the model's commands, or to the generated members, from
 a component that owns the subscriptions:
@@ -144,12 +144,12 @@ escape.consume = true;
 window_.rules().add(escape);
 ```
 
-The behaviour is declared after the window, so it ends first. A rule whose
+The behavior is declared after the window, so it ends first. A rule whose
 action context is a component is disarmed when that component is disposed.
 
-## 4. Move colours and fonts into a theme
+## Move colors and fonts into a theme
 
-A form document cannot hold colour or font properties (E813). Every inline
+A form document cannot hold color or font properties (E813). Every inline
 `back_color`, `fore_color` and font you set moves into a theme package, and
 the object names its role instead:
 
@@ -166,12 +166,13 @@ button.default-action::part(face) { border-radius: 6px; }
 
 Embed the package with `gui_forms_add_theme(... FORMS forms/greeter.form)`
 and compile it once, when the application is created
-(`ApplicationConfig::theme.packages`). Write text colours as colour roles,
-never as literals, so that forced high contrast can still replace them. If
+(`ApplicationConfig::theme.packages`). Write text colors as color roles, not
+literals, so that forced high contrast can still replace them; the theme
+compiler warns (W201) at a literal color in a text or edge position. If
 you want a familiar look rather than your own, a window can show a built-in
 familiar theme instead ([Themes](themes)).
 
-## 5. Test without a window
+## Test without a window
 
 The generated window is an ordinary `Window` model, so a test links
 `GUIForms::Controls`, constructs it with a model and drives it:
@@ -194,7 +195,7 @@ These parts stay in C++:
 
 - **A collection's items.** List rows and command-bar buttons are data, and
   the program sets them.
-- **Logic.** Sequential behaviour belongs inside a handler or a named rule
+- **Logic.** Sequential behavior belongs inside a handler or a named rule
   action, not in the document.
 - **Your own control types.** Name them in documents with
   `gui_forms_add_form(... TYPES ...)`.

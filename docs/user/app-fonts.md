@@ -4,8 +4,7 @@ GUI.Forms draws its own interface with the fonts it bundles, the
 [factory bundle](factory-bundle). A program may
 also load its own font bytes as a family of its own, for the text it draws
 inside its composite controls and its sub-surfaces
-(`gui_forms/typography/app_fonts/app_fonts.hpp`; owner decision of
-2026-11-15). Stock controls, themes applied to them and GUI.Forms' own
+({src}`include/gui_forms/typography/app_fonts/app_fonts.hpp`). Stock controls, themes applied to them and GUI.Forms' own
 interface (the window manager, the capsule control, dialogs, the business
 card, the overlay, help and tooltips) never draw one.
 
@@ -53,7 +52,7 @@ the bundled fallback faces.
 ## Quarantine
 
 Passing the checks does not prove a face draws. A face the text engine
-cannot open, shape or rasterise quarantines its family for the rest of the
+cannot open, shape or rasterize quarantines its family for the rest of the
 process: a `gui-forms-app-font=quarantined` line is logged, the family
 takes part in no text from then on, and the bundled faces draw instead.
 `app_font_family_state` reports `quarantined`.

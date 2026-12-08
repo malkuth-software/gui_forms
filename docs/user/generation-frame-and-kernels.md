@@ -1,33 +1,33 @@
 (generation-frame-and-kernels)=
 # GUI.Forms Generation: the frame and the kernels
 
-Companion to [GUI.Forms Generation: from pictures to pixels](generation.md), which covers paint items, the keep policy and the window plan. This page covers how a frame draws the plan (Gather, then Generate), the work between frames, the `stx_skia` kernels and the counters.
+Companion to [GUI.Forms Generation: from pictures to pixels](generation.md), which covers paint items, the keep policy and the {term}`window plan`. This page covers how a frame draws the plan (Gather, then Generate), the work between frames, the `stx_skia` kernels and the counters.
 
 ## A frame: Gather, then Generate
 
-**Gather** selects plan items under rectangles being painted, skipping
-hidden ones, and fills a frame batch. A live surface's cover is asked
-here, every frame, since a producer states its promise per frame.
+**Gather** selects the plan items under the rectangles being painted,
+skips hidden ones, and fills a frame batch. A live surface's cover is asked
+here, every frame, because a producer states its promise per frame.
 
-**Generate** (`frame_generate.hpp`) draws that batch onto window raster:
+**Generate** draws that batch onto the window raster:
 
 - A stretch of items whose route is a kernel is taken level by level,
   each level's items by order key, cut into runs of one kind.
-- A level covering at least `minimum_parallel_frame_pixels` goes to a
-  thread pool, one task per worker with its own scratch; a large store or
-  copy is cut into bands of rows. Safe without locks because items of one
-  level touch no common pixel.
+- A level whose items cover at least `minimum_parallel_frame_pixels`
+  (256 Ki device pixels) goes to a thread pool, one task per worker with
+  its own scratch; a large store or copy is cut into bands of rows. This
+  is safe without locks because items of one level touch no common pixel.
 - Kinds routed to a painter fallback, and every group effect, are drawn
-  on calling thread in batch order between those stretches.
+  on the calling thread in batch order between those stretches.
 
-One table (`frame_routes.hpp`) says where each kind goes:
+One table says where each kind goes:
 `fill_store`, `fill_blend`, `pixels_in_place`, `pixels_other`,
 `coverage_mask`, `rect_fill`, `rounded_rect_fill`, `rect_stroke`,
 `rounded_rect_stroke`, `line`, `path_fill`, `path_stroke`, `gradient`,
-`shadow`, `glyphs`; each to `kernel` or `painter`. In this tree all
-fifteen route to `kernel`. A painter still draws what a kernel declines
-for a given item (`frame_kernel_takes`), such as a stroke thinner than a
-device pixel that is not exactly one pixel wide, and every group effect.
+`shadow`, `glyphs`; each to `kernel` or `painter`. All fifteen route to
+`kernel`. A painter draws what a kernel declines for a given item
+(`frame_kernel_takes`), such as a stroke thinner than a device pixel that
+is not exactly one pixel wide, and every group effect.
 
 ## Between frames
 
@@ -41,22 +41,24 @@ workers, for a few long tasks.
 
 ## Kernels (`stx_skia`)
 
-Stateless functions. Every call states its target raster, its arguments
-and its clip. None keeps a canvas, a save stack or a device.
+The kernels are stateless functions. Every call states its target raster,
+its arguments and its clip. None keeps a canvas, a save stack or a device.
+The first four families are in the stx repository's `stx_skia`, which
+GUI.Forms builds as part of the stx package.
 
 | Family | Header | Does |
 |---|---|---|
 | blitters | `blit_kernels.hpp` | `store`, `copy_rows`, `blend_pixels`, `blend_coverage`; each unscaled, scaled and affine; under a rectangle, a rounded rectangle or a shaped clip's coverage |
 | generators | `generator_kernels.hpp` | coverage of rounded rectangle, stroke, line, path; gradient pixels from a prepared ramp; blur; glyph coverage; all into scratch a caller owns |
-| glyph runs | `glyph_kernels.hpp` | a run's prepared coverage blended in one colour, without an intermediate plane |
+| glyph runs | `glyph_kernels.hpp` | a run's prepared coverage blended in one color, without an intermediate plane |
 | drawing | `draw_kernels.hpp` | Skia's own draws entered below its canvas, for exact agreement with a canvas call |
-| image painter | `frame_image_painter.hpp` (GUI.Forms) | every raster drawn from pixels, one kernel for every map |
+| image painter | {src}`src/render/frame/frame_image_painter.hpp` (GUI.Forms) | every raster drawn from pixels, one kernel for every map |
 
-Properties stated by their contracts:
+Their contracts state these properties:
 
-- **Integer arithmetic** in blitters: same inputs give same bytes on every
-  machine.
-- **Validate, then write.** A call checks target, clip and every row
+- **Integer arithmetic** in blitters: the same inputs give the same bytes
+  on every machine.
+- **Validate, then write.** A call checks its target, clip and every row
   before writing; an invalid one writes nothing.
 - **No allocation** in a blit; a generator's scratch is reserved once and
   reused, and a generator that needs more refuses and writes nothing.
@@ -76,4 +78,16 @@ benchmarks: among them `through_plan`, `items`, `items_by_kind`,
 `plan_items`, `gathered_items`, `hidden_items`, `levels`, `runs`,
 `runs_to_workers`, `kernel_items`, `by_call_items` (items a painter drew)
 and `batch_bytes`. `through_transaction` marks a frame recorded whole and
-replayed, which only the blend study does.
+then replayed into the host painter. Only a window counting its blend
+statistics (`Window::set_blend_study`, or the `GUI_FORMS_DEBUG_BLEND`
+environment variable) draws such frames, because those counters walk the
+frame's recorded commands.
+
+## Where it lives
+
+- {src}`src/render/frame/frame_generate.hpp`: Generate and
+  `FrameGenerator`.
+- {src}`src/render/frame/frame_routes.hpp`: the route table.
+- {src}`src/render/frame/frame_image_painter.hpp`: the image painter.
+- {src}`include/gui_forms/diagnostics/blend_study/blend_study.hpp`: the
+  blend counters.

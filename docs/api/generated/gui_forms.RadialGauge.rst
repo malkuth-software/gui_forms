@@ -22,7 +22,7 @@ gui_forms::RadialGauge
    o'clock to the lower right (the maximum). Scale marks lie outside it every
    ``tick_frequency``; the alarm ranges (the minimum to ``low_alarm``, and
    ``high_alarm`` to the maximum) are alarm segments on the arc; and the value as
-   text sits below the centre while ``show_value`` is set. :cpp:class:`GaugeBase <gui_forms::GaugeBase>` states
+   text sits below the center while ``show_value`` is set. :cpp:class:`GaugeBase <gui_forms::GaugeBase>` states
    the value, alarm and accessibility rules. For a dial the user turns, use a
    :cpp:class:`Dial <gui_forms::Dial>`.
 
@@ -90,13 +90,27 @@ gui_forms::RadialGauge
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
 .. rubric:: Windows Forms correspondence
 

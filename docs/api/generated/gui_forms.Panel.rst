@@ -47,7 +47,7 @@ gui_forms::Panel
          throws ``std::invalid_argument``.
 
       **background** : ``Color``
-         The fill colour. Until you call :cpp:func:`set_background <gui_forms::Panel::set_background>` it comes from the
+         The fill color. Until you call :cpp:func:`set_background <gui_forms::Panel::set_background>` it comes from the
          theme's surface for :cpp:member:`visual_role <gui_forms::Panel::visual_role>`. :cpp:func:`clear_background <gui_forms::Panel::clear_background>` returns to the
          theme.
 
@@ -55,13 +55,17 @@ gui_forms::Panel
          Whether :cpp:func:`set_background <gui_forms::Panel::set_background>` has replaced the theme's background.
 
       **style** : ``BasicControlStyle``
-         The colours used for the border: your :cpp:func:`set_style <gui_forms::Panel::set_style>` value, or else the
+         The colors used for the border: your :cpp:func:`set_style <gui_forms::Panel::set_style>` value, or else the
          theme's basic style.
 
       **has_style_override** : ``bool``, default ``false``, read-only
-         Whether :cpp:func:`set_style <gui_forms::Panel::set_style>` has replaced the theme's colours.
+         Whether :cpp:func:`set_style <gui_forms::Panel::set_style>` has replaced the theme's colors.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts (region,
+         viewport, scroll bars, focus); ``face``, the whole panel; and ``edge``, the
+         whole panel while :cpp:member:`border_style <gui_forms::Panel::border_style>` is not :cpp:enumerator:`BorderStyle::none <gui_forms::BorderStyle::none>`, else empty.
 
    :Inherited:
 
@@ -80,7 +84,7 @@ gui_forms::Panel
       * - :cpp:func:`clear_style <gui_forms::Panel::clear_style>`
         - Removes the :cpp:func:`set_style <gui_forms::Panel::set_style>` override.
       * - :cpp:func:`panel_property_entries <gui_forms::Panel::panel_property_entries>`
-        -  
+        - The property table of :cpp:class:`Panel <gui_forms::Panel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then its own one, :cpp:member:`border_style <gui_forms::Panel::border_style>`.
 
    .. seealso::
 
@@ -97,7 +101,7 @@ gui_forms::Panel
          Arranges children in a grid of tracks and areas.
 
       :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`
-         The scrolling behaviour every panel inherits.
+         The scrolling behavior every panel inherits.
 
    .. rubric:: Notes
 
@@ -153,7 +157,7 @@ gui_forms::Panel
       window.perform_layout();
       // toolbar {0, 0, 400, 32}, status {0, 278, 400, 22}, content {0, 32, 400, 246}
 
-   Give a panel a fixed colour and a border, and a name so that assistive
+   Give a panel a fixed color and a border, and a name so that assistive
    technology announces it as a group:
 
    .. code-block:: cpp
@@ -162,7 +166,7 @@ gui_forms::Panel
       (*swatch).set_requested_bounds({12.0, 12.0, 120.0, 80.0});
       (*swatch).set_background(gf::Color::rgba(250, 240, 200));
       (*swatch).border_style = gf::BorderStyle::line;
-      (*swatch).accessible_name = "Highlight colour";
+      (*swatch).accessible_name = "Highlight color";
 
 
    .. rubric:: Construction
@@ -186,7 +190,7 @@ gui_forms::Panel
 
    .. cpp:function:: Color background() const
 
-      The fill colour. Until you call :cpp:func:`set_background <gui_forms::Panel::set_background>` it comes from the
+      The fill color. Until you call :cpp:func:`set_background <gui_forms::Panel::set_background>` it comes from the
       theme's surface for :cpp:member:`visual_role <gui_forms::Panel::visual_role>`. :cpp:func:`clear_background <gui_forms::Panel::clear_background>` returns to the
       theme.
 
@@ -200,7 +204,7 @@ gui_forms::Panel
 
    .. cpp:function:: const BasicControlStyle& style() const noexcept
 
-      The colours used for the border: your :cpp:func:`set_style <gui_forms::Panel::set_style>` value, or else the
+      The colors used for the border: your :cpp:func:`set_style <gui_forms::Panel::set_style>` value, or else the
       theme's basic style.
 
    .. cpp:function:: void set_style(BasicControlStyle style)
@@ -209,9 +213,14 @@ gui_forms::Panel
 
    .. cpp:function:: bool has_style_override() const noexcept
 
-      Whether :cpp:func:`set_style <gui_forms::Panel::set_style>` has replaced the theme's colours.
+      Whether :cpp:func:`set_style <gui_forms::Panel::set_style>` has replaced the theme's colors.
 
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts (region,
+      viewport, scroll bars, focus); ``face``, the whole panel; and ``edge``, the
+      whole panel while :cpp:member:`border_style <gui_forms::Panel::border_style>` is not :cpp:enumerator:`BorderStyle::none <gui_forms::BorderStyle::none>`, else empty.
 
 
    .. rubric:: Methods
@@ -227,10 +236,15 @@ gui_forms::Panel
 
    .. cpp:function:: static const std::array<PropertyEntry, panel_property_count>& panel_property_entries() noexcept
 
+      The property table of :cpp:class:`Panel <gui_forms::Panel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then its
+      own one, :cpp:member:`border_style <gui_forms::Panel::border_style>`. A derived type joins its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_attached_to_window() override
 
@@ -238,17 +252,28 @@ gui_forms::Panel
 
    .. cpp:function:: Insets visual_outsets() const noexcept override
 
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+
    .. cpp:function:: bool paint_depends_on_size() const noexcept override
 
       False for a borderless panel without scroll bars whose face is a solid colour or a size-invariant material (surface_material_size_invariant).
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: Rect local_bounds() const noexcept
 
       *Protected.*
+
+      For subclasses. The committed arranged bounds moved to the origin: the
+      rectangle the panel's face and edge cover.
 
    .. cpp:function:: void paint_panel(Painter& painter, Rect bounds) const
 
@@ -261,6 +286,8 @@ gui_forms::Panel
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
    .. cpp:function:: Parts panel_parts() const
 
@@ -276,13 +303,15 @@ gui_forms::Panel
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
+
    .. cpp:member:: constexpr std::size_t panel_property_count
 
       Panel's property table: ScrollableControl's entries, then its own. Default: ``ScrollableControl::scrollable_control_property_count + 1U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Panel``. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 8 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Panel``. Members declared here and by the counterpart: 8 supported, 0 deferred, 1 excluded, 7 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -328,7 +357,7 @@ Counterpart: ``Panel``. Members declared here and by the counterpart: 8 supporte
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A Panel shows no text.
    * - property
      - GUI.Forms-only
      - ``background``

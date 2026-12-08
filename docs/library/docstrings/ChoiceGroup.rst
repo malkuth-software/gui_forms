@@ -94,6 +94,10 @@ on_key_bubble
     Handles the arrow keys pressed while an item's button has focus.
 semantic_descriptor
     Publishes the role `radio_group`.
+choice_group_property_entries
+    The property table of `ChoiceGroup`: `Panel`'s entries, then its own
+    one, `presentation`. `property_table` returns it; `.form` files and
+    property tools read and write `presentation` by name through it.
 
 See Also
 --------

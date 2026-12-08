@@ -250,7 +250,7 @@ gui_forms::HelpProvider
       ``request_help(control, position, keyboard_initiated = false)`` requests
       help for a control as F1 does, and returns whether a handler handled it.
       It returns false without raising anything when the control does not offer
-      help. For a keyboard request, the position becomes the centre of the
+      help. For a keyboard request, the position becomes the center of the
       control in window coordinates.
 
    .. cpp:function:: void set_help_string(const std::shared_ptr<Control>& target, std::string text)
@@ -285,17 +285,29 @@ gui_forms::HelpProvider
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``HelpProvider``. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 7 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``HelpProvider``. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 3 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -313,31 +325,31 @@ Counterpart: ``HelpProvider``. Members declared here and by the counterpart: 16 
    * - property
      - ``HelpNamespace``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Tag``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``CanExtend``
      - ``can_extend``
      - supported
    * - method
      - ``GetHelpKeyword``
-     - none
-     - unclassified (unmatched)
+     - ``help_keyword``
+     - supported
    * - method
      - ``GetHelpNavigator``
-     - none
-     - unclassified (unmatched)
+     - ``help_navigator``
+     - unclassified (untested)
    * - method
      - ``GetHelpString``
-     - none
-     - unclassified (unmatched)
+     - ``help_string``
+     - supported
    * - method
      - ``GetShowHelp``
-     - none
-     - unclassified (unmatched)
+     - ``show_help``
+     - supported
    * - method
      - ``ResetShowHelp``
      - ``reset_show_help``
@@ -376,25 +388,9 @@ Counterpart: ``HelpProvider``. Members declared here and by the counterpart: 16 
      - supported
    * - method
      - GUI.Forms-only
-     - ``help_keyword``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``help_navigator``
-     - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``help_string``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``read``
      - supported
    * - method
      - GUI.Forms-only
      - ``request_help``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``show_help``
      - supported

@@ -17,7 +17,7 @@ is the Windows Forms table, for migrating Windows Forms designs.
 
 A child's record can also position it, as CSS's `position` does. A
 relative child is offset by its insets after layout without moving its
-neighbours. An absolute child leaves the flow and is placed by its insets,
+neighbors. An absolute child leaves the flow and is placed by its insets,
 size and margins in the padding box of its nearest positioned box: this
 panel when its own parent positions it, otherwise a positioned ancestor,
 or the window's client area. When that box is not this panel, the window
@@ -154,6 +154,14 @@ set_item_layout
 item_layout
     The child's item layout, or the default one for a child without its
     own record or a control that is not a direct child.
+grid_child_property_entries
+    The child properties the panel gives its direct children, as WPF's
+    `Grid.Row` and `Grid.Column` attached properties do: `area`, `cell` and
+    `item_style` (the item layout as one CSS inline style), each stored per
+    child, with no change event. `child_property_table` returns this table.
+grid_panel_property_entries
+    The property table of `GridPanel`: `ScrollableControl`'s entries, then
+    its own one, `style`.
 
 See Also
 --------

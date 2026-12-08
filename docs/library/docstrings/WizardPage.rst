@@ -22,6 +22,12 @@ description : default empty
 can_advance : default ``true``
     Whether Next (or Finish) is available on this page.
 
+Methods
+-------
+wizard_page_property_entries
+    The property table of `WizardPage`: `Panel`'s entries, then its own
+    three, `title`, `description` and `can_advance`.
+
 See Also
 --------
 Wizard : The sequence the page belongs to.

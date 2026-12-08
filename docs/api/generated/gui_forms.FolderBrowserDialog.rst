@@ -64,7 +64,7 @@ gui_forms::FolderBrowserDialog
       :widths: 35 65
 
       * - :cpp:func:`show_dialog <gui_forms::FolderBrowserDialog::show_dialog>`
-        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user chose a folder, ``cancel`` when the user cancelled, ``none`` when the dialog could not be shown.
+        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user chose a folder, ``cancel`` when the user canceled, ``none`` when the dialog could not be shown.
       * - :cpp:func:`reset <gui_forms::FolderBrowserDialog::reset>`
         - Restores every setting to its default and forgets the chosen folder.
 
@@ -143,7 +143,7 @@ gui_forms::FolderBrowserDialog
    .. cpp:function:: DialogResult show_dialog(Window& owner)
 
       Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the
-      user chose a folder, ``cancel`` when the user cancelled, ``none`` when
+      user chose a folder, ``cancel`` when the user canceled, ``none`` when
       the dialog could not be shown. Throws ``std::logic_error`` for a disposed
       dialog, for one already showing, and off the window's UI thread.
 
@@ -153,7 +153,7 @@ gui_forms::FolderBrowserDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``FolderBrowserDialog``. Members declared here and by the counterpart: 6 supported, 0 deferred, 0 excluded, 15 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``FolderBrowserDialog``. Members declared here and by the counterpart: 7 supported, 7 deferred, 5 excluded, 2 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -171,63 +171,63 @@ Counterpart: ``FolderBrowserDialog``. Members declared here and by the counterpa
    * - property
      - ``AddToRecent``
      - none
-     - unclassified (unmatched)
+     - excluded: An option of the Windows \`IFileDialog\` only, with no counterpart in the other hosts' dialogs.
    * - property
      - ``AutoUpgradeEnabled``
      - none
-     - unclassified (unmatched)
+     - excluded: An option of the Windows \`IFileDialog\` only, with no counterpart in the other hosts' dialogs.
    * - property
      - ``ClientGuid``
      - none
-     - unclassified (unmatched)
+     - excluded: An option of the Windows \`IFileDialog\` only, with no counterpart in the other hosts' dialogs.
    * - property
      - ``Description``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``InitialDirectory``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Multiselect``
      - none
-     - unclassified (unmatched)
+     - deferred: The host folder dialog request chooses one folder.
    * - property
      - ``OkRequiresInteraction``
      - none
-     - unclassified (unmatched)
+     - excluded: An option of the Windows \`IFileDialog\` only, with no counterpart in the other hosts' dialogs.
    * - property
      - ``RootFolder``
      - none
-     - unclassified (unmatched)
+     - deferred: The host folder dialog request has no field for a root folder.
    * - property
      - ``SelectedPath``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``SelectedPaths``
      - none
-     - unclassified (unmatched)
+     - deferred: The host folder dialog request chooses one folder, which \`selected_path\` holds.
    * - property
      - ``ShowHiddenFiles``
      - none
-     - unclassified (unmatched)
+     - deferred: The hosts apply their own rule for hidden files; the dialog request has no field for it.
    * - property
      - ``ShowNewFolderButton``
      - none
-     - unclassified (unmatched)
+     - deferred: The host folder dialog request has no field for hiding the new-folder button; the Windows dialog always offers it.
    * - property
      - ``ShowPinnedPlaces``
      - none
-     - unclassified (unmatched)
+     - excluded: An option of the Windows \`IFileDialog\` only, with no counterpart in the other hosts' dialogs.
    * - property
      - ``UseDescriptionForTitle``
      - none
-     - unclassified (unmatched)
+     - deferred: The Windows host always shows \`description\` above the folder tree and the other hosts use it as the title; there is no choice.
    * - event
      - ``HelpRequest``
      - none
-     - unclassified (unmatched)
+     - deferred: Waits for a host help button, which no host dialog has.
    * - property
      - GUI.Forms-only
      - ``status``

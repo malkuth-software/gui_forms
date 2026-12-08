@@ -33,6 +33,13 @@ parts
     ``focus``, the focus cue. The arcs report the square their circle is
     inscribed in.
 
+Methods
+-------
+dial_property_entries
+    The property table of `Dial`: `RangeControl`'s entries, then its own
+    two, `tick_frequency` and `show_arc`. A derived type joins its table
+    after it.
+
 See Also
 --------
 TrackBar : The same setting on a straight track.

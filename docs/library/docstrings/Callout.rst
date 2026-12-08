@@ -37,6 +37,14 @@ target
     The target while shown, else null.
 action_button
     The action `Button` while `action_text` is set, else null.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the client rectangle; `face`, the card, which
+    fills the callout but for the beak's strip; `beak`, the pointer toward
+    the target, above the card or below it, kept clear of the card's
+    corners; `close`, the close mark at the card's top right, hot or pressed
+    under the pointer; and `actuator`, the action button at the bottom right
+    (empty without `action_text`).
 
 Events
 ------
@@ -57,6 +65,13 @@ show
 close
     Closes a shown callout, with the reason ``programmatic``; false when it
     is not shown.
+initialize_control_tree
+    Adds the title and text labels as children and brings them up to date.
+    `make_control` calls it once a shared owner exists; do not call it
+    yourself.
+callout_property_entries
+    The property table of `Callout`: `Control`'s entries, then its own five,
+    `title`, `text`, `action_text`, `light_dismiss` and `prefers_above`.
 
 See Also
 --------
@@ -75,5 +90,5 @@ To assistive technology the callout is a non-modal dialog named by its
 title, described by its text, with a close action. A theme draws the card as
 the ``face`` part (tool-tip family) with the overlay ``shadow`` beneath and
 the ``beak`` on the side towards the target, pointing at the target's
-centre; ``glyph`` is the close mark. The callout's bounds hold the card and
+center; ``glyph`` is the close mark. The callout's bounds hold the card and
 the beak, and presses beside the beak pass through.

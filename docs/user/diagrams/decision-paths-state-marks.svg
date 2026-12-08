@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 438" width="680" height="438" font-family="Portsmouth, sans-serif" role="img" aria-label="What decides that a state mark presents again, describes, or does nothing"><defs></defs><rect width="680" height="438" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">What decides: state marks</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Each dot is one rule. Every fact joined to it by a solid line must hold; by a dashed</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">line, must not hold.</text>
+<rect x="20.0" y="104.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="125.0" font-size="14" fill="#1f2328">state mark only: hover, focus,</text>
+<text x="32.0" y="143.0" font-size="14" fill="#1f2328">focus cue, enablement</text>
+<rect x="20.0" y="166.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="187.0" font-size="14" fill="#1f2328">its type follows GUI.Forms</text>
+<text x="32.0" y="205.0" font-size="14" fill="#1f2328">states</text>
+<rect x="20.0" y="228.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="249.0" font-size="14" fill="#1f2328">these states were described</text>
+<text x="32.0" y="267.0" font-size="14" fill="#1f2328">before (remembered)</text>
+<rect x="20.0" y="290.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="311.0" font-size="14" fill="#1f2328">current specification was</text>
+<text x="32.0" y="329.0" font-size="14" fill="#1f2328">written under these states</text>
+<rect x="450.0" y="104.0" width="210.0" height="72.0" rx="7" fill="#ffffff" stroke="#1f2328" stroke-width="2.0"/>
+<text x="462.0" y="126.0" font-size="14" fill="#1f2328" font-weight="700">nothing</text>
+<text x="462.0" y="144.0" font-size="14" fill="#57606a">no routine, no region, no</text>
+<text x="462.0" y="162.0" font-size="14" fill="#57606a">paint</text>
+<rect x="450.0" y="192.0" width="210.0" height="72.0" rx="7" fill="#ffffff" stroke="#1a7f37" stroke-width="2.0"/>
+<text x="462.0" y="214.0" font-size="14" fill="#1a7f37" font-weight="700">present only</text>
+<text x="462.0" y="232.0" font-size="14" fill="#57606a">picture recorded again;</text>
+<text x="462.0" y="250.0" font-size="14" fill="#57606a">no routine</text>
+<rect x="450.0" y="280.0" width="210.0" height="72.0" rx="7" fill="#ffffff" stroke="#0b57d0" stroke-width="2.0"/>
+<text x="462.0" y="302.0" font-size="14" fill="#0b57d0" font-weight="700">describe</text>
+<text x="462.0" y="320.0" font-size="14" fill="#57606a">paint routine runs once;</text>
+<text x="462.0" y="338.0" font-size="14" fill="#57606a">picture kept</text>
+<path d="M270,129 C296,129 296,179 322,179" fill="none" stroke="#1f2328" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,191 C296,191 296,179 322,179" fill="none" stroke="#1f2328" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,315 C296,315 296,179 322,179" fill="none" stroke="#1f2328" stroke-width="1.6" opacity="0.9"/>
+<path d="M322,179 C386,179 386,140 450,140" fill="none" stroke="#1f2328" stroke-width="1.6" opacity="0.9"/>
+<circle cx="322.5" cy="179.4" r="6" fill="#1f2328"/>
+<path d="M270,129 C309,129 309,225 348,225" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,191 C309,191 309,225 348,225" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,253 C309,253 309,225 348,225" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,315 C309,315 309,225 348,225" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9" stroke-dasharray="6 4"/>
+<path d="M348,225 C399,225 399,228 450,228" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9"/>
+<circle cx="347.5" cy="224.7" r="6" fill="#1a7f37"/>
+<path d="M270,129 C321,129 321,247 372,247" fill="none" stroke="#0b57d0" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,191 C321,191 321,247 372,247" fill="none" stroke="#0b57d0" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,253 C321,253 321,247 372,247" fill="none" stroke="#0b57d0" stroke-width="1.6" opacity="0.9" stroke-dasharray="6 4"/>
+<path d="M372,247 C411,247 411,316 450,316" fill="none" stroke="#0b57d0" stroke-width="1.6" opacity="0.9"/>
+<circle cx="372.5" cy="247.3" r="6" fill="#0b57d0"/>
+<path d="M270,129 C334,129 334,230 398,230" fill="none" stroke="#0b57d0" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,191 C334,191 334,230 398,230" fill="none" stroke="#0b57d0" stroke-width="1.6" opacity="0.9" stroke-dasharray="6 4"/>
+<path d="M398,230 C424,230 424,316 450,316" fill="none" stroke="#0b57d0" stroke-width="1.6" opacity="0.9"/>
+<circle cx="397.5" cy="230.2" r="6" fill="#0b57d0"/>
+<text x="20.0" y="384.0" font-size="14" fill="#57606a">Reading it: a state mark on a type that follows GUI.Forms states costs nothing if</text>
+<text x="20.0" y="402.0" font-size="14" fill="#57606a">nothing changed since its specification was written, a re-recording if those states</text>
+<text x="20.0" y="420.0" font-size="14" fill="#57606a">were seen before, one description otherwise.</text>
+</svg>

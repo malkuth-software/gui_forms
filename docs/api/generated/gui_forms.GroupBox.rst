@@ -52,6 +52,12 @@ gui_forms::GroupBox
          exactly as written and Alt+key does nothing.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face``, the
+         whole box (drawn below the frame's top rule); ``edge``, the frame, from
+         the top rule, which runs through the caption's middle, to the bottom;
+         and ``caption``, the gap in the rule that holds the caption, 9 units from
+         the left (from the right under right-to-left layout).
 
    :Events:
 
@@ -73,7 +79,7 @@ gui_forms::GroupBox
       :widths: 35 65
 
       * - :cpp:func:`group_box_property_entries <gui_forms::GroupBox::group_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`GroupBox <gui_forms::GroupBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own two, :cpp:member:`text <gui_forms::GroupBox::text>` and :cpp:member:`font <gui_forms::GroupBox::font>`.
 
    .. seealso::
 
@@ -174,6 +180,13 @@ gui_forms::GroupBox
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``scrollable``, the :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` parts; ``face``, the
+      whole box (drawn below the frame's top rule); ``edge``, the frame, from
+      the top rule, which runs through the caption's middle, to the bottom;
+      and ``caption``, the gap in the rule that holds the caption, 9 units from
+      the left (from the right under right-to-left layout).
+
 
    .. rubric:: Events
 
@@ -186,31 +199,47 @@ gui_forms::GroupBox
 
    .. cpp:function:: static const std::array<PropertyEntry, group_box_property_count>& group_box_property_entries() noexcept
 
+      The property table of :cpp:class:`GroupBox <gui_forms::GroupBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own two,
+      :cpp:member:`text <gui_forms::GroupBox::text>` and :cpp:member:`font <gui_forms::GroupBox::font>`. A derived type joins its table after it.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Fills the box with ``background``, draws the frame in the border colour of
+      Fills the box with ``background``, draws the frame in the border color of
       ``style`` with its top edge running behind the caption, and draws the
-      caption in the text colour of ``style``, or in its disabled text colour
+      caption in the text color of ``style``, or in its disabled text color
       when the box or one of its parents is disabled.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: std::string caption_text() const
 
       *Protected.*
+
+      For subclasses. The caption as drawn: :cpp:member:`text <gui_forms::GroupBox::text>` with its mnemonic marker
+      removed while :cpp:member:`use_mnemonic <gui_forms::GroupBox::use_mnemonic>` is set, else :cpp:member:`text <gui_forms::GroupBox::text>` unchanged.
 
    .. cpp:function:: Rect caption_bounds() const
 
@@ -219,6 +248,8 @@ gui_forms::GroupBox
       The background block behind the caption; its width follows the estimated caption width, as paint has always used.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual void on_text_changed()
 
@@ -230,13 +261,16 @@ gui_forms::GroupBox
 
       *Protected.*
 
+      Called after a changed write of :cpp:member:`font <gui_forms::GroupBox::font>`, as Windows Forms'
+      ``OnFontChanged``. The base does nothing.
+
    .. cpp:member:: constexpr std::size_t group_box_property_count
 
       GroupBox's property table: Panel's entries, then its own. Default: ``Panel::panel_property_count + 2U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 21 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 supported, 0 deferred, 3 excluded, 18 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -258,7 +292,7 @@ Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``FlatStyle``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme draws the group frame; there is no flat or system style switch.
    * - property
      - ``TabStop``
      - ``tab_stop``
@@ -266,7 +300,7 @@ Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``UseCompatibleTextRendering``
      - none
-     - unclassified (unmatched)
+     - excluded: A choice between GDI+ and GDI text; GUI.Forms draws all text with its own text engine.
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -322,7 +356,7 @@ Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 suppo
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: A GroupBox takes no focus; its access key moves focus to its first focusable child.
    * - property
      - ``Control.Font``
      - ``font``

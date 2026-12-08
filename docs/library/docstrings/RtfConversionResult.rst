@@ -8,6 +8,23 @@ the body size its sizes are relative to; exported, with its losses; or
 failed, with an error and the input offset where reading stopped. A failed
 conversion leaves its output empty.
 
+Properties
+----------
+succeeded
+    Whether the conversion was an import or an export that completed; false
+    for a failure.
+
+Methods
+-------
+imported
+    A completed import, with its losses and the body size its sizes are
+    relative to. `import_rtf` returns it.
+exported
+    A completed export, with its losses. `export_rtf` returns it.
+failed
+    A failed conversion, with its error and the input offset where reading
+    stopped.
+
 See Also
 --------
 MarkdownDocument : Markdown parsed for presentation and editing.

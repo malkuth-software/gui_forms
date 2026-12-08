@@ -13,15 +13,15 @@ gui_forms::ColorCommand
 
    ``#include <gui_forms/commands/color_command/color_command.hpp>`` (:src:`source <include/gui_forms/commands/color_command/color_command.hpp>`)
 
-   The value command of a colour picker: a shared Command, a colour and the recent colours.
+   The value command of a color picker: a shared Command, a color and the recent colors.
 
    .. gf-preview:: controls/color_command
       :alt: A ColorCommand as the stock specimen shows it, in the windows-professional theme.
 
-   A colour command is a ribbon value command (owner decision RB-13). It holds a
+   A color command is a ribbon value command (owner decision RB-13). It holds a
    shared :cpp:class:`Command <gui_forms::Command>`, whose identity and state it shares, and adds a typed
-   colour, or none for Automatic (the program's default colour). Committed
-   colours become the recent colours, most recent first, which every
+   color, or none for Automatic (the program's default color). Committed
+   colors become the recent colors, most recent first, which every
    :cpp:class:`RibbonColorPicker <gui_forms::RibbonColorPicker>` bound to the command shows.
 
    *Status:* provisional.
@@ -43,11 +43,11 @@ gui_forms::ColorCommand
          The command's state.
 
       **value** : ``stxlib::Optional<Color>``, default none
-         The colour, or none for Automatic. :cpp:func:`set_value <gui_forms::ColorCommand::set_value>` is the program's change:
+         The color, or none for Automatic. :cpp:func:`set_value <gui_forms::ColorCommand::set_value>` is the program's change:
          it raises :cpp:func:`value_changed <gui_forms::ColorCommand::value_changed>` when the value differs and invokes nothing.
 
       **recent_colors** : ``BorrowedSpan<Color>``, read-only
-         Recently committed colours, most recent first, without repeats, at most
+         Recently committed colors, most recent first, without repeats, at most
          ``ColorCommand::maximum_recent_colors`` (10).
 
    :Events:
@@ -66,9 +66,9 @@ gui_forms::ColorCommand
       :widths: 35 65
 
       * - :cpp:func:`commit <gui_forms::ColorCommand::commit>`
-        - The user's choice: sets the value (raising :cpp:func:`value_changed <gui_forms::ColorCommand::value_changed>` when it differs), moves a colour to the front of the recent colours, then executes the command with the given source.
+        - The user's choice: sets the value (raising :cpp:func:`value_changed <gui_forms::ColorCommand::value_changed>` when it differs), moves a color to the front of the recent colors, then executes the command with the given source.
       * - :cpp:func:`clear_recent_colors <gui_forms::ColorCommand::clear_recent_colors>`
-        - Forgets the recent colours.
+        - Forgets the recent colors.
 
    .. seealso::
 
@@ -85,13 +85,13 @@ gui_forms::ColorCommand
 
    .. rubric:: Examples
 
-   A text colour command:
+   A text color command:
 
    .. code-block:: cpp
 
       std::shared_ptr<gf::Command> colour = std::make_shared<gf::Command>("doc.colour", "Font colour");
       std::shared_ptr<gf::ColorCommand> command = std::make_shared<gf::ColorCommand>(colour);
-      (*command).commit(stxlib::Optional<gf::Color>::of(gf::Color::rgba(192, 0, 0)), "doc.picker");   // dark red, now the first recent colour
+      (*command).commit(stxlib::Optional<gf::Color>::of(gf::Color::rgba(192, 0, 0)), "doc.picker");   // dark red, now the first recent color
 
 
    .. rubric:: Construction
@@ -117,7 +117,7 @@ gui_forms::ColorCommand
 
    .. cpp:function:: const stxlib::Optional<Color>& value() const noexcept
 
-      The colour, or none for Automatic. :cpp:func:`set_value <gui_forms::ColorCommand::set_value>` is the program's change:
+      The color, or none for Automatic. :cpp:func:`set_value <gui_forms::ColorCommand::set_value>` is the program's change:
       it raises :cpp:func:`value_changed <gui_forms::ColorCommand::value_changed>` when the value differs and invokes nothing.
 
    .. cpp:function:: void set_value(stxlib::Optional<Color> value)
@@ -126,7 +126,7 @@ gui_forms::ColorCommand
 
    .. cpp:function:: BorrowedSpan<Color> recent_colors() const& noexcept
 
-      Recently committed colours, most recent first, without repeats, at most
+      Recently committed colors, most recent first, without repeats, at most
       ``ColorCommand::maximum_recent_colors`` (10).
 
 
@@ -142,14 +142,14 @@ gui_forms::ColorCommand
    .. cpp:function:: bool commit(stxlib::Optional<Color> value, std::string_view source_id)
 
       The user's choice: sets the value (raising :cpp:func:`value_changed <gui_forms::ColorCommand::value_changed>` when it
-      differs), moves a colour to the front of the recent colours, then
+      differs), moves a color to the front of the recent colors, then
       executes the command with the given source. Returns false, changing
       nothing, while the command is disabled. Automatic is a value but not a
-      recent colour.
+      recent color.
 
    .. cpp:function:: void clear_recent_colors() noexcept
 
-      Forgets the recent colours.
+      Forgets the recent colors.
 
 
    .. rubric:: Extension points
@@ -158,9 +158,16 @@ gui_forms::ColorCommand
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
 
    .. cpp:member:: constexpr std::size_t maximum_recent_colors
 

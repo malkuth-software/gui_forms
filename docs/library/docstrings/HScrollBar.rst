@@ -13,7 +13,7 @@ stable_id
 
 See Also
 --------
-ScrollBar : The behaviour and properties of every scroll bar.
+ScrollBar : The behavior and properties of every scroll bar.
 VScrollBar : The vertical scroll bar.
 
 Notes

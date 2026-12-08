@@ -1,6 +1,6 @@
-# Mouse events and context requests
+# GUI.Forms mouse events and context requests
 
-A control raises the Windows Forms mouse events under their Forms names:
+A control raises the Windows Forms mouse events under their Windows Forms names:
 `MouseDown`, `Click`, `MouseClick`, `DoubleClick`, `MouseDoubleClick`,
 `MouseUp`, `MouseMove`, `MouseWheel`, `MouseEnter`, `MouseHover`,
 `MouseLeave` and `MouseCaptureChanged`. It also raises
@@ -8,7 +8,7 @@ A control raises the Windows Forms mouse events under their Forms names:
 from the pointer events the host sends (`Window::dispatch_pointer`), so a test
 drives them with no host attached.
 
-The core never counts clicks. Every press carries the click count the host
+GUI.Forms' core never counts clicks. Every press carries the click count the host
 reported, and that count decides between a click and a double-click. The
 [per-host table](#what-each-host-offers) lists what each platform reports and
 what the Linux host emulates.
@@ -19,7 +19,7 @@ Each event is an accessor on `Control` that returns a typed `Event`.
 Subscribe to it as you would to any other event. An owning `Component` keeps
 the connection, and disposing that component disconnects it.
 
-| Accessor | Arguments | Forms event |
+| Accessor | Arguments | Windows Forms event |
 |---|---|---|
 | `mouse_down()` | `const MouseEventArgs&` | `MouseDown` |
 | `mouse_up()` | `const MouseEventArgs&` | `MouseUp` |
@@ -33,7 +33,7 @@ the connection, and disposing that component disconnects it.
 | `mouse_capture_changed()` | none | `MouseCaptureChanged` |
 | `context_menu_requested()` | `ContextMenuRequest&` | none; see [Context requests](#context-requests) |
 
-`MouseEventArgs` holds the same values as Forms' `MouseEventArgs`, with
+`MouseEventArgs` holds the same values as Windows Forms' `MouseEventArgs`, with
 these fields:
 
 - `button`: the button, or `none` for a move or wheel without one.
@@ -56,8 +56,8 @@ caused it. Subscribe to `click()` when you mean the mouse gesture.
 
 ## Order
 
-The window raises the events in the owner's input order (ADR-003 amendment,
-2026-11-12), recorded per sequence in `manifests/abi/interaction_order.json`:
+The window raises the events in the order recorded per sequence in
+{src}`manifests/abi/interaction_order.json`:
 physical events first, then the derived events on the same control, then
 the activation. Windows Forms raises `MouseUp` after the clicks. The tables
 show what one control sees for each gesture, with a subscriber on every
@@ -95,7 +95,7 @@ Other gestures:
   pressed control raises only `MouseUp` and `MouseCaptureChanged`. This also
   holds for the second press of a double-click. A press that wanders and comes
   back still clicks.
-- **The secondary or middle button.** These buttons click as in Forms:
+- **The secondary or middle button.** These buttons click as in Windows Forms:
   `MouseDown`, `MouseUp`, `Click`, `MouseClick`. No capture is taken and no
   activation follows.
 - **A button.** `ButtonBase` raises `Click` for the primary button only
@@ -114,7 +114,7 @@ The window then raises nothing more for that gesture.
 ## Control styles
 
 Two styles decide the click events, as `ControlStyles.StandardClick` and
-`StandardDoubleClick` do in Forms. Set them with `set_style` and read them with
+`StandardDoubleClick` do in Windows Forms. Set them with `set_style` and read them with
 `has_style`.
 
 | `standard_click` | `standard_double_click` | Single click | Second press of a double-click |
@@ -144,15 +144,17 @@ of its ancestors in turn. For each control it calls
 subscribers. The first one that sets `handled` stops the request. The call
 returns whether any control handled it.
 
-The core has no key route of its own for context requests. A host whose
+GUI.Forms' core has no key route of its own for context requests. A host whose
 platform offers no keyboard request sends none.
 
 ## Touch and pen
 
 A touch screen or a pen reaches controls as the same pointer, wheel, gesture
 and context events as the mouse, decided by one set of rules every host
-feeds (`src/host/touch/touch_contact_rules.hpp`), so a control behaves the
-same on every platform:
+feeds ({src}`src/host/touch/touch_contact_rules.hpp`), so a control behaves the
+same on every platform. Touch input is tested; touches and gestures are collected
+through the surface root that holds the control, like every other input. No
+shipped theme sizes its parts for touch.
 
 | What the finger or pen does | What the window receives |
 |---|---|
@@ -173,17 +175,17 @@ sizes the drag and double-tap distances at twice the system's mouse values.
 The records carry no pressure or contact size.
 
 Hosts: Windows reads `WM_POINTERDOWN`, `WM_POINTERUPDATE`, `WM_POINTERUP` and
-`WM_POINTERCAPTURECHANGED` for touch and pen itself, so Windows no longer
-promotes them to mouse messages, and turns off its own press-and-hold and
+`WM_POINTERCAPTURECHANGED` for touch and pen itself, so Windows does not
+promote them to mouse messages, and turns off its own press-and-hold and
 flicks for the window. A mouse message Windows still marks as promoted from
 touch is dropped. The mouse and a precision touchpad keep their own paths.
 The Linux X11 host selects XInput 2.2 touch events (`XI_TouchBegin`,
 `XI_TouchUpdate`, `XI_TouchEnd`) on each window where the server and the
-build have them, so the server no longer turns a touch into pointer events
+build have them, so the server does not turn a touch into pointer events
 for the window; elsewhere a touch is the server's pointer emulation. There
-is no Wayland host yet. macOS has no touch screens: a trackpad's pinch,
+is no Wayland host. macOS has no touch screens: a trackpad's pinch,
 rotate, smart zoom and two-finger scroll (with phases and momentum) arrive
-as gestures and precise wheels, as before.
+as gestures and precise wheels.
 
 ## What each host offers
 
@@ -200,7 +202,7 @@ host follows the desktop's conventions itself. Because of this, the moment of
 a pointer context request differs: Windows sends it after the release, while
 macOS and Linux send it on the press. A control that shows its menu from
 `ContextMenuRequested`, rather than from `MouseUp`, behaves correctly on all
-three. [Hosts and capabilities](hosts-and-capabilities.md#mouse-events-and-context-requests)
+three. [Host input settings](host-input-settings.md#input-settings)
 describes the settings records behind the table.
 
 ## The input state
@@ -235,7 +237,7 @@ request reaches no ancestor.
 
 ## Example
 
-`examples/reference/mouse_events.cpp` builds a window with no host. It
+{src}`examples/reference/mouse_events.cpp` builds a window with no host. It
 subscribes an owning component to a button's mouse events and to a panel's
 context request, then drives a click, a double-click and a keyboard context
 request. It also adds a consuming rule and shows that the rule withholds the

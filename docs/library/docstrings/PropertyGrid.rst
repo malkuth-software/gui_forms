@@ -52,7 +52,7 @@ editor_registry
     The factories that create editors for particular kinds of value. The
     default from `PropertyEditorRegistry::create_default` creates a
     `NumericUpDown` for numbers, a `FlagsValueEditor` for flags enumerations
-    and a `ColorValueEditor` for colours. Setting it to null throws
+    and a `ColorValueEditor` for colors. Setting it to null throws
     `std::invalid_argument`; setting another registry rebuilds the rows.
 last_error
     The most recent rejected edit, or no value. A successful edit and a
@@ -133,6 +133,9 @@ move_collection_item
 initialize_control_tree
     Creates the property list. `make_control` calls it; calling it again
     does nothing.
+property_grid_property_entries
+    The property table of `PropertyGrid`: `Panel`'s entries, then its own
+    one, `property_sort`.
 
 See Also
 --------
@@ -141,7 +144,7 @@ PropertyEditorRegistry : Chooses the editor control for each kind of value.
 PropertyValueConverterRegistry : Converts property values to and from text.
 NumericUpDown : The default editor for numeric properties.
 FlagsValueEditor : The default editor for flags properties.
-ColorValueEditor : The default editor for colour properties.
+ColorValueEditor : The default editor for color properties.
 
 Notes
 -----
@@ -152,11 +155,11 @@ and "Reset available" when the property can be reset.
 Editors follow the property's kind. A writable Boolean gets a check box, and
 text and integers get a text box. A non-flags enumeration, or a property
 with an exclusive list of standard values, gets a drop-down. The editor
-registry then supplies editors for numbers, flags and colours. Points,
-sizes, rectangles, insets, colours and fonts expand into a row for each
+registry then supplies editors for numbers, flags and colors. Points,
+sizes, rectangles, insets, colors and fonts expand into a row for each
 part, such as ``Bounds.X`` or ``Padding.Left``, each with its own editor;
 the property's own row shows a summary, or a `ColorValueEditor` for a
-colour. Objects and collections expand into rows for their members and
+color. Objects and collections expand into rows for their members and
 items. Read-only properties are shown as text.
 
 A text box commits when the user presses Enter, and a check box or a

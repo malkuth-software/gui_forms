@@ -64,8 +64,27 @@ font : default ``FontSpec{FontRole::content, 12.0, 400, false}``
     The font of the text. An invalid font specification throws
     `std::invalid_argument`.
 style
-    The colours of the field and the calendar. The field's background is the
-    style's paper colour.
+    The colors of the field and the calendar. The field's background is the
+    style's paper color.
+follows_host_locale
+    Whether the value is shown with the window's locale's provider
+    (`Control::effective_locale`, `DateTimeFormatProvider::from_locale`).
+    True from construction until `format_provider` is written with a change;
+    `follow_host_locale` returns to it.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout, mirrored under right-to-left layout: `scrollable`, `face`
+    and `edge`, as `Panel` publishes them; `content`, the field's text area;
+    `drop_down` and `disclosure`, the 24-unit button at the end and its
+    chevron, while `show_up_down` is false; `increment_arrow` and
+    `decrement_arrow`, that button's halves, while it is true; and `well`
+    and `indicator`, the 14-unit check box at the start and its check, while
+    `show_check_box` is set (the check only while `checked`). A held button
+    or box carries `pressed`.
+states
+    The published anatomy states, as fields: those of `ScrollableControl`,
+    plus `open` while the calendar is dropped down and `closed` otherwise,
+    and `checked` while `show_check_box` and `checked` are both set.
 
 Events
 ------
@@ -88,6 +107,18 @@ set_range
     `std::invalid_argument`. A value outside the new range is clamped into
     it. An open calendar is closed, raising `drop_down_changed`, and then
     `value_changed` is raised if the value was clamped.
+follow_host_locale
+    Shows the value with the window's locale's provider again, after a write
+    of `format_provider` stopped it, and closes an open calendar. Does
+    nothing while the picker follows.
+on_format_changed
+    Called after a changed write of `format`, as Windows Forms'
+    `OnFormatChanged`. It does nothing; the class is final, so nothing
+    overrides it.
+on_font_changed
+    Called after a changed write of `font`, as Windows Forms'
+    `OnFontChanged`. It does nothing; the class is final, so nothing
+    overrides it.
 
 See Also
 --------

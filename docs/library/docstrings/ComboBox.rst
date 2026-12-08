@@ -67,8 +67,9 @@ auto_complete_mode : default ``AutoCompleteMode::none``
     style is drop_down.
 auto_complete_source : default ``AutoCompleteSource::none``
     Where the candidates come from: `list_items` uses `items`,
-    `custom_source` uses `auto_complete_custom_source`, and the host
-    sources offer nothing yet, as for `TextBox`.
+    `custom_source` uses `auto_complete_custom_source`. The other sources
+    are host services that no host supplies: they offer no candidates, as
+    for `TextBox`.
 auto_complete_custom_source
     The collection the `custom_source` source reads; a new combo box owns an
     empty one, and an assigned one is shared. A null collection throws
@@ -84,7 +85,7 @@ drop_down_items
     The items the open list shows, as indices into `items`, in row order;
     empty while the list is closed.
 placeholder_text : default ``""``
-    Text shown in a muted colour when nothing is selected; in the
+    Text shown in a muted color when nothing is selected; in the
     `drop_down` style, the edit field shows it while empty, and it then
     takes precedence over the field hint. It is also the
     accessible description when the control has none of its own. It must
@@ -105,6 +106,19 @@ drop_down_width : default ``0.0``
 font : default ``FontSpec{FontRole::content, 12.0, 400, false}``
     The font of the field and of the overlay rows. An invalid specification
     throws `std::invalid_argument`.
+parts
+    The field's parts and where they lie, in local coordinates after
+    layout, mirrored right to left: ``scrollable``, `ScrollableControl`'s
+    parts; ``face`` and ``edge``, `Panel`'s, present only while a background
+    or style override replaces the theme's look; ``well``, the field over
+    the whole control; ``content``, the text area left of the button;
+    ``drop_down``, the button, 24 units wide at the field's end;
+    ``divider``, the one-unit line on the button's inner edge; and
+    ``disclosure``, the button's arrow, which flips while the list is open.
+states
+    The field's anatomy states, as fields: `normal`, `hot`, `pressed`,
+    `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, and
+    `open` or `closed` with the list.
 
 Events
 ------
@@ -142,6 +156,38 @@ on_semantic_action
     Opens the list on `expand` and closes it on `collapse`; `focus` focuses
     the field (its editor in the drop_down style), and in the drop_down
     style `set_value` sets the text. Other actions are not handled.
+prepare_edit
+    The `items` cell's hook before an edit changes anything: it checks that
+    every incoming item is valid UTF-8 (`std::invalid_argument`, nothing
+    changes) and works out where the selection goes. The cell calls it; a
+    program edits `items` instead.
+written
+    The `items` cell's hook after an edit is stored: it rebuilds the
+    ``list_items`` completion source and refreshes an open list. In the
+    drop_down style the selection follows the editor's text; otherwise it
+    follows its item, or clears when the edit removed it. Then it raises
+    `selected_index_changed` and `text_changed` when they changed, and
+    `items_changed` last. The cell calls it.
+combo_box_property_entries
+    The property table of `ComboBox`: `Panel`'s entries, then its own six
+    (`text`, `placeholder_text`, `drop_down_style`, `drop_down_filter`,
+    `items` and `selected_index`). `text`, `items` and `selected_index`
+    carry their change events, so a binding through the table follows them.
+on_selected_index_changed
+    Called after a changed write of `selected_index`, as Windows Forms'
+    `OnSelectedIndexChanged`. It raises `selected_index_changed`;
+    `ComboBox` is final, so no override runs.
+on_text_changed
+    Called after `text` changes, as Windows Forms' `OnTextChanged`. It
+    raises `text_changed`.
+on_font_changed
+    Called after a changed write of `font`, once the editor and an open
+    list have the new font, as Windows Forms' `OnFontChanged`. It does
+    nothing.
+on_drop_down_style_changed
+    Called after a changed write of `drop_down_style`, once the open list
+    has closed and the editor has been made or removed, as Windows Forms'
+    `OnDropDownStyleChanged`. It does nothing.
 
 See Also
 --------
@@ -150,7 +196,7 @@ ChoiceGroup : A row of exclusive choices bound to a `Value`.
 
 Notes
 -----
-In the `drop_down` style, the combo box's `tool_tip_text` shows as grey
+In the `drop_down` style, the combo box's `tool_tip_text` shows as gray
 hint text in the empty edit field while it has focus, in place of a
 tooltip bubble, unless `placeholder_text` is set. Resting the pointer on it still shows the bubble.
 

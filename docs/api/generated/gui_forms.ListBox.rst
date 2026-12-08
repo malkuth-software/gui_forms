@@ -81,6 +81,11 @@ gui_forms::ListBox
          The indices of all selected rows, in ascending order.
 
       **parts** : ``Parts``, read-only
+         The list's parts and where they lie, in local coordinates after layout:
+         ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s parts; ``face`` and ``edge``,
+         :cpp:class:`Panel <gui_forms::Panel>`'s, present only while a background or style override replaces
+         the theme's look; ``well``, the inset field over the whole control; and
+         ``content``, the rows' area, 2 units inside the well.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The rows currently realized, top to bottom; ``index`` is the row's model position and ``stable_id`` its semantic virtual child's identity.
@@ -123,7 +128,7 @@ gui_forms::ListBox
       * - :cpp:func:`clear_selection <gui_forms::ListBox::clear_selection>`
         - Deselects every row and clears the active row and the anchor.
       * - :cpp:func:`list_box_property_entries <gui_forms::ListBox::list_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`ListBox <gui_forms::ListBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own two, :cpp:member:`selection_mode <gui_forms::ListBox::selection_mode>` and :cpp:member:`items <gui_forms::ListBox::items>`.
       * - :cpp:func:`set_item_stable_ids <gui_forms::ListBox::set_item_stable_ids>`
         - Gives each row its own accessibility ID, in row order.
 
@@ -264,6 +269,12 @@ gui_forms::ListBox
 
    .. cpp:function:: Parts parts() const
 
+      The list's parts and where they lie, in local coordinates after layout:
+      ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s parts; ``face`` and ``edge``,
+      :cpp:class:`Panel <gui_forms::Panel>`'s, present only while a background or style override replaces
+      the theme's look; ``well``, the inset field over the whole control; and
+      ``content``, the rows' area, 2 units inside the well.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
       The rows currently realized, top to bottom; ``index`` is the row's model position and ``stable_id`` its semantic virtual child's identity.
@@ -312,6 +323,11 @@ gui_forms::ListBox
 
    .. cpp:function:: static const std::array<PropertyEntry, list_box_property_count>& list_box_property_entries() noexcept
 
+      The property table of :cpp:class:`ListBox <gui_forms::ListBox>`: :cpp:class:`Panel <gui_forms::Panel>`'s entries, then its own two,
+      :cpp:member:`selection_mode <gui_forms::ListBox::selection_mode>` and :cpp:member:`items <gui_forms::ListBox::items>`. ``property_table`` returns it; ``.form``
+      files and property tools read and write those properties by name
+      through it.
+
    .. cpp:function:: void set_item_stable_ids(std::vector<std::string> stable_ids)
 
       Gives each row its own accessibility ID, in row order. There must be
@@ -333,6 +349,9 @@ gui_forms::ListBox
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
       Publishes the role ``list``, the accessible name and description, and as
@@ -340,8 +359,10 @@ gui_forms::ListBox
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
-      Publishes every row, not only those in view, as a ``list_item`` named by
-      its text, with the ``selected``, ``focused`` and ``visible`` states.
+      Publishes the rows in view, and the one row past them that paint
+      realizes, each as a ``list_item`` named by its text, with the ``selected``,
+      ``focused`` and ``visible`` states. Their position in the set and the set
+      size count the whole list, so a client knows where the window sits.
 
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
@@ -350,11 +371,22 @@ gui_forms::ListBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -367,17 +399,30 @@ gui_forms::ListBox
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -390,15 +435,33 @@ gui_forms::ListBox
 
       *Protected.*
 
-      ListBox's own pointer and key handling, which its raisers run before raising the event. A derived list that handles first calls them in its own raisers and then raises the event through Control (mouse) or ListControl (keys), not through ListBox's raisers. list_pointer takes a press, release, move or wheel (by arguments.action).
+      :cpp:class:`ListBox <gui_forms::ListBox>`'s own pointer handling, which its mouse raisers run before
+      they raise the event: a move updates the hot row, the wheel scrolls
+      three rows (never past the last row), a primary press focuses the list
+      and selects the row under it, and a primary release on the active row
+      raises :cpp:func:`item_activated <gui_forms::ListBox::item_activated>`. A derived list that handles the pointer first
+      calls it from its own raisers and then raises through :cpp:class:`Control <gui_forms::Control>`, as
+      :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>` does.
 
    .. cpp:function:: void list_pointer_left()
 
       *Protected.*
 
+      :cpp:class:`ListBox <gui_forms::ListBox>`'s handling of the pointer leaving the list: it clears the hot
+      row and repaints that row. ``on_mouse_leave`` runs it before raising the
+      event.
+
    .. cpp:function:: void list_key_down(KeyEventArgs& arguments)
 
       *Protected.*
+
+      :cpp:class:`ListBox <gui_forms::ListBox>`'s keyboard handling, which ``on_key_down`` runs when the
+      subscribers left the key unhandled: Enter raises :cpp:func:`item_activated <gui_forms::ListBox::item_activated>` for
+      the active row, and Up, Down, Home, End, Page Up and Page Down select
+      the row they reach (Shift extends from the anchor). It does nothing
+      without focus, while disabled or for an empty list. A derived list
+      calls it for the keys it does not take itself, as :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>` does
+      for every key but Space.
 
    .. cpp:function:: virtual void on_items_changing(const CollectionEdit& edit)
 
@@ -416,33 +479,57 @@ gui_forms::ListBox
 
       *Protected.*
 
+      Overrides ``ListControl::append_interactions``: Panel's interactions, then selected_index_changed; ListBox and ComboBox append their own after these.
+
    .. cpp:function:: virtual double row_text_left() const noexcept
 
       *Protected.*
+
+      Where a row's text starts, in logical units from the list's left edge:
+      8 in :cpp:class:`ListBox <gui_forms::ListBox>`. A derived list that draws something before the text
+      returns more; :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>` returns its ``indicator_size`` plus 14.
+      The text's ``label`` part starts there.
 
    .. cpp:function:: virtual void paint_row_adornment(Painter& painter, std::size_t index, Rect row_bounds, bool selected, bool focused) const
 
       *Protected.*
 
+      Called for each painted row after its selection plate and before its
+      text, with the row's index, its bounds, whether it is selected and
+      whether the list has focus. :cpp:class:`ListBox <gui_forms::ListBox>`'s draws nothing; :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>`
+      draws the row's check box here.
+
    .. cpp:function:: stxlib::Optional<std::size_t> active_index_for_extension() const noexcept
 
       *Protected.*
+
+      The active row (the one the keyboard is on), or none, for a derived
+      list's own input handling.
 
    .. cpp:function:: bool focused_for_extension() const noexcept
 
       *Protected.*
 
+      Whether the list has focus, for a derived list's own input handling.
+
    .. cpp:function:: stxlib::Optional<std::size_t> index_at(Point absolute) const noexcept
 
       *Protected.*
+
+      The row under a point in window coordinates, or none for a point
+      outside the list, above the rows or past the last row.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: std::size_t realized_item_index(std::size_t item) const
 
@@ -464,6 +551,8 @@ gui_forms::ListBox
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
+
    .. cpp:function:: virtual void on_font_changed()
 
       *Protected.*
@@ -476,7 +565,7 @@ gui_forms::ListBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 supported, 0 deferred, 1 excluded, 48 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListBox``. Members declared here and by the counterpart: 20 supported, 17 deferred, 10 excluded, 13 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -498,31 +587,31 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - property
      - ``ColumnWidth``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` shows one column; there is no multicolumn layout.
    * - property
      - ``CustomTabOffsets``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` does not expand tab characters to tab stops.
    * - property
      - ``DrawMode``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no owner drawing; GUI.Forms offers content-only owner drawing on \`ListView\`, \`TabControl\` and \`DataGridView\`.
    * - property
      - ``HorizontalExtent``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no horizontal scroll extent setting.
    * - property
      - ``HorizontalScrollbar``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no setting that shows a horizontal scroll bar.
    * - property
      - ``IntegralHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no setting that sizes it to whole rows.
    * - property
      - ``ItemHeight``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Items``
      - ``items``
@@ -530,7 +619,7 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - property
      - ``MultiColumn``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` shows one column; there is no multicolumn layout.
    * - property
      - ``Padding``
      - ``padding``
@@ -538,11 +627,11 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - property
      - ``PreferredHeight``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` computes no preferred height from its rows; \`Control::get_preferred_size\` returns its requested size.
    * - property
      - ``ScrollAlwaysVisible``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no setting that keeps its scroll bar shown.
    * - property
      - ``SelectedIndices``
      - ``selected_indices``
@@ -550,11 +639,11 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - property
      - ``SelectedItem``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``SelectedItems``
-     - none
-     - unclassified (unmatched)
+     - ``selected_indices``
+     - supported
    * - property
      - ``SelectionMode``
      - ``selection_mode``
@@ -562,27 +651,27 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - property
      - ``Sorted``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` does not sort its items.
    * - property
      - ``TopIndex``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``UseCustomTabOffsets``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` does not expand tab characters to tab stops.
    * - property
      - ``UseTabStops``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` does not expand tab characters to tab stops.
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``Click``
      - ``click``
@@ -590,11 +679,11 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - event
      - ``DrawItem``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no owner drawing; GUI.Forms offers content-only owner drawing on \`ListView\`, \`TabControl\` and \`DataGridView\`.
    * - event
      - ``MeasureItem``
      - none
-     - unclassified (unmatched)
+     - excluded: Per-item measuring is not part of GUI.Forms' content-only owner drawing; every row has the same height.
    * - event
      - ``MouseClick``
      - ``mouse_click``
@@ -602,11 +691,11 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``SelectedIndexChanged``
      - ``selected_index_changed``
@@ -614,75 +703,71 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ListBox\` has no text of its own, and Windows Forms hides this event too; observe the selection through \`ListBox::selection_changed\`.
    * - method
      - ``AddItemsCore``
      - none
-     - excluded: Out of scope in the stage W catalogue: obsolete in every listing version: 8.0:obsolete, 9.0:obsolete, 10.0:obsolete.
+     - excluded: Obsolete in Windows Forms.
    * - method
      - ``BeginUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``ClearSelected``
-     - none
-     - unclassified (unmatched)
+     - ``clear_selection``
+     - supported
    * - method
      - ``CreateItemCollection``
      - none
-     - unclassified (unmatched)
+     - excluded: The items are a \`CollectionCell\` the \`ListBox\` owns; there is no collection object to create.
    * - method
      - ``EndUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``FindString``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no prefix search over its items.
    * - method
      - ``FindStringExact``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` has no exact-match search over its items.
    * - method
      - ``GetItemHeight``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - method
      - ``GetItemRectangle``
-     - none
-     - unclassified (unmatched)
+     - ``realized_items``
+     - supported
    * - method
      - ``GetSelected``
-     - none
-     - unclassified (unmatched)
+     - ``selected_indices``
+     - supported
    * - method
      - ``IndexFromPoint``
-     - none
-     - unclassified (unmatched)
+     - ``realized_items``
+     - supported
    * - method
      - ``OnDrawItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnMeasureItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``SetSelected``
-     - none
-     - unclassified (unmatched)
+     - ``select_index``
+     - supported
    * - method
      - ``Sort``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListBox\` does not sort its items.
    * - method
      - ``WmReflectCommand``
      - none
-     - unclassified (unmatched)
-   * - property
-     - GUI.Forms-only
-     - ``realized_items``
-     - supported
+     - excluded: It handles a reflected Win32 message; GUI.Forms controls are not native windows.
    * - event
      - GUI.Forms-only
      - ``item_activated``
@@ -690,10 +775,6 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
    * - event
      - GUI.Forms-only
      - ``selection_changed``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``clear_selection``
      - supported
    * - method
      - GUI.Forms-only
@@ -727,10 +808,6 @@ Counterpart: ``ListBox``. Members declared here and by the counterpart: 14 suppo
      - GUI.Forms-only
      - ``row_text_left``
      - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``select_index``
-     - supported
    * - method
      - GUI.Forms-only
      - ``set_item_stable_ids``

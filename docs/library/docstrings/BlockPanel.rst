@@ -4,7 +4,7 @@ A block flow panel lays its visible children out as CSS normal flow does.
 Each child is a block item or an inline item, as its item layout says. A
 block item takes its own line across the panel: with an `auto` width it
 fills the panel less its margins, and its vertical margins collapse with
-its neighbours' to the larger one (a positive and a negative margin add).
+its neighbors' to the larger one (a positive and a negative margin add).
 A run of consecutive inline items, each an atomic box such as an
 `inline-block` element or a text control, is broken into line boxes at
 the boundaries between items, aligned along the line by `text_align` and
@@ -17,7 +17,7 @@ items that line up on both axes.
 
 A child's record can also position it, as CSS's `position` does. A
 relative child is offset by its insets after layout without moving its
-neighbours. An absolute child leaves the flow and is placed by its insets,
+neighbors. An absolute child leaves the flow and is placed by its insets,
 size and margins in the padding box of its nearest positioned box: this
 panel when its own parent positions it, otherwise a positioned ancestor,
 or the window's client area. When that box is not this panel, the window
@@ -82,6 +82,9 @@ shared_margins
     collapses through its top and bottom edges when it is laid out at that
     border-box width as a block item of another block flow panel, which
     reads them; for any other panel it reports none.
+block_panel_property_entries
+    The property table of `BlockPanel`: `ScrollableControl`'s entries, then
+    its own one, `style`.
 
 See Also
 --------
@@ -92,7 +95,7 @@ FlowLayoutPanelCompat : The Windows Forms flow, for migrating Windows Forms desi
 Notes
 -----
 A block item's `auto` left and right margins share the space its width
-leaves, centring it when both are `auto`; when nothing is left, or no
+leaves, centering it when both are `auto`; when nothing is left, or no
 margin is `auto`, it keeps its start margin. A percentage height is of
 the panel's content height when the panel's height is definite (it is not
 sized from its content as a nested block), and `auto` otherwise. An
@@ -154,7 +157,7 @@ Stack three buttons whose 10-unit margins collapse between them:
    window.perform_layout();
    // each button is 200 wide and 20 high, at y 10, 40 and 70
 
-Centre a row of 80-wide inline buttons, wrapping the third:
+Center a row of 80-wide inline buttons, wrapping the third:
 
 .. code-block:: cpp
 
@@ -181,4 +184,4 @@ Centre a row of 80-wide inline buttons, wrapping the third:
    gf::Window window(row, {200.0, 60.0});
    window.perform_layout();
    // buttons 0 and 1 at x 20 and 100 on the first line (y 0); button 2
-   // centred at x 60 on the second line (y 20)
+   // centered at x 60 on the second line (y 20)

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 516" width="680" height="516" font-family="Portsmouth, sans-serif" role="img" aria-label="What decides that a control presents only, what region it collects, or that nothing is painted"><defs></defs><rect width="680" height="516" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">What decides: presents and regions</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Each dot is one rule. Every fact joined to it by a solid line must hold; by a dashed</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">line, must not hold.</text>
+<rect x="20.0" y="104.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="125.0" font-size="14" fill="#1f2328">an engine input or a transition</text>
+<text x="32.0" y="143.0" font-size="14" fill="#1f2328">step changed</text>
+<rect x="20.0" y="166.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="187.0" font-size="14" fill="#1f2328">control is shown: not hidden,</text>
+<text x="32.0" y="205.0" font-size="14" fill="#1f2328">in view</text>
+<rect x="20.0" y="228.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="249.0" font-size="14" fill="#1f2328">localized mark:</text>
+<text x="32.0" y="267.0" font-size="14" fill="#1f2328">invalidate(Rect)</text>
+<rect x="20.0" y="290.0" width="250.0" height="50.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="32.0" y="311.0" font-size="14" fill="#1f2328">new picture draws same as old</text>
+<text x="32.0" y="329.0" font-size="14" fill="#1f2328">one</text>
+<rect x="450.0" y="104.0" width="210.0" height="72.0" rx="7" fill="#ffffff" stroke="#1a7f37" stroke-width="2.0"/>
+<text x="462.0" y="126.0" font-size="14" fill="#1a7f37" font-weight="700">present only</text>
+<text x="462.0" y="144.0" font-size="14" fill="#57606a">picture recorded again;</text>
+<text x="462.0" y="162.0" font-size="14" fill="#57606a">no routine</text>
+<rect x="450.0" y="188.0" width="210.0" height="54.0" rx="7" fill="#ffffff" stroke="#cf222e" stroke-width="2.0"/>
+<text x="462.0" y="210.0" font-size="14" fill="#cf222e" font-weight="700">region: that rectangle</text>
+<text x="462.0" y="228.0" font-size="14" fill="#57606a">nothing more is collected</text>
+<rect x="450.0" y="254.0" width="210.0" height="72.0" rx="7" fill="#ffffff" stroke="#cf222e" stroke-width="2.0"/>
+<text x="462.0" y="276.0" font-size="14" fill="#cf222e" font-weight="700">region: old and new</text>
+<text x="462.0" y="294.0" font-size="14" fill="#cf222e" font-weight="700">extents</text>
+<text x="462.0" y="312.0" font-size="14" fill="#57606a">grown by effect reach</text>
+<rect x="450.0" y="338.0" width="210.0" height="72.0" rx="7" fill="#ffffff" stroke="#1f2328" stroke-width="2.0"/>
+<text x="462.0" y="360.0" font-size="14" fill="#1f2328" font-weight="700">nothing</text>
+<text x="462.0" y="378.0" font-size="14" fill="#57606a">no routine, no region, no</text>
+<text x="462.0" y="396.0" font-size="14" fill="#57606a">paint</text>
+<path d="M270,129 C296,129 296,151 322,151" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9"/>
+<path d="M270,191 C296,191 296,151 322,151" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9"/>
+<path d="M322,151 C386,151 386,140 450,140" fill="none" stroke="#1a7f37" stroke-width="1.6" opacity="0.9"/>
+<circle cx="322.5" cy="151.0" r="6" fill="#1a7f37"/>
+<path d="M270,253 C309,253 309,236 348,236" fill="none" stroke="#cf222e" stroke-width="1.6" opacity="0.9"/>
+<path d="M348,236 C399,236 399,215 450,215" fill="none" stroke="#cf222e" stroke-width="1.6" opacity="0.9"/>
+<circle cx="347.5" cy="235.9" r="6" fill="#cf222e"/>
+<path d="M270,315 C321,315 321,342 372,342" fill="none" stroke="#1f2328" stroke-width="1.6" opacity="0.9"/>
+<path d="M372,342 C411,342 411,374 450,374" fill="none" stroke="#1f2328" stroke-width="1.6" opacity="0.9"/>
+<circle cx="372.5" cy="341.6" r="6" fill="#1f2328"/>
+<path d="M270,315 C334,315 334,304 398,304" fill="none" stroke="#cf222e" stroke-width="1.6" opacity="0.9" stroke-dasharray="6 4"/>
+<path d="M398,304 C424,304 424,290 450,290" fill="none" stroke="#cf222e" stroke-width="1.6" opacity="0.9"/>
+<circle cx="397.5" cy="303.8" r="6" fill="#cf222e"/>
+<text x="20.0" y="438.0" font-size="14" fill="#57606a">Reading it: whatever ran, an equal picture collects no region and paints nothing.</text>
+<text x="20.0" y="462.0" font-size="14" fill="#57606a">Windows Forms has two inputs to this decision and both are imperative: Invalidate (a</text>
+<text x="20.0" y="480.0" font-size="14" fill="#57606a">rectangle) and a layout request. What changed, and whether anything visible changed,</text>
+<text x="20.0" y="498.0" font-size="14" fill="#57606a">is not known to it.</text>
+</svg>

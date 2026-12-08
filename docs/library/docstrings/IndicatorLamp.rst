@@ -10,7 +10,7 @@ on, error and off stay distinct in any theme. A change of state warms the
 lens up or cools it down over a few frames, and at once under reduced
 motion.
 
-A failing lamp (``IndicatorLampState::fault``) lights in the error colour
+A failing lamp (``IndicatorLampState::fault``) lights in the error color
 and flickers and stutters as a lamp breaking down does: irregular dropouts
 to near dark, short dim stutters and uneven recoveries
 (`engine_light::lamp_fault_flicker`). The flicker is seeded by the lamp's
@@ -24,7 +24,7 @@ A lamp can also show baked light: name a bake with `light_planes` and the
 lens is composited from it, read through the window's resources
 (`ApplicationResources::set_light_plane_directory`), with the bake's lamps
 lit in `lamp_color` at the warm-up's power, so one bake serves every
-colour. Where the bake is missing, and in forced high contrast, the
+color. Where the bake is missing, and in forced high contrast, the
 theme's lens is drawn instead.
 
 Parameters
@@ -51,11 +51,11 @@ light_planes : default empty
     without a legend, else in the bezel's square) and its whole look, its
     body included, and the bezel gives way.
 lamp_color : default empty
-    The colour the lens lights in while on, as sRGB. With a bake it is the
+    The color the lens lights in while on, as sRGB. With a bake it is the
     bake's lamp light at unit power (`engine_light::lamp_colour_from_srgb`),
     lamp amber when empty; without one it fills the lit lens over the
-    theme's look as an authored colour, and not in forced high contrast.
-    An error or a fault always lights in the error colour (with a bake,
+    theme's look as an authored color, and not in forced high contrast.
+    An error or a fault always lights in the error color (with a bake,
     lamp red).
 lamp_style : default ``IndicatorLampStyle::lens``
     How the lamp draws: `IndicatorLampStyle::lens`, a lens in a bezel, or
@@ -77,6 +77,26 @@ changing
     Whether a warm-up or cool-down is running, or the lamp is failing.
 sparkling
     Whether the sparkle's frames run; `glints` gives its glints now.
+glints
+    The sparkle's glints as its last frame left them: two
+    `engine_light::LampGlint` records, each a center in the dot's radii from
+    the dot's center and a strength from 0 to 1. All strengths are 0 while
+    `sparkling` is false.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the client rectangle; `bezel`, the ring around
+    the lens at the start, centered down (empty for
+    `IndicatorLampStyle::pinpoint`; with a bake, the bake's rectangle);
+    `lens`, the light itself (the 6-unit dot for a pinpoint); and `label`,
+    the legend after it, empty without `text`. Under right-to-left layout
+    the lamp sits at the end.
+
+Methods
+-------
+indicator_lamp_property_entries
+    The property table of `IndicatorLamp`: `Control`'s entries, then its own
+    six, `state`, `text`, `light_planes`, `lamp_color`, `lamp_style` and
+    `lamp_sparkle`.
 
 See Also
 --------
@@ -87,7 +107,7 @@ Notes
 The lamp is never clickable and takes no focus: the pointer reaches what
 lies beneath it. It lights only its own lens: the lit lens is drawn
 clipped to the lens, so its light reaches neither the bezel, the legend nor
-a neighbour. The parts are ``bezel`` (a well; none for a pinpoint),
+a neighbor. The parts are ``bezel`` (a well; none for a pinpoint),
 ``lens`` (an indicator) and ``label``; the custom states ``on`` and
 ``error`` name the lit states, ``fault`` the failing lamp (with
 ``error``), and ``pinpoint`` the pinpoint style. A
@@ -95,7 +115,7 @@ radio choice drawn with lamps is a `RadioButton` whose `indicator_style`
 is `ChoiceIndicatorStyle::lamp`, never a lamp. It
 publishes the accessibility role `static_text`, named by its accessible
 name or else its legend, with the state as its value (``off``, ``on``,
-``error`` or ``fault``), so the state never rests on colour alone. The warm-up is the
+``error`` or ``fault``), so the state never rests on color alone. The warm-up is the
 light planes' strike envelope (`engine_light::lamp_power`) and the
 cool-down `engine_light::lamp_cooling_power`. A baked lens is one part
 (`PartPaint::light_planes`), composited at the window's scale and kept

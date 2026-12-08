@@ -51,7 +51,7 @@ gui_forms::ProgressBar
          ``std::invalid_argument``.
 
       **animation_appearance** : ``ProgressBarAnimationAppearance``, default ``ProgressBarAnimationAppearance{}``
-         Colours and extents of the pulse, stripe and laser effects. Out-of-range
+         Colors and extents of the pulse, stripe and laser effects. Out-of-range
          extents throw ``std::invalid_argument``.
 
       **animation_enabled** : ``bool``, default ``true``
@@ -97,8 +97,16 @@ gui_forms::ProgressBar
          The selected effect's instance (empty for none): its counters and state checksum, for diagnostics and tests.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region`` and ``track``, the whole bar; ``fill``, the completed
+         portion, present in every determinate style even at the minimum; and
+         ``activity``, the moving block, present only in
+         :cpp:enumerator:`ProgressBarVisualStyle::marquee <gui_forms::ProgressBarVisualStyle::marquee>`, where ``fill`` is absent.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled`` and
+         ``disabled``; ``indeterminate`` in the marquee style; and ``reduced_motion``
+         while the effective motion policy asks for reduced motion.
 
    :Inherited:
 
@@ -115,7 +123,7 @@ gui_forms::ProgressBar
       * - :cpp:func:`advance_animation <gui_forms::ProgressBar::advance_animation>`
         - Advances the indeterminate or marquee phase, and the effect programs' time, to ``now``; the animation timer calls it on each tick, and tests call it to step the bar.
       * - :cpp:func:`progress_bar_property_entries <gui_forms::ProgressBar::progress_bar_property_entries>`
-        -  
+        - The property table of :cpp:class:`ProgressBar <gui_forms::ProgressBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own four, :cpp:member:`visual_style <gui_forms::ProgressBar::visual_style>`, :cpp:member:`effect <gui_forms::ProgressBar::effect>`, :cpp:member:`effect_seed <gui_forms::ProgressBar::effect_seed>` and :cpp:member:`effect_input <gui_forms::ProgressBar::effect_input>`.
 
    .. seealso::
 
@@ -147,7 +155,7 @@ gui_forms::ProgressBar
    period). Each tick repaints only what moved: the activity band, the pulse band
    or the fill. A bar that is hidden, or not painted since the last tick, stops
    its timer at that tick and starts it again when it is next painted. The bar paints from the theme's progress
-   colours; the inherited :cpp:class:`RangeControl <gui_forms::RangeControl>` ``style`` does not change its look.
+   colors; the inherited :cpp:class:`RangeControl <gui_forms::RangeControl>` ``style`` does not change its look.
 
    The control publishes the accessibility role ``progress_bar``, with the value
    as text and as a number together with the minimum and maximum. It reports busy
@@ -209,7 +217,7 @@ gui_forms::ProgressBar
 
    .. cpp:member:: ProgressBarAnimationAppearance animation_appearance
 
-      Colours and extents of the pulse, stripe and laser effects. Out-of-range
+      Colors and extents of the pulse, stripe and laser effects. Out-of-range
       extents throw ``std::invalid_argument``.
 
    .. cpp:member:: bool animation_enabled
@@ -267,7 +275,17 @@ gui_forms::ProgressBar
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region`` and ``track``, the whole bar; ``fill``, the completed
+      portion, present in every determinate style even at the minimum; and
+      ``activity``, the moving block, present only in
+      :cpp:enumerator:`ProgressBarVisualStyle::marquee <gui_forms::ProgressBarVisualStyle::marquee>`, where ``fill`` is absent.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled`` and
+      ``disabled``; ``indeterminate`` in the marquee style; and ``reduced_motion``
+      while the effective motion policy asks for reduced motion.
 
 
    .. rubric:: Methods
@@ -277,6 +295,10 @@ gui_forms::ProgressBar
       Advances the indeterminate or marquee phase, and the effect programs' time, to ``now``; the animation timer calls it on each tick, and tests call it to step the bar.
 
    .. cpp:function:: static const std::array<PropertyEntry, progress_bar_property_count>& progress_bar_property_entries() noexcept
+
+      The property table of :cpp:class:`ProgressBar <gui_forms::ProgressBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its
+      own four, :cpp:member:`visual_style <gui_forms::ProgressBar::visual_style>`, :cpp:member:`effect <gui_forms::ProgressBar::effect>`, :cpp:member:`effect_seed <gui_forms::ProgressBar::effect_seed>` and :cpp:member:`effect_input <gui_forms::ProgressBar::effect_input>`. A
+      derived type joins its table after it.
 
 
    .. rubric:: Extension points
@@ -291,45 +313,95 @@ gui_forms::ProgressBar
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
 
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t progress_bar_property_count
 
@@ -337,7 +409,7 @@ gui_forms::ProgressBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 supported, 0 deferred, 1 excluded, 34 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 supported, 2 deferred, 11 excluded, 21 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -359,11 +431,11 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 su
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - property
      - ``MarqueeAnimationSpeed``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Maximum``
      - ``maximum``
@@ -378,12 +450,12 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 su
      - unclassified (untested)
    * - property
      - ``RightToLeftLayout``
-     - none
-     - unclassified (unmatched)
+     - ``layout_direction``
+     - unclassified (untested)
    * - property
      - ``Step``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ProgressBar\` keeps no step; pass the step to \`RangeControl::increment\`.
    * - property
      - ``Style``
      - ``style``
@@ -399,11 +471,11 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 su
    * - event
      - ``BackgroundImageChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls have no background image; the GUI.Forms theme paints their backgrounds, and Windows Forms hides this event here too.
    * - event
      - ``CausesValidationChanged``
      - ``causes_validation_changed``
@@ -415,15 +487,15 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 su
    * - event
      - ``Enter``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ProgressBar\` never takes focus, so it never enters or leaves; Windows Forms hides this event too.
    * - event
      - ``FontChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ProgressBar\` shows no text and has no font; Windows Forms hides this event too.
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - event
      - ``KeyDown``
      - ``key_down``
@@ -439,7 +511,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 su
    * - event
      - ``Leave``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ProgressBar\` never takes focus, so it never enters or leaves; Windows Forms hides this event too.
    * - event
      - ``MouseDoubleClick``
      - ``mouse_double_click``
@@ -447,23 +519,23 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 su
    * - event
      - ``PaddingChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no padding change event; only an override of \`Control::on_padding_changed\` observes the change.
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms controls raise no Paint event; a control paints in its \`Control::on_paint\` override, and Windows Forms hides this event here too.
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``TabStopChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ProgressBar\` never takes focus, so its tab stop has no effect; Windows Forms hides this event too.
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ProgressBar\` shows no text; Windows Forms hides this event too.
    * - method
      - ``Increment``
      - ``increment``
@@ -471,11 +543,11 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 8 su
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``PerformStep``
-     - none
-     - unclassified (unmatched)
+     - ``increment``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``animation_phase``

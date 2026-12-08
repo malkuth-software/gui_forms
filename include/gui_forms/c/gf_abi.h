@@ -190,8 +190,8 @@ typedef uint64_t gf_object;
 /* Borrowed UTF-8 text: size bytes at data, not terminated. data may be null
  * only when size is zero. The callee copies what it keeps. */
 typedef struct gf_utf8_view {
-    const char* data;
-    uint64_t size;
+    const char* data; /* the first byte; may be null only when size is zero */
+    uint64_t size; /* the length in bytes */
 } gf_utf8_view;
 
 /*
@@ -200,12 +200,12 @@ typedef struct gf_utf8_view {
  * that many bytes and leaves struct_size as it was.
  */
 typedef struct gf_abi_version_info {
-    uint32_t struct_size;
-    uint32_t abi_major;
-    uint32_t abi_minor;
-    uint32_t library_major;
-    uint32_t library_minor;
-    uint32_t library_patch;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t abi_major; /* the library's ABI major */
+    uint32_t abi_minor; /* the library's ABI minor */
+    uint32_t library_major; /* the library's major version */
+    uint32_t library_minor; /* the library's minor version */
+    uint32_t library_patch; /* the library's patch version */
 } gf_abi_version_info;
 
 /*
@@ -216,11 +216,11 @@ typedef struct gf_abi_version_info {
  * message_size is the byte length of the UTF-8 message, at most 512.
  */
 typedef struct gf_error_detail {
-    uint32_t struct_size;
-    gf_status status;
-    gf_table_id table_id;
-    uint32_t slot_index;
-    uint64_t message_size;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_status status; /* the failing call's status; GF_STATUS_OK when none failed since clear_error */
+    gf_table_id table_id; /* the failing function's table */
+    uint32_t slot_index; /* the failing function's slot, from zero; GF_ABI_ENTRY_SLOT is gf_abi_get_table */
+    uint64_t message_size; /* the message's length in bytes, at most 512 */
 } gf_error_detail;
 
 /*
@@ -260,12 +260,12 @@ typedef uint32_t gf_splashscreen_state;
  * shows progress, in [0, 1]. Everything is copied during the call.
  */
 typedef struct gf_splashscreen_options {
-    uint32_t struct_size;
-    uint32_t show_progress;
-    const uint8_t* artwork;
-    uint64_t artwork_size;
-    gf_utf8_view status;
-    double progress;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t show_progress; /* non-zero shows a progress bar */
+    const uint8_t* artwork; /* a PNG file whose pixel size is the window's size */
+    uint64_t artwork_size; /* the PNG's bytes */
+    gf_utf8_view status; /* UTF-8, at most GF_SPLASHSCREEN_MAXIMUM_STATUS_BYTES */
+    double progress; /* in [0, 1] */
 } gf_splashscreen_options;
 
 /*
@@ -283,8 +283,8 @@ typedef struct gf_splashscreen_options {
 // ic: GF_SPLASHSCREEN_STATE_HANDED_OVER. Thread: any, unless a call says otherwise. Identity: generational; a stale
 // ic: one: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_runtime_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Writes the versions into info. */
     // ic: Requires not_null(info), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument
     // ic: (struct_size is below the 1.0 record size), unchanged.
@@ -428,27 +428,30 @@ typedef uint32_t gf_value_kind;
 
 /* Geometry in logical units. */
 typedef struct gf_logical_point {
-    double x;
-    double y;
+    double x; /* the horizontal coordinate */
+    double y; /* the vertical coordinate */
 } gf_logical_point;
 
+/* A size in logical units. */
 typedef struct gf_logical_size {
-    double width;
-    double height;
+    double width; /* the horizontal extent */
+    double height; /* the vertical extent */
 } gf_logical_size;
 
+/* A rectangle in logical units: its top-left corner and its size. */
 typedef struct gf_logical_rect {
-    double x;
-    double y;
-    double width;
-    double height;
+    double x; /* the left edge */
+    double y; /* the top edge */
+    double width; /* the horizontal extent */
+    double height; /* the vertical extent */
 } gf_logical_rect;
 
+/* Distances in logical units from each edge of a rectangle inward. */
 typedef struct gf_logical_insets {
-    double left;
-    double top;
-    double right;
-    double bottom;
+    double left; /* from the left edge inward */
+    double top; /* from the top edge inward */
+    double right; /* from the right edge inward */
+    double bottom; /* from the bottom edge inward */
 } gf_logical_insets;
 
 /* gf_font_role: the face family a font draws from. */
@@ -476,12 +479,12 @@ typedef uint32_t gf_font_role;
  * a sealed field is a break.)
  */
 typedef struct gf_font {
-    gf_font_role role;
-    uint32_t weight;
-    uint32_t italic;
-    uint32_t reserved;
-    double size;
-    double letter_spacing;
+    gf_font_role role; /* the font role whose faces draw what the family does not */
+    uint32_t weight; /* 1 to 1000; 400 regular, 700 bold */
+    uint32_t italic; /* 0 or 1 */
+    uint32_t reserved; /* low 16 bits: the bundled family id; high 16 bits: the family stack */
+    double size; /* logical pixels, above zero */
+    double letter_spacing; /* logical pixels between grapheme clusters, -size/4 to size */
 } gf_font;
 
 /*
@@ -534,21 +537,21 @@ typedef struct gf_font {
  * struct_size; the record may grow at its tail in a later minor.
  */
 typedef struct gf_value {
-    uint32_t struct_size;
-    gf_value_kind kind;
-    uint32_t boolean;
-    uint32_t color;
-    int64_t signed_integer;
-    uint64_t unsigned_integer;
-    double number;
-    gf_utf8_view text;
-    gf_logical_point point;
-    gf_logical_size size;
-    gf_logical_rect rectangle;
-    gf_logical_insets insets;
-    gf_font font;
-    const struct gf_value* elements;
-    uint64_t element_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_value_kind kind; /* which field holds the value (gf_value_kind) */
+    uint32_t boolean; /* BOOLEAN: 0 or 1 */
+    uint32_t color; /* COLOR: 0xRRGGBBAA */
+    int64_t signed_integer; /* SIGNED_INTEGER, and an ENUMERATION's value */
+    uint64_t unsigned_integer; /* UNSIGNED_INTEGER, an IMAGE's id, a COLLECTION's count or an OBJECT's identity */
+    double number; /* NUMBER */
+    gf_utf8_view text; /* TEXT, and an ENUMERATION's choice name the library reports */
+    gf_logical_point point; /* POINT */
+    gf_logical_size size; /* SIZE */
+    gf_logical_rect rectangle; /* RECTANGLE */
+    gf_logical_insets insets; /* INSETS */
+    gf_font font; /* FONT */
+    const struct gf_value* elements; /* a COLLECTION the caller passes: its elements, read during the call */
+    uint64_t element_count; /* the number of elements, at most 4096 */
 } gf_value;
 
 /* gf_event_field_flags: what a callback may do with an event field. */
@@ -598,10 +601,10 @@ typedef uint32_t gf_event_field_flags;
  * layout is fixed: an array of them has the stride sizeof(gf_event_field).
  */
 typedef struct gf_event_field {
-    gf_utf8_view name;
-    gf_value_kind kind;
-    gf_event_field_flags flags;
-    const gf_value* value;
+    gf_utf8_view name; /* the field's name ("value", "cancel", "font.size") */
+    gf_value_kind kind; /* the field's declared kind */
+    gf_event_field_flags flags; /* WRITABLE and OPTIONAL */
+    const gf_value* value; /* the field's value, lent for the invoke */
 } gf_event_field;
 
 /*
@@ -624,13 +627,13 @@ typedef struct gf_event_field {
  * library applies what was written once the invoke returns.
  */
 typedef struct gf_event {
-    uint32_t struct_size;
-    uint32_t cancel;
-    gf_object sender;
-    gf_utf8_view name;
-    const gf_value* payload;
-    uint64_t field_count;
-    const gf_event_field* fields;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t cancel; /* a "closing" callback sets 1 to keep the window open */
+    gf_object sender; /* the source object, borrowed; zero once it has no identity */
+    gf_utf8_view name; /* the interaction, the property, "invoke", or "ready", "closing" or "closed" */
+    const gf_value* payload; /* the event's single value; null when it carries none */
+    uint64_t field_count; /* the number of named payload fields */
+    const gf_event_field* fields; /* the interaction's payload as named fields */
 } gf_event;
 
 /*
@@ -640,11 +643,14 @@ typedef struct gf_event {
  * The library copies the record; the caller's copy may go at once.
  */
 typedef struct gf_callback {
-    uint32_t struct_size;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    /* Called with context and the event. */
     void (GF_CALL* invoke)(void* context, gf_event* event);
+    /* Called once with context when invoke will not be called again; may be
+     * null. */
     void (GF_CALL* release)(void* context);
-    void* context;
+    void* context; /* passed to invoke and release */
 } gf_callback;
 
 /* A subscription: the same encoding as gf_object, in its own space. */
@@ -669,8 +675,8 @@ typedef uint32_t gf_create_flags;
 
 /* One choice of an enumeration the caller defines. */
 typedef struct gf_create_choice {
-    gf_utf8_view name;
-    int64_t value;
+    gf_utf8_view name; /* the choice's name */
+    int64_t value; /* the choice's value */
 } gf_create_choice;
 
 /*
@@ -701,13 +707,13 @@ typedef struct gf_create_choice {
  * unbound (GF_TABLE_WINDOWS). Fields a type does not read are zero.
  */
 typedef struct gf_create_arguments {
-    uint32_t struct_size;
-    gf_create_flags flags;
-    gf_object owner;
-    gf_utf8_view enumeration;
-    const gf_create_choice* choices;
-    uint64_t choice_count;
-    int64_t value;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_create_flags flags; /* GF_CREATE_FLAGS_COMBINABLE when the choices combine as flags */
+    gf_object owner; /* the object the new one needs (see above) */
+    gf_utf8_view enumeration; /* a flags editor's enumeration name */
+    const gf_create_choice* choices; /* a flags editor's choices */
+    uint64_t choice_count; /* 1 to GF_CREATE_MAXIMUM_CHOICES */
+    int64_t value; /* a flags editor's current value */
 } gf_create_arguments;
 
 // ic: gf_abi::objects: generated from include/gui_forms/c/gf_abi_objects.ic.toml by tools/ic_declarations.py; edit the
@@ -715,8 +721,8 @@ typedef struct gf_create_arguments {
 // ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui,
 // ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_objects_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Creates an object of the schema type type_name, written in any
      * spelling of its id ("check_box" or "CheckBox"), with a stable_id: one
      * or more '.'-separated segments of lowercase ASCII letters and digits
@@ -772,6 +778,8 @@ typedef struct gf_objects_table {
     // ic: GF_STATUS_BUFFER_TOO_SMALL.), unchanged.
     gf_status (GF_CALL* type_id)(gf_object object, char* buffer, uint64_t capacity,
                                  uint64_t* required);
+    /* Copies the object's stable id into buffer (not terminated); required
+     * receives its size, also with GF_STATUS_BUFFER_TOO_SMALL. */
     gf_status (GF_CALL* stable_id)(gf_object object, char* buffer, uint64_t capacity,
                                    uint64_t* required);
     /* Puts child, which has no parent, under parent at index (at most the
@@ -832,8 +840,8 @@ typedef struct gf_objects_table {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_properties_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Reads a property into value (an output record whose struct_size the
      * caller sets, at least the 1.0 size). Text is copied into text_buffer
      * and value->text points there; text_required receives its size (zero
@@ -942,8 +950,8 @@ typedef struct gf_properties_table {
 // ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui,
 // ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_events_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Subscribes to an interaction of source by its schema name: any
      * interaction the schema lists for source's type (schema.interaction_at).
      * The event's fields carry the payload (Event fields above). A name the
@@ -1006,8 +1014,8 @@ typedef struct gf_events_table {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_dispatch_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Posts callback to run once on the UI thread with sender target and
      * name "invoke". Any thread. target is retained until then; when it has
      * been disposed by then, only release runs. At most 4096 callbacks wait
@@ -1038,10 +1046,10 @@ typedef uint32_t gf_run_flags;
  * argument, as a cancellable validation's. The schema table lists a type's
  * in it, and the windows table a window's. */
 typedef struct gf_schema_interaction {
-    uint32_t struct_size;
-    uint32_t mutable_payload;
-    gf_utf8_view name;
-    gf_utf8_view payload;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t mutable_payload; /* 1 when a handler may change an argument */
+    gf_utf8_view name; /* the interaction's name */
+    gf_utf8_view payload; /* its event fields as "name: kind" text; empty for none */
 } gf_schema_interaction;
 
 /*
@@ -1057,16 +1065,16 @@ typedef struct gf_schema_interaction {
  * 1.0 size has no minimum. The client size may not be below the minimum.
  */
 typedef struct gf_run_options {
-    uint32_t struct_size;
-    gf_run_flags flags;
-    gf_utf8_view title;
-    double width;
-    double height;
-    const gf_callback* ready;
-    const gf_callback* closing;
-    const gf_callback* closed;
-    double minimum_width;
-    double minimum_height;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_run_flags flags; /* GF_RUN_FLAGS_NONE; no flag is defined */
+    gf_utf8_view title; /* the window's title */
+    double width; /* the client width, logical units; zero keeps the default */
+    double height; /* the client height, logical units; zero keeps the default */
+    const gf_callback* ready; /* called when the window is ready; may be null */
+    const gf_callback* closing; /* called when the window is asked to close; may be null */
+    const gf_callback* closed; /* called after the window closed; may be null */
+    double minimum_width; /* since 1.2: the smallest client width, 0 to 32768; 0 for none */
+    double minimum_height; /* since 1.2: the smallest client height, 0 to 32768; 0 for none */
 } gf_run_options;
 
 /* gf_owned_window_flags: how show_modal and show_owned open a window. */
@@ -1085,15 +1093,15 @@ typedef uint32_t gf_owned_window_flags;
  * (for show_owned, possibly after show_owned has returned).
  */
 typedef struct gf_owned_window_options {
-    uint32_t struct_size;
-    gf_owned_window_flags flags;
-    gf_utf8_view title;
-    double width;
-    double height;
-    gf_object owner;
-    const gf_callback* ready;
-    const gf_callback* closing;
-    const gf_callback* closed;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_owned_window_flags flags; /* GF_OWNED_WINDOW_TOOL for the host's tool window style */
+    gf_utf8_view title; /* the window's title */
+    double width; /* the client width, logical units; zero keeps the default */
+    double height; /* the client height, logical units; zero keeps the default */
+    gf_object owner; /* the root of the window it opens over; zero for the running window */
+    const gf_callback* ready; /* called when the window is ready; may be null */
+    const gf_callback* closing; /* called when the window is asked to close; may be null */
+    const gf_callback* closed; /* called after the window closed; may be null */
 } gf_owned_window_options;
 
 /* gf_dialog_result_code: a modal window's result, Form.DialogResult's
@@ -1155,12 +1163,12 @@ typedef uint32_t gf_window_band_flags;
 /* A band declaration (windows.declare_band). An input record: struct_size
  * at least its 1.5 size, 56; reserved is zero. */
 typedef struct gf_window_band_options {
-    uint32_t struct_size;
-    gf_window_band_flags flags;
-    gf_window_band_full_screen full_screen;
-    uint32_t reserved;
-    double width;
-    gf_logical_insets edges;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_window_band_flags flags; /* GF_WINDOW_BAND_PER_EDGE to read edges instead of width */
+    gf_window_band_full_screen full_screen; /* whether the band keeps its reservation in full screen */
+    uint32_t reserved; /* zero */
+    double width; /* every side's width; 0 takes the theme's band width */
+    gf_logical_insets edges; /* PER_EDGE: each side's width; 0 reserves nothing there */
 } gf_window_band_options;
 
 /* gf_window_band_state: what the band shows. REST draws the rest colour
@@ -1239,22 +1247,22 @@ typedef uint32_t gf_window_band_texture;
  * 0xRRGGBBAA. frequency is in cycles a second (finite, not negative; 0
  * holds the band lit), lowered to the limiter's 1. */
 typedef struct gf_window_band_appearance {
-    uint32_t struct_size;
-    gf_window_band_state state;
-    gf_window_band_appearance_flags flags;
-    gf_window_band_role lit_role;
-    uint32_t rest_colour;
-    uint32_t lit_colour;
-    double frequency;
-    gf_window_band_texture texture;
-    uint32_t texture_kind;
-    uint32_t texture_seed;
-    uint32_t texture_primary;
-    uint32_t texture_secondary;
-    uint32_t reserved;
-    double texture_tile;
-    double texture_strength;
-    double texture_opacity;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_window_band_state state; /* rest, lit, flash or another gf_window_band_state */
+    gf_window_band_appearance_flags flags; /* which of rest_colour and lit_colour are given */
+    gf_window_band_role lit_role; /* the theme color the band lights in without lit_colour */
+    uint32_t rest_colour; /* 0xRRGGBBAA at rest, with GF_WINDOW_BAND_REST_COLOUR */
+    uint32_t lit_colour; /* 0xRRGGBBAA when lit, with GF_WINDOW_BAND_LIT_COLOUR */
+    double frequency; /* cycles a second of a flash or cycle; 0 holds the band lit */
+    gf_window_band_texture texture; /* the texture under the band's color: none, procedural or finish */
+    uint32_t texture_kind; /* a GF_PROCEDURAL_PATTERN_* or GF_FINISH_* */
+    uint32_t texture_seed; /* the pattern's seed, or a hatch's GF_HATCH_STYLE_* */
+    uint32_t texture_primary; /* 0xRRGGBBAA: the ground, or a finish's paint */
+    uint32_t texture_secondary; /* 0xRRGGBBAA: the figure, or a finish's second color */
+    uint32_t reserved; /* zero */
+    double texture_tile; /* the tile (2 to 256 units), or a finish's grain (0.5 to 4) */
+    double texture_strength; /* the strength (0 to 1), or a finish's relief (0 to 4) */
+    double texture_opacity; /* 0 to 1 */
 } gf_window_band_appearance;
 
 /* gf_window_band_status: the band as it stands (gf_window_band_report).
@@ -1275,14 +1283,14 @@ typedef uint32_t gf_window_band_status;
  * cycle_frames count the strip repaints of each motion since the window was
  * made. */
 typedef struct gf_window_band_report {
-    uint32_t struct_size;
-    gf_window_band_status status;
-    gf_logical_insets edges;
-    uint32_t drawn_colour;
-    gf_window_band_full_screen full_screen;
-    double frequency;
-    uint64_t flash_changes;
-    uint64_t cycle_frames;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_window_band_status status; /* DECLARED, RESERVED, FLASHING, CYCLING and TEXTURED flags */
+    gf_logical_insets edges; /* the reserved widths after snapping, logical units */
+    uint32_t drawn_colour; /* the color the strips draw now, 0xRRGGBBAA */
+    gf_window_band_full_screen full_screen; /* whether the band keeps its reservation in full screen */
+    double frequency; /* the running motion's cycles a second; 0 when none runs */
+    uint64_t flash_changes; /* strip repaints of flashes since the window was made */
+    uint64_t cycle_frames; /* strip repaints of cycles since the window was made */
 } gf_window_band_report;
 
 /* gf_window_corner_preference (since 1.5): the corners a window asks its
@@ -1314,13 +1322,14 @@ typedef uint32_t gf_window_shaping_flags;
  * one bit of the window's corners now, 0 when unknown (the band then draws
  * square); corner_radius is in logical units, for ROUNDED only. */
 typedef struct gf_window_shaping {
-    uint32_t struct_size;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    /* HOST_ATTACHED, CORNERS_REPORTED, STATE_REPORTED, NATIVE_BORDER, FULL_SCREEN, COMPLIED */
     gf_window_shaping_flags flags;
-    gf_window_corner_preference preference;
-    uint32_t corner_shapes;
-    uint32_t corner_shape;
-    uint32_t reserved;
-    double corner_radius;
+    gf_window_corner_preference preference; /* the corners the window asks for */
+    uint32_t corner_shapes; /* the gf_window_corner_shape bits the host may report */
+    uint32_t corner_shape; /* the one bit of the window's corners now; 0 when unknown */
+    uint32_t reserved; /* zero */
+    double corner_radius; /* ROUNDED: the radius, logical units */
 } gf_window_shaping;
 
 /*
@@ -1470,12 +1479,12 @@ typedef uint32_t gf_content_alignment;
  * CONTAIN, 0, 1, SCROLL, MIDDLE_CENTER; media (PictureBox, RasterCanvas,
  * SubSurfaceHost) CONTAIN up to 1024; CSS panels SCROLL. */
 typedef struct gf_viewport_fit {
-    uint32_t struct_size;
-    gf_overflow_answer answer;
-    double minimum_scale;
-    double maximum_scale;
-    gf_overflow_answer below_minimum;
-    gf_content_alignment alignment;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_overflow_answer answer; /* what the control does when its content does not fit */
+    double minimum_scale; /* the smallest effective scale of CONTAIN and COVER */
+    double maximum_scale; /* the largest effective scale of CONTAIN and COVER */
+    gf_overflow_answer below_minimum; /* SCROLL or CLIP, taken by a CONTAIN below minimum_scale */
+    gf_content_alignment alignment; /* where scaled content sits in the viewport */
 } gf_viewport_fit;
 
 /* One overflow a window knows of now (since 1.7; C++ OverflowRecord): an
@@ -1485,14 +1494,14 @@ typedef struct gf_viewport_fit {
  * owner's logical units; effective_scale is the scale carried out (1 where
  * none is); answered is 0 only when the owner's answer is not carried out. */
 typedef struct gf_overflow_record {
-    uint32_t struct_size;
-    gf_overflow_cause cause;
-    gf_overflow_answer answer;
-    uint32_t answered;
-    gf_logical_size content_extent;
-    gf_logical_size viewport_extent;
-    double effective_scale;
-    gf_utf8_view owner;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_overflow_cause cause; /* what overflows */
+    gf_overflow_answer answer; /* the owner's answer: scroll, clip, contain or another */
+    uint32_t answered; /* 0 only when the answer is not carried out */
+    gf_logical_size content_extent; /* the content's size, the owner's logical units */
+    gf_logical_size viewport_extent; /* the viewport's size, the owner's logical units */
+    double effective_scale; /* the scale carried out; 1 where none is */
+    gf_utf8_view owner; /* the viewport owner's stable id, in the caller's buffer */
 } gf_overflow_record;
 
 // ic: gf_abi::windows: generated from include/gui_forms/c/gf_abi_windows.ic.toml by tools/ic_declarations.py; edit the
@@ -1501,8 +1510,8 @@ typedef struct gf_overflow_record {
 // ic: GF_WINDOW_LIFECYCLE_ENDED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_windows_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Runs window, a window from create that has not run, or root, a control
      * with no parent that the run makes a window for, and runs the event
      * loop until the window closes. The callbacks' sender is the object
@@ -1906,95 +1915,98 @@ typedef uint32_t gf_schema_primitive_list;
  * An empty composed_from or enumeration means none.
  */
 typedef struct gf_schema_type {
-    uint32_t struct_size;
-    gf_schema_kind kind;
-    gf_utf8_view id;
-    gf_utf8_view type_name;
-    uint64_t part_count;
-    uint64_t state_count;
-    uint64_t custom_state_count;
-    uint64_t item_system_count;
-    uint64_t property_count;
-    uint64_t interaction_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_schema_kind kind; /* control, component, service or defined control */
+    gf_utf8_view id; /* the schema type id ("check_box") */
+    gf_utf8_view type_name; /* the C++ type's name */
+    uint64_t part_count; /* its anatomy's parts (schema.part_at) */
+    uint64_t state_count; /* its anatomy's states (schema.state_at) */
+    uint64_t custom_state_count; /* its anatomy's custom states */
+    uint64_t item_system_count; /* its item systems (schema.item_system_at) */
+    uint64_t property_count; /* its properties (schema.property_at) */
+    uint64_t interaction_count; /* its interactions (schema.interaction_at) */
 } gf_schema_type;
 
+/* One item system of a type (schema.item_system_at): the repeated items a
+ * list, tree or grid publishes, with its name and the counts of its parts,
+ * states and custom states. */
 typedef struct gf_schema_item_system {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view name;
-    uint64_t part_count;
-    uint64_t state_count;
-    uint64_t custom_state_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view name; /* the item system's name */
+    uint64_t part_count; /* its parts */
+    uint64_t state_count; /* its states */
+    uint64_t custom_state_count; /* its custom states */
 } gf_schema_item_system;
 
 /* A part: role names one of GF_SCHEMA_VOCABULARY_PART_ROLES, and
  * composed_from the system the part reuses. state_count counts the states
  * the part takes on its own. */
 typedef struct gf_schema_part {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view name;
-    gf_utf8_view role;
-    gf_utf8_view composed_from;
-    uint64_t state_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view name; /* the part's name */
+    gf_utf8_view role; /* one of GF_SCHEMA_VOCABULARY_PART_ROLES */
+    gf_utf8_view composed_from; /* the system the part reuses; empty for none */
+    uint64_t state_count; /* the states the part takes on its own */
 } gf_schema_part;
 
 /* A property: kind is a gf_value_kind, and an enumeration names its type
  * and counts its choices. */
 typedef struct gf_schema_property {
-    uint32_t struct_size;
-    gf_value_kind kind;
-    gf_utf8_view name;
-    gf_utf8_view category;
-    gf_utf8_view enumeration;
-    uint64_t choice_count;
-    gf_schema_property_flags flags;
-    gf_schema_serialization serialization;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_value_kind kind; /* a gf_value_kind */
+    gf_utf8_view name; /* the registered name */
+    gf_utf8_view category; /* the property grid's category */
+    gf_utf8_view enumeration; /* an enumeration's type name; empty for other kinds */
+    uint64_t choice_count; /* an enumeration's choices (schema.choice_at) */
+    gf_schema_property_flags flags; /* the property's gf_schema_property_flags */
+    gf_schema_serialization serialization; /* whether and how a form writer saves it */
 } gf_schema_property;
 
 /* One value an enumeration property may take. */
 typedef struct gf_schema_choice {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view name;
-    int64_t value;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view name; /* the choice's name */
+    int64_t value; /* the choice's value */
 } gf_schema_choice;
 
 /* The theme engine this library implements: its version, the budgets a
  * theme is checked against, and how many primitives it registers. */
 typedef struct gf_schema_engine {
-    uint32_t struct_size;
-    uint32_t version_major;
-    uint32_t version_minor;
-    uint32_t reserved;
-    uint64_t operations_per_device_pixel;
-    uint64_t animated_operations_per_frame;
-    uint64_t expression_maximum_operations;
-    uint64_t expression_maximum_stack;
-    uint64_t published_values_maximum;
-    uint64_t transition_maximum_states;
-    uint64_t transition_maximum_per_part;
-    double ambient_maximum_frames_per_second;
-    double ambient_maximum_window_fraction;
-    uint64_t primitive_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t version_major; /* the engine's major version */
+    uint32_t version_minor; /* the engine's minor version */
+    uint32_t reserved; /* zero */
+    uint64_t operations_per_device_pixel; /* the most drawing operations a theme may spend per device pixel */
+    uint64_t animated_operations_per_frame; /* the most operations a theme's animation may spend per frame */
+    uint64_t expression_maximum_operations; /* the most operations in one theme expression */
+    uint64_t expression_maximum_stack; /* the deepest stack one theme expression may use */
+    uint64_t published_values_maximum; /* the most values a window may publish for themes */
+    uint64_t transition_maximum_states; /* the most states a transition may name */
+    uint64_t transition_maximum_per_part; /* the most transitions on one part */
+    double ambient_maximum_frames_per_second; /* the highest frame rate of ambient effects */
+    double ambient_maximum_window_fraction; /* the largest share of a window ambient effects may cover */
+    uint64_t primitive_count; /* the number of primitives the engine registers (schema.primitive_at) */
 } gf_schema_engine;
 
 /* An engine primitive: the version that introduced it, its cost in
  * operations, the device-independent outsets its painting may reach beyond
  * its box, and the sizes of its name lists and parameters. */
 typedef struct gf_schema_primitive {
-    uint32_t struct_size;
-    uint32_t introduced_major;
-    uint32_t introduced_minor;
-    uint32_t cost_per_device_pixel;
-    uint32_t cost_fixed;
-    uint32_t cost_preparation_per_device_pixel;
-    gf_utf8_view name;
-    gf_logical_insets outsets;
-    uint64_t role_count;
-    uint64_t state_read_count;
-    uint64_t input_read_count;
-    uint64_t parameter_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t introduced_major; /* the engine major version that introduced it */
+    uint32_t introduced_minor; /* the engine minor version that introduced it */
+    uint32_t cost_per_device_pixel; /* operations per device pixel painted */
+    uint32_t cost_fixed; /* operations per paint, whatever its size */
+    uint32_t cost_preparation_per_device_pixel; /* operations per device pixel to prepare it */
+    gf_utf8_view name; /* the primitive's name in a theme */
+    gf_logical_insets outsets; /* how far its painting may reach beyond its box, device-independent units */
+    uint64_t role_count; /* the part roles it draws (schema.primitive_name_at) */
+    uint64_t state_read_count; /* the states it reads */
+    uint64_t input_read_count; /* the inputs it reads */
+    uint64_t parameter_count; /* its parameters (schema.parameter_at) */
 } gf_schema_primitive;
 
 /* A primitive's parameter. A NUMBER has minimum, maximum and
@@ -2002,15 +2014,15 @@ typedef struct gf_schema_primitive {
  * choice's index in default_number; a COLOR has default_color
  * (0xRRGGBBAA). animated is 1 when a transition may animate it. */
 typedef struct gf_schema_parameter {
-    uint32_t struct_size;
-    gf_schema_parameter_kind kind;
-    gf_utf8_view name;
-    double minimum;
-    double maximum;
-    double default_number;
-    uint32_t default_color;
-    uint32_t animated;
-    uint64_t choice_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_schema_parameter_kind kind; /* NUMBER, CHOICE or COLOR */
+    gf_utf8_view name; /* the parameter's name in a theme */
+    double minimum; /* NUMBER: the smallest value */
+    double maximum; /* NUMBER: the largest value */
+    double default_number; /* NUMBER: the default; CHOICE: the default choice's index */
+    uint32_t default_color; /* COLOR: the default, 0xRRGGBBAA */
+    uint32_t animated; /* 1 when a transition may animate it */
+    uint64_t choice_count; /* CHOICE: the number of choices */
 } gf_schema_parameter;
 
 /* gf_schema_effect_time_model: what drives an effect program. A static
@@ -2043,19 +2055,19 @@ typedef uint32_t gf_schema_effect_flags;
  * once); the most bytes its state may take; its ambient frame rate; and the
  * device-independent outsets its drawing may reach beyond its part. */
 typedef struct gf_schema_effect {
-    uint32_t struct_size;
-    gf_schema_effect_time_model time_model;
-    gf_utf8_view name;
-    gf_utf8_view parent;
-    uint32_t engine_version;
-    gf_schema_effect_input input;
-    uint32_t cost_fixed;
-    uint32_t cost_per_device_pixel;
-    uint32_t setup_cost;
-    gf_schema_effect_flags flags;
-    uint64_t state_budget;
-    double frames_per_second;
-    gf_logical_insets outsets;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_schema_effect_time_model time_model; /* how the effect advances in time */
+    gf_utf8_view name; /* the name a control's effect property takes */
+    gf_utf8_view parent; /* the schema id of the type that hosts it */
+    uint32_t engine_version; /* the engine version that introduced it */
+    gf_schema_effect_input input; /* what the effect reads */
+    uint32_t cost_fixed; /* operations a frame, whatever its size */
+    uint32_t cost_per_device_pixel; /* operations a frame per device pixel */
+    uint32_t setup_cost; /* operations once, at setup */
+    gf_schema_effect_flags flags; /* the effect's gf_schema_effect_flags */
+    uint64_t state_budget; /* the most bytes its state may take */
+    double frames_per_second; /* its ambient frame rate */
+    gf_logical_insets outsets; /* how far its drawing may reach beyond its part, device-independent units */
 } gf_schema_effect;
 
 /*
@@ -2081,19 +2093,19 @@ typedef struct gf_schema_effect {
  * GF_STATUS_INVALID_ARGUMENT. UI thread only.
  */
 typedef struct gf_schema_composite {
-    uint32_t struct_size;
-    uint32_t reserved;
-    uint64_t composite;
-    gf_utf8_view id;
-    gf_utf8_view name;
-    gf_utf8_view version;
-    gf_utf8_view slot;
-    uint64_t part_count;
-    uint64_t state_count;
-    uint64_t custom_state_count;
-    uint64_t property_count;
-    uint64_t event_count;
-    uint64_t command_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    uint64_t composite; /* the load's identity, which the composite_* slots take */
+    gf_utf8_view id; /* the registered snake case name, as objects.type_id gives it */
+    gf_utf8_view name; /* the type's name as the document writes it */
+    gf_utf8_view version; /* "major.minor" */
+    gf_utf8_view slot; /* the slot's local ID; empty without one */
+    uint64_t part_count; /* its anatomy's parts */
+    uint64_t state_count; /* its anatomy's states */
+    uint64_t custom_state_count; /* its anatomy's custom states */
+    uint64_t property_count; /* its declared properties */
+    uint64_t event_count; /* its declared events */
+    uint64_t command_count; /* its declared commands */
 } gf_schema_composite;
 
 /*
@@ -2106,8 +2118,8 @@ typedef struct gf_schema_composite {
 // ic: gf_abi::schema: generated from include/gui_forms/c/gf_abi_schema.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
 typedef struct gf_schema_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     // ic: Fails invalid_argument (code: vocabulary_count needs a known vocabulary and an output), unchanged.
     gf_status (GF_CALL* vocabulary_count)(gf_schema_vocabulary vocabulary, uint64_t* count);
     // ic: Fails invalid_argument (code: vocabulary_at needs a known vocabulary and an output), unchanged.
@@ -2144,6 +2156,8 @@ typedef struct gf_schema_table {
     // ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
     gf_status (GF_CALL* interaction_at)(uint64_t type, uint64_t interaction,
                                         gf_schema_interaction* record);
+    /* Writes the theme engine this library implements into record (see
+     * gf_schema_engine). */
     gf_status (GF_CALL* engine)(gf_schema_engine* record);
     // ic: Fails invalid_argument (code: the index is past the end of its list), unchanged.
     gf_status (GF_CALL* primitive_at)(uint64_t primitive, gf_schema_primitive* record);
@@ -2229,8 +2243,8 @@ typedef struct gf_schema_table {
 /* Borrowed bytes: size bytes at data. data may be null only when size is
  * zero. The callee copies what it keeps. */
 typedef struct gf_bytes_view {
-    const uint8_t* data;
-    uint64_t size;
+    const uint8_t* data; /* the first byte; may be null only when size is zero */
+    uint64_t size; /* the length in bytes */
 } gf_bytes_view;
 
 /* The most files, and the most bytes in all (manifest included), of one
@@ -2243,8 +2257,8 @@ typedef struct gf_bytes_view {
 /* One file of a theme package: its path, as the manifest lists it, and its
  * bytes. */
 typedef struct gf_theme_file {
-    gf_utf8_view path;
-    gf_bytes_view bytes;
+    gf_utf8_view path; /* the path, as the manifest lists it */
+    gf_bytes_view bytes; /* the file's bytes */
 } gf_theme_file;
 
 /*
@@ -2255,11 +2269,11 @@ typedef struct gf_theme_file {
  * reports what it refuses as findings rather than as a failed call.
  */
 typedef struct gf_theme_package {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_bytes_view manifest;
-    const gf_theme_file* files;
-    uint64_t file_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_bytes_view manifest; /* the theme.json manifest's bytes */
+    const gf_theme_file* files; /* the files the manifest lists */
+    uint64_t file_count; /* the number of files */
 } gf_theme_package;
 
 /* gf_theme_outcome: what a load or an install did. */
@@ -2292,9 +2306,9 @@ typedef uint32_t gf_theme_request_outcome;
 /* What a load or an install gave. An output record (as gf_abi_version_info).
  * diagnostic_count counts the findings now held (diagnostic_at). */
 typedef struct gf_theme_report {
-    uint32_t struct_size;
-    gf_theme_outcome outcome;
-    uint64_t diagnostic_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_theme_outcome outcome; /* the load's or install's outcome */
+    uint64_t diagnostic_count; /* the findings now held (diagnostic_at) */
 } gf_theme_report;
 
 /* gf_theme_severity: an error refuses the package; a warning drops one item
@@ -2306,10 +2320,10 @@ typedef uint32_t gf_theme_severity;
 /* One finding. An output record. line and column count from 1; 0 where the
  * finding has no place in a file. */
 typedef struct gf_theme_diagnostic {
-    uint32_t struct_size;
-    gf_theme_severity severity;
-    uint32_t line;
-    uint32_t column;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_theme_severity severity; /* the finding's severity */
+    uint32_t line; /* from 1; 0 without a place in a file */
+    uint32_t column; /* from 1; 0 without a place in a file */
 } gf_theme_diagnostic;
 
 /* gf_theme_diagnostic_text: the texts of a finding. The code is as E606,
@@ -2335,8 +2349,8 @@ typedef uint32_t gf_theme_diagnostic_text;
 // ic: gf_abi::themes: generated from include/gui_forms/c/gf_abi_themes.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
 typedef struct gf_themes_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Compiles package with its @import closure among the installed
      * packages and, when it compiles, makes it the theme (an atomic
      * replace). The compilation admits the names published so far
@@ -2590,13 +2604,13 @@ typedef uint32_t gf_transient_surface_kind;
  * the widest window outer band, in logical units, a window may declare (a
  * limit of the library, the same on every host). */
 typedef struct gf_host_capabilities {
-    uint32_t struct_size;
-    uint32_t protocol_version;
-    gf_host_capability available;
-    gf_transient_surface_kind transient_surfaces;
-    uint32_t reserved;
-    gf_window_corner_shape window_corner_shapes;
-    uint32_t window_band_maximum_width;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t protocol_version; /* the host protocol's revision */
+    gf_host_capability available; /* gf_host_capability bits */
+    gf_transient_surface_kind transient_surfaces; /* since 1.1: gf_transient_surface_kind bits */
+    uint32_t reserved; /* zero */
+    gf_window_corner_shape window_corner_shapes; /* gf_window_corner_shape bits the host may report */
+    uint32_t window_band_maximum_width; /* the widest outer band a window may declare, logical units */
 } gf_host_capabilities;
 
 /* gf_pointer_cursor: the pointer's shape over the running window. */
@@ -2674,9 +2688,9 @@ typedef uint32_t gf_dialog_outcome;
 /* A file dialog's filter: a label and its extensions (as png, without the
  * dot). */
 typedef struct gf_file_filter {
-    gf_utf8_view label;
-    const gf_utf8_view* extensions;
-    uint64_t extension_count;
+    gf_utf8_view label; /* the filter's label */
+    const gf_utf8_view* extensions; /* extensions without the dot, as png */
+    uint64_t extension_count; /* the number of extensions */
 } gf_file_filter;
 
 /*
@@ -2691,22 +2705,22 @@ typedef struct gf_file_filter {
  * more with GF_STATUS_LIMIT_EXCEEDED.
  */
 typedef struct gf_dialog_request {
-    uint32_t struct_size;
-    gf_dialog_kind kind;
-    gf_utf8_view title;
-    gf_utf8_view message;
-    gf_utf8_view initial_directory;
-    gf_utf8_view suggested_name;
-    gf_utf8_view default_extension;
-    const gf_file_filter* filters;
-    uint64_t filter_count;
-    uint64_t initial_filter;
-    gf_message_buttons buttons;
-    gf_message_icon icon;
-    gf_dialog_choice default_choice;
-    gf_dialog_flags flags;
-    uint32_t initial_rgba;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_dialog_kind kind; /* message, open_file, save_file, folder or color */
+    gf_utf8_view title; /* the dialog's title */
+    gf_utf8_view message; /* message: the text */
+    gf_utf8_view initial_directory; /* open_file, save_file, folder: where it opens */
+    gf_utf8_view suggested_name; /* open_file, save_file: the file name shown first */
+    gf_utf8_view default_extension; /* save_file: the extension added to a name without one */
+    const gf_file_filter* filters; /* open_file, save_file: the file type filters */
+    uint64_t filter_count; /* the number of filters */
+    uint64_t initial_filter; /* the index of the filter selected first */
+    gf_message_buttons buttons; /* message: the buttons shown */
+    gf_message_icon icon; /* message: the icon shown */
+    gf_dialog_choice default_choice; /* message: the button chosen by Enter */
+    gf_dialog_flags flags; /* allow_multiple, confirm_overwrite and allow_alpha, by kind */
+    uint32_t initial_rgba; /* color: the color shown first, 0xRRGGBBAA */
+    uint32_t reserved; /* zero */
     /* Since 1.2: the root of the open window the dialog belongs to (the
      * run's root, or an owned window's from show_modal or show_owned), or
      * zero for the run's window, which a 1.0-sized record means. Any other
@@ -2719,12 +2733,12 @@ typedef struct gf_dialog_request {
  * file or folder dialog chose (dialog_path_at) and chosen_filter the
  * request's filter in force when it was accepted, or GF_DIALOG_NO_FILTER. */
 typedef struct gf_dialog_result {
-    uint32_t struct_size;
-    gf_dialog_outcome outcome;
-    gf_dialog_choice choice;
-    uint32_t rgba;
-    uint64_t path_count;
-    uint64_t chosen_filter;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_dialog_outcome outcome; /* how the dialog closed */
+    gf_dialog_choice choice; /* a message dialog's button */
+    uint32_t rgba; /* a color dialog's color, 0xRRGGBBAA */
+    uint64_t path_count; /* the paths an accepted file or folder dialog chose (dialog_path_at) */
+    uint64_t chosen_filter; /* the filter in force when accepted, or GF_DIALOG_NO_FILTER */
 } gf_dialog_result;
 
 /*
@@ -2739,8 +2753,8 @@ typedef struct gf_dialog_result {
 // ic: gf_abi::host: generated from include/gui_forms/c/gf_abi_host.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
 typedef struct gf_host_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     // ic: Requires not_null(record), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires record_size >=
     // ic: host_capabilities_size_1_0, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply:
     // ic: capabilities_record, then capabilities_record_size.
@@ -2844,13 +2858,13 @@ typedef uint32_t gf_shadow_frame_flags;
  * not terminated; the bytes after them are zero.
  */
 typedef struct gf_shadow_frame {
-    gf_shadow_frame_kind kind;
-    gf_shadow_frame_flags flags;
-    gf_table_id table_id;
-    uint32_t slot_index;
-    uint64_t sequence;
-    uint32_t subject_size;
-    uint32_t name_size;
+    gf_shadow_frame_kind kind; /* what the frame records (gf_shadow_frame_kind) */
+    gf_shadow_frame_flags flags; /* set when subject or name was cut to fit */
+    gf_table_id table_id; /* LIBRARY_CALL: the function's table */
+    uint32_t slot_index; /* LIBRARY_CALL: the function's slot */
+    uint64_t sequence; /* LAYOUT_PASS: the first pass's number; PAINT_PASS: the lease's */
+    uint32_t subject_size; /* the bytes of subject in use */
+    uint32_t name_size; /* the bytes of name in use */
     /* GF_SHADOW_FRAME_SUBJECT_CAPACITY bytes. */
     uint8_t subject[48];
     /* GF_SHADOW_FRAME_NAME_CAPACITY bytes. */
@@ -2864,10 +2878,10 @@ typedef struct gf_shadow_frame {
  * the capacity, since the thread began.
  */
 typedef struct gf_shadow_stack_info {
-    uint32_t struct_size;
-    uint32_t depth;
-    uint64_t pushed;
-    uint64_t dropped;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t depth; /* the frames open now, recorded or not */
+    uint64_t pushed; /* frames opened since the thread began */
+    uint64_t dropped; /* frames opened past the capacity since the thread began */
 } gf_shadow_stack_info;
 
 /*
@@ -2911,15 +2925,15 @@ typedef struct gf_shadow_stack_info {
  * after it zero. message_size is the byte length of the message.
  */
 typedef struct gf_failure_snapshot {
-    uint32_t struct_size;
-    gf_status status;
-    gf_table_id table_id;
-    uint32_t slot_index;
-    uint64_t sequence;
-    uint32_t frame_count;
-    uint32_t depth;
-    uint32_t site_size;
-    uint32_t message_size;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_status status; /* the failing call's status; GF_STATUS_OK without a snapshot */
+    gf_table_id table_id; /* the refusing function's table; zero at a callback entry */
+    uint32_t slot_index; /* the refusing function's slot; zero at a callback entry */
+    uint64_t sequence; /* the thread's snapshot count, from 1 */
+    uint32_t frame_count; /* the frames recorded, at most GF_SHADOW_STACK_CAPACITY */
+    uint32_t depth; /* the frames open where the exception was thrown */
+    uint32_t site_size; /* the bytes of site in use */
+    uint32_t message_size; /* the message's length in bytes */
     /* GF_FAILURE_SITE_CAPACITY bytes. */
     uint8_t site[64];
 } gf_failure_snapshot;
@@ -2959,25 +2973,25 @@ typedef uint32_t gf_failure_detail_flags;
 /* The calling thread's last failure detail. An output record, as
  * gf_abi_version_info. */
 typedef struct gf_failure_detail {
-    uint32_t struct_size;
-    gf_status status;
-    uint64_t sequence;
-    uint32_t type_size;
-    uint32_t trace_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_status status; /* the failing call's status */
+    uint64_t sequence; /* the thread's failure count */
+    uint32_t type_size; /* the bytes of type in use */
+    uint32_t trace_count; /* the addresses of trace in use */
     /* GF_FAILURE_TYPE_CAPACITY bytes. */
     uint8_t type[256];
     /* GF_FAILURE_TRACE_CAPACITY addresses. */
     uint64_t trace[32];
     /* Provisional (see above). */
     gf_failure_detail_flags flags;
-    uint32_t reserved;
+    uint32_t reserved; /* zero */
 } gf_failure_detail;
 
 // ic: gf_abi::diagnostics: generated from include/gui_forms/c/gf_abi_diagnostics.ic.toml by tools/ic_declarations.py;
 // ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 typedef struct gf_diagnostics_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /*
      * Copies the calling thread's recorded frames, outermost first, into
      * frames and its state into info. required receives the number of
@@ -3083,6 +3097,8 @@ typedef struct gf_diagnostics_table {
      */
     // ic: Requires enabled <= 1, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
     gf_status (GF_CALL* set_diagnostic_overlay)(uint32_t enabled);
+    /* Turns the diagnostic overlay to the other state and writes the new
+     * state into enabled, which may be null. Any thread. */
     gf_status (GF_CALL* toggle_diagnostic_overlay)(uint32_t* enabled);
 } gf_diagnostics_table;
 
@@ -3093,12 +3109,12 @@ typedef struct gf_diagnostics_table {
  * gf_abi_version_info.
  */
 typedef struct gf_layout_transaction {
-    uint32_t struct_size;
-    uint32_t suspend_depth;
-    uint32_t deferred;
-    uint32_t reserved;
-    uint64_t requested_revision;
-    uint64_t committed_revision;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t suspend_depth; /* how deeply layout is suspended */
+    uint32_t deferred; /* 1 when a layout waits for the resume */
+    uint32_t reserved; /* zero */
+    uint64_t requested_revision; /* the layout revision requested */
+    uint64_t committed_revision; /* the layout revision committed */
 } gf_layout_transaction;
 
 /* gf_scroll_orientation: a scroll axis. */
@@ -3112,13 +3128,13 @@ typedef uint32_t gf_scroll_orientation;
  * changes are finite and not negative; value lies in the range.
  */
 typedef struct gf_scroll_axis {
-    uint32_t enabled;
-    uint32_t visible;
-    double minimum;
-    double maximum;
-    double large_change;
-    double small_change;
-    double value;
+    uint32_t enabled; /* 0 or 1 */
+    uint32_t visible; /* 0 or 1: whether the bar shows */
+    double minimum; /* the range's start */
+    double maximum; /* the range's end */
+    double large_change; /* the distance a page moves */
+    double small_change; /* the distance a line moves */
+    double value; /* the position, in the range */
 } gf_scroll_axis;
 
 /*
@@ -3129,20 +3145,20 @@ typedef struct gf_scroll_axis {
  * An output record, as gf_abi_version_info.
  */
 typedef struct gf_scroll_snapshot {
-    uint32_t struct_size;
-    uint32_t auto_scroll;
-    gf_logical_point position;
-    gf_logical_size margin;
-    gf_logical_size minimum_content_size;
-    gf_logical_rect display_rectangle;
-    gf_logical_rect viewport_rectangle;
-    gf_scroll_axis horizontal;
-    gf_scroll_axis vertical;
-    uint64_t event_revision;
-    uint32_t event_type;
-    gf_scroll_orientation event_orientation;
-    double event_old_value;
-    double event_new_value;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t auto_scroll; /* 1 when the control scrolls to fit its content */
+    gf_logical_point position; /* the scroll position, logical units */
+    gf_logical_size margin; /* the auto-scroll margin kept around a control scrolled into view */
+    gf_logical_size minimum_content_size; /* the smallest content size the bars allow for */
+    gf_logical_rect display_rectangle; /* the scrolled display area, local coordinates */
+    gf_logical_rect viewport_rectangle; /* the visible part of the content, local coordinates */
+    gf_scroll_axis horizontal; /* the horizontal axis */
+    gf_scroll_axis vertical; /* the vertical axis */
+    uint64_t event_revision; /* scrolls raised so far */
+    uint32_t event_type; /* the last scroll's type choice; zero before the first */
+    gf_scroll_orientation event_orientation; /* the last scroll's orientation; zero before the first */
+    double event_old_value; /* the last scroll's old value */
+    double event_new_value; /* the last scroll's new value */
 } gf_scroll_snapshot;
 
 /* gf_relative_pointer_mode (since 1.5; C++ RelativePointerMode): FREE keeps
@@ -3184,24 +3200,24 @@ typedef uint32_t gf_relative_pointer_end;
  * input record: struct_size is sizeof(gf_relative_pointer_request) (24).
  * hide_cursor, raw_motion and until_release are 0 or 1. */
 typedef struct gf_relative_pointer_request {
-    uint32_t struct_size;
-    gf_relative_pointer_mode mode;
-    uint32_t hide_cursor;
-    uint32_t raw_motion;
-    uint32_t until_release;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_relative_pointer_mode mode; /* the mode asked for */
+    uint32_t hide_cursor; /* 0 or 1 */
+    uint32_t raw_motion; /* 0 or 1: ask for unaccelerated motion */
+    uint32_t until_release; /* 0 or 1: end the mode when the held button is released */
+    uint32_t reserved; /* zero */
 } gf_relative_pointer_request;
 
 /* What a request got (since 1.5; C++ RelativePointerGrant). An output
  * record, as gf_abi_version_info. host_relative: the host delivers deltas
  * (0: the window derives them from positions). */
 typedef struct gf_relative_pointer_grant {
-    uint32_t struct_size;
-    gf_relative_pointer_result result;
-    gf_relative_pointer_mode mode;
-    uint32_t raw;
-    uint32_t cursor_hidden;
-    uint32_t host_relative;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_relative_pointer_result result; /* granted, or why the request was refused */
+    gf_relative_pointer_mode mode; /* the mode granted */
+    uint32_t raw; /* 1 when samples are raw motion */
+    uint32_t cursor_hidden; /* 1 when the cursor is hidden for the mode */
+    uint32_t host_relative; /* 1 when the host delivers deltas, 0 when the window derives them */
 } gf_relative_pointer_grant;
 
 /* A window's relative pointer state as seen from one of its controls
@@ -3209,25 +3225,25 @@ typedef struct gf_relative_pointer_grant {
  * output record, as gf_abi_version_info. owned: this control holds the
  * mode. The support fields say what the window's host can do. */
 typedef struct gf_relative_pointer_state {
-    uint32_t struct_size;
-    uint32_t owned;
-    uint32_t active;
-    uint32_t suspended;
-    gf_relative_pointer_mode mode;
-    uint32_t raw;
-    uint32_t host_relative;
-    gf_relative_pointer_end last_end;
-    uint64_t grants;
-    uint64_t samples;
-    uint64_t suspensions;
-    uint64_t resumptions;
-    uint64_t ends;
-    uint32_t support_relative_motion;
-    uint32_t support_raw_motion;
-    uint32_t support_lock;
-    uint32_t support_confine;
-    uint32_t support_warp;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t owned; /* 1 when this control holds the mode */
+    uint32_t active; /* 1 while a mode is in force in the window */
+    uint32_t suspended; /* 1 while a release region suspends the mode */
+    gf_relative_pointer_mode mode; /* the mode in force */
+    uint32_t raw; /* 1 when samples are raw, unaccelerated motion */
+    uint32_t host_relative; /* 1 when the host reports motion deltas itself, 0 when they come from positions */
+    gf_relative_pointer_end last_end; /* why the last mode ended */
+    uint64_t grants; /* modes granted */
+    uint64_t samples; /* motion samples raised */
+    uint64_t suspensions; /* times a release region suspended the mode */
+    uint64_t resumptions; /* times a suspended mode resumed */
+    uint64_t ends; /* modes ended */
+    uint32_t support_relative_motion; /* 1 when the host reports relative motion */
+    uint32_t support_raw_motion; /* 1 when the host reports raw motion */
+    uint32_t support_lock; /* 1 when the host can lock the pointer in place */
+    uint32_t support_confine; /* 1 when the host can confine the pointer to the window */
+    uint32_t support_warp; /* 1 when the host can move the pointer */
+    uint32_t reserved; /* zero */
 } gf_relative_pointer_state;
 
 /*
@@ -3270,14 +3286,14 @@ typedef uint32_t gf_effect_mask_composite;
  * sizeof, the stride of an array of layers.
  */
 typedef struct gf_effect_mask_layer {
-    uint32_t struct_size;
-    gf_effect_mask_mode mode;
-    gf_effect_mask_composite composite;
-    uint32_t start_rgba;
-    uint32_t end_rgba;
-    uint32_t reserved;
-    gf_logical_point start;
-    gf_logical_point end;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_effect_mask_mode mode; /* alpha, luminance, or their inverses (CSS mask-mode) */
+    gf_effect_mask_composite composite; /* how it joins the layers beneath (CSS mask-composite) */
+    uint32_t start_rgba; /* the ramp's color at start, 0xRRGGBBAA */
+    uint32_t end_rgba; /* the ramp's color at end, 0xRRGGBBAA */
+    uint32_t reserved; /* zero */
+    gf_logical_point start; /* the ramp's start in the group's normalized box */
+    gf_logical_point end; /* the ramp's end in the group's normalized box */
 } gf_effect_mask_layer;
 
 /*
@@ -3292,14 +3308,14 @@ typedef struct gf_effect_mask_layer {
  * none; the library copies everything during the call.
  */
 typedef struct gf_content_effect {
-    uint32_t struct_size;
-    uint32_t has_colour_matrix;
-    uint32_t has_colour_table;
-    uint32_t mask_count;
-    double colour_matrix[20];
-    uint8_t colour_table[1024];
-    double blur;
-    const gf_effect_mask_layer* masks;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t has_colour_matrix; /* 0 or 1 */
+    uint32_t has_colour_table; /* 0 or 1 */
+    uint32_t mask_count; /* at most GF_CONTENT_EFFECT_MAXIMUM_MASKS */
+    double colour_matrix[20]; /* row-major 4 x 5 on straight color in [0, 1] */
+    uint8_t colour_table[1024]; /* 256 entries each of red, green, blue and alpha, after the matrix */
+    double blur; /* 0 to GF_CONTENT_EFFECT_MAXIMUM_BLUR */
+    const gf_effect_mask_layer* masks; /* the mask layers, bottom first; null for none */
 } gf_content_effect;
 
 /*
@@ -3316,8 +3332,8 @@ typedef struct gf_content_effect {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_controls_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Defers layout until the matching resume_layout; transactions nest. */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged.
     gf_status (GF_CALL* suspend_layout)(gf_object object);
@@ -3345,6 +3361,7 @@ typedef struct gf_controls_table {
     // ic: not_null(captured), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply:
     // ic: pointer_capture_captured, then the state refusal.
     gf_status (GF_CALL* pointer_capture)(gf_object object, uint32_t* captured);
+    /* Writes the control's scroll state into state (see gf_scroll_snapshot). */
     gf_status (GF_CALL* scroll_state)(gf_object object, gf_scroll_snapshot* state);
     /* Sets one axis whole; an invalid axis gives INVALID_ARGUMENT and changes
      * nothing. An auto-scrolling control keeps its own range (the axis's
@@ -3446,6 +3463,7 @@ typedef struct gf_controls_table {
      * outside gf_content_alignment gives INVALID_ARGUMENT, changing
      * nothing. UI thread. */
     gf_status (GF_CALL* set_viewport_fit)(gf_object object, const gf_viewport_fit* fit);
+    /* Since 1.7. Writes the control's viewport fit into fit. UI thread. */
     gf_status (GF_CALL* viewport_fit)(gf_object object, gf_viewport_fit* fit);
 } gf_controls_table;
 
@@ -3483,18 +3501,18 @@ typedef uint32_t gf_text_decoration_fields;
  * caller and comes back unchanged. reserved is 0.
  */
 typedef struct gf_text_decoration {
-    uint64_t start;
-    uint64_t end;
-    gf_text_decoration_fields fields;
-    gf_text_ink_role ink;
-    uint32_t foreground;
-    uint32_t weight;
-    uint32_t italic;
-    gf_text_underline underline;
-    uint32_t underline_color;
-    uint32_t background;
-    uint32_t tag;
-    uint32_t reserved;
+    uint64_t start; /* the run's first UTF-8 byte offset */
+    uint64_t end; /* the offset past the run's last byte */
+    gf_text_decoration_fields fields; /* which of the fields below the run sets */
+    gf_text_ink_role ink; /* a theme ink for the text */
+    uint32_t foreground; /* the text color, 0xRRGGBBAA */
+    uint32_t weight; /* 1 to 1000 */
+    uint32_t italic; /* 0 or 1 */
+    gf_text_underline underline; /* the underline's style */
+    uint32_t underline_color; /* 0xRRGGBBAA */
+    uint32_t background; /* the run's background, 0xRRGGBBAA */
+    uint32_t tag; /* the caller's, returned unchanged */
+    uint32_t reserved; /* zero */
 } gf_text_decoration;
 
 /*
@@ -3510,8 +3528,8 @@ typedef struct gf_text_decoration {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_text_editing_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Selects from anchor to caret; the caret is where typing goes. */
     // ic: Fails invalid_argument (code: a selection lies within the text), unchanged.
     gf_status (GF_CALL* select)(gf_object object, uint64_t anchor, uint64_t caret);
@@ -3628,12 +3646,12 @@ typedef uint32_t gf_anchored_overlay_flags;
  * the window, the window closing), after which the callback is released.
  */
 typedef struct gf_anchored_overlay_options {
-    uint32_t struct_size;
-    gf_anchored_overlay_flags flags;
-    double width;
-    double height;
-    double gap;
-    const gf_callback* events;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_anchored_overlay_flags flags; /* ABOVE and ALIGN_END placement preferences */
+    double width; /* the content's preferred width; zero takes its measured width */
+    double height; /* the content's preferred height; zero takes its measured height */
+    double gap; /* the distance from the anchor, logical units */
+    const gf_callback* events; /* receives click_away, escape_key and closed; may be null */
 } gf_anchored_overlay_options;
 
 /*
@@ -3654,8 +3672,8 @@ typedef uint32_t gf_tool_tips_setting;
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_overlays_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Shows overlay over owner's window. owner must be in a running window
      * (else GF_STATUS_INVALID_STATE); an overlay already open gives
      * GF_STATUS_INVALID_STATE. */
@@ -3723,8 +3741,8 @@ typedef struct gf_overlays_table {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_property_grid_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Shows the properties the count controls share; count 0 clears. The
      * grid keeps them as it keeps a child, without a reference. */
     // ic: Fails invalid_argument (code: select_objects takes at most 4096 objects, and objects when count is not zero),
@@ -3789,15 +3807,15 @@ typedef uint32_t gf_custom_property_flags;
  * record during create; nothing in it need outlive the call.
  */
 typedef struct gf_custom_property {
-    gf_utf8_view name;
-    gf_utf8_view category;
-    gf_utf8_view description;
-    gf_value_kind kind;
-    gf_custom_property_flags flags;
-    const gf_value* default_value;
-    gf_utf8_view enumeration;
-    const gf_create_choice* choices;
-    uint64_t choice_count;
+    gf_utf8_view name; /* a registered name in any spelling, unique in the control */
+    gf_utf8_view category; /* the property grid's category */
+    gf_utf8_view description; /* the property grid's description */
+    gf_value_kind kind; /* a gf_value_kind other than NULL, OBJECT and COLLECTION */
+    gf_custom_property_flags flags; /* read only, combinable choices, change reporting */
+    const gf_value* default_value; /* makes a writable property resettable to it; may be null */
+    gf_utf8_view enumeration; /* ENUMERATION: the enumeration's type name */
+    const gf_create_choice* choices; /* ENUMERATION: 1 to GF_CREATE_MAXIMUM_CHOICES choices */
+    uint64_t choice_count; /* the number of choices */
 } gf_custom_property;
 
 /*
@@ -3810,14 +3828,14 @@ typedef struct gf_custom_property {
  * pixels' contents are unspecified.
  */
 typedef struct gf_paint_target {
-    uint32_t struct_size;
-    uint32_t width;
-    uint32_t height;
-    uint32_t reserved;
-    uint64_t row_bytes;
-    uint8_t* pixels;
-    double scale;
-    gf_logical_rect damage;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t width; /* in device pixels */
+    uint32_t height; /* in device pixels */
+    uint32_t reserved; /* zero */
+    uint64_t row_bytes; /* the distance between rows, in bytes */
+    uint8_t* pixels; /* premultiplied BGRA, lent for the call */
+    double scale; /* device pixels per logical unit */
+    gf_logical_rect damage; /* what must be painted, the control's logical units */
 } gf_paint_target;
 
 /*
@@ -3831,11 +3849,11 @@ typedef struct gf_paint_target {
  * library keep the base's description.
  */
 typedef struct gf_custom_semantics {
-    uint32_t struct_size;
-    uint32_t role;
-    gf_utf8_view name;
-    gf_utf8_view value;
-    gf_utf8_view description;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t role; /* an index into GF_SCHEMA_VOCABULARY_SEMANTIC_ROLES */
+    gf_utf8_view name; /* the accessible name */
+    gf_utf8_view value; /* the accessible value */
+    gf_utf8_view description; /* the accessible description */
 } gf_custom_semantics;
 
 /*
@@ -3856,12 +3874,16 @@ typedef struct gf_custom_semantics {
  * unless every property is read only; reserved is zero.
  */
 typedef struct gf_custom_control_callbacks {
-    uint32_t struct_size;
-    uint32_t reserved;
-    void* context;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    void* context; /* passed to every callback */
+    /* Draws over the base's painting into target. Required. */
     void (GF_CALL* paint)(void* context, gf_object control, const gf_paint_target* target);
+    /* Fills value with the property at index. Required. */
     gf_status (GF_CALL* get_property)(void* context, gf_object control, uint64_t index, gf_value* value);
+    /* Accepts (GF_STATUS_OK) or refuses a new value of the property at index. */
     gf_status (GF_CALL* set_property)(void* context, gf_object control, uint64_t index, const gf_value* value);
+    /* Called once when the control is disposed or destroyed; may be null. */
     void (GF_CALL* release)(void* context);
 } gf_custom_control_callbacks;
 
@@ -3880,11 +3902,14 @@ typedef struct gf_custom_control_callbacks {
  * 1.0 callbacks by value, which cannot grow.) reserved is zero.
  */
 typedef struct gf_custom_layout_callbacks {
-    uint32_t struct_size;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    /* Writes the preferred size for available into preferred. */
     gf_status (GF_CALL* measure)(void* context, gf_object control, gf_logical_size available,
                                  gf_logical_size* preferred);
+    /* Writes 1 to hit when point is on the control, 0 to let the pointer through. */
     gf_status (GF_CALL* hit_test)(void* context, gf_object control, gf_logical_point point, uint32_t* hit);
+    /* Fills the control's accessibility record. */
     gf_status (GF_CALL* semantics)(void* context, gf_object control, gf_custom_semantics* semantics);
 } gf_custom_layout_callbacks;
 
@@ -3901,14 +3926,14 @@ typedef struct gf_custom_layout_callbacks {
  * record up to its struct_size, so it need live only through the call.
  */
 typedef struct gf_custom_control_spec {
-    uint32_t struct_size;
-    gf_custom_base base;
-    gf_custom_control_flags flags;
-    uint32_t property_size;
-    const gf_custom_property* properties;
-    uint64_t property_count;
-    gf_custom_control_callbacks callbacks;
-    const gf_custom_layout_callbacks* layout;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_custom_base base; /* the stock control it extends: scrollable control or user control */
+    gf_custom_control_flags flags; /* GF_CUSTOM_CONTROL_FOCUSABLE when it takes keyboard focus */
+    uint32_t property_size; /* the caller's sizeof gf_custom_property, the array's stride */
+    const gf_custom_property* properties; /* the declared properties; may be null when property_count is 0 */
+    uint64_t property_count; /* at most GF_CUSTOM_MAXIMUM_PROPERTIES */
+    gf_custom_control_callbacks callbacks; /* paint, property and release callbacks, read up to their struct_size */
+    const gf_custom_layout_callbacks* layout; /* since 1.2: the layout callbacks, or null for none */
 } gf_custom_control_spec;
 
 /*
@@ -3945,13 +3970,16 @@ typedef struct gf_custom_control_spec {
  */
 #define GF_COMPOSITE_MAXIMUM_CHILD_TYPES 64u
 
+/* What load_composite reads (see above): the document's file name for
+ * diagnostics, its text, and the schema type ids its children's element
+ * names resolve among. reserved is zero. */
 typedef struct gf_composite_spec {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view file;
-    gf_utf8_view document;
-    const gf_utf8_view* child_types;
-    uint64_t child_type_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view file; /* the document's file name, for diagnostics */
+    gf_utf8_view document; /* the document's text */
+    const gf_utf8_view* child_types; /* schema type ids the children's element names resolve among */
+    uint64_t child_type_count; /* at most GF_COMPOSITE_MAXIMUM_CHILD_TYPES */
 } gf_composite_spec;
 
 // ic: gf_abi::custom_controls: generated from include/gui_forms/c/gf_abi_custom_controls.ic.toml by
@@ -3960,8 +3988,8 @@ typedef struct gf_composite_spec {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_custom_controls_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Creates a custom control with stable_id (the objects table's rule:
      * lowercase '.'-separated, '-'-joined segments) and gives the
      * caller one reference to it. A malformed spec gives INVALID_ARGUMENT
@@ -4027,33 +4055,33 @@ typedef uint32_t gf_control_update_mode;
  * during bind.
  */
 typedef struct gf_binding_arguments {
-    uint32_t struct_size;
-    gf_source_update_mode source_update_mode;
-    gf_control_update_mode control_update_mode;
-    uint32_t formatting_enabled;
-    gf_object target;
-    gf_object source;
-    gf_utf8_view property;
-    gf_utf8_view data_member;
-    gf_utf8_view format_string;
-    const gf_value* null_value;
-    const gf_value* source_null_value;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_source_update_mode source_update_mode; /* when the control's value goes to the source */
+    gf_control_update_mode control_update_mode; /* when the source's value goes to the control */
+    uint32_t formatting_enabled; /* 1 to apply format_string and the format and parse events */
+    gf_object target; /* the control whose property is bound */
+    gf_object source; /* the binding source */
+    gf_utf8_view property; /* the control's property name */
+    gf_utf8_view data_member; /* the source's field name */
+    gf_utf8_view format_string; /* the format applied when formatting is on */
+    const gf_value* null_value; /* what the control shows for a null field; may be null */
+    const gf_value* source_null_value; /* what the source receives for a null control value; may be null */
 } gf_binding_arguments;
 
 /* One field of a record: its name and value (a NULL value for none). */
 typedef struct gf_binding_field {
-    gf_utf8_view name;
-    const gf_value* value;
+    gf_utf8_view name; /* the field's name */
+    const gf_value* value; /* the field's value; a NULL value for none */
 } gf_binding_field;
 
 /* A record: its stable id (may be empty), whether it may be edited (0 or
  * 1) and its fields, with distinct names. */
 typedef struct gf_binding_record {
-    uint32_t struct_size;
-    uint32_t editable;
-    gf_utf8_view stable_id;
-    const gf_binding_field* fields;
-    uint64_t field_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t editable; /* 0 or 1 */
+    gf_utf8_view stable_id; /* may be empty */
+    const gf_binding_field* fields; /* the record's fields, with distinct names */
+    uint64_t field_count; /* the number of fields */
 } gf_binding_record;
 
 #define GF_BINDING_MAXIMUM_FIELDS 1024u
@@ -4087,11 +4115,11 @@ typedef struct gf_binding_record {
  * (GF_VALUE_KIND_NULL for any kind; every column takes a NULL value), and
  * read_only 0 or 1. reserved is zero. */
 typedef struct gf_binding_column {
-    uint32_t struct_size;
-    gf_value_kind kind;
-    gf_utf8_view name;
-    uint32_t read_only;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_value_kind kind; /* the kind it holds; GF_VALUE_KIND_NULL for any */
+    gf_utf8_view name; /* a registered name in any spelling, distinct after folding */
+    uint32_t read_only; /* 0 or 1 */
+    uint32_t reserved; /* zero */
 } gf_binding_column;
 
 /* gf_binding_sort_direction. */
@@ -4102,9 +4130,9 @@ typedef uint32_t gf_binding_sort_direction;
 /* One sort key: a column by name and its direction. Equal keys keep the
  * provider's order; text compares ignoring case, by code point. */
 typedef struct gf_binding_sort_key {
-    uint32_t struct_size;
-    gf_binding_sort_direction direction;
-    gf_utf8_view column;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_binding_sort_direction direction; /* ascending or descending */
+    gf_utf8_view column; /* the column's name */
 } gf_binding_sort_key;
 
 /* gf_binding_predicate_operator: how a cell is compared with the operand
@@ -4125,10 +4153,10 @@ typedef uint32_t gf_binding_predicate_operator;
 /* One filter predicate: a column by name, an operator and its operand (NULL
  * for none). A filter shows the rows every predicate holds for. */
 typedef struct gf_binding_predicate {
-    uint32_t struct_size;
-    gf_binding_predicate_operator op;
-    gf_utf8_view column;
-    const gf_value* operand;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_binding_predicate_operator op; /* the comparison */
+    gf_utf8_view column; /* the column's name */
+    const gf_value* operand; /* the value compared with; NULL for none */
 } gf_binding_predicate;
 
 /* gf_binding_notification_kind: a provider's change. reset: anything may
@@ -4181,21 +4209,31 @@ typedef uint32_t gf_binding_provider_flags;
  * reserved is zero.
  */
 typedef struct gf_binding_provider_callbacks {
-    uint32_t struct_size;
-    gf_binding_provider_flags flags;
-    void* context;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_binding_provider_flags flags; /* which optional operations the provider supports */
+    void* context; /* passed to every callback */
+    /* Writes the number of rows, at most 2^31. */
     gf_status (GF_CALL* row_count)(void* context, uint64_t* count);
+    /* Fills value with the cell (row, column). */
     gf_status (GF_CALL* read_value)(void* context, uint64_t row, uint64_t column, gf_value* value);
+    /* Writes the row's stable id. */
     gf_status (GF_CALL* read_stable_id)(void* context, uint64_t row, gf_utf8_view* stable_id);
+    /* Takes (accepted 1) or refuses (0, with reason) a checked new cell value. */
     gf_status (GF_CALL* write_value)(void* context, uint64_t row, uint64_t column, const gf_value* value,
                                      uint32_t* accepted, gf_utf8_view* reason);
+    /* Writes a cell's or row's read_only and error text; may be null. */
     gf_status (GF_CALL* read_cell_state)(void* context, uint64_t row, uint64_t column, uint32_t* read_only,
                                          gf_utf8_view* error);
+    /* Reorders the rows by keys (count 0 clears) and reports a reset. */
     gf_status (GF_CALL* apply_sort)(void* context, const gf_binding_sort_key* keys, uint64_t count);
+    /* Keeps the rows that match predicates (count 0 clears) and reports a reset. */
     gf_status (GF_CALL* apply_filter)(void* context, const gf_binding_predicate* predicates, uint64_t count);
+    /* Takes (accepted 1) or refuses a new row at row. */
     gf_status (GF_CALL* insert_row)(void* context, uint64_t row, gf_utf8_view stable_id, const gf_value* values,
                                     uint64_t value_count, uint32_t* accepted);
+    /* Takes (accepted 1) or refuses removing count rows from row. */
     gf_status (GF_CALL* remove_rows)(void* context, uint64_t row, uint64_t count, uint32_t* accepted);
+    /* Called once when the source lets the provider go; may be null. */
     void (GF_CALL* release)(void* context);
 } gf_binding_provider_callbacks;
 
@@ -4205,8 +4243,8 @@ typedef struct gf_binding_provider_callbacks {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_bindings_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Binds as arguments says and gives the caller one reference to the
      * binding. The control keeps the binding until unbind or its disposal.
      * A property that is not bindable gives GF_STATUS_INVALID_ARGUMENT. */
@@ -4400,9 +4438,9 @@ typedef uint32_t gf_subsurface_state;
  * (the window then copies its frames instead of blending them), else 0.
  */
 typedef struct gf_subsurface_content {
-    uint32_t struct_size;
-    uint32_t opaque;
-    gf_callback build;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t opaque; /* 1 when the content covers its region with opaque pixels */
+    gf_callback build; /* invoked once on the sub-surface's thread to create the root */
 } gf_subsurface_content;
 
 // ic: gf_abi::subsurfaces: generated from include/gui_forms/c/gf_abi_subsurfaces.ic.toml by tools/ic_declarations.py;
@@ -4411,8 +4449,8 @@ typedef struct gf_subsurface_content {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_subsurfaces_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Gives host content to show; a null content stops the sub-surface and
      * leaves the region empty. A running sub-surface is stopped and its
      * thread joined first. The library takes content->build only when this
@@ -4506,12 +4544,12 @@ typedef uint32_t gf_presentation_source;
  * theme is the built-in one, not compiled again.
  */
 typedef struct gf_application_config {
-    uint32_t struct_size;
-    gf_theme_base theme_base;
-    const gf_theme_package* packages;
-    uint64_t package_count;
-    gf_presentation_source presentation_source;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_theme_base theme_base; /* the base theme the packages compile after */
+    const gf_theme_package* packages; /* theme packages, compiled in order; may be null when the count is zero */
+    uint64_t package_count; /* the number of packages */
+    gf_presentation_source presentation_source; /* where the presentation settings come from */
+    uint32_t reserved; /* zero */
 } gf_application_config;
 
 /* gf_application_state: whether the library has an application. */
@@ -4530,21 +4568,21 @@ typedef uint32_t gf_application_state;
  * text is UTF-8, read during the call only.
  */
 typedef struct gf_program_identity {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view product;
-    gf_utf8_view version;
-    gf_utf8_view vendor;
-    gf_utf8_view website;
-    gf_utf8_view copyright;
-    gf_utf8_view credits;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view product; /* the product's name */
+    gf_utf8_view version; /* the product's version */
+    gf_utf8_view vendor; /* the vendor, printed large */
+    gf_utf8_view website; /* empty or an https:// address */
+    gf_utf8_view copyright; /* the copyright line */
+    gf_utf8_view credits; /* the credits */
 } gf_program_identity;
 
 // ic: gf_abi::application: generated from include/gui_forms/c/gf_abi_application.ic.toml by tools/ic_declarations.py;
 // ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 typedef struct gf_application_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Makes the application from config and makes it current. report (an
      * output record) receives the theme compile's outcome: APPLIED, with
      * any warnings among the findings, or REFUSED, with nothing made; the
@@ -4717,13 +4755,13 @@ typedef uint64_t gf_rule_token;
  * does not read are zero; reserved is zero.
  */
 typedef struct gf_rule_condition {
-    uint32_t struct_size;
-    gf_rule_condition_kind kind;
-    gf_object object;
-    uint32_t physical_key;
-    uint32_t modifiers;
-    uint32_t negated;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_rule_condition_kind kind; /* what the condition tests */
+    gf_object object; /* the control a control condition reads */
+    uint32_t physical_key; /* KEY_DOWN: the key, a USB HID usage */
+    uint32_t modifiers; /* MODIFIERS: the modifier set */
+    uint32_t negated; /* 1 when the condition holds while its level does not */
+    uint32_t reserved; /* zero */
 } gf_rule_condition;
 
 /*
@@ -4735,12 +4773,12 @@ typedef struct gf_rule_condition {
  * not read are zero.
  */
 typedef struct gf_rule_action {
-    uint32_t struct_size;
-    gf_rule_action_kind kind;
-    gf_object target;
-    gf_utf8_view property;
-    const gf_value* value;
-    const gf_callback* callback;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_rule_action_kind kind; /* what the action does */
+    gf_object target; /* INVOKE's command, SET's and TOGGLE's object, FOCUS's control */
+    gf_utf8_view property; /* SET's and TOGGLE's property */
+    const gf_value* value; /* SET's value, any kind but a collection */
+    const gf_callback* callback; /* CALLBACK's callback */
 } gf_rule_action;
 
 /*
@@ -4755,24 +4793,24 @@ typedef struct gf_rule_action {
  * (GF_STATUS_INVALID_ARGUMENT). Fields a kind does not read are zero.
  */
 typedef struct gf_rule {
-    uint32_t struct_size;
-    gf_rule_flags flags;
-    gf_rule_trigger_kind trigger;
-    uint32_t physical_key;
-    gf_object source;
-    gf_utf8_view interaction;
-    uint64_t condition_count;
-    const gf_rule_condition* conditions;
-    uint64_t action_count;
-    const gf_rule_action* actions;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_rule_flags flags; /* GF_RULE_FLAGS_CONSUME to end the occurrence when the rule fires */
+    gf_rule_trigger_kind trigger; /* what fires the rule */
+    uint32_t physical_key; /* a key trigger's key */
+    gf_object source; /* the control, object or command the trigger watches */
+    gf_utf8_view interaction; /* INTERACTION: the interaction's schema name */
+    uint64_t condition_count; /* at most 8 */
+    const gf_rule_condition* conditions; /* all must hold for the rule to fire */
+    uint64_t action_count; /* 1 to 8 */
+    const gf_rule_action* actions; /* run in order when the rule fires */
 } gf_rule;
 
 // ic: gf_abi::rules: generated from include/gui_forms/c/gf_abi_rules.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise. Identity: generational; a stale one:
 // ic: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_rules_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Arms rule on window (from windows.create; created or running) and
      * writes its token. GF_STATUS_INVALID_ARGUMENT for a malformed record
      * (an unknown kind or flag, a missing key, object, property or
@@ -4880,19 +4918,19 @@ typedef uint32_t gf_data_grid_column_kind;
  * choices (column_item reads them).
  */
 typedef struct gf_data_grid_column {
-    uint32_t struct_size;
-    gf_data_grid_column_kind kind;
-    gf_value_kind value_kind;
-    uint32_t read_only;
-    uint32_t hidden;
-    uint32_t reserved;
-    double width;
-    double minimum_width;
-    gf_utf8_view name;
-    gf_utf8_view header_text;
-    gf_utf8_view data_property_name;
-    const gf_utf8_view* items;
-    uint64_t item_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_data_grid_column_kind kind; /* its cells' kind */
+    gf_value_kind value_kind; /* the kind a committed text edit converts to; NULL takes TEXT */
+    uint32_t read_only; /* 0 or 1 */
+    uint32_t hidden; /* 0 or 1: kept, but not laid out, painted or published */
+    uint32_t reserved; /* zero */
+    double width; /* logical units; zero takes 100 */
+    double minimum_width; /* logical units, at least 1; zero takes 20 */
+    gf_utf8_view name; /* the column's identity, unique in the grid, without '.' */
+    gf_utf8_view header_text; /* the header's text */
+    gf_utf8_view data_property_name; /* the binding source field it shows; may be empty */
+    const gf_utf8_view* items; /* a combo box column's choices; null for other kinds and on output */
+    uint64_t item_count; /* the number of choices */
 } gf_data_grid_column;
 
 /*
@@ -4904,19 +4942,19 @@ typedef struct gf_data_grid_column {
  * zero). A value's text is copied.
  */
 typedef struct gf_data_grid_row {
-    uint32_t struct_size;
-    uint32_t read_only;
-    gf_utf8_view stable_id;
-    gf_utf8_view header_text;
-    const gf_value* cells;
-    uint64_t cell_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t read_only; /* 0 or 1 */
+    gf_utf8_view stable_id; /* unique in the grid; empty takes a generated one */
+    gf_utf8_view header_text; /* the row header's text */
+    const gf_value* cells; /* one value per column, in column order; may be null when the count is zero */
+    uint64_t cell_count; /* at most the column count */
 } gf_data_grid_row;
 
 /* A cell by row position and column index. The record's layout is fixed:
  * an array of them has the stride sizeof(gf_data_grid_cell). */
 typedef struct gf_data_grid_cell {
-    uint64_t row;
-    uint64_t column;
+    uint64_t row; /* the row's position */
+    uint64_t column; /* the column's index */
 } gf_data_grid_cell;
 
 // ic: gf_abi::data_grid: generated from include/gui_forms/c/gf_abi_data_grid.ic.toml by tools/ic_declarations.py; edit
@@ -4925,8 +4963,8 @@ typedef struct gf_data_grid_cell {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_data_grid_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* The number of columns. */
     // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* column_count)(gf_object grid, uint64_t* count);
@@ -5130,6 +5168,7 @@ typedef struct gf_data_grid_table {
     // ic: columns), unchanged.
     gf_status (GF_CALL* set_cell_selected)(gf_object grid, gf_utf8_view row_id, uint64_t column,
                                            uint32_t selected);
+    /* Deselects every row and cell. */
     gf_status (GF_CALL* clear_selection)(gf_object grid);
     /* Selects every cell (or row); does nothing without multi_select. */
     gf_status (GF_CALL* select_all)(gf_object grid);
@@ -5335,20 +5374,20 @@ typedef uint32_t gf_dock_refusal;
  * workspace is released; closing the panel keeps it for a later show.
  */
 typedef struct gf_dock_panel {
-    uint32_t struct_size;
-    gf_dock_panel_kind kind;
-    gf_dock_allowed allowed;
-    uint32_t dock_as_document;
-    gf_dock_placement default_placement;
-    gf_dock_side default_side;
-    double default_ratio;
-    double default_extent;
-    gf_logical_rect default_frame;
-    gf_logical_size minimum_size;
-    gf_utf8_view id;
-    gf_utf8_view title;
-    gf_object content;
-    uint64_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_dock_panel_kind kind; /* a tool panel or a document */
+    gf_dock_allowed allowed; /* GF_DOCK_ALLOWED_* flags: where the user may put it */
+    uint32_t dock_as_document; /* 1 to dock it in the document area */
+    gf_dock_placement default_placement; /* DOCKED, FLOATING or AUTO_HIDDEN, for a first show */
+    gf_dock_side default_side; /* the side it docks or hides on first */
+    double default_ratio; /* its share of a split, in (0, 1) */
+    double default_extent; /* its auto-hidden extent, logical units */
+    gf_logical_rect default_frame; /* its floating frame, desktop logical units */
+    gf_logical_size minimum_size; /* its content's smallest size; zero for none */
+    gf_utf8_view id; /* the panel's identity, unique in the workspace */
+    gf_utf8_view title; /* what its caption and tab show */
+    gf_object content; /* the control it shows; zero for an empty area */
+    uint64_t reserved; /* zero */
 } gf_dock_panel;
 
 /*
@@ -5377,22 +5416,22 @@ typedef struct gf_dock_panel {
  * size gives GF_STATUS_INVALID_ARGUMENT for them.
  */
 typedef struct gf_dock_edit {
-    uint32_t struct_size;
-    gf_dock_edit_kind kind;
-    uint32_t subject_is_stack;
-    uint32_t subject_stack;
-    uint32_t target_node;
-    uint32_t site;
-    gf_dock_side side;
-    uint32_t index;
-    double ratio;
-    double extent;
-    gf_logical_rect frame;
-    gf_utf8_view panel;
-    uint64_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_dock_edit_kind kind; /* the edit (gf_dock_edit_kind) */
+    uint32_t subject_is_stack; /* 1 when the subject is subject_stack, 0 when it is panel */
+    uint32_t subject_stack; /* the stack moved by a caption drag, or unpinned */
+    uint32_t target_node; /* the stack, document area or split the edit names */
+    uint32_t site; /* SET_FLOATING_FRAME: the floating site */
+    gf_dock_side side; /* the side to dock beside, at, or auto-hide on */
+    uint32_t index; /* a position in a stack, or a frame's icon slot; past the end appends */
+    double ratio; /* a split's share, in (0, 1) */
+    double extent; /* AUTO_HIDE: the hidden panel's extent, logical units */
+    gf_logical_rect frame; /* a floating frame (desktop units) or a document frame's bounds */
+    gf_utf8_view panel; /* the panel the edit names */
+    uint64_t reserved; /* zero */
     /* Since 1.6. */
-    gf_dock_document_presentation presentation;
-    gf_dock_frame_state frame_state;
+    gf_dock_document_presentation presentation; /* SET_DOCUMENT_PRESENTATION: tabs or frames */
+    gf_dock_frame_state frame_state; /* SET_FRAME_STATE: normal, minimized or maximized */
 } gf_dock_edit;
 
 /*
@@ -5406,16 +5445,16 @@ typedef struct gf_dock_edit {
  * (NONE for side and stack_kind).
  */
 typedef struct gf_dock_location {
-    uint32_t struct_size;
-    gf_dock_placement placement;
-    uint32_t stack;
-    uint32_t index;
-    uint32_t site;
-    gf_dock_node_kind stack_kind;
-    gf_dock_side side;
-    uint32_t selected;
-    uint32_t stack_panel_count;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_dock_placement placement; /* docked, floating, auto-hidden or not placed */
+    uint32_t stack; /* its stack node */
+    uint32_t index; /* its place in the stack */
+    uint32_t site; /* a floating panel's floating site */
+    gf_dock_node_kind stack_kind; /* the stack's kind; NONE when not placed */
+    gf_dock_side side; /* the document area's side its stack stands on, or an auto-hidden panel's edge */
+    uint32_t selected; /* 1 when it is its stack's selected tab */
+    uint32_t stack_panel_count; /* the panels in its stack */
+    uint32_t reserved; /* zero */
 } gf_dock_location;
 
 /*
@@ -5424,10 +5463,10 @@ typedef struct gf_dock_location {
  * colour as 0xRRGGBBAA, read only with AREA_BACKGROUND.
  */
 typedef struct gf_dock_options {
-    uint32_t struct_size;
-    gf_dock_option_flags flags;
-    uint32_t area_background;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_dock_option_flags flags; /* gf_dock_option_flags */
+    uint32_t area_background; /* 0xRRGGBBAA, read only with AREA_BACKGROUND */
+    uint32_t reserved; /* zero */
 } gf_dock_options;
 
 /*
@@ -5443,13 +5482,13 @@ typedef struct gf_dock_options {
  * document is elsewhere, so it comes back where it was.
  */
 typedef struct gf_dock_frame_memory {
-    uint32_t struct_size;
-    uint32_t present;
-    gf_logical_rect bounds;
-    gf_dock_frame_state state;
-    uint32_t icon_slot;
-    uint32_t order;
-    uint32_t reserved;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t present; /* 1 when the document has a frame */
+    gf_logical_rect bounds; /* the normal frame, document area coordinates */
+    gf_dock_frame_state state; /* normal, minimized or maximized */
+    uint32_t icon_slot; /* its place in the row of icons while minimized, 0 first */
+    uint32_t order; /* its place in the stack of frames, 1 at the back */
+    uint32_t reserved; /* zero */
 } gf_dock_frame_memory;
 
 // ic: gf_abi::docking: generated from include/gui_forms/c/gf_abi_docking.ic.toml by tools/ic_declarations.py; edit the
@@ -5457,8 +5496,8 @@ typedef struct gf_dock_frame_memory {
 // ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui,
 // ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_docking_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Registers a panel (gf_dock_panel). The id is a stable id
      * ('.'-separated segments of lowercase ASCII letters and digits joined
      * by single '-') and must be new: another spelling, or an id
@@ -5676,8 +5715,11 @@ typedef struct gf_docking_table {
      * writes the id of the document whose strip is merged, as
      * area_active_document writes one; empty when none is. */
     gf_status (GF_CALL* set_merge_tool_strip)(gf_object workspace, gf_object strip);
+    /* The merge tool strip as a new reference, or zero when none is set. */
     gf_status (GF_CALL* merge_tool_strip)(gf_object workspace, gf_object* strip);
+    /* Names panel's tool strip, merged while its document is active; zero takes it away. */
     gf_status (GF_CALL* set_panel_tool_strip)(gf_object workspace, gf_utf8_view panel, gf_object strip);
+    /* The id of the document whose strip is merged; empty when none is. */
     gf_status (GF_CALL* merged_tool_strip_document)(gf_object workspace, char* buffer, uint64_t capacity,
                                                     uint64_t* required);
     /* Since 1.7: ribbon merging, likewise: the active document's ribbon
@@ -5689,8 +5731,11 @@ typedef struct gf_docking_table {
      * object than a ribbon gives GF_STATUS_WRONG_HANDLE_KIND. merge_ribbon
      * gives a new reference or zero, as merge_tool_strip. */
     gf_status (GF_CALL* set_merge_ribbon)(gf_object workspace, gf_object ribbon);
+    /* The merge ribbon as a new reference, or zero when none is set. */
     gf_status (GF_CALL* merge_ribbon)(gf_object workspace, gf_object* ribbon);
+    /* Names panel's ribbon, merged while its document is active; zero takes it away. */
     gf_status (GF_CALL* set_panel_ribbon)(gf_object workspace, gf_utf8_view panel, gf_object ribbon);
+    /* The id of the document whose ribbon is merged; empty when none is. */
     gf_status (GF_CALL* merged_ribbon_document)(gf_object workspace, char* buffer, uint64_t capacity,
                                                 uint64_t* required);
 } gf_docking_table;
@@ -5753,19 +5798,21 @@ typedef struct gf_docking_table {
 #define GF_APP_FONT_MAXIMUM_FACES 4u
 #define GF_APP_FONT_MAXIMUM_BYTES 67108864u
 
+/* One face of an application font family (fonts.load_family): its weight
+ * (1 to 1000), italic (0 or 1) and the font file's bytes. */
 typedef struct gf_app_font_face {
-    uint32_t struct_size;
-    uint32_t reserved;
-    uint32_t weight;
-    uint32_t italic;
-    gf_bytes_view bytes;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    uint32_t weight; /* 1 to 1000 */
+    uint32_t italic; /* 0 or 1 */
+    gf_bytes_view bytes; /* the font file's bytes, at most GF_APP_FONT_MAXIMUM_BYTES */
 } gf_app_font_face;
 
 // ic: gf_abi::fonts: generated from include/gui_forms/c/gf_abi_fonts.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
 typedef struct gf_fonts_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     // ic: Requires not_null(family), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: no
     // ic: bundled font family answers that name), unchanged.
     gf_status (GF_CALL* family_id)(gf_utf8_view name, uint32_t* family);
@@ -5872,8 +5919,8 @@ typedef uint32_t gf_locale_origin;
 // ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui,
 // ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_help_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind
     // ic: (code: the object is not a help_book_system), unchanged.
     gf_status (GF_CALL* attach)(gf_object system, gf_object window);
@@ -6082,10 +6129,10 @@ typedef uint32_t gf_hosted_support;
 
 /* A rectangle of a frame's pixels. */
 typedef struct gf_content_pixel_rect {
-    uint32_t x;
-    uint32_t y;
-    uint32_t width;
-    uint32_t height;
+    uint32_t x; /* the left column */
+    uint32_t y; /* the top row */
+    uint32_t width; /* in pixels */
+    uint32_t height; /* in pixels */
 } gf_content_pixel_rect;
 
 /*
@@ -6099,15 +6146,15 @@ typedef struct gf_content_pixel_rect {
  * frame. The library copies the pixels before the call returns.
  */
 typedef struct gf_content_frame {
-    uint32_t struct_size;
-    gf_content_pixel_format pixel_format;
-    uint32_t width;
-    uint32_t height;
-    uint64_t row_bytes;
-    uint32_t opaque;
-    uint32_t reserved;
-    gf_content_pixel_rect damage;
-    gf_bytes_view pixels;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_content_pixel_format pixel_format; /* the pixels' layout */
+    uint32_t width; /* in pixels */
+    uint32_t height; /* in pixels */
+    uint64_t row_bytes; /* the distance between rows, in bytes */
+    uint32_t opaque; /* 1 promises every pixel has alpha 255 */
+    uint32_t reserved; /* zero */
+    gf_content_pixel_rect damage; /* the part that differs from the previous frame; all zero for the whole frame */
+    gf_bytes_view pixels; /* the frame's bytes, copied before the call returns */
 } gf_content_frame;
 
 /* What the surface asks of its content, an output record (the caller sets
@@ -6115,48 +6162,48 @@ typedef struct gf_content_frame {
  * generation that grows with every change. Zero size before the surface has
  * been arranged in a window. */
 typedef struct gf_content_request {
-    uint32_t struct_size;
-    uint32_t width;
-    uint32_t height;
-    uint32_t reserved;
-    double scale;
-    uint64_t generation;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t width; /* the device width it shows at; zero before arrangement */
+    uint32_t height; /* the device height it shows at; zero before arrangement */
+    uint32_t reserved; /* zero */
+    double scale; /* the display scale */
+    uint64_t generation; /* grows with every change */
 } gf_content_request;
 
 /* The text assistive technology reads for content whose pixels carry none,
  * an input record (struct_size, reserved zero): the accessible name, the
  * text shown (the node's value) and a longer description, UTF-8. */
 typedef struct gf_content_semantics {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view name;
-    gf_utf8_view text;
-    gf_utf8_view description;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view name; /* the accessible name */
+    gf_utf8_view text; /* the text shown, the node's value */
+    gf_utf8_view description; /* a longer description */
 } gf_content_semantics;
 
 /* A channel's counters, an output record (the caller sets struct_size).
  * last_refusal is GF_CONTENT_PUBLISH_PUBLISHED while there was none. */
 typedef struct gf_content_statistics {
-    uint32_t struct_size;
-    gf_content_publish_result last_refusal;
-    uint64_t frames_published;
-    uint64_t frames_refused;
-    uint64_t frames_dropped;
-    uint64_t heartbeats;
-    uint64_t stale_transitions;
-    uint64_t recoveries;
-    uint64_t semantics_published;
-    uint64_t semantics_refused;
-    uint64_t after_revocation;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_content_publish_result last_refusal; /* the newest refusal; GF_CONTENT_PUBLISH_PUBLISHED while none */
+    uint64_t frames_published; /* frames the content published */
+    uint64_t frames_refused; /* frames refused */
+    uint64_t frames_dropped; /* frames dropped because the surface's write slot was busy */
+    uint64_t heartbeats; /* heartbeats received */
+    uint64_t stale_transitions; /* times the watchdog marked the content stale */
+    uint64_t recoveries; /* times stale content became live again */
+    uint64_t semantics_published; /* semantic texts published */
+    uint64_t semantics_refused; /* semantic texts refused */
+    uint64_t after_revocation; /* publications after the channel was revoked */
 } gf_content_statistics;
 
 /* A content program (start_program), an input record: struct_size at least
  * its 1.4 size, opaque 0 or 1 (the placeholder's promise until the first
  * frame), run as the section above describes. */
 typedef struct gf_content_program {
-    uint32_t struct_size;
-    uint32_t opaque;
-    gf_callback run;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t opaque; /* 0 or 1: the placeholder's promise until the first frame */
+    gf_callback run; /* runs the program on a thread of its own */
 } gf_content_program;
 
 /* A hosted program (start_hosted), an input record: struct_size at least
@@ -6170,48 +6217,48 @@ typedef struct gf_content_program {
  * the surface's termination grace). Both times at most
  * GF_CONTENT_MAXIMUM_WAIT_MS. */
 typedef struct gf_hosted_options {
-    uint32_t struct_size;
-    uint32_t opaque;
-    gf_utf8_view executable;
-    const gf_utf8_view* arguments;
-    uint64_t argument_count;
-    uint64_t slot_bytes;
-    uint64_t start_timeout_ms;
-    uint64_t stop_grace_ms;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t opaque; /* 0 or 1: whether the program's frames are opaque */
+    gf_utf8_view executable; /* the program's absolute path, UTF-8; PATH is not searched */
+    const gf_utf8_view* arguments; /* its arguments after its name */
+    uint64_t argument_count; /* at most GF_HOSTED_MAXIMUM_ARGUMENTS */
+    uint64_t slot_bytes; /* each frame slot's size; zero takes 32 MiB */
+    uint64_t start_timeout_ms; /* how long the program may take to connect; zero takes 5000 */
+    uint64_t stop_grace_ms; /* how long a stopped program may take to exit; zero takes 100 */
 } gf_hosted_options;
 
 /* The input channel to a surface's hosted program, an output record (the
  * caller sets struct_size): connected is 1 while the process runs and is
  * connected; dropped counts the forwarded events it could not take. */
 typedef struct gf_hosted_input_report {
-    uint32_t struct_size;
-    uint32_t connected;
-    uint64_t dropped;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t connected; /* 1 while the process runs and is connected */
+    uint64_t dropped; /* forwarded events it could not take */
 } gf_hosted_input_report;
 
 /* One line of an editor's layout: its UTF-8 byte range [start, end) of the
  * text and its box, in the editor's logical coordinates. */
 typedef struct gf_content_text_line {
-    uint64_t start;
-    uint64_t end;
-    gf_logical_rect bounds;
+    uint64_t start; /* the line's first UTF-8 byte offset */
+    uint64_t end; /* the offset past its last byte */
+    gf_logical_rect bounds; /* its box, the editor's logical coordinates */
 } gf_content_text_line;
 
 /* One cluster: a run of whole graphemes on line (an index into the
  * layout's lines), its byte range, right_to_left 0 or 1, and its box. */
 typedef struct gf_content_text_cluster {
-    uint64_t start;
-    uint64_t end;
-    uint32_t line;
-    uint32_t right_to_left;
-    gf_logical_rect bounds;
+    uint64_t start; /* the first byte of the cluster's graphemes */
+    uint64_t end; /* the byte past its last grapheme */
+    uint32_t line; /* an index into the layout's lines */
+    uint32_t right_to_left; /* 0 or 1 */
+    gf_logical_rect bounds; /* its box */
 } gf_content_text_cluster;
 
 /* An explicit caret position: a byte offset on a grapheme boundary and the
  * caret's bar there. */
 typedef struct gf_content_caret_stop {
-    uint64_t offset;
-    gf_logical_rect caret;
+    uint64_t offset; /* a byte offset on a grapheme boundary */
+    gf_logical_rect caret; /* the caret's bar there */
 } gf_content_caret_stop;
 
 /* An affine map from a layout's own coordinates to the editor's logical
@@ -6219,21 +6266,21 @@ typedef struct gf_content_caret_stop {
  * x' = xx * x + xy * y + dx and y' = yx * x + yy * y + dy, the shape of a
  * painter transform (rotation, scale, shear and translation). */
 typedef struct gf_content_layout_transform {
-    double xx;
-    double xy;
-    double yx;
-    double yy;
-    double dx;
-    double dy;
+    double xx; /* x' = xx * x + xy * y + dx */
+    double xy; /* x' = xx * x + xy * y + dx */
+    double yx; /* y' = yx * x + yy * y + dy */
+    double yy; /* y' = yx * x + yy * y + dy */
+    double dx; /* the x translation */
+    double dy; /* the y translation */
 } gf_content_layout_transform;
 
 /* A layout box mapped to the editor's logical coordinates (provisional): the
  * images of the unmapped box's corners. */
 typedef struct gf_content_quad {
-    gf_logical_point top_left;
-    gf_logical_point top_right;
-    gf_logical_point bottom_right;
-    gf_logical_point bottom_left;
+    gf_logical_point top_left; /* the image of the box's top-left corner */
+    gf_logical_point top_right; /* the image of the box's top-right corner */
+    gf_logical_point bottom_right; /* the image of the box's bottom-right corner */
+    gf_logical_point bottom_left; /* the image of the box's bottom-left corner */
 } gf_content_quad;
 
 /* An editor's layout (editor_submit_layout), an input record (struct_size,
@@ -6251,18 +6298,19 @@ typedef struct gf_content_quad {
  * zero. A transform that is not finite or flattens the plane is refused as
  * GF_CONTENT_LAYOUT_REFUSED_GEOMETRY. */
 typedef struct gf_content_text_layout {
-    uint32_t struct_size;
-    uint32_t reserved;
-    uint64_t text_revision;
-    const gf_content_text_line* lines;
-    uint64_t line_count;
-    const gf_content_text_cluster* clusters;
-    uint64_t cluster_count;
-    const gf_content_caret_stop* carets;
-    uint64_t caret_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    uint64_t text_revision; /* the editor text revision the layout was made for */
+    const gf_content_text_line* lines; /* the lines, in text order */
+    uint64_t line_count; /* the number of lines */
+    const gf_content_text_cluster* clusters; /* clusters covering each non-empty line */
+    uint64_t cluster_count; /* the number of clusters */
+    const gf_content_caret_stop* carets; /* optional caret stops, ascending by offset */
+    uint64_t caret_count; /* the number of caret stops */
     /* Provisional (above). */
     uint32_t transformed;
-    uint32_t transform_reserved;
+    uint32_t transform_reserved; /* zero */
+    /* with transformed 1: the map from the layout's coordinates to the editor's */
     gf_content_layout_transform transform;
 } gf_content_text_layout;
 
@@ -6271,8 +6319,8 @@ typedef struct gf_content_text_layout {
 // ic: alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui,
 // ic: unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_content_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Opens a new channel on surface and gives its sink, revoking any
      * earlier channel (and stopping a running program, bounded). opaque is
      * 0 or 1. The status becomes waiting. A surface that is not a
@@ -6545,11 +6593,11 @@ typedef uint32_t gf_list_view_sort_order;
  * record is filled and its texts copied into the caller's buffer.
  */
 typedef struct gf_list_view_column {
-    uint32_t struct_size;
-    gf_list_view_alignment alignment;
-    double width;
-    gf_utf8_view stable_id;
-    gf_utf8_view text;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_list_view_alignment alignment; /* its cells' text alignment */
+    double width; /* logical units at text scale 1; zero takes 120, else 20 to 4096 */
+    gf_utf8_view stable_id; /* the column's identity, unique in the view */
+    gf_utf8_view text; /* the header's text */
 } gf_list_view_column;
 
 /*
@@ -6564,14 +6612,14 @@ typedef struct gf_list_view_column {
  * and sub_item_count the number of sub-items (item_sub_item reads them).
  */
 typedef struct gf_list_view_item {
-    uint32_t struct_size;
-    uint32_t checked;
-    gf_utf8_view stable_id;
-    gf_utf8_view text;
-    gf_utf8_view image_key;
-    gf_utf8_view group;
-    const gf_utf8_view* sub_items;
-    uint64_t sub_item_count;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t checked; /* 0 or 1 */
+    gf_utf8_view stable_id; /* the item's identity, unique in the view */
+    gf_utf8_view text; /* shown in the first column and as the label */
+    gf_utf8_view image_key; /* an image in the view's image lists; empty for none */
+    gf_utf8_view group; /* the group it shows in; empty for the default group */
+    const gf_utf8_view* sub_items; /* the later columns' texts in the details view; null on output */
+    uint64_t sub_item_count; /* at most GF_LIST_VIEW_MAXIMUM_SUB_ITEMS */
 } gf_list_view_item;
 
 /*
@@ -6580,10 +6628,10 @@ typedef struct gf_list_view_item {
  * set_groups and output of group_at, as the column record is.
  */
 typedef struct gf_list_view_group {
-    uint32_t struct_size;
-    gf_list_view_alignment header_alignment;
-    gf_utf8_view stable_id;
-    gf_utf8_view header;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_list_view_alignment header_alignment; /* where the header sits */
+    gf_utf8_view stable_id; /* the group's identity, unique in the view */
+    gf_utf8_view header; /* the header's text */
 } gf_list_view_group;
 
 // ic: gf_abi::list_view: generated from include/gui_forms/c/gf_abi_list_view.ic.toml by tools/ic_declarations.py; edit
@@ -6592,8 +6640,8 @@ typedef struct gf_list_view_group {
 // ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns
 // ic: GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_list_view_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* The number of columns. */
     // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* column_count)(gf_object view, uint64_t* count);
@@ -6823,13 +6871,13 @@ typedef uint32_t gf_automation_tool_error;
  * is an opaque value, not an address: a reply slot given it after the
  * callback returned refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9). */
 typedef struct gf_automation_tool_call {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view arguments_json;
-    gf_utf8_view client_name;
-    gf_utf8_view model_name;
-    gf_utf8_view window_id;
-    void* reply;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view arguments_json; /* the call's arguments, one JSON object */
+    gf_utf8_view client_name; /* the calling client, as it states itself */
+    gf_utf8_view model_name; /* the calling model, as the client states it */
+    gf_utf8_view window_id; /* the named window's stable ID; empty for an ANY_THREAD tool */
+    void* reply; /* the token the reply slots fill, valid until the callback returns */
 } gf_automation_tool_call;
 
 /*
@@ -6846,16 +6894,18 @@ typedef struct gf_automation_tool_call {
  * unregistered, after its last call returned. reserved is zero.
  */
 typedef struct gf_automation_tool {
-    uint32_t struct_size;
-    gf_automation_tool_access access;
-    gf_automation_tool_flags flags;
-    uint32_t reserved;
-    gf_utf8_view name;
-    gf_utf8_view title;
-    gf_utf8_view description;
-    gf_utf8_view input_schema;
-    void* context;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_automation_tool_access access; /* read only or acting, as MCP's annotations tell the client */
+    gf_automation_tool_flags flags; /* DESTRUCTIVE, ANY_THREAD and SETTLES marks */
+    uint32_t reserved; /* zero */
+    gf_utf8_view name; /* 1 to 64 bytes: ASCII letters, digits, '_', '-' and '.', starting with a letter */
+    gf_utf8_view title; /* may be empty */
+    gf_utf8_view description; /* what the tool does, for the model; at most 4096 bytes */
+    gf_utf8_view input_schema; /* the arguments' JSON Schema, at most 16384 bytes; empty for any object */
+    void* context; /* passed to call and release */
+    /* Runs one call of the tool and fills its reply. Required. */
     void (GF_CALL* call)(void* context, const gf_automation_tool_call* call);
+    /* Called once when the tool is unregistered; may be null. */
     void (GF_CALL* release)(void* context);
 } gf_automation_tool;
 
@@ -6865,12 +6915,12 @@ typedef struct gf_automation_tool {
  * fills, valid until the callback returns; afterwards inspect_append
  * refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9). */
 typedef struct gf_automation_inspect_call {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view window_id;
-    gf_utf8_view node_id;
-    gf_utf8_view arguments_json;
-    void* text;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view window_id; /* the window's stable ID */
+    gf_utf8_view node_id; /* the named node's stable ID; empty for none */
+    gf_utf8_view arguments_json; /* the call's arguments */
+    void* text; /* the token inspect_append fills, valid until the callback returns */
 } gf_automation_inspect_call;
 
 /* An inspect section's declaration (since 1.6): name follows the tool name
@@ -6878,18 +6928,22 @@ typedef struct gf_automation_inspect_call {
  * inspect is required; release, which may be null, is called once with
  * context when the section is unregistered. reserved is zero. */
 typedef struct gf_automation_inspect_section {
-    uint32_t struct_size;
-    uint32_t reserved;
-    gf_utf8_view name;
-    gf_utf8_view description;
-    void* context;
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    gf_utf8_view name; /* inspect's `what`, following the tool name rule */
+    gf_utf8_view description; /* what the section shows, for the model */
+    void* context; /* passed to inspect and release */
+    /* Answers one inspect request through inspect_append. Required. */
     void (GF_CALL* inspect)(void* context, const gf_automation_inspect_call* call);
+    /* Called once when the section is unregistered; may be null. */
     void (GF_CALL* release)(void* context);
 } gf_automation_inspect_section;
 
+/* The MCP automation table (GF_TABLE_AUTOMATION): a program's own tools and
+ * inspect sections, the replies to their calls, and what a model may drive. */
 typedef struct gf_automation_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* 1 into built when this library serves MCP automation, else 0. */
     gf_status (GF_CALL* capability_built)(uint32_t* built);
     /* Whether a model may drive window while it is a dialog (study 9.2): a
@@ -6958,6 +7012,7 @@ typedef struct gf_automation_table {
     /* Declares an inspect section (see gf_automation_inspect_section);
      * statuses as register_tool's, the limit 64 sections. */
     gf_status (GF_CALL* register_inspect_section)(const gf_automation_inspect_section* section);
+    /* Withdraws the section name; GF_STATUS_NOT_FOUND when none has it. */
     gf_status (GF_CALL* unregister_inspect_section)(gf_utf8_view name);
     /* Appends UTF-8 text to an inspect request's answer. */
     gf_status (GF_CALL* inspect_append)(void* text, gf_utf8_view utf8);
@@ -7004,8 +7059,8 @@ typedef uint64_t gf_paint_write_lease;
 // ic: tools/ic_declarations.py; edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 // ic: Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 typedef struct gf_windows_paint_endpoint_table {
-    uint32_t struct_size;
-    uint32_t abi_minor;
+    uint32_t struct_size; /* the bytes gf_abi_get_table wrote */
+    uint32_t abi_minor; /* the library's minor, set by gf_abi_get_table */
     /* Makes an endpoint of width by height pixels (1 to
      * GF_PAINT_ENDPOINT_MAXIMUM_SIDE each, at most 2^28 pixels) bound to
      * control, a custom control (else GF_STATUS_WRONG_HANDLE_KIND), and

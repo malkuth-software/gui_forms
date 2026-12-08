@@ -26,6 +26,17 @@ publishes_semantics
 opaque
     Whether the content covers its whole region with opaque pixels, so the
     window copies its frames instead of blending them.
+pacing
+    How the sub-surface's frames are paced (`LivePacingPolicy`), set with
+    `set_pacing`. Inventory pacing, the default, paints whenever the tree is
+    dirty and a buffer is free, up to `frames_in_flight` frames (1 or 2,
+    default 2) ahead of the screen, so a frame that costs more than a
+    refresh lowers the rate to that cost instead of halving it; it suits
+    animation and video. Display pacing keeps one frame in flight and
+    paints only once the window showed the last, for a latency-critical,
+    input-heavy region. An undefined pacing or `frames_in_flight` outside 1
+    to 2 throws `std::invalid_argument`. A change reaches a running
+    sub-surface as a configuration under a new content epoch.
 started
     Whether the sub-surface's thread exists: started and not stopped.
 state
@@ -47,6 +58,14 @@ live_surface
 returned_keys_discarded
     The keys the sub-surface returned unhandled after the host had lost
     keyboard focus or left its window; they are not replayed in the window.
+parts
+    The geometry of the published parts, as fields: `region`; `content`, the
+    composed frame over the region, present once the sub-surface has a
+    `LiveSurface`; and `focus`. The sub-surface's own controls are parts of
+    its tree, not of the host.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`.
 
 Events
 ------
@@ -77,6 +96,27 @@ redraw_all
     column width. It returns the epoch the update rides, or 0 while there is
     no content, no window or no size yet; the update then waits for the
     first configuration, and new content discards it.
+request_statistics
+    The host's counters for the sub-surface's tooltip requests
+    (`SubSurfaceRequestStatistics`): received, shown by the window's tooltip
+    presenter, declined by the window's policy, dropped as stale (measured
+    in an older content epoch, or older than the pointer or focus leaving
+    the host), revoked by the host, withdrawn by the sub-surface, and the
+    alerts raised on the host for it.
+applied_viewport_scale
+    The placement's scale while the host carries out a contain or cover of
+    its `viewport_fit`, else none. With a `design_size`, the sub-surface's
+    root is laid out at that size and placed in the region: contain and
+    cover render it at the window's scale times the placement's, so text and
+    pictures are drawn at their pixel size, never stretched; scroll and clip
+    show it at its own size from the region's top left. Pointer positions,
+    semantic nodes, the input method's caret and tooltip anchors map through
+    the placement. Without a design size the content fills the region at the
+    window's scale.
+shows_media_content
+    Returns true: the host counts as media, so a contain of its content is
+    bounded only by its `viewport_fit`'s minimum scale, not by the
+    presentation settings' floor for controls.
 
 See Also
 --------

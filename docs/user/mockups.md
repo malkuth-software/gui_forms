@@ -1,4 +1,4 @@
-# Mockups
+# GUI.Forms mockups
 
 A **mockup** is an interface shown from files alone: a form document
 (`.form`), sample data for it (`.fixture`) and, if it wants one, a theme
@@ -8,7 +8,7 @@ changes, so a mockup can be added or edited at any time.
 
 The devkit's `gui-forms-mockup` program is such a program: it lists every
 mockup in a folder, opens one by name, reloads it on save, switches its
-theme and colour scheme, captures screenshots and serves MCP. This page
+theme and color scheme, captures screenshots and serves MCP. This page
 describes the library API it is built on, `FormMockup`, and the fixture
 format, so that any program can do the same.
 
@@ -86,7 +86,7 @@ and sets it as the host's theme override, so that only the mockup's tree
 shows it and the program's own controls keep their theme. A refused sheet
 changes nothing, and the result holds its diagnostics. For a familiar
 theme, set `familiar_theme(...)` on the host with
-`Control::set_theme_override`. The colour scheme is the window's:
+`Control::set_theme_override`. The color scheme is the window's:
 `Window::set_presentation_overrides` with `colour_scheme` forces light or
 dark.
 
@@ -184,7 +184,7 @@ in a window.
 A mockup's document is an ordinary form document. Once the interface is
 settled, remove its `on-...` attributes, give the program a model with the
 members its bindings name, and build it with `gui_forms_add_form`
-([Forms](forms)). The fixture is no longer read; the model's values take
-its place. `examples/reference/form_mockup.cpp` loads a mockup, clicks a
+([Forms](forms.md)). The built program reads no fixture; the model's values
+take its place. {src}`examples/reference/form_mockup.cpp` loads a mockup, clicks a
 button, reads the recorded event and reloads a broken and then a repaired
 document.

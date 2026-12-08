@@ -1,9 +1,8 @@
-# Unreleased (1.0)
+# 1.0 release notes
 
-What is on `main` since the 0.5 seal: pull requests #474 to #488, the
-checkpoints and the CI changes between them. Pull request #473 completed 0.5
-and is described in the [0.5 notes](0.5). These are the notes every build published from `main`
-carries.
+The notes every build of the 1.0 series (`v1.0.N`) carries, newest release
+first. The changes from the 0.5 series to 1.0.0 come after the 1.0.x
+releases.
 
 ```{include} ../../packaging/RELEASE_NOTES.md
 ```

@@ -8,6 +8,11 @@ document last active), each with a most-recently-active history. A
 `DockSite` shows the main site in a window; once `attach_windows` binds the
 main window, the workspace opens one owned floating window per floating
 site. Use it for an application with tool panels around a document area.
+Windows Forms has no docking; the workspace covers what the DockPanel Suite
+library's `DockPanel` offers Windows Forms programs, and gives a `Window`
+its multiple document interface (`IsMdiContainer`, `MdiChildren`,
+`LayoutMdi`), whose MDI children are documents of the main site's document
+area.
 
 Parameters
 ----------
@@ -16,6 +21,10 @@ stable_id
 
 Properties
 ----------
+stable_id
+    The identity given to the constructor, used in diagnostics. The
+    `DockSite` at the root of each floating window, and that window, are
+    named ``<stable_id>.floating.<site id>``.
 merge_tool_strip
     The tool strip the active document's tool strip merges into (the main
     window's), or null; `set_merge_tool_strip` names it and
@@ -50,13 +59,55 @@ tree_generation : default ``0``
     The generation of the last layout change that touched a site's tree; a
     change that only moved floating windows does not count.
 flyout_opening : default ``DockFlyoutOpening::hover_or_click``
-    What opens an auto-hidden panel's flyout from its side tab (owner
-    decision DK-27, E1-1): resting the pointer on the tab or clicking it, or
-    (``click``) only clicking it.
+    What opens an auto-hidden panel's flyout from its side tab: resting the
+    pointer on the tab or clicking it, or (``click``) only clicking it.
+    Hover opens a flyout only while `auto_hide_opens_on_hover` is also
+    true.
+auto_hide_opens_on_hover : default ``true``
+    Whether resting the pointer on an auto-hidden panel's side tab opens its
+    flyout; false leaves only a press, as `flyout_opening` ``click`` does.
+    `set_auto_hide_opens_on_hover` sets it, effective from the next hover.
+floats_shown_while_inactive : default ``false``
+    Whether floating windows stay shown while the application is inactive,
+    as Windows Forms' owned forms do. False leaves it to the host's
+    floating policy, which hides a floating tool window and keeps a
+    floating document window shown. `set_floats_shown_while_inactive`
+    applies it to the open floating windows at once;
+    `set_floating_window_shown_while_inactive` overrides it for one
+    floating site.
+document_tabs_shown : default ``true``
+    Whether document stacks show their tab strip. False is a single
+    document interface (DockPanel Suite's ``DocumentStyle.DockingSdi``):
+    each document stack shows its selected document without tabs.
+    `set_document_tabs_shown` realizes the sites again at once.
+area_background : default none
+    The color the sites paint the document area's well with, in place of
+    the theme's (DockPanel Suite's ``DockBackColor``); none uses the
+    theme's. High contrast withdraws it. `set_area_background` takes an
+    optional color and repaints the sites; a plain `Color` does not
+    compile.
+document_presentation : default ``DockDocumentPresentation::tabs``
+    How the main site's document area shows its documents: as tabs in
+    document stacks, or as overlapping document frames, each placed by its
+    `DockFrameMemory` (a multiple document interface). The layout keeps the
+    presentation and the frames and saves them. `set_document_presentation`
+    changes it with one `DockEdit::set_document_presentation` edit (a
+    program edit by default); the documents keep their stacks, and their
+    frame memories are kept while tabs show. `Window::is_mdi_container`
+    reads and sets it through `document_area`.
+frame_icons_at_bottom : default ``true``
+    Whether minimized document frames line the bottom of the document area;
+    false lines its top. `Window::mdi_children_minimized_anchor_bottom`
+    writes it through the document area. It is not saved with the layout.
+document_area
+    The `WindowDocumentArea` the workspace presents to the window its main
+    `DockSite` is attached to. The site binds it to that window, and the
+    window's MDI calls (`Window::mdi_children`, `Window::layout_mdi` and
+    the rest) go through it.
 close_prompt : default ``DockClosePrompt::each``
-    How the program is asked before documents close at the user's request
-    (owner decision DK-31): one ``document_closing`` event per document, in
-    order, or (``combined``) one event for all of them.
+    How the program is asked before documents close at the user's request:
+    one ``document_closing`` event per document, in order, or
+    (``combined``) one event for all of them.
 closable_documents
     The placed documents that may close, the main site's in tree and tab
     order, then each floating site's: the documents Close All Documents
@@ -70,7 +121,7 @@ named_layouts : default empty
     applied).
 save_layout
     The layout as XML (`DockLayout::write_xml`), on the program's request;
-    the workspace never saves on its own (owner decision DK-33).
+    the workspace never saves on its own.
 close_pending : default ``false``
     Whether a close request waits for `answer_close`.
 pending_close : default empty
@@ -97,7 +148,7 @@ load_layout
     Replaces the layout with a saved one on the live windows, as one
     layout change: the floating windows the saved layout holds open and
     those it drops close in one window transaction, and only the panels
-    then shown selected are created. A saved panel not registered yet is
+    then shown selected are created. A saved panel that is not registered is
     kept as a placeholder, and appears there once it registers and is
     shown. Without monitors in the options, the attached run's are used.
     A close request waiting for `answer_close` ends, closing nothing. An
@@ -153,7 +204,7 @@ answer_close
 panel_content
     The panel's content, or null before its factory ran.
 create_panel_content
-    Runs the panel's factory if it has no content yet and returns the
+    Runs the panel's factory if the panel has no content and returns the
     content.
 activate_panel
     Makes a placed panel active: selects it in its stack, creates its
@@ -177,7 +228,7 @@ floating_window
 floating_site
     The `DockSite` showing a floating site, or null.
 can_float
-    Whether a subject may float now: windows attached, room for another
+    Whether a subject may float: windows attached, room for another
     window, and the layout accepts it (the restrictions, the lock and the
     limit of 32 floating sites).
 float_subject
@@ -185,20 +236,53 @@ float_subject
     in desktop units, recording the monitor it is on.
 dock_back_edit
     The edit that docks a subject back: into the stack its panel was docked
-    in last, else beside the neighbour remembered there, else a document
+    in last, else beside the neighbor remembered there, else a document
     into the document area or a tool panel along its default edge; the
     first the layout accepts. None when no edit is accepted.
 dock_back
     Applies `dock_back_edit` and activates the panel.
+set_frame_bounds
+    Sets a document frame's normal bounds, in the document area's
+    coordinates, as one `DockEdit::set_frame_bounds` edit (a user edit by
+    default). Refused for a document not in the main site's document area
+    (``not_placed``, ``not_in_main_site``) and for bounds that are not
+    finite or have no area (``invalid_frame``). It corresponds to setting
+    `Form.Bounds` on a Windows Forms MDI child.
+panel_menu_strip
+    The `MenuStrip` set for a panel with `set_panel_menu_strip`, or null.
+clear_panel_menu_strip
+    Removes a panel's menu strip. When it is merged into the main menu
+    strip, the merge is reverted first; the active document's strip then
+    merges again. False for an unknown panel.
+clear_merge_tool_strip
+    Reverts any tool strip merge and forgets the merge tool strip; no panel
+    tool strip merges until `set_merge_tool_strip` names another.
 set_panel_tool_strip
     A panel's tool strip: while its document is the area's active document,
     its items merge into the merge tool strip (`merge_strips`), reverted
-    when another document becomes active or the panel leaves. False for an
-    unknown panel; `clear_panel_tool_strip` removes it.
+    when another document becomes active or the panel leaves. Windows Forms
+    leaves this to `ToolStripManager.Merge`. The workspace holds the strip,
+    which need not be shown. False for an unknown panel.
+panel_tool_strip
+    The `ToolStrip` set for a panel, or null.
+clear_panel_tool_strip
+    Removes a panel's tool strip, reverting its merge first when it is
+    merged; the active document's strip then merges again. False for an
+    unknown panel.
+clear_merge_ribbon
+    Reverts any ribbon merge and forgets the merge ribbon; no panel ribbon
+    merges until `set_merge_ribbon` names another.
 set_panel_ribbon
     A panel's ribbon: while its document is the area's active document, its
     tabs merge into the merge ribbon (`Ribbon::merge`), reverted as the tool
-    strip's. False for an unknown panel; `clear_panel_ribbon` removes it.
+    strip's. A merge the ribbons refuse leaves both as they were. False for
+    an unknown panel.
+panel_ribbon
+    The `Ribbon` set for a panel, or null.
+clear_panel_ribbon
+    Removes a panel's ribbon, reverting its merge first when it is merged;
+    the active document's ribbon then merges again. False for an unknown
+    panel.
 
 See Also
 --------
@@ -208,14 +292,14 @@ DockNavigator : The Ctrl+Tab switcher over the two histories.
 
 Notes
 -----
-Lazy creation (owner decision DK-34): a factory runs the first time its
+Lazy creation: a factory runs the first time its
 panel is shown selected in a stack the site shows or in a flyout. A panel
 behind another tab, hidden, behind a side tab whose flyout has not opened,
 or in a stack hidden by the maximized document area is not created. Hiding
 keeps the content; closing releases it,
 and a closed panel shown again is built again by its factory.
 
-Command routing (owner decision DK-29): the workspace names, on every
+Command routing: the workspace names, on every
 site's window, the command target that the active panel's content control
 carries (`Control::set_command_target`) for the active-panel stage, and the
 active document's for the active-document stage; floating windows also take
@@ -224,8 +308,7 @@ as a shortcut therefore reaches the active document while focus is in a
 tool panel, floating or not: keys a floating window does not use go to the
 main window's accelerators (`Window::offer_accelerators`).
 
-Floating windows (phase D4; decisions DK-1, DK-6 to DK-12, DK-44): each
-layout change is carried out as one `WorkspaceTransaction` across the
+Floating windows: each layout change is carried out as one `WorkspaceTransaction` across the
 windows. The sites realize it with every window's layout held; a new
 floating site gets a window opened hidden, owned by the main window, whose
 root is a `DockSite` for the site and which shares the main window's
@@ -234,16 +317,16 @@ new windows appear, and only then are the windows of sites that left
 destroyed, so a panel moving between windows is never invisible. A window
 holding a document is a floating document window, which stays visible while
 the application is inactive; any other is a floating tool window, which
-hides then. Its client area is the site's frame, placed on a monitor
+hides then unless `floats_shown_while_inactive` keeps it. Its client area is the site's frame, placed on a monitor
 (`place_on_monitor`), wholly inside the work area when the fallback moved
 it and it fits. A move or resize is written back as ``set_floating_frame``
 with the monitor it is on (a change that realizes nothing); a frame the
 program sets moves the window. The close button asks about the window's
 documents (cause ``floating_window``); once they are allowed it hides the
 window's tool panels and closes its documents, which closes it. A
-cancelled or deferred prompt keeps the window open.
+canceled or deferred prompt keeps the window open.
 
-Closing documents (phase D6; owner decision DK-31): a close at the user's
+Closing documents: a close at the user's
 request (a document tab's close, the position menu's Close, a floating
 window's close button, or the program's `request_close`,
 `close_all_documents` and `close_other_documents`) asks before anything

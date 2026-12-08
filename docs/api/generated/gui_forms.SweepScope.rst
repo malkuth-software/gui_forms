@@ -51,8 +51,16 @@ gui_forms::SweepScope
          diagnostics and tests.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole control; :cpp:member:`caption <gui_forms::SweepScope::caption>`, the line above the
+         plot; ``plot``, the trace's field; ``graticule``, its first line to its
+         last; and ``indicator`` (the trace) and ``activity`` (the sweep), both the
+         whole plot, where the effect draws.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``enabled`` and
+         ``disabled``, and ``reduced_motion`` while the surface's presentation asks
+         for reduced motion.
 
       **plot_bounds** : ``Rect``, read-only
          The plot's bounds in the scope's local coordinates; the trace and the sweep are drawn inside it, and a sweep frame damages it.
@@ -70,7 +78,7 @@ gui_forms::SweepScope
       :widths: 35 65
 
       * - :cpp:func:`sweep_scope_property_entries <gui_forms::SweepScope::sweep_scope_property_entries>`
-        -  
+        - The property table of :cpp:class:`SweepScope <gui_forms::SweepScope>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own two, :cpp:member:`caption <gui_forms::SweepScope::caption>` and :cpp:member:`sweep_period <gui_forms::SweepScope::sweep_period>`.
 
    .. seealso::
 
@@ -129,7 +137,17 @@ gui_forms::SweepScope
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole control; :cpp:member:`caption <gui_forms::SweepScope::caption>`, the line above the
+      plot; ``plot``, the trace's field; ``graticule``, its first line to its
+      last; and ``indicator`` (the trace) and ``activity`` (the sweep), both the
+      whole plot, where the effect draws.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``enabled`` and
+      ``disabled``, and ``reduced_motion`` while the surface's presentation asks
+      for reduced motion.
 
    .. cpp:function:: Rect plot_bounds() const noexcept
 
@@ -140,6 +158,10 @@ gui_forms::SweepScope
 
    .. cpp:function:: static const std::array<PropertyEntry, sweep_scope_property_count>& sweep_scope_property_entries() noexcept
 
+      The property table of :cpp:class:`SweepScope <gui_forms::SweepScope>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its
+      own two, :cpp:member:`caption <gui_forms::SweepScope::caption>` and :cpp:member:`sweep_period <gui_forms::SweepScope::sweep_period>`. A derived type joins its table
+      after it.
+
 
    .. rubric:: Extension points
 
@@ -149,29 +171,61 @@ gui_forms::SweepScope
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: bool hit_test_local(Point local_point) const override
 
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
 
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::int32_t graticule_lines
 

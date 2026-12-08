@@ -25,7 +25,8 @@ gui_forms::MenuStrip
    another top-level item or pressing Left or Right switches to that menu. Dock
    the strip to the top of the window's root container. Use a :cpp:class:`ContextMenu <gui_forms::ContextMenu>` on
    its own for a menu that opens at a point, and a :cpp:class:`CommandBar <gui_forms::CommandBar>` for a row of
-   command buttons.
+   command buttons. It corresponds to Windows Forms' :cpp:class:`MenuStrip <gui_forms::MenuStrip>`, with each
+   top-level ``ToolStripMenuItem`` described by a :cpp:class:`MenuStripItemSpec <gui_forms::MenuStripItemSpec>` record.
 
    *Status:* stable. *Windows Forms counterpart:* ``MenuStrip``.
 
@@ -80,9 +81,20 @@ gui_forms::MenuStrip
       **mdi_window_list_item** : ``stxlib::Optional<std::size_t>``, read-only
          -- the multiple document interface (DK decisions 60 to 63) -- The menu the window list joins: the first visible item whose spec sets window_list, or none (WinForms' MdiWindowListItem). The list is read from the attached window's document area (Window::mdi_children) each time the menu opens.
 
-      **document_frame_buttons** : ``bool``
+      **document_frame_buttons** : ``bool``, default ``false``
+         Whether the strip shows a maximized MDI child's minimize, restore and
+         close buttons at its end, as Windows Forms shows them on the main menu
+         strip. :cpp:class:`DockSite <gui_forms::DockSite>` turns them on with :cpp:func:`set_document_frame_buttons <gui_forms::MenuStrip::set_document_frame_buttons>` while a
+         document frame is maximized and this strip is its window's main menu
+         strip, and listens to :cpp:func:`frame_button_pressed <gui_forms::MenuStrip::frame_button_pressed>`.
 
       **parts** : ``Parts``, read-only
+         The strip's parts, in local coordinates after layout: ``region``,
+         ``face`` (both the whole strip; ``face`` records the states it was drawn
+         in), ``divider`` (the one-unit rule along the bottom edge) and
+         ``focus``. ``gutter``, the icon band of the menus the strip opens, is
+         always empty here: the drop-down panels paint it. Each top-level item's
+         parts are in :cpp:func:`realized_items <gui_forms::MenuStrip::realized_items>`.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The items currently realized, in paint order (owner decision 5).
@@ -146,7 +158,7 @@ gui_forms::MenuStrip
    current item's menu; and Escape closes it. Alt with an item's mnemonic focuses
    the strip and opens that menu; pressing it again cycles through the items that
    share the mnemonic. Inside an open menu, Left and Right at the top level
-   switch to the neighbouring menu (Right on a submenu item opens the submenu
+   switch to the neighboring menu (Right on a submenu item opens the submenu
    instead), and all other keys behave as in a :cpp:class:`ContextMenu <gui_forms::ContextMenu>`. After an item is
    picked or the menu is closed, focus returns to where it was before the menu
    opened.
@@ -281,11 +293,24 @@ gui_forms::MenuStrip
 
    .. cpp:function:: bool document_frame_buttons() const noexcept
 
+      Whether the strip shows a maximized MDI child's minimize, restore and
+      close buttons at its end, as Windows Forms shows them on the main menu
+      strip. :cpp:class:`DockSite <gui_forms::DockSite>` turns them on with :cpp:func:`set_document_frame_buttons <gui_forms::MenuStrip::set_document_frame_buttons>` while a
+      document frame is maximized and this strip is its window's main menu
+      strip, and listens to :cpp:func:`frame_button_pressed <gui_forms::MenuStrip::frame_button_pressed>`.
+
    .. cpp:function:: void set_document_frame_buttons(bool shown)
 
-      Whether the strip shows a maximized MDI child's caption buttons (minimize, restore, close) at its end, as WinForms' MDI shows them on the main menu strip. The docking site turns them on while a document frame is maximized and the strip is its window's main menu strip (Window::main_menu_strip), and listens to frame_button_pressed.
+      Sets :cpp:func:`document_frame_buttons <gui_forms::MenuStrip::document_frame_buttons>`; see the property's description above.
 
    .. cpp:function:: Parts parts() const
+
+      The strip's parts, in local coordinates after layout: ``region``,
+      ``face`` (both the whole strip; ``face`` records the states it was drawn
+      in), ``divider`` (the one-unit rule along the bottom edge) and
+      ``focus``. ``gutter``, the icon band of the menus the strip opens, is
+      always empty here: the drop-down panels paint it. Each top-level item's
+      parts are in :cpp:func:`realized_items <gui_forms::MenuStrip::realized_items>`.
 
    .. cpp:function:: std::vector<Item> realized_items() const
 
@@ -337,43 +362,102 @@ gui_forms::MenuStrip
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void on_key_press(KeyPressEventArgs& arguments) override
 
@@ -385,33 +469,56 @@ gui_forms::MenuStrip
 
       *Protected.*
 
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are
+      notified before parents. It must not throw.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
+
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
 
    .. cpp:function:: bool mnemonic_matches(char32_t character) const noexcept override
 
       *Protected.*
 
+      Overrides ``Control::mnemonic_matches``: Override to report whether a mnemonic character is the control's
+      access key, the character after ``&`` in its text. The window
+      collects the matching controls in Tab order and offers each the
+      character through ``process_mnemonic_self``. The base answers false.
+
    .. cpp:function:: bool process_mnemonic_self(char32_t character) override
 
       *Protected.*
+
+      Overrides ``Control::process_mnemonic_self``: Override to act on a matching mnemonic: a button clicks, a label focuses
+      the next control. Return true when handled. The base returns false.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: std::size_t realized_item_index(std::size_t item) const
 
@@ -421,7 +528,7 @@ gui_forms::MenuStrip
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``MenuStrip``. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 8 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``MenuStrip``. Members declared here and by the counterpart: 14 supported, 4 deferred, 2 excluded, 0 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -439,11 +546,11 @@ Counterpart: ``MenuStrip``. Members declared here and by the counterpart: 13 sup
    * - property
      - ``CanOverflow``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MenuStrip\` items do not move to an overflow menu.
    * - property
      - ``GripStyle``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MenuStrip\` shows no grip and cannot join a \`ToolStripPanel\`.
    * - property
      - ``MdiWindowListItem``
      - ``mdi_window_list_item``
@@ -451,27 +558,27 @@ Counterpart: ``MenuStrip``. Members declared here and by the counterpart: 13 sup
    * - property
      - ``ShowItemToolTips``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MenuStrip\` items have no tooltips.
    * - property
      - ``Stretch``
      - none
-     - unclassified (unmatched)
+     - deferred: \`MenuStrip\` cannot join a \`ToolStripPanel\`, where stretching applies.
    * - event
      - ``MenuActivate``
-     - none
-     - unclassified (unmatched)
+     - ``open_changed``
+     - supported
    * - event
      - ``MenuDeactivate``
-     - none
-     - unclassified (unmatched)
+     - ``open_changed``
+     - supported
    * - method
      - ``OnMenuActivate``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnMenuDeactivate``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - property
      - GUI.Forms-only
      - ``active_index``
@@ -499,10 +606,6 @@ Counterpart: ``MenuStrip``. Members declared here and by the counterpart: 13 sup
    * - event
      - GUI.Forms-only
      - ``item_invoked``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``open_changed``
      - supported
    * - method
      - GUI.Forms-only

@@ -59,7 +59,7 @@ gui_forms::CheckBox
 
       **appearance** : ``CheckBoxAppearance``, default ``CheckBoxAppearance::normal``
          :cpp:enumerator:`CheckBoxAppearance::button <gui_forms::CheckBoxAppearance::button>` draws the control as a toggle button. The
-         accessibility role, state and input behaviour stay those of a check box.
+         accessibility role, state and input behavior stay those of a check box.
 
       **indicator_style** : ``ChoiceIndicatorStyle``, default ``ChoiceIndicatorStyle::classic``
          The indicator drawn for :cpp:member:`appearance <gui_forms::CheckBox::appearance>` ``normal``: a classic box, a modern
@@ -67,8 +67,17 @@ gui_forms::CheckBox
          ``std::invalid_argument``: lamps form a radio choice, never a check box.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region`` and ``focus``, the whole control; ``well``, the
+         15-unit box (30 units wide for the toggle); ``indicator``, the mark in it
+         (the check, the indeterminate bar or the toggle's knob; empty while a
+         box is unchecked); ``icon`` and ``label``, empty without an image or text.
+         ``face`` is set only by :cpp:enumerator:`CheckBoxAppearance::button <gui_forms::CheckBoxAppearance::button>`, which publishes a
+         push button's face and no well or indicator.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: those of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`, plus
+         :cpp:member:`checked <gui_forms::CheckBox::checked>` or ``indeterminate`` for the matching :cpp:member:`check_state <gui_forms::CheckBox::check_state>`.
 
    :Events:
 
@@ -98,7 +107,7 @@ gui_forms::CheckBox
       * - :cpp:func:`unbind <gui_forms::CheckBox::unbind>`
         - Ends the value binding.
       * - :cpp:func:`check_box_property_entries <gui_forms::CheckBox::check_box_property_entries>`
-        -  
+        - The property table of :cpp:class:`CheckBox <gui_forms::CheckBox>`: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s entries, then its own four (:cpp:member:`check_state <gui_forms::CheckBox::check_state>`, :cpp:member:`checked <gui_forms::CheckBox::checked>`, :cpp:member:`three_state <gui_forms::CheckBox::three_state>` and :cpp:member:`indicator_style <gui_forms::CheckBox::indicator_style>`).
 
    .. seealso::
 
@@ -184,7 +193,7 @@ gui_forms::CheckBox
    .. cpp:member:: CheckBoxAppearance appearance
 
       :cpp:enumerator:`CheckBoxAppearance::button <gui_forms::CheckBoxAppearance::button>` draws the control as a toggle button. The
-      accessibility role, state and input behaviour stay those of a check box.
+      accessibility role, state and input behavior stay those of a check box.
 
    .. cpp:member:: ChoiceIndicatorStyle indicator_style
 
@@ -194,7 +203,18 @@ gui_forms::CheckBox
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region`` and ``focus``, the whole control; ``well``, the
+      15-unit box (30 units wide for the toggle); ``indicator``, the mark in it
+      (the check, the indeterminate bar or the toggle's knob; empty while a
+      box is unchecked); ``icon`` and ``label``, empty without an image or text.
+      ``face`` is set only by :cpp:enumerator:`CheckBoxAppearance::button <gui_forms::CheckBoxAppearance::button>`, which publishes a
+      push button's face and no well or indicator.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: those of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`, plus
+      :cpp:member:`checked <gui_forms::CheckBox::checked>` or ``indeterminate`` for the matching :cpp:member:`check_state <gui_forms::CheckBox::check_state>`.
 
 
    .. rubric:: Events
@@ -227,6 +247,10 @@ gui_forms::CheckBox
 
    .. cpp:function:: static const std::array<PropertyEntry, check_box_property_count>& check_box_property_entries() noexcept
 
+      The property table of :cpp:class:`CheckBox <gui_forms::CheckBox>`: :cpp:class:`ButtonBase <gui_forms::ButtonBase>`'s entries, then its own
+      four (:cpp:member:`check_state <gui_forms::CheckBox::check_state>`, :cpp:member:`checked <gui_forms::CheckBox::checked>`, :cpp:member:`three_state <gui_forms::CheckBox::three_state>` and :cpp:member:`indicator_style <gui_forms::CheckBox::indicator_style>`). A
+      derived type joins its table after it.
+
 
    .. rubric:: Extension points
 
@@ -240,25 +264,49 @@ gui_forms::CheckBox
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: void on_activate() override
 
+      Overrides ``Control::on_activate``: Called by the window when the primary button is pressed and released
+      over the control. Buttons raise ``clicked`` from here.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual void on_check_state_changed()
 
@@ -270,9 +318,16 @@ gui_forms::CheckBox
 
       *Protected.*
 
+      Called after :cpp:member:`checked <gui_forms::CheckBox::checked>` changes, as Windows Forms' ``OnCheckedChanged``,
+      right after ``on_check_state_changed``. The base raises :cpp:func:`checked_changed <gui_forms::CheckBox::checked_changed>`;
+      an override calls the base.
+
    .. cpp:function:: virtual void on_appearance_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`appearance <gui_forms::CheckBox::appearance>`, as Windows Forms'
+      ``OnAppearanceChanged``. The base does nothing.
 
    .. cpp:member:: constexpr std::size_t check_box_property_count
 
@@ -280,7 +335,7 @@ gui_forms::CheckBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 14 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 supported, 2 deferred, 0 excluded, 12 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -298,15 +353,15 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``Appearance``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``AutoCheck``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``CheckAlign``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CheckBox\` has no setting for where its mark sits.
    * - property
      - ``Checked``
      - ``checked``
@@ -322,7 +377,7 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - event
      - ``AppearanceChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: \`CheckBox\` raises no appearance change event; only an override of \`CheckBox::on_appearance_changed\` observes the change.
    * - event
      - ``CheckedChanged``
      - ``checked_changed``

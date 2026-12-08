@@ -34,11 +34,22 @@ auto_check : default ``true``
     `clicked`, and the application sets the state itself.
 appearance : default ``CheckBoxAppearance::normal``
     `CheckBoxAppearance::button` draws the control as a toggle button. The
-    accessibility role, state and input behaviour stay those of a check box.
+    accessibility role, state and input behavior stay those of a check box.
 indicator_style : default ``ChoiceIndicatorStyle::classic``
     The indicator drawn for `appearance` `normal`: a classic box, a modern
     box or a toggle switch. `ChoiceIndicatorStyle::lamp` throws
     `std::invalid_argument`: lamps form a radio choice, never a check box.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region` and `focus`, the whole control; `well`, the
+    15-unit box (30 units wide for the toggle); `indicator`, the mark in it
+    (the check, the indeterminate bar or the toggle's knob; empty while a
+    box is unchecked); `icon` and `label`, empty without an image or text.
+    `face` is set only by `CheckBoxAppearance::button`, which publishes a
+    push button's face and no well or indicator.
+states
+    The published anatomy states, as fields: those of `ButtonBase`, plus
+    `checked` or `indeterminate` for the matching `check_state`.
 
 Events
 ------
@@ -60,6 +71,17 @@ bind
     replaces any value binding.
 unbind
     Ends the value binding. The box keeps its current state.
+check_box_property_entries
+    The property table of `CheckBox`: `ButtonBase`'s entries, then its own
+    four (`check_state`, `checked`, `three_state` and `indicator_style`). A
+    derived type joins its table after it.
+on_checked_changed
+    Called after `checked` changes, as Windows Forms' `OnCheckedChanged`,
+    right after `on_check_state_changed`. The base raises `checked_changed`;
+    an override calls the base.
+on_appearance_changed
+    Called after a changed write of `appearance`, as Windows Forms'
+    `OnAppearanceChanged`. The base does nothing.
 
 See Also
 --------

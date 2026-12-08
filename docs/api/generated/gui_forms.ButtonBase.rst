@@ -93,15 +93,18 @@ gui_forms::ButtonBase
          Whether a :cpp:class:`Command <gui_forms::Command>` is currently bound with ``bind``.
 
       **style** : ``BasicControlStyle``
-         The colours used when the control paints in the classic style. Until you
+         The colors used when the control paints in the classic style. Until you
          call :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` this is the theme's basic style and the control paints
          from the theme's visual recipes; after :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` it paints the classic
-         relief in the given colours. :cpp:func:`clear_style <gui_forms::ButtonBase::clear_style>` returns to the theme.
+         relief in the given colors. :cpp:func:`clear_style <gui_forms::ButtonBase::clear_style>` returns to the theme.
 
       **has_style_override** : ``bool``, read-only
-         Reports whether compatibility frame/text painting is authoritative.
+         Whether :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` has given the control its own colors. While false,
+         :cpp:func:`style <gui_forms::ButtonBase::style>` reports the theme's basic style.
 
       **visual_recipes_override** : ``std::optional<ControlStateRecipes>``, read-only
+         The recipes given to :cpp:func:`set_visual_recipes <gui_forms::ButtonBase::set_visual_recipes>`, or none while the control
+         paints from the theme's recipe.
 
       **connection_topology** : ``stxlib::Optional<ConnectedControlTopology>``, default ``std::nullopt``
          Places the button in a joined row or column of buttons, as segment
@@ -125,19 +128,35 @@ gui_forms::ButtonBase
          key must be valid UTF-8 of at most 256 bytes.
 
       **pressed_visual** : ``bool``, read-only
-         Combines retained pointer and keyboard press states into the current visual cue.
+         Whether the control is drawn pressed: the primary button is held down
+         over it, or Space or Enter is held while it has focus. It is false again
+         as soon as the pointer leaves with the button held.
 
       **focused_visual** : ``bool``, read-only
-         Reports the retained focus cue state.
+         Whether the control is its surface's focused control. GUI.Forms keeps
+         focus on the surface and sets it before the control's own handlers run;
+         the control keeps no copy.
 
       **focus_cue_visible** : ``bool``, read-only
+         Whether the focus cue is drawn: the control is its surface's focused
+         control and the surface shows keyboard focus cues. A click focuses the
+         control without showing the cue.
 
       **hovered_visual** : ``bool``, read-only
-         Reports the retained hover cue state.
+         Whether the pointer is over the control, as the surface records it
+         before the control's own handlers run.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields: ``region``, ``face``,
+         ``icon`` (empty without an image), ``label`` (empty without text) and
+         ``focus``, in local coordinates after layout. The face and the focus cue
+         cover the whole control.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``hot``, ``pressed``,
+         ``enabled``, ``disabled``, ``focused`` and ``focus_visible``, and ``open`` or
+         ``closed`` while :cpp:member:`expanded_state <gui_forms::ButtonBase::expanded_state>` holds a value. Hot and pressed are
+         independent; either clears ``normal``.
 
    :Events:
 
@@ -169,7 +188,7 @@ gui_forms::ButtonBase
       * - :cpp:func:`unbind_command <gui_forms::ButtonBase::unbind_command>`
         - Ends the command connection.
       * - :cpp:func:`clear_style <gui_forms::ButtonBase::clear_style>`
-        - Removes the colours given to :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` and returns to theme painting.
+        - Removes the colors given to :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` and returns to theme painting.
       * - :cpp:func:`clear_visual_recipes <gui_forms::ButtonBase::clear_visual_recipes>`
         - Returns to the theme's recipe.
       * - :cpp:func:`clear_image <gui_forms::ButtonBase::clear_image>`
@@ -177,14 +196,14 @@ gui_forms::ButtonBase
       * - :cpp:func:`perform_click <gui_forms::ButtonBase::perform_click>`
         - Activates the control as a mnemonic would.
       * - :cpp:func:`button_base_property_entries <gui_forms::ButtonBase::button_base_property_entries>`
-        -  
+        - The property table of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own five (:cpp:member:`text <gui_forms::ButtonBase::text>`, :cpp:member:`text_alignment <gui_forms::ButtonBase::text_alignment>`, :cpp:member:`font <gui_forms::ButtonBase::font>`, :cpp:member:`content_padding <gui_forms::ButtonBase::content_padding>` and :cpp:member:`image <gui_forms::ButtonBase::image>`).
       * - :cpp:func:`set_visual_recipes <gui_forms::ButtonBase::set_visual_recipes>`
         - Replaces the theme's visual recipe for this control with one recipe per surface state (normal, hot, pressed, disabled and so on).
 
    .. seealso::
 
       :cpp:class:`Button <gui_forms::Button>`
-         A push button, with default and dialog-result behaviour.
+         A push button, with default and dialog-result behavior.
 
       :cpp:class:`CheckBox <gui_forms::CheckBox>`
          An on/off choice built on :cpp:class:`ButtonBase <gui_forms::ButtonBase>`.
@@ -343,10 +362,10 @@ gui_forms::ButtonBase
 
    .. cpp:function:: const BasicControlStyle& style() const noexcept
 
-      The colours used when the control paints in the classic style. Until you
+      The colors used when the control paints in the classic style. Until you
       call :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` this is the theme's basic style and the control paints
       from the theme's visual recipes; after :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` it paints the classic
-      relief in the given colours. :cpp:func:`clear_style <gui_forms::ButtonBase::clear_style>` returns to the theme.
+      relief in the given colors. :cpp:func:`clear_style <gui_forms::ButtonBase::clear_style>` returns to the theme.
 
    .. cpp:function:: void set_style(BasicControlStyle style)
 
@@ -354,7 +373,13 @@ gui_forms::ButtonBase
 
    .. cpp:function:: bool has_style_override() const noexcept
 
+      Whether :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` has given the control its own colors. While false,
+      :cpp:func:`style <gui_forms::ButtonBase::style>` reports the theme's basic style.
+
    .. cpp:function:: const std::optional<ControlStateRecipes>& visual_recipes_override() const noexcept
+
+      The recipes given to :cpp:func:`set_visual_recipes <gui_forms::ButtonBase::set_visual_recipes>`, or none while the control
+      paints from the theme's recipe.
 
    .. cpp:function:: const stxlib::Optional<ConnectedControlTopology>& connection_topology() const noexcept
 
@@ -399,17 +424,40 @@ gui_forms::ButtonBase
 
    .. cpp:function:: bool pressed_visual() const noexcept
 
+      Whether the control is drawn pressed: the primary button is held down
+      over it, or Space or Enter is held while it has focus. It is false again
+      as soon as the pointer leaves with the button held.
+
    .. cpp:function:: bool focused_visual() const noexcept
 
-      Focus and hover as the framework keeps them (stage B, SB-9): the surface's focused control, and its pointer-over fact, both set before the button's own handlers run. The button family keeps no copy of either, so a remembered specification (Control:: follow_framework_states) cannot go stale through one.
+      Whether the control is its surface's focused control. GUI.Forms keeps
+      focus on the surface and sets it before the control's own handlers run;
+      the control keeps no copy.
 
    .. cpp:function:: bool focus_cue_visible() const noexcept
 
+      Whether the focus cue is drawn: the control is its surface's focused
+      control and the surface shows keyboard focus cues. A click focuses the
+      control without showing the cue.
+
    .. cpp:function:: bool hovered_visual() const noexcept
+
+      Whether the pointer is over the control, as the surface records it
+      before the control's own handlers run.
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields: ``region``, ``face``,
+      ``icon`` (empty without an image), ``label`` (empty without text) and
+      ``focus``, in local coordinates after layout. The face and the focus cue
+      cover the whole control.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``hot``, ``pressed``,
+      ``enabled``, ``disabled``, ``focused`` and ``focus_visible``, and ``open`` or
+      ``closed`` while :cpp:member:`expanded_state <gui_forms::ButtonBase::expanded_state>` holds a value. Hot and pressed are
+      independent; either clears ``normal``.
 
 
    .. rubric:: Events
@@ -441,7 +489,7 @@ gui_forms::ButtonBase
 
    .. cpp:function:: void clear_style()
 
-      Removes the colours given to :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` and returns to theme painting.
+      Removes the colors given to :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` and returns to theme painting.
 
    .. cpp:function:: void clear_visual_recipes()
 
@@ -459,11 +507,15 @@ gui_forms::ButtonBase
 
    .. cpp:function:: static const std::array<PropertyEntry, button_base_property_count>& button_base_property_entries() noexcept
 
+      The property table of :cpp:class:`ButtonBase <gui_forms::ButtonBase>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      five (:cpp:member:`text <gui_forms::ButtonBase::text>`, :cpp:member:`text_alignment <gui_forms::ButtonBase::text_alignment>`, :cpp:member:`font <gui_forms::ButtonBase::font>`, :cpp:member:`content_padding <gui_forms::ButtonBase::content_padding>` and :cpp:member:`image <gui_forms::ButtonBase::image>`).
+      A derived button joins its table after it.
+
    .. cpp:function:: void set_visual_recipes(ControlStateRecipes recipes)
 
       Replaces the theme's visual recipe for this control with one recipe per
       surface state (normal, hot, pressed, disabled and so on). High-contrast
-      themes still use their own recipe, and colours given to :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` take
+      themes still use their own recipe, and colors given to :cpp:func:`set_style <gui_forms::ButtonBase::set_style>` take
       precedence. Invalid recipes throw ``std::invalid_argument``.
 
 
@@ -475,8 +527,8 @@ gui_forms::ButtonBase
       command. The control's enabled state follows the command, a check box's
       checked state and a button's ``selected`` state follow a checkable
       command, and each activation executes the command once, through the
-      window's command chain while the control has a window (decision DK-47:
-      a target on the chain takes it first; ``Command::execute_routed``). The
+      window's command chain while the control has a window (a target on the
+      chain takes it first; ``Command::execute_routed``). The
       command runs as a :cpp:func:`clicked <gui_forms::ButtonBase::clicked>` handler connected by ``bind``, so handlers you
       connected earlier run before it. The control borrows the command; a
       disposed command is never invoked. Binding a disposed command throws
@@ -484,9 +536,21 @@ gui_forms::ButtonBase
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: bool clicks_primary_button_only() const noexcept override
 
@@ -494,61 +558,124 @@ gui_forms::ButtonBase
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: void on_activate() override
+
+      Overrides ``Control::on_activate``: Called by the window when the primary button is pressed and released
+      over the control. Buttons raise :cpp:func:`clicked <gui_forms::ButtonBase::clicked>` from here.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
+
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
 
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
+
    .. cpp:function:: void on_mouse_enter() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_enter``: Windows Forms' ``OnMouseEnter``. The base raises ``mouse_enter``.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
+
    .. cpp:function:: void activation_key_down(KeyEventArgs& arguments)
 
       *Protected.*
 
-      ButtonBase's own Space and Enter handling, for a derived class's on_key_down and on_key_up that handle other keys first.
+      For a derived control's ``on_key_down`` that handles other keys first:
+      Space or Enter, not a repeat, draws the control pressed and marks the
+      key handled.
 
    .. cpp:function:: void activation_key_up(KeyEventArgs& arguments)
 
       *Protected.*
 
+      The release half of ``activation_key_down``: releasing the same key that
+      pressed the control clears the pressed look, marks the key handled and
+      activates the control, which raises :cpp:func:`clicked <gui_forms::ButtonBase::clicked>`. A release of any other
+      key does nothing.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Rect local_bounds() const noexcept
 
       *Protected.*
+
+      The committed arranged bounds moved to the origin: the rectangle a
+      derived button paints and lays out its face in.
 
    .. cpp:function:: Rect content_box(Rect face, bool command_alignment) const noexcept
 
@@ -572,6 +699,8 @@ gui_forms::ButtonBase
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: Parts push_button_parts(bool selected, bool command_alignment) const
 
       *Protected.*
@@ -582,7 +711,11 @@ gui_forms::ButtonBase
 
       *Protected.*
 
-      The drawn facts of the themed path (paint_themed_button), for a face that is the whole control: the face and cues at the recipe's visual offset, the content offset as pressed, and the states each is drawn in (stage C, 2.10).
+      Records in a parts record what ``paint_themed_button`` draws for the same
+      arguments: the face and focus cue at the recipe's visual offset, the
+      states each is drawn in (hot, pressed, selected, focus cue, default cue,
+      disabled, and the face layer's state), and the content moved by the
+      recipe's pressed content offset.
 
    .. cpp:function:: void declare_flat_drawn(Parts& record) const
 
@@ -606,6 +739,9 @@ gui_forms::ButtonBase
 
       *Protected.*
 
+      The caption as drawn: :cpp:member:`text <gui_forms::ButtonBase::text>` with the mnemonic marker removed and ``&&``
+      folded to ``&`` while :cpp:member:`use_mnemonic <gui_forms::ButtonBase::use_mnemonic>` is set, else :cpp:member:`text <gui_forms::ButtonBase::text>` unchanged.
+
    .. cpp:function:: void paint_button_content(Painter& painter, const PartGeometry& icon_part, const PartGeometry& label_part, std::string_view shown_text, const ButtonContentInk& ink, bool selected) const
 
       *Protected.*
@@ -615,6 +751,12 @@ gui_forms::ButtonBase
    .. cpp:function:: virtual FaceLayer face_layer() const noexcept
 
       *Protected.*
+
+      Override to add a state layer or a leading mark to a push-style face;
+      :cpp:class:`Button <gui_forms::Button>` uses it for ``danger``. The base returns no state and no mark.
+      A leading mark takes a column of ``leading_mark_column`` (16) logical
+      units at the content's inline start, which ``measure`` and ``content_box``
+      reserve.
 
    .. cpp:function:: void paint_themed_button(Painter& painter, ControlVisualRole role, bool default_cue, bool command_alignment = false, bool selected = false, stxlib::Optional<AuthoredButtonColours> authored = {}) const
 
@@ -632,45 +774,87 @@ gui_forms::ButtonBase
 
       *Protected.*
 
+      The recipe the control paints with in a given role and context: the
+      recipes given to :cpp:func:`set_visual_recipes <gui_forms::ButtonBase::set_visual_recipes>` for the context's surface state,
+      except under high contrast, else the theme's recipe.
+
    .. cpp:function:: Insets resolved_visual_outsets(ControlVisualRole role, ControlVisualContext context) const noexcept
 
       *Protected.*
+
+      How far the face and the focus ring of ``resolve_visual_recipe``'s recipe
+      reach outside the arranged bounds on each side, in logical units,
+      after the recipe's visual offset. Joined segments of a
+      :cpp:func:`connection_topology <gui_forms::ButtonBase::connection_topology>` contribute their shared edges.
 
    .. cpp:function:: ImageListResolution resolved_button_image(bool selected = false) const noexcept
 
       *Protected.*
 
+      The image to draw and the state it was resolved in: the direct :cpp:member:`image <gui_forms::ButtonBase::image>`
+      in its normal state, or the :cpp:func:`image_list <gui_forms::ButtonBase::image_list>` entry for :cpp:func:`image_key <gui_forms::ButtonBase::image_key>` or
+      :cpp:func:`image_index <gui_forms::ButtonBase::image_index>` in the disabled, pressed, hot, selected or normal variant,
+      in that order of precedence, at the surface's scale. Empty when there is
+      no image or the list is not live in this window.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: bool perform_dialog_command() override
 
       *Protected.*
 
+      Overrides ``Control::perform_dialog_command``: Override to perform the control's command when the window's accept or
+      cancel key (Enter, Escape) targets it. Returns whether it was performed.
+      :cpp:class:`ButtonBase <gui_forms::ButtonBase>` performs a click. The base returns false.
+
    .. cpp:function:: bool supports_dialog_command() const noexcept override
 
       *Protected.*
+
+      Overrides ``Control::supports_dialog_command``: Whether the control can serve as the window's accept or cancel button.
+      ``SurfaceRoot::set_accept_button`` and ``set_cancel_button`` refuse a
+      control that answers false. The base answers false; :cpp:class:`ButtonBase <gui_forms::ButtonBase>` true.
 
    .. cpp:function:: bool mnemonic_matches(char32_t character) const noexcept override
 
       *Protected.*
 
+      Overrides ``Control::mnemonic_matches``: Override to report whether a mnemonic character is the control's
+      access key, the character after ``&`` in its text. The window
+      collects the matching controls in Tab order and offers each the
+      character through ``process_mnemonic_self``. The base answers false.
+
    .. cpp:function:: bool process_mnemonic_self(char32_t character) override
 
       *Protected.*
 
+      Overrides ``Control::process_mnemonic_self``: Override to act on a matching mnemonic: a button clicks, a label focuses
+      the next control. Return true when handled. The base returns false.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: virtual void on_text_changed()
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      Called after a changed write of :cpp:member:`text <gui_forms::ButtonBase::text>`, as Windows Forms'
+      ``OnTextChanged``. The base raises :cpp:func:`text_changed <gui_forms::ButtonBase::text_changed>`; an override calls the
+      base.
 
    .. cpp:function:: virtual void on_font_changed()
 
       *Protected.*
+
+      Called after a changed write of :cpp:member:`font <gui_forms::ButtonBase::font>`, as Windows Forms'
+      ``OnFontChanged``. The base does nothing.
 
    .. cpp:member:: constexpr std::size_t button_base_property_count
 
@@ -678,7 +862,7 @@ gui_forms::ButtonBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 supported, 0 deferred, 0 excluded, 36 unclassified; 22 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 supported, 4 deferred, 9 excluded, 21 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -696,23 +880,23 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``AutoEllipsis``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ButtonBase\` has no setting that ends cut-off text with an ellipsis.
    * - property
      - ``Command``
-     - none
-     - unclassified (unmatched)
+     - ``bind``
+     - supported
    * - property
      - ``CommandParameter``
      - none
-     - unclassified (unmatched)
+     - deferred: A GUI.Forms \`Command\` takes no parameter; its \`invoked\` event carries the source ID.
    * - property
      - ``FlatAppearance``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``FlatStyle``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Image``
      - ``image``
@@ -720,7 +904,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``ImageAlign``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ImageIndex``
      - ``image_index``
@@ -736,31 +920,31 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - property
      - ``ImeMode``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - property
      - ``IsDefault``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``TextAlign``
-     - none
-     - unclassified (unmatched)
+     - ``text_alignment``
+     - unclassified (untested)
    * - property
      - ``TextImageRelation``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``UseCompatibleTextRendering``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms draws all text with its own text engine, so there is no GDI or GDI+ rendering choice.
    * - property
      - ``UseMnemonic``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``UseVisualStyleBackColor``
      - none
-     - unclassified (unmatched)
+     - excluded: The GUI.Forms theme paints every button face; there are no system visual styles to follow.
    * - event
      - ``AutoSizeChanged``
      - ``auto_size_changed``
@@ -768,39 +952,39 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - event
      - ``CommandCanExecuteChanged``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - event
      - ``CommandChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms raises no event when \`ButtonBase::bind\` or \`unbind_command\` changes the bound command.
    * - event
      - ``CommandParameterChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: A GUI.Forms \`Command\` takes no parameter.
    * - event
      - ``ImeModeChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: IME conversion modes belong to the host's input method; GUI.Forms controls have no ImeMode.
    * - method
      - ``OnCommandCanExecuteChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCommandChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCommandParameterChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRequestCommandExecute``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``ResetFlagsandPaint``
      - none
-     - unclassified (unmatched)
+     - excluded: It resets Windows Forms' internal button state flags; GUI.Forms keeps a button's pressed and hover state in the framework and repaints through invalidation.
    * - property
      - GUI.Forms-only
      - ``command_connected``
@@ -847,10 +1031,6 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
      - supported
    * - property
      - GUI.Forms-only
-     - ``text_alignment``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
      - ``visual_recipes_override``
      - unclassified (untested)
    * - event
@@ -864,10 +1044,6 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 su
    * - event
      - ``Control.TextChanged``
      - ``text_changed``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``bind``
      - supported
    * - method
      - GUI.Forms-only

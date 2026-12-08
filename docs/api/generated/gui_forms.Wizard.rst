@@ -23,7 +23,7 @@ gui_forms::Wizard
    step indicator names every page by its title. Next is available while the
    current page's ``can_advance`` is set, and Back on every page but the first.
    Finish raises :cpp:func:`finished <gui_forms::Wizard::finished>` and Cancel raises :cpp:func:`cancelled <gui_forms::Wizard::cancelled>`; the wizard itself
-   stays as it is, and its owner closes it. Use a :cpp:class:`TabControl <gui_forms::TabControl>` when the user
+   stays as it is, and the program closes it. Use a :cpp:class:`TabControl <gui_forms::TabControl>` when the user
    may visit the pages in any order.
 
    *Status:* provisional.
@@ -67,22 +67,32 @@ gui_forms::Wizard
          The number of pages.
 
       **can_go_next** : ``bool``, read-only
-         Whether Next (or Finish) is available now.
+         Whether Next (or Finish) is available.
 
       **can_go_back** : ``bool``, read-only
-         Whether Back is available now.
+         Whether Back is available.
 
       **back_button** : ``std::shared_ptr<Button>``, read-only
-         The Back :cpp:class:`Button <gui_forms::Button>`; :cpp:func:`next_button <gui_forms::Wizard::next_button>` and :cpp:func:`cancel_button <gui_forms::Wizard::cancel_button>` are the others.
+         The Back :cpp:class:`Button <gui_forms::Button>`, an internal child the wizard owns. Its text follows
+         :cpp:member:`back_text <gui_forms::Wizard::back_text>` and it is enabled while :cpp:func:`can_go_back <gui_forms::Wizard::can_go_back>`.
 
       **next_button** : ``std::shared_ptr<Button>``, read-only
+         The Next :cpp:class:`Button <gui_forms::Button>`, an internal child the wizard owns. Its text is
+         :cpp:member:`finish_text <gui_forms::Wizard::finish_text>` on the last page and :cpp:member:`next_text <gui_forms::Wizard::next_text>` before it, and it is
+         enabled while :cpp:func:`can_go_next <gui_forms::Wizard::can_go_next>`.
 
       **cancel_button** : ``std::shared_ptr<Button>``, read-only
+         The Cancel :cpp:class:`Button <gui_forms::Button>`, an internal child the wizard owns, at the trailing
+         end of the button row. Its text follows :cpp:member:`cancel_text <gui_forms::Wizard::cancel_text>`.
 
       **step_indicator** : ``std::shared_ptr<StepIndicator>``, read-only
          The wizard's :cpp:class:`StepIndicator <gui_forms::StepIndicator>`.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the client rectangle; ``caption``, the shown
+         page's title line; ``label``, its description line, empty while the page
+         has no description; and ``divider``, the rule above the button row.
 
    :Events:
 
@@ -111,7 +121,7 @@ gui_forms::Wizard
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::Wizard::initialize_control_tree>`
-        -  
+        - Adds the step indicator and the Back, Next and Cancel buttons as children and brings their texts and enabled states up to date.
       * - :cpp:func:`page <gui_forms::Wizard::page>`
         - The page at an index.
       * - :cpp:func:`go_next <gui_forms::Wizard::go_next>`
@@ -123,7 +133,7 @@ gui_forms::Wizard
       * - :cpp:func:`cancel <gui_forms::Wizard::cancel>`
         - Raises :cpp:func:`cancelled <gui_forms::Wizard::cancelled>`.
       * - :cpp:func:`wizard_property_entries <gui_forms::Wizard::wizard_property_entries>`
-        -  
+        - The property table of :cpp:class:`Wizard <gui_forms::Wizard>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own six, :cpp:member:`current_page <gui_forms::Wizard::current_page>`, :cpp:member:`show_step_indicator <gui_forms::Wizard::show_step_indicator>`, :cpp:member:`back_text <gui_forms::Wizard::back_text>`, :cpp:member:`next_text <gui_forms::Wizard::next_text>`, :cpp:member:`finish_text <gui_forms::Wizard::finish_text>` and :cpp:member:`cancel_text <gui_forms::Wizard::cancel_text>`.
 
    .. seealso::
 
@@ -194,25 +204,38 @@ gui_forms::Wizard
 
    .. cpp:function:: bool can_go_next() const
 
-      Whether Next (or Finish) is available now.
+      Whether Next (or Finish) is available.
 
    .. cpp:function:: bool can_go_back() const noexcept
 
-      Whether Back is available now.
+      Whether Back is available.
 
    .. cpp:function:: std::shared_ptr<Button> back_button() const noexcept
 
-      The Back :cpp:class:`Button <gui_forms::Button>`; :cpp:func:`next_button <gui_forms::Wizard::next_button>` and :cpp:func:`cancel_button <gui_forms::Wizard::cancel_button>` are the others.
+      The Back :cpp:class:`Button <gui_forms::Button>`, an internal child the wizard owns. Its text follows
+      :cpp:member:`back_text <gui_forms::Wizard::back_text>` and it is enabled while :cpp:func:`can_go_back <gui_forms::Wizard::can_go_back>`.
 
    .. cpp:function:: std::shared_ptr<Button> next_button() const noexcept
 
+      The Next :cpp:class:`Button <gui_forms::Button>`, an internal child the wizard owns. Its text is
+      :cpp:member:`finish_text <gui_forms::Wizard::finish_text>` on the last page and :cpp:member:`next_text <gui_forms::Wizard::next_text>` before it, and it is
+      enabled while :cpp:func:`can_go_next <gui_forms::Wizard::can_go_next>`.
+
    .. cpp:function:: std::shared_ptr<Button> cancel_button() const noexcept
+
+      The Cancel :cpp:class:`Button <gui_forms::Button>`, an internal child the wizard owns, at the trailing
+      end of the button row. Its text follows :cpp:member:`cancel_text <gui_forms::Wizard::cancel_text>`.
 
    .. cpp:function:: std::shared_ptr<StepIndicator> step_indicator() const noexcept
 
       The wizard's :cpp:class:`StepIndicator <gui_forms::StepIndicator>`.
 
    .. cpp:function:: Parts parts() const
+
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the client rectangle; ``caption``, the shown
+      page's title line; ``label``, its description line, empty while the page
+      has no description; and ``divider``, the rule above the button row.
 
 
    .. rubric:: Events
@@ -240,6 +263,11 @@ gui_forms::Wizard
 
    .. cpp:function:: void initialize_control_tree()
 
+      Adds the step indicator and the Back, Next and Cancel buttons as
+      children and brings their texts and enabled states up to date.
+      ``make_control`` calls it once a shared owner exists; do not call it
+      yourself.
+
    .. cpp:function:: std::shared_ptr<WizardPage> page(std::size_t index) const
 
       The page at an index.
@@ -264,32 +292,69 @@ gui_forms::Wizard
 
    .. cpp:function:: static const std::array<PropertyEntry, wizard_property_count>& wizard_property_entries() noexcept
 
+      The property table of :cpp:class:`Wizard <gui_forms::Wizard>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own six,
+      :cpp:member:`current_page <gui_forms::Wizard::current_page>`, :cpp:member:`show_step_indicator <gui_forms::Wizard::show_step_indicator>`, :cpp:member:`back_text <gui_forms::Wizard::back_text>`, :cpp:member:`next_text <gui_forms::Wizard::next_text>`,
+      :cpp:member:`finish_text <gui_forms::Wizard::finish_text>` and :cpp:member:`cancel_text <gui_forms::Wizard::cancel_text>`.
+
 
    .. rubric:: Extension points
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_key_bubble(KeyEvent& event) override
 
+      Overrides ``Control::on_key_bubble``: The bubble phase of the key route: called on each ancestor of the focused
+      control, parent first, after its raiser, while the key is unhandled. The
+      base does nothing.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_dispose``: Derived disposal hooks that retain child controls must finish through this base implementation; it owns the mutation-free child detach path.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

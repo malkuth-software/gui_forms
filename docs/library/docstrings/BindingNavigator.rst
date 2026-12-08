@@ -5,6 +5,8 @@ first, previous, a position text box, the record count, next, last, add and
 delete. Each action is a shared `Command`, so the same action can also sit
 in a `MenuStrip` or a `CommandBar`; the navigator enables each command only
 while it can act on the source's current position, count and permissions.
+It corresponds to Windows Forms' `BindingNavigator`, whose `MoveFirstItem`,
+`MovePreviousItem` and the other item properties become the commands here.
 
 Parameters
 ----------
@@ -20,11 +22,17 @@ binding_source
     shows the source's position and count at once; when the source is
     disposed the navigator lets it go and disables every action.
 move_first_command
-    The command that moves to the first record, enabled after the first.
-    `move_previous_command` is enabled under the same rule.
+    The command that moves to the first record (labeled First), enabled
+    while the position is after the first record.
+move_previous_command
+    The command that moves to the previous record (labeled Previous),
+    enabled while the position is after the first record.
 move_next_command
-    The command that moves to the next record, enabled before the last.
-    `move_last_command` is enabled under the same rule.
+    The command that moves to the next record (labeled Next), enabled while
+    the position is before the last record.
+move_last_command
+    The command that moves to the last record (labeled Last), enabled while
+    the position is before the last record.
 add_new_command
     The command that adds a record, enabled while the source allows
     additions.
@@ -42,6 +50,12 @@ adding_new
     `std::invalid_argument` when the provider refuses it, as for a repeated
     stable ID) and moves to it, unless the filter hides it.
 
+Methods
+-------
+initialize_control_tree
+    Sets the standard items and connects the commands to the source.
+    `make_control` calls it; do not call it yourself.
+
 See Also
 --------
 BindingSource : The rows and currency the navigator moves through.
@@ -50,10 +64,12 @@ Command : The shared actions.
 
 Notes
 -----
-The standard items have the IDs ``move_first``, ``move_previous``,
-``position`` (a hosted `TextBox`), ``count`` (a label reading "of n"),
-``move_next``, ``move_last``, ``add_new`` and ``delete``, with separators
-between the groups. The buttons show words (First, Previous, Next, Last,
+The standard items have the IDs ``move-first``, ``move-previous``,
+``position`` (a hosted `TextBox` named ``<stable_id>.position``, at
+least 50 units wide and widened to fit the count's digits), ``count`` (a label reading "of n"),
+``move-next``, ``move-last``, ``add-new`` and ``delete``, with the
+separators ``separator-position``, ``separator-move`` and
+``separator-edit`` between the groups. The buttons show words (First, Previous, Next, Last,
 Add, Delete): GUI.Forms ships no stock arrow images. The position box shows
 the one-based position, or 0 without records. Typing a position and
 pressing Enter moves there; a number outside 1 to the count, or text that

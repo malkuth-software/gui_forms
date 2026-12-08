@@ -23,10 +23,8 @@ identity even when the `clang` binary is unchanged.
 
 Every job checks out the commit its workflow files come from. For a pull
 request, that is the test merge commit (`refs/pull/N/merge`); for a push, the
-pushed commit. Jobs used to check out a pull request's head while running the
-merge commit's workflow, and when `main` had added a tool that its workflow
-calls, a branch behind `main` failed on the missing file. An up-to-date
-branch's merge commit has the head's tree, so reuse is unchanged there. For a
+pushed commit. Checking out the merge commit keeps the workflow and the
+tools it calls from one tree. An up-to-date branch's merge commit has the head's tree, so reuse is unchanged there. For a
 branch that is behind, the receipt records the merge commit. `ci_reuse.py`
 accepts it only if that commit has the producer run's head as a parent and
 has the claimed tree (`merge_of_head`).
@@ -38,7 +36,7 @@ has the claimed tree (`merge_of_head`).
 | Promotion, `ci_promote.py lookup` | on `main`, before any tool is installed | the same tree passed on this platform: publish those bytes and that run's test cache, install nothing, build nothing |
 | Exact reuse, `ci_reuse.py lookup` | after tools and identity | same tree, compiler and environment passed: restore that archive and test cache, skip the build |
 | Actions caches | otherwise | `.ccache` from `gui-objects-v2-<platform>-<compiler>-<tree>`, else the newest for the same compiler, else the same platform; the stx package (stx_skia and the text stack, built once) from a key over `stx.lock`, the package recipe, the platform and the compiler; miniaudio from a key over `cmake/Audio.cmake` |
-| Seed, `ci_promote.py seed` | otherwise | objects from the first acceptable one of at most eight recent validated archives, on any branch, with the same compiler identity; the whole build and its checks still run |
+| Seed, `ci_promote.py seed` | otherwise | objects from the first acceptable one of at most eight recent validated archives, on any branch, with the same compiler identity; the whole build and its checks run |
 | Build | otherwise | `ci_build.py --test-cache`: the toolkit, the installed SDK and its checks, the installed reference examples, and the test cache; then the present-time measurement |
 
 Exact reuse accepts only an older run of `.github/workflows/native.yml` in
@@ -69,8 +67,8 @@ the toolchain archive the cache records, from a release or the producer's
 unexpired artifact, and fails if neither exists.
 
 Promotion applies when the `main` commit has exactly the tested tree, as when
-an up-to-date branch is merged. Any other merge builds fresh, usually from a
-seed.
+an up-to-date branch is merged. Any other merge builds fresh, from a seed
+when one matches.
 
 ## No tests in these jobs
 
@@ -78,8 +76,9 @@ The tests live in
 [gui_forms_tests](https://github.com/malkuth-software/gui_forms_tests) and run
 in that repository's CI, against the test caches these jobs pack: the native
 job's (`gui_forms_test_cache-<platform>.tar.gz`), the programs job's
-(`-programs`) and, when a sanitizer run is requested, the sanitize kind. On a
-push to `main` or to a checkpoint branch each is published to the
+(`-programs`) and, when a sanitizer run is requested, the sanitize kind
+([Sanitized builds](sanitized-builds.md)). On a push to `main` each is
+published to the
 `test-cache-<commit>` pre-release, where gui_forms_tests' `gui_forms.lock`
 can name it. A native job that promoted or reused an earlier validation of
 the same tree takes that run's test cache, whose manifest names the same tree
@@ -91,8 +90,7 @@ run is over the installed reference examples, inside `ci_build.py`.
 
 Branch protection merges a pull request only when it is up to date with
 `main`, so a push to `main` has the tree that pull request's last run tested.
-Since 2026-10-23 (the owner's choice), the push carries that run's results
-instead of repeating them, and every job still passes under its own name:
+The push carries that run's results instead of repeating them, and every job passes under its own name:
 
 | Job | Carried with | What the push then does |
 |---|---|---|
@@ -109,17 +107,10 @@ this repository, not a fork's, whose job of that name succeeded, whose
 artifact digest and receipt match this tree and run, and whose head has the
 tree or whose recorded revision merges its head (`merge_of_head`). A pull
 request's docs run is carried by the push to `main` the same way. A failed
-lookup runs the job. The Sanitizers job does not run on pull requests,
-pushes, merge groups or the schedule (owner ruling, 2026-11-03): it builds
-the sanitized tree and packs the sanitize test cache only when requested by
-hand (`workflow_dispatch` with `run_sanitizers`), and gui_forms_tests runs
-the suite against that cache. The gate is the local sanitized run of every
-test when a checkpoint is folded.
-The Thread sanitizer job builds the tsan test cache on a dispatch
-(`run_thread_sanitizer`) and on every checkpoint pull request, which builds
-and publishes its head commit, the one the checkpoint's gui_forms_tests
-pins. It restores the `gui-tsan-v1` compiler cache and saves it only off
-pull requests.
+lookup runs the job. The sanitizer and ThreadSanitizer jobs run only on a
+`workflow_dispatch` ([Sanitized builds](sanitized-builds.md#in-ci)); the
+ThreadSanitizer job restores the `gui-tsan-v1` compiler cache and saves it
+only off pull requests.
 
 The daily scheduled run on `main` (03:41 UTC) carries nothing: the native
 jobs validate afresh (`force_validation`), and the programs and docs jobs
@@ -129,14 +120,14 @@ concurrency group, so it and a push to `main` never cancel each other.
 
 ## The sanitizer job's cache
 
-The job runs only when requested by hand. Its compiler cache crosses the
+The sanitizer job runs only on a dispatch. Its compiler cache crosses the
 branch boundary through an artifact: each successful job uploads its `.ccache` as `gui-sanitize-ccache-linux-x64`
 (kept seven days), and the next job takes the newest one of the nearest
 branch (`tools/ci_sanitizer_seed.py`): a pull request's own earlier push,
 then the branch it is stacked on; on `main`, the merged pull request's head.
 Without one it keeps `main`'s Actions cache. Only `main` saves Actions
 caches for the sanitizer, native object and programs object caches;
-pull requests restore `main`'s, so per-run entries no longer evict the
+pull requests restore `main`'s, so per-run entries do not evict the
 dependency caches from the repository's 10 GB.
 
 ## Publication
@@ -175,7 +166,7 @@ clones, restores the toolchain, the newest usable cache and its runtime
 (`restore_local.py cache --revision SHA` takes an older one, such as the
 stable release's), builds the runtime when none was restored, writes the
 build environment to `.ci/local-build-env.sh` and `.ps1`, names anything
-that will still make the cache miss on this machine, and runs the smoke
+that will make the cache miss on this machine, and runs the smoke
 build in it. Load that environment before later builds. It needs no `gh`
 for this public repository. By hand:
 
@@ -205,7 +196,7 @@ macOS SDK) must be the same on both machines. On macOS that makes CI's cache
 miss on any machine whose Homebrew `llvm@22` bottle or Xcode SDK differs
 from the runner's (another macOS version builds another bottle); the
 restore step says so. Never loosen `ccache` checks to force hits,
-and still run the tests (gui_forms_tests, against the test cache
+and run the tests (gui_forms_tests, against the test cache
 `--test-cache` packs) or your own. `ccache --show-stats` shows what was reused.
 
 ## Matching the toolchain
@@ -232,39 +223,19 @@ is. Put `llvm/bin`, `cmake/bin`, `ninja` and `ccache` from there first on
 manifest's `compiler_sha256`. A change of any pin makes a new directory and a
 new compiler identity.
 
-## CI job times
-
-Hosted job durations from the Actions API, excluding queue time, recorded
-in [`docs-notes/CI_TIMING_2026-10-08.md`](https://github.com/malkuth-software/notes/blob/gui_forms/docs-notes/CI_TIMING_2026-10-08.md). A fresh job builds the Release
-toolkit, ran all tests (the tests still built here then), installed the
-SDK, built and tested the installed examples and ran the development text
-profiles. The workflow has changed since, and the tests have moved to
-gui_forms_tests; these are the recorded numbers, not a promise.
-
-| Situation | Platform | Run | Job |
-|---|---|---|---:|
-| `main`, same tree as the pull request, exact reuse | macOS arm64 | 37754166288 | 56 s |
-| Fresh, objects of an older tree, 246 of 705 compilations missed | Linux x64 | 37758529105 | 10 m 10 s |
-| Fresh, cross-branch seed, 0 of 705 missed | Linux x64 | 37760012173 | 1 m 45 s |
-| Fresh, same run | macOS, Windows, Linux arm64 | 37760012173 | 4 m 26 s, 4 m 09 s, 3 m 09 s |
-
-The 56-second job compiled nothing; it restored, re-archived and
-recorded the earlier result.
-
 ## Copying the method
 
-Copy all of it. The code depends on every row, and the last three record
-failures seen when the method was varied.
+Copy all of it. The code depends on every row.
 
 | Must match | Why |
 |---|---|
 | LLVM 22.1.8 from the same package source; `CC=clang`, `CXX=clang++`, `OBJCXX=clang++`; `cmake/llvm22.cmake` on both sides | the content check hashes the binary; Windows `cc.exe` is another identity; a CMake cache keeps its old compiler, so use a fresh build tree |
 | `gui_forms/` and `.build/native-<platform>/gui-forms/` under one root | hits rely on equal paths relative to `CCACHE_BASEDIR` |
 | `CCACHE_BASEDIR`, `CCACHE_DIR`, `CCACHE_COMPILERCHECK=content`, no sloppiness beyond `pch_defines,time_macros` | anything weaker reuses objects it should not |
-| all three launchers as environment variables | CMake takes each launcher from the environment variable of the same name for every language, and `cmake/Stx.cmake` passes the C and C++ launchers on to the stx package's build |
+| all three launchers as environment variables | CMake takes each launcher from the environment variable of the same name for every language, and `cmake/Stx.cmake` passes the C and C++ launchers to the stx package's build |
 | the `ci_build.py` configure options | options are part of every hash |
 | reuse only older, successful runs of the same workflow and repository, matching tree, compiler and environment | anything looser can turn an untested or failed result green |
 | macOS SDK version and runtime manifest; Windows `msys64` location | SDK and MSYS2 headers lie outside the base directory; the runtime is checked byte for byte |
-| tree from `git show -s --format=%T HEAD` | MSYS2 rewrote `HEAD^{tree}` to `HEAD^tree` and broke the fingerprint |
-| the toolchain archive as published | an archive without `tmp/` failed the audio tests (then built here) |
-| per-image rpaths, not `DYLD_LIBRARY_PATH` | a global override replaced Apple's own C++ runtime and failed |
+| tree from `git show -s --format=%T HEAD` | MSYS2 rewrites `HEAD^{tree}` to `HEAD^tree`, which breaks the fingerprint |
+| the toolchain archive as published | an archive without `tmp/` breaks tools that write temporary files |
+| per-image rpaths, not `DYLD_LIBRARY_PATH` | a global override replaces Apple's own C++ runtime |

@@ -1,5 +1,5 @@
 (devindex)=
-# Contributing to GUI.Forms
+# Contributor's guide
 
 GUI.Forms accepts contributions through pull requests on GitHub. These pages
 cover the boundaries the build enforces, the house style, how changes are
@@ -12,6 +12,7 @@ contributing
 style
 tools
 architecture
+frame-internals
 code-map
 code-map-statistics
 parts-walkers

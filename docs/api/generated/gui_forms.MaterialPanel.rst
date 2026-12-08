@@ -19,7 +19,7 @@ gui_forms::MaterialPanel
       :alt: A MaterialPanel as the stock specimen shows it, in the windows-professional theme.
 
    A material panel paints a :cpp:class:`SurfaceMaterial <gui_forms::SurfaceMaterial>`: up to eight fill layers (solid
-   colours, linear and radial gradients, stretched, tiled or nine-patch
+   colors, linear and radial gradients, stretched, tiled or nine-patch
    images), shadows, a border or per-edge borders, keylines and a corner
    radius. Its children are added and arranged as in any :cpp:class:`Panel <gui_forms::Panel>`, and are
    drawn over the material. Use it for banners, cards with a custom look and
@@ -146,9 +146,13 @@ gui_forms::MaterialPanel
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void on_attached_to_window() override
 
@@ -161,6 +165,8 @@ gui_forms::MaterialPanel
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
 
 .. rubric:: Windows Forms correspondence
 

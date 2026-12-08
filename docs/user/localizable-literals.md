@@ -1,4 +1,4 @@
-# Localizable literals
+# GUI.Forms localizable literals
 
 Text a program sets after a window is built, such as `(*status).text = "Ready";`
 in an event handler, never appears in the window's initial description, so a
@@ -15,7 +15,7 @@ function that passes it, and the literal's bytes.
 
 A property is localizable when the declaration it is written through carries
 `GUI_FORMS_LOCALIZABLE(property)` (from
-`gui_forms/text/localizable/localizable_property.hpp`). A control's properties
+{src}`include/gui_forms/text/localizable/localizable_property.hpp`). A control's properties
 are cells ([Properties](properties)), and the mark is on the cell's field, so
 an ordinary write is what the plugin finds:
 
@@ -27,8 +27,8 @@ an ordinary write is what the plugin finds:
 
 The mark on a capability's field holds for every control that takes the
 capability, so `text` is found on a Label, a Button and a GroupBox alike. A
-few values are still written through a marked function parameter, and an item
-record's marked field is found in its initialiser or assignment. The toolkit
+few values are written through a marked function parameter, and an item
+record's marked field is found in its initializer or assignment. The toolkit
 marks:
 
 | Property | Where |
@@ -107,13 +107,13 @@ computed:
   as written; a `u8` literal reaches a marked `char8_t` parameter directly, or
   a `char` one through a cast;
 - through `std::string`, `std::string_view`, `"…"s` and `"…"sv`;
-- through a `const` or `constexpr` variable or static member initialised by a
+- through a `const` or `constexpr` variable or static member initialized by a
   literal (`constexpr const char* title = "Settings";`), recorded at the
   constant's definition and under each function that uses it;
 - in templates, once however many instantiations repeat it, and in lambdas;
 - in a write to a marked cell, through a reference or a pointer
   (`(*status).text = "Ready";`, `(*list).items.insert(0, "First");`);
-- in a designated or positional aggregate initialiser, a constructor argument
+- in a designated or positional aggregate initializer, a constructor argument
   or an assignment to a marked field (`spec.text = "Open";`);
 - in a static or a shared library compiled with the plugin.
 

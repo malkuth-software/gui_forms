@@ -2,7 +2,7 @@ A box that displays one image from its window's image registry.
 
 Load an image into the window, for example with `Window::load_png`, and give
 the returned `ImageId` to `image`; `size_mode` decides whether the image
-keeps its size, stretches, is centred, is scaled to fit, or sizes the box. The
+keeps its size, stretches, is centered, is scaled to fit, or sizes the box. The
 box is for display only: it takes no focus or input, and pointer events pass
 through to the control underneath. Use a `Button` with an `image` for a
 clickable picture.
@@ -22,9 +22,9 @@ image : default ``ImageId{}``
     raises `image_changed`.
 size_mode : default ``PictureBoxSizeMode::normal``
     `normal` draws the image at its pixel size from the top-left corner;
-    `stretch_image` stretches it to fill the box; `center_image` centres it
+    `stretch_image` stretches it to fill the box; `center_image` centers it
     at its pixel size; `zoom` scales it to fit inside the box, keeping its
-    aspect ratio, and centres it; `auto_size` draws it like `normal` and
+    aspect ratio, and centers it; `auto_size` draws it like `normal` and
     makes the box's preferred size the image's size plus the border.
 image_opacity : default ``1.0``
     Opacity of the image, from 0 to 1; other values throw
@@ -37,6 +37,11 @@ image_size
 image_bounds
     Where the image is drawn, in the box's coordinates, for the current
     `size_mode`; empty when there is no valid image.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `scrollable`, `face` and `edge`, as `Panel` publishes
+    them; and `image`, the rectangle `image_bounds` gives, empty without a
+    valid image or while `image_opacity` is 0.
 
 Events
 ------
@@ -47,6 +52,10 @@ Methods
 -------
 clear_image
     Sets `image` to none, which raises `image_changed` if an image was set.
+picture_box_property_entries
+    The property table of `PictureBox`: `Panel`'s entries, then its own
+    three, `image`, `size_mode` and `image_opacity`. A derived type joins
+    its table after it.
 
 See Also
 --------

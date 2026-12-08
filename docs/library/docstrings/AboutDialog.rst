@@ -8,7 +8,7 @@ dialog that looks and behaves the same on every host. `show` returns at
 once, and `closed` reports the result later. What the box shows is an
 `AboutInfo`: ``product`` and ``version`` make the heading (``"Product
 1.2"``), ``description`` and ``copyright`` are the body's paragraphs, and
-``credits`` (licences, acknowledgements) sit behind a "Show credits"
+``credits`` (licenses, acknowledgments) sit behind a "Show credits"
 expander, left out when empty. An empty ``caption`` gives
 "About <product>". For the program's identity card with its links, see
 `BusinessCard`.

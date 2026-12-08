@@ -93,9 +93,15 @@ gui_forms::BreadcrumbTrail
          The ID of the edit button, ``<stable_id>.edit``.
 
       **parts** : ``Parts``, read-only
+         The trail's parts and where they lie, in local coordinates after
+         layout: ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s parts, and ``face`` and
+         ``edge``, :cpp:class:`Panel <gui_forms::Panel>`'s (the edge only while a border style is set).
 
       **realized_items** : ``std::vector<Item>``, read-only
-         The items currently realized, in paint order (owner decision 5).
+         The segments the trail shows, in paint order, and none while editing:
+         each segment's index, its stable ID, its parts (``segment``,
+         ``segment_label``, ``segment_cap`` and ``segment_focus``) and its states
+         (``hot``, ``current`` and ``disabled``).
 
    :Events:
 
@@ -291,9 +297,16 @@ gui_forms::BreadcrumbTrail
 
    .. cpp:function:: Parts parts() const
 
+      The trail's parts and where they lie, in local coordinates after
+      layout: ``scrollable``, :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s parts, and ``face`` and
+      ``edge``, :cpp:class:`Panel <gui_forms::Panel>`'s (the edge only while a border style is set).
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
-      The items currently realized, in paint order (owner decision 5).
+      The segments the trail shows, in paint order, and none while editing:
+      each segment's index, its stable ID, its parts (``segment``,
+      ``segment_label``, ``segment_cap`` and ``segment_focus``) and its states
+      (``hot``, ``current`` and ``disabled``).
 
 
    .. rubric:: Events
@@ -355,12 +368,17 @@ gui_forms::BreadcrumbTrail
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
       Turns Tab in the editor into :cpp:func:`edit_completion_requested <gui_forms::BreadcrumbTrail::edit_completion_requested>` while
       completion is available. The window calls it.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
@@ -381,11 +399,22 @@ gui_forms::BreadcrumbTrail
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -405,25 +434,41 @@ gui_forms::BreadcrumbTrail
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
 
    .. cpp:function:: void on_font_changed()
 

@@ -45,7 +45,7 @@ gui_forms::ListView
          (rows filled left to right). A tile shows the large icon at its left
          and, beside it, the item's text over one line for each column after the
          first whose sub-item is not empty, as many as the tile's height has
-         room for; the block of lines is centred on the tile.
+         room for; the block of lines is centered on the tile.
 
       **check_boxes** : ``bool``, default ``false``
          Whether each item shows a check box.
@@ -94,11 +94,23 @@ gui_forms::ListView
          ``LabelEdit``): F2 on the focused item begins an edit. Turning it off
          cancels an edit in progress.
 
-      **activation** : ``ListViewActivation``
-         How the user activates an item, raising item_activated (Windows Forms' Activation): standard on a double click, one_click on a single click, two_click on a click of the item that was already selected and focused (a double click also activates in standard and two_click). In one_click and two_click the pointer over an item shows the hand cursor (Windows Forms' hot tracking of activation). Enter and the semantic press action activate in every mode. Throws std::invalid_argument for an unknown value.
+      **activation** : ``ListViewActivation``, default ``ListViewActivation::standard``
+         How the user activates an item, raising :cpp:func:`item_activated <gui_forms::ListView::item_activated>` (Windows
+         Forms' ``Activation``): ``standard`` on a double click, ``one_click`` on a
+         single click, ``two_click`` on a click of the item that was already
+         selected and focused; a double click also activates in ``standard`` and
+         ``two_click``. In ``one_click`` and ``two_click`` the pointer over an
+         item shows the hand cursor (Windows Forms' hot tracking). Enter and the
+         accessibility press activate in every mode. Throws
+         ``std::invalid_argument`` for an unknown value.
 
-      **header_style** : ``ListViewHeaderStyle``
-         The details view's column headers (Windows Forms' HeaderStyle): clickable headers raise column_click and show their pressed and hot states; nonclickable headers are shown and can be resized but do not respond to clicks or publish a press action; none shows no header row, the items starting at the top of the view. Throws std::invalid_argument for an unknown value.
+      **header_style** : ``ListViewHeaderStyle``, default ``ListViewHeaderStyle::clickable``
+         The details view's column headers (Windows Forms' ``HeaderStyle``):
+         ``clickable`` headers raise :cpp:func:`column_click <gui_forms::ListView::column_click>` and show their pressed and
+         hot states; ``nonclickable`` headers are shown and can be resized but
+         do not respond to clicks or publish a press action; ``none`` shows no
+         header row, and the items start at the top of the view. Throws
+         ``std::invalid_argument`` for an unknown value.
 
       **columns** : ``std::span<const ListViewColumn>``
          The details view's columns. :cpp:func:`set_columns <gui_forms::ListView::set_columns>` replaces them and throws
@@ -168,6 +180,13 @@ gui_forms::ListView
          The :cpp:class:`TextBox <gui_forms::TextBox>` of a label edit, or null before the view's first edit.
 
       **parts** : ``Parts``, read-only
+         The view's parts and where they lie, in local coordinates after layout,
+         mirrored right to left: ``region``, ``well`` and ``focus``, the view's
+         field; ``header``, the column header row of the details view;
+         ``vertical_scroll_bar``, ``horizontal_scroll_bar`` and
+         ``scroll_corner``; ``insertion_mark``, the bar of a shown insertion
+         mark, absent without one; and ``label_editor``, the :cpp:class:`TextBox <gui_forms::TextBox>` of a
+         label edit, absent while no item is in edit.
 
       **realized_items** : ``std::vector<Item>``, read-only
          The visible items' parts and states, in paint order.
@@ -203,8 +222,9 @@ gui_forms::ListView
          indices with :cpp:func:`selected_indices <gui_forms::ListView::selected_indices>`.
 
       **item_activated** : ``Event<const ListViewItemActivation&>``
-         Raised on a double click, on Enter, and on the accessibility press of an
-         item in a view without check boxes.
+         Raised when the user activates an item as :cpp:member:`activation <gui_forms::ListView::activation>` sets (a double
+         click by default), on Enter, and on the accessibility press of an item
+         in a view without check boxes.
 
       **item_checking** : ``Event<ListViewItemCheck&>``
          Raised before the user toggles a check box. A handler may cancel the
@@ -228,7 +248,7 @@ gui_forms::ListView
 
       **after_label_edit** : ``Event<ListViewLabelEdit&>``
          Raised once for each ended label edit, after the editor has closed, with
-         the edited text as the label, or no label when the edit was cancelled. A
+         the edited text as the label, or no label when the edit was canceled. A
          handler may cancel to refuse the text, and the item keeps its text;
          otherwise the label becomes an ordinary item's text. In virtual mode the
          handler stores the label in the application's data.
@@ -244,7 +264,7 @@ gui_forms::ListView
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::ListView::initialize_control_tree>`
-        -  
+        - Creates the two scroll bars, which scroll with the pointer and take no focus.
       * - :cpp:func:`index_of <gui_forms::ListView::index_of>`
         - The index of the item with an ID in an ordinary view; none in virtual mode.
       * - :cpp:func:`refresh_virtual_items <gui_forms::ListView::refresh_virtual_items>`
@@ -278,7 +298,7 @@ gui_forms::ListView
       * - :cpp:func:`cancel_label_edit <gui_forms::ListView::cancel_label_edit>`
         - Cancels the edit in progress, if any.
       * - :cpp:func:`list_view_property_entries <gui_forms::ListView::list_view_property_entries>`
-        -  
+        - The property table of :cpp:class:`ListView <gui_forms::ListView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own eleven (:cpp:member:`view <gui_forms::ListView::view>`, :cpp:member:`check_boxes <gui_forms::ListView::check_boxes>`, :cpp:member:`multi_select <gui_forms::ListView::multi_select>`, :cpp:member:`full_row_select <gui_forms::ListView::full_row_select>`, :cpp:member:`font <gui_forms::ListView::font>`, :cpp:member:`tile_size <gui_forms::ListView::tile_size>`, :cpp:member:`show_groups <gui_forms::ListView::show_groups>`, :cpp:member:`default_group_header <gui_forms::ListView::default_group_header>`, :cpp:member:`label_edit <gui_forms::ListView::label_edit>`, :cpp:member:`activation <gui_forms::ListView::activation>` and :cpp:member:`header_style <gui_forms::ListView::header_style>`).
       * - :cpp:func:`set_column_width <gui_forms::ListView::set_column_width>`
         - Sets one column's width in logical units.
       * - :cpp:func:`set_item_checked <gui_forms::ListView::set_item_checked>`
@@ -340,7 +360,7 @@ gui_forms::ListView
    focused item's check box (or selects it without check boxes); Control and
    Space toggles its selection; Control and A selects everything; Enter
    activates. Typing the first letters of an item's text selects the next
-   matching item; virtual views do not search yet.
+   matching item; a virtual view has no type-ahead.
 
    With :cpp:member:`label_edit <gui_forms::ListView::label_edit>` on, F2 begins editing the focused item's label in a
    :cpp:class:`TextBox <gui_forms::TextBox>` over its text. So does a slow second click, as in Windows: a
@@ -380,9 +400,9 @@ gui_forms::ListView
    in the shown order. Groups do not collapse, and group footers, subtitles
    and task links are not provided.
 
-   Not supported yet: item tooltips, hot-tracking activation, column
-   reordering, type-ahead in virtual mode, and wrapping large-icon labels
-   over two lines.
+   Limits against Windows Forms: items have no tooltips, columns are not
+   reordered by dragging their headers, a virtual view has no type-ahead, and
+   an item's label is cut to one line in every view, large icons included.
 
    .. rubric:: Examples
 
@@ -418,7 +438,7 @@ gui_forms::ListView
       (rows filled left to right). A tile shows the large icon at its left
       and, beside it, the item's text over one line for each column after the
       first whose sub-item is not empty, as many as the tile's height has
-      room for; the block of lines is centred on the tile.
+      room for; the block of lines is centered on the tile.
 
    .. cpp:member:: bool check_boxes
 
@@ -480,11 +500,23 @@ gui_forms::ListView
 
    .. cpp:member:: ListViewActivation activation
 
-      How the user activates an item, raising item_activated (Windows Forms' Activation): standard on a double click, one_click on a single click, two_click on a click of the item that was already selected and focused (a double click also activates in standard and two_click). In one_click and two_click the pointer over an item shows the hand cursor (Windows Forms' hot tracking of activation). Enter and the semantic press action activate in every mode. Throws std::invalid_argument for an unknown value.
+      How the user activates an item, raising :cpp:func:`item_activated <gui_forms::ListView::item_activated>` (Windows
+      Forms' ``Activation``): ``standard`` on a double click, ``one_click`` on a
+      single click, ``two_click`` on a click of the item that was already
+      selected and focused; a double click also activates in ``standard`` and
+      ``two_click``. In ``one_click`` and ``two_click`` the pointer over an
+      item shows the hand cursor (Windows Forms' hot tracking). Enter and the
+      accessibility press activate in every mode. Throws
+      ``std::invalid_argument`` for an unknown value.
 
    .. cpp:member:: ListViewHeaderStyle header_style
 
-      The details view's column headers (Windows Forms' HeaderStyle): clickable headers raise column_click and show their pressed and hot states; nonclickable headers are shown and can be resized but do not respond to clicks or publish a press action; none shows no header row, the items starting at the top of the view. Throws std::invalid_argument for an unknown value.
+      The details view's column headers (Windows Forms' ``HeaderStyle``):
+      ``clickable`` headers raise :cpp:func:`column_click <gui_forms::ListView::column_click>` and show their pressed and
+      hot states; ``nonclickable`` headers are shown and can be resized but
+      do not respond to clicks or publish a press action; ``none`` shows no
+      header row, and the items start at the top of the view. Throws
+      ``std::invalid_argument`` for an unknown value.
 
    .. cpp:function:: std::span<const ListViewColumn> columns() const& noexcept
 
@@ -596,6 +628,14 @@ gui_forms::ListView
 
    .. cpp:function:: Parts parts() const
 
+      The view's parts and where they lie, in local coordinates after layout,
+      mirrored right to left: ``region``, ``well`` and ``focus``, the view's
+      field; ``header``, the column header row of the details view;
+      ``vertical_scroll_bar``, ``horizontal_scroll_bar`` and
+      ``scroll_corner``; ``insertion_mark``, the bar of a shown insertion
+      mark, absent without one; and ``label_editor``, the :cpp:class:`TextBox <gui_forms::TextBox>` of a
+      label edit, absent while no item is in edit.
+
    .. cpp:function:: std::vector<Item> realized_items() const
 
       The visible items' parts and states, in paint order.
@@ -638,8 +678,9 @@ gui_forms::ListView
 
    .. cpp:function:: Event<const ListViewItemActivation&>& item_activated() noexcept
 
-      Raised on a double click, on Enter, and on the accessibility press of an
-      item in a view without check boxes.
+      Raised when the user activates an item as :cpp:member:`activation <gui_forms::ListView::activation>` sets (a double
+      click by default), on Enter, and on the accessibility press of an item
+      in a view without check boxes.
 
    .. cpp:function:: Event<ListViewItemCheck&>& item_checking() noexcept
 
@@ -669,7 +710,7 @@ gui_forms::ListView
    .. cpp:function:: Event<ListViewLabelEdit&>& after_label_edit() noexcept
 
       Raised once for each ended label edit, after the editor has closed, with
-      the edited text as the label, or no label when the edit was cancelled. A
+      the edited text as the label, or no label when the edit was canceled. A
       handler may cancel to refuse the text, and the item keeps its text;
       otherwise the label becomes an ordinary item's text. In virtual mode the
       handler stores the label in the application's data.
@@ -678,6 +719,9 @@ gui_forms::ListView
    .. rubric:: Methods
 
    .. cpp:function:: void initialize_control_tree()
+
+      Creates the two scroll bars, which scroll with the pointer and take no
+      focus. ``make_control`` calls it; do not call it yourself.
 
    .. cpp:function:: stxlib::Optional<std::size_t> index_of(std::string_view item_id) const
 
@@ -754,7 +798,7 @@ gui_forms::ListView
       after committing any other edit: raises :cpp:func:`before_label_edit <gui_forms::ListView::before_label_edit>`, scrolls the
       item into view and places the editor, with the item's text selected,
       over its ``text`` part. Returns false when :cpp:member:`label_edit <gui_forms::ListView::label_edit>` is off, the view
-      does not show the item, or a handler cancelled or changed the items.
+      does not show the item, or a handler canceled or changed the items.
       Throws ``std::out_of_range`` for an index past the end.
 
    .. cpp:function:: void end_label_edit()
@@ -766,6 +810,13 @@ gui_forms::ListView
       Cancels the edit in progress, if any.
 
    .. cpp:function:: static const std::array<PropertyEntry, list_view_property_count>& list_view_property_entries() noexcept
+
+      The property table of :cpp:class:`ListView <gui_forms::ListView>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      eleven (:cpp:member:`view <gui_forms::ListView::view>`, :cpp:member:`check_boxes <gui_forms::ListView::check_boxes>`, :cpp:member:`multi_select <gui_forms::ListView::multi_select>`, :cpp:member:`full_row_select <gui_forms::ListView::full_row_select>`,
+      :cpp:member:`font <gui_forms::ListView::font>`, :cpp:member:`tile_size <gui_forms::ListView::tile_size>`, :cpp:member:`show_groups <gui_forms::ListView::show_groups>`, :cpp:member:`default_group_header <gui_forms::ListView::default_group_header>`,
+      :cpp:member:`label_edit <gui_forms::ListView::label_edit>`, :cpp:member:`activation <gui_forms::ListView::activation>` and :cpp:member:`header_style <gui_forms::ListView::header_style>`). ``property_table``
+      returns it; ``.form`` files and property tools read and write those
+      properties by name through it.
 
    .. cpp:function:: void set_column_width(std::size_t column, double width)
 
@@ -790,73 +841,156 @@ gui_forms::ListView
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
+
+      Overrides ``Control::on_text_input``: Override to receive committed or composing text while this control has
+      focus.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: std::size_t realized_item_count() const override
+
+      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
+      Overrides ``Control::realized_item_stable_id``: Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
+
    .. cpp:function:: AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override
+
+      Overrides ``Control::realized_item_anatomy_states``: Override in a list, tree or grid to report the anatomy states of one
+      realized (visible) item. Throws ``std::out_of_range`` past
+      ``realized_item_count``; an override keeps that rule. The base reports no
+      states.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: ItemSystemIndex publish_realized_item_system(std::size_t item) const override
 
       *Protected.*
+
+      Overrides ``Control::publish_realized_item_system``: Called by realized_item_system with ``item`` in range. A type with more than one item system overrides it.
 
    .. cpp:function:: void publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_realized_item_geometry``: Called by fill_realized_item_geometry with ``geometry`` sized to the parts of the item's system, every record absent, and ``item`` in range.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:function:: void on_font_changed()
 
@@ -902,7 +1036,7 @@ gui_forms::ListView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supported, 0 deferred, 2 excluded, 101 unclassified; 40 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListView``. Members declared here and by the counterpart: 62 supported, 25 deferred, 33 excluded, 23 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -924,19 +1058,19 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``Alignment``
      - none
-     - unclassified (unmatched)
+     - deferred: The icon views always fill left to right, then in further rows; items cannot be aligned to an edge or snapped to a grid.
    * - property
      - ``AllowColumnReorder``
      - none
-     - unclassified (unmatched)
+     - deferred: Columns cannot be reordered by dragging their headers.
    * - property
      - ``AutoArrange``
      - none
-     - unclassified (unmatched)
+     - deferred: The icon views always arrange their items; items have no free positions.
    * - property
      - ``BackgroundImageTiled``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls have no background image.
    * - property
      - ``BorderStyle``
      - on ``ObjectView``
@@ -947,20 +1081,20 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
      - unclassified (untested)
    * - property
      - ``CheckedIndices``
-     - none
-     - unclassified (unmatched)
+     - ``item_checked``
+     - supported
    * - property
      - ``CheckedItems``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Columns``
      - ``columns``
      - supported
    * - property
      - ``FocusedItem``
-     - none
-     - unclassified (unmatched)
+     - ``focused_index``
+     - supported
    * - property
      - ``FullRowSelect``
      - ``full_row_select``
@@ -968,11 +1102,11 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``GridLines``
      - none
-     - unclassified (unmatched)
+     - deferred: The details view draws no grid lines between rows and columns.
    * - property
      - ``GroupImageList``
      - none
-     - unclassified (unmatched)
+     - deferred: Group headers show text only, without images.
    * - property
      - ``Groups``
      - ``groups``
@@ -984,15 +1118,15 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``HideSelection``
      - none
-     - unclassified (unmatched)
+     - deferred: The selection stays shown when the view loses focus; it cannot be hidden.
    * - property
      - ``HotTracking``
-     - none
-     - unclassified (unmatched)
+     - ``activation``
+     - unclassified (untested)
    * - property
      - ``HoverSelection``
      - none
-     - unclassified (unmatched)
+     - deferred: Resting the pointer on an item does not select it.
    * - property
      - ``InsertionMark``
      - ``insertion_mark``
@@ -1008,15 +1142,15 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``LabelWrap``
      - none
-     - unclassified (unmatched)
+     - deferred: Item labels show on one line, elided to the cell's width.
    * - property
      - ``LargeImageList``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``ListViewItemSorter``
      - none
-     - unclassified (unmatched)
+     - excluded: The view does not sort: the application orders its items and passes them to \`ListView::set_items\`; \`ListView::sort_items\` sorts by one column's text.
    * - property
      - ``MultiSelect``
      - ``multi_select``
@@ -1024,7 +1158,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``OwnerDraw``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Padding``
      - ``padding``
@@ -1032,19 +1166,19 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``RightToLeftLayout``
      - none
-     - unclassified (unmatched)
+     - excluded: GUI.Forms mirrors the view through the control-wide \`right_to_left\` property (\`Control::layout_direction\`); there is no separate layout switch.
    * - property
      - ``Scrollable``
      - none
-     - unclassified (unmatched)
+     - deferred: The scroll bars always appear when the items or columns do not fit; they cannot be turned off.
    * - property
      - ``SelectedIndices``
      - ``selected_indices``
      - supported
    * - property
      - ``SelectedItems``
-     - none
-     - unclassified (unmatched)
+     - ``selected_indices``
+     - supported
    * - property
      - ``ShowGroups``
      - ``show_groups``
@@ -1052,31 +1186,31 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``ShowItemToolTips``
      - none
-     - excluded: Data items have no tooltips; the list reveals cut-off text in place (owner, 2026-10-28).
+     - excluded: Data items have no tooltips; the list reveals cut-off text in place.
    * - property
      - ``SmallImageList``
      - none
-     - unclassified (unmatched)
+     - unclassified (untested-mapped)
    * - property
      - ``Sorting``
-     - none
-     - unclassified (unmatched)
+     - ``sort_items``
+     - supported
    * - property
      - ``StateImageList``
      - none
-     - unclassified (unmatched)
+     - deferred: Items show no state images; check boxes are drawn by the GUI.Forms theme.
    * - property
      - ``TileSize``
      - ``tile_size``
      - unclassified (untested)
    * - property
      - ``TopItem``
-     - none
-     - unclassified (unmatched)
+     - ``top_index``
+     - supported
    * - property
      - ``UseCompatibleStateImageBehavior``
      - none
-     - unclassified (unmatched)
+     - excluded: A compatibility switch of the native Windows list view control; GUI.Forms draws the view itself.
    * - property
      - ``View``
      - ``view``
@@ -1084,7 +1218,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - property
      - ``VirtualListSize``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``VirtualMode``
      - ``virtual_mode``
@@ -1096,7 +1230,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - event
      - ``BackgroundImageLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: GUI.Forms controls have no background image.
    * - event
      - ``BeforeLabelEdit``
      - ``before_label_edit``
@@ -1104,7 +1238,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - event
      - ``CacheVirtualItems``
      - none
-     - unclassified (unmatched)
+     - deferred: The virtual source gets no prefetch hint; the view asks \`ListViewItemSource::retrieve_item\` only for the items it shows.
    * - event
      - ``ColumnClick``
      - ``column_click``
@@ -1112,7 +1246,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - event
      - ``ColumnReordered``
      - none
-     - unclassified (unmatched)
+     - deferred: Columns cannot be reordered by dragging their headers.
    * - event
      - ``ColumnWidthChanged``
      - ``column_width_changed``
@@ -1120,35 +1254,35 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - event
      - ``ColumnWidthChanging``
      - none
-     - unclassified (unmatched)
+     - deferred: No event comes during a divider drag; \`ListView::column_width_changed\` reports the width once the drag ends.
    * - event
      - ``DrawColumnHeader``
      - none
-     - unclassified (unmatched)
+     - excluded: Column headers are drawn by the GUI.Forms theme; content-only owner drawing (\`ListView::draw_item_content\`) covers items and sub-items.
    * - event
      - ``DrawItem``
-     - none
-     - unclassified (unmatched)
+     - ``draw_item_content``
+     - supported
    * - event
      - ``DrawSubItem``
-     - none
-     - unclassified (unmatched)
+     - ``draw_item_content``
+     - supported
    * - event
      - ``GroupCollapsedStateChanged``
      - none
-     - unclassified (unmatched)
+     - deferred: Groups do not collapse.
    * - event
      - ``GroupTaskLinkClick``
      - none
-     - unclassified (unmatched)
+     - deferred: Group headers have no task links.
    * - event
      - ``ItemActivate``
-     - none
-     - unclassified (unmatched)
+     - ``item_activated``
+     - supported
    * - event
      - ``ItemCheck``
-     - none
-     - unclassified (unmatched)
+     - ``item_checking``
+     - supported
    * - event
      - ``ItemChecked``
      - ``item_checked``
@@ -1156,71 +1290,71 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - event
      - ``ItemDrag``
      - none
-     - unclassified (unmatched)
+     - deferred: The view raises no event when the user begins dragging an item.
    * - event
      - ``ItemMouseHover``
      - none
-     - unclassified (unmatched)
+     - deferred: The view raises no event for the pointer resting on an item.
    * - event
      - ``ItemSelectionChanged``
-     - none
-     - unclassified (unmatched)
+     - ``selection_changed``
+     - supported
    * - event
      - ``PaddingChanged``
-     - none
-     - unclassified (unmatched)
+     - ``subscribe_property_changed``
+     - unclassified (untested)
    * - event
      - ``Paint``
      - none
-     - unclassified (unmatched)
+     - excluded: \`ListView\` paints its parts through the GUI.Forms theme and is final; \`ListView::draw_item_content\` draws item content.
    * - event
      - ``RetrieveVirtualItem``
      - none
-     - unclassified (unmatched)
+     - supported
    * - event
      - ``RightToLeftLayoutChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: Mirroring follows the control-wide \`right_to_left\` property; \`Control::right_to_left_changed\` reports its changes.
    * - event
      - ``SearchForVirtualItem``
      - none
-     - unclassified (unmatched)
+     - deferred: \`ListViewItemSource\` only counts and retrieves items; it has no search hook.
    * - event
      - ``SelectedIndexChanged``
-     - none
-     - unclassified (unmatched)
+     - ``selection_changed``
+     - supported
    * - event
      - ``TextChanged``
      - none
-     - unclassified (unmatched)
+     - excluded: The view has no text of its own.
    * - event
      - ``VirtualItemsSelectionRangeChanged``
-     - none
-     - unclassified (unmatched)
+     - ``selection_changed``
+     - supported
    * - method
      - ``ArrangeIcons``
      - none
-     - unclassified (unmatched)
+     - deferred: The icon views always arrange their items; items have no free positions to rearrange.
    * - method
      - ``AutoResizeColumn``
      - none
-     - unclassified (unmatched)
+     - deferred: Columns are not sized to their content or header; set widths with \`ListView::set_column_width\`.
    * - method
      - ``AutoResizeColumns``
      - none
-     - unclassified (unmatched)
+     - deferred: Columns are not sized to their content or header; set widths with \`ListView::set_column_width\`.
    * - method
      - ``BeginUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``Clear``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``EndUpdate``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``EnsureVisible``
      - ``ensure_visible``
@@ -1228,139 +1362,135 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - method
      - ``FindItemWithText``
      - none
-     - unclassified (unmatched)
+     - deferred: The view finds items by stable ID (\`ListView::index_of\`), not by text.
    * - method
      - ``FindNearestItem``
      - none
-     - unclassified (unmatched)
+     - deferred: The view does not search for the nearest item in a direction.
    * - method
      - ``GetItemAt``
-     - none
-     - unclassified (unmatched)
+     - ``item_index_at``
+     - supported
    * - method
      - ``GetItemRect``
-     - none
-     - unclassified (unmatched)
+     - ``realized_items``
+     - supported
    * - method
      - ``HitTest``
-     - none
-     - unclassified (unmatched)
+     - ``item_index_at``
+     - supported
    * - method
      - ``OnAfterLabelEdit``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`after_label_edit\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnBeforeLabelEdit``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`before_label_edit\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnCacheVirtualItems``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`column_click\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnReordered``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnWidthChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`column_width_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnColumnWidthChanging``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDrawColumnHeader``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDrawItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnDrawSubItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnGroupCollapsedStateChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnGroupTaskLinkClick``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemActivate``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemCheck``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemChecked``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`item_checked\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemDrag``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemMouseHover``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnItemSelectionChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRetrieveVirtualItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnRightToLeftLayoutChanged``
      - none
-     - excluded: RightToLeftLayout folds into the control-wide right_to_left (owner, 2026-11-11) (On\* hooks (d) list)
+     - excluded: RightToLeftLayout folds into the control-wide right_to_left.
    * - method
      - ``OnSearchForVirtualItem``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnSelectedIndexChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``OnVirtualItemsSelectionRangeChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms has no overridable raiser for this event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``RealizeProperties``
      - none
-     - unclassified (unmatched)
+     - excluded: Pushes properties to the native Win32 control; GUI.Forms has no native control per view.
    * - method
      - ``RedrawItems``
      - none
-     - unclassified (unmatched)
+     - supported
    * - method
      - ``Sort``
-     - none
-     - unclassified (unmatched)
+     - ``sort_items``
+     - supported
    * - method
      - ``UpdateExtendedStyles``
      - none
-     - unclassified (unmatched)
+     - excluded: Sets the native control's extended Win32 styles; GUI.Forms has no native control per view.
    * - property
      - GUI.Forms-only
      - ``default_group_header``
      - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``focused_index``
-     - supported
    * - property
      - ``Control.Font``
      - ``font``
@@ -1395,10 +1525,6 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``realized_items``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``realized_sub_items``
      - supported
    * - property
@@ -1415,27 +1541,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
      - supported
    * - property
      - GUI.Forms-only
-     - ``top_index``
-     - supported
-   * - property
-     - GUI.Forms-only
      - ``virtual_source``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``draw_item_content``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``item_activated``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``item_checking``
-     - supported
-   * - event
-     - GUI.Forms-only
-     - ``selection_changed``
      - supported
    * - method
      - GUI.Forms-only
@@ -1475,10 +1581,6 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
      - supported
    * - method
      - GUI.Forms-only
-     - ``item_index_at``
-     - supported
-   * - method
-     - GUI.Forms-only
      - ``list_view_property_entries``
      - unclassified (untested)
    * - method
@@ -1512,10 +1614,6 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 49 supp
    * - method
      - GUI.Forms-only
      - ``show_insertion_mark``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``sort_items``
      - supported
    * - method
      - GUI.Forms-only

@@ -1,97 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 970" width="1120" height="970" role="img" aria-label="One press and release in Windows Forms and GUI.Forms"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1120" height="970" fill="#ffffff"/>
-<text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">One primary press and release</text>
-<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#57606a" text-anchor="start" font-weight="400">Left: order emerges from Win32 messages per control window. Right: one specified order per window, same on every host.</text>
-<rect x="40" y="84" width="500" height="800" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.2"/>
-<text x="60" y="112" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#9a6700" text-anchor="start" font-weight="700">Windows Forms</text>
-<text x="60" y="131" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">typical; position of focus and capture varies by control class</text>
-<text x="60" y="164" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="600">press</text>
-<rect x="60" y="174" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="74" y="196" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">WM_LBUTTONDOWN queued for target control HWND</text>
-<rect x="60" y="214" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="74" y="236" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">DispatchMessage → that control&#x27;s WndProc</text>
-<rect x="60" y="254" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="74" y="276" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">focus: WM_KILLFOCUS / WM_SETFOCUS sent</text>
-<text x="506" y="276" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">nested WndProc calls</text>
-<rect x="60" y="294" width="460" height="34" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
-<text x="74" y="316" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">Enter  GotFocus  LostFocus  Leave</text>
-<text x="506" y="316" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">documented mouse order</text>
-<rect x="60" y="334" width="460" height="34" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
-<text x="74" y="356" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">Validating  Validated</text>
-<text x="506" y="356" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">cancel: later messages in flight</text>
-<rect x="60" y="374" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="74" y="396" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">capture set</text>
-<rect x="60" y="414" width="460" height="34" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
-<text x="74" y="436" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">MouseDown</text>
-<text x="60" y="476" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="600">release</text>
-<rect x="60" y="486" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="74" y="508" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">WM_LBUTTONUP → WndProc</text>
-<rect x="60" y="526" width="460" height="34" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
-<text x="74" y="548" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">Click</text>
-<text x="506" y="548" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">control still captured</text>
-<rect x="60" y="566" width="460" height="34" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
-<text x="74" y="588" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">MouseClick</text>
-<rect x="60" y="606" width="460" height="34" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
-<text x="74" y="628" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">MouseUp</text>
-<text x="506" y="628" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">last</text>
-<rect x="60" y="646" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="74" y="668" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">capture released → WM_CAPTURECHANGED</text>
-<text x="506" y="668" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">sent</text>
-<rect x="60" y="686" width="460" height="34" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
-<text x="74" y="708" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">MouseCaptureChanged</text>
-<text x="60" y="748" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="600">later</text>
-<rect x="60" y="758" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="74" y="780" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">WM_PAINT per HWND when queue is empty</text>
-<text x="506" y="780" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">OnPaintBackground, OnPaint</text>
-<rect x="580" y="84" width="500" height="800" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.2"/>
-<text x="600" y="112" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#0b57d0" text-anchor="start" font-weight="700">GUI.Forms</text>
-<text x="600" y="131" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">route_pointer; manifests/abi/interaction_order.json</text>
-<text x="600" y="164" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="600">press</text>
-<rect x="600" y="174" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="614" y="196" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">host normalises → dispatch_pointer</text>
-<text x="1046" y="196" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">queued if describing</text>
-<rect x="600" y="214" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="614" y="236" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">interaction state notes event</text>
-<text x="1046" y="236" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">state before events</text>
-<rect x="600" y="254" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="614" y="276" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">target: captured control, else hit test</text>
-<text x="1046" y="276" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">forces dirty layout</text>
-<rect x="600" y="294" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="316" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">pointer preview, root → target</text>
-<text x="1046" y="316" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">handled ends route</text>
-<rect x="600" y="334" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="614" y="356" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">request_focus: old control validates</text>
-<text x="1046" y="356" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">cancel consumes press</text>
-<rect x="600" y="374" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="396" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">old: LostFocus, Leave;  new: Enter, GotFocus</text>
-<text x="1046" y="396" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">old ends before new begins</text>
-<rect x="600" y="414" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="614" y="436" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">pressed set, pointer captured</text>
-<rect x="600" y="454" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="476" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">MouseDown</text>
-<text x="1046" y="476" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">then bubble to root</text>
-<text x="600" y="516" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="600">release</text>
-<rect x="600" y="526" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="614" y="548" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">pressed cleared, capture released</text>
-<text x="1046" y="548" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">before any handler</text>
-<rect x="600" y="566" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="588" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">pointer preview</text>
-<rect x="600" y="606" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="628" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">MouseUp</text>
-<text x="1046" y="628" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">suppress_click cancels rest</text>
-<rect x="600" y="646" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="668" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">Click</text>
-<text x="1046" y="668" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">control already released</text>
-<rect x="600" y="686" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="708" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">MouseClick</text>
-<rect x="600" y="726" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="748" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">activation: on_activate, clicked</text>
-<text x="1046" y="748" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">buttons</text>
-<rect x="600" y="766" width="460" height="34" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
-<text x="614" y="788" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">MouseCaptureChanged</text>
-<text x="600" y="828" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="600">after dispatch</text>
-<rect x="600" y="838" width="460" height="34" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="614" y="860" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">collect → settle → frame, if a mark owes one</text>
-<text x="1046" y="860" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">whole window, once</text>
-<text x="40" y="912" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Windows Forms column: Microsoft&#x27;s documented orders (mouse: MouseDown, Click, MouseClick, MouseUp; focus by mouse: Enter, GotFocus, LostFocus, Leave, Validating, Validated).</text>
-<text x="40" y="932" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">GUI.Forms column: physical events, then derived events, then activation. Focus order from SurfaceRoot::request_focus.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 726" width="680" height="726" font-family="Portsmouth, sans-serif" role="img" aria-label="One primary press: Windows Forms and GUI.Forms"><defs></defs><rect width="680" height="726" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">One primary press: Windows Forms and GUI.Forms</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Left: order emerges from Win32 messages per control window. Right: one specified</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">order per window, same on every host.</text>
+<rect x="20.0" y="98.0" width="312.0" height="548.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="32.0" y="124.0" font-size="16" fill="#9a6700" font-weight="700">Windows Forms</text>
+<text x="32.0" y="146.0" font-size="14" fill="#57606a">typical; position of focus and capture</text>
+<text x="32.0" y="164.0" font-size="14" fill="#57606a">varies by control class</text>
+<text x="32.0" y="188.0" font-size="14" fill="#57606a" font-weight="700">press</text>
+<rect x="32.0" y="200.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="42.0" y="218.0" font-size="14" fill="#1f2328">WM_LBUTTONDOWN queued for target</text>
+<text x="42.0" y="236.0" font-size="14" fill="#1f2328">control HWND</text>
+<rect x="32.0" y="252.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="42.0" y="270.0" font-size="14" fill="#1f2328">DispatchMessage → that control&#x27;s</text>
+<text x="42.0" y="288.0" font-size="14" fill="#1f2328">WndProc</text>
+<rect x="32.0" y="304.0" width="288.0" height="64.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="42.0" y="322.0" font-size="14" fill="#1f2328">focus: WM_KILLFOCUS / WM_SETFOCUS</text>
+<text x="42.0" y="340.0" font-size="14" fill="#1f2328">sent</text>
+<text x="42.0" y="358.0" font-size="14" fill="#57606a">nested WndProc calls</text>
+<rect x="32.0" y="374.0" width="288.0" height="64.0" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="42.0" y="392.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">Enter  GotFocus  LostFocus </text>
+<text x="42.0" y="410.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">Leave</text>
+<text x="42.0" y="428.0" font-size="14" fill="#57606a">documented mouse order</text>
+<rect x="32.0" y="444.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="42.0" y="462.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">Validating  Validated</text>
+<text x="42.0" y="480.0" font-size="14" fill="#57606a">cancel: later messages in flight</text>
+<rect x="32.0" y="496.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="42.0" y="514.0" font-size="14" fill="#1f2328">capture set</text>
+<rect x="32.0" y="530.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="42.0" y="548.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#9a6700" font-weight="700">MouseDown</text>
+<rect x="348.0" y="98.0" width="312.0" height="548.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="360.0" y="124.0" font-size="16" fill="#0b57d0" font-weight="700">GUI.Forms</text>
+<text x="360.0" y="146.0" font-size="14" fill="#57606a">route_pointer;</text>
+<text x="360.0" y="164.0" font-size="14" fill="#57606a">manifests/abi/interaction_order.json</text>
+<text x="360.0" y="188.0" font-size="14" fill="#57606a" font-weight="700">press</text>
+<rect x="360.0" y="200.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="370.0" y="218.0" font-size="14" fill="#1f2328">host normalizes → dispatch_pointer</text>
+<text x="370.0" y="236.0" font-size="14" fill="#57606a">queued if describing</text>
+<rect x="360.0" y="252.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="370.0" y="270.0" font-size="14" fill="#1f2328">interaction state notes event</text>
+<text x="370.0" y="288.0" font-size="14" fill="#57606a">state before events</text>
+<rect x="360.0" y="304.0" width="288.0" height="64.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="370.0" y="322.0" font-size="14" fill="#1f2328">target: captured control, else hit</text>
+<text x="370.0" y="340.0" font-size="14" fill="#1f2328">test</text>
+<text x="370.0" y="358.0" font-size="14" fill="#57606a">forces dirty layout</text>
+<rect x="360.0" y="374.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="392.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">pointer preview, root → target</text>
+<text x="370.0" y="410.0" font-size="14" fill="#57606a">handled ends route</text>
+<rect x="360.0" y="426.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="370.0" y="444.0" font-size="14" fill="#1f2328">request_focus: old control validates</text>
+<text x="370.0" y="462.0" font-size="14" fill="#57606a">cancel consumes press</text>
+<rect x="360.0" y="478.0" width="288.0" height="64.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="496.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">old: LostFocus, Leave;  new:</text>
+<text x="370.0" y="514.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">Enter, GotFocus</text>
+<text x="370.0" y="532.0" font-size="14" fill="#57606a">old ends before new begins</text>
+<rect x="360.0" y="548.0" width="288.0" height="28.0" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="370.0" y="566.0" font-size="14" fill="#1f2328">pressed set, pointer captured</text>
+<rect x="360.0" y="582.0" width="288.0" height="46.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="370.0" y="600.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#0b57d0" font-weight="700">MouseDown</text>
+<text x="370.0" y="618.0" font-size="14" fill="#57606a">then bubble to root</text>
+<text x="20.0" y="672.0" font-size="14" fill="#57606a">Windows Forms column: Microsoft&#x27;s documented orders (mouse: MouseDown, Click,</text>
+<text x="20.0" y="690.0" font-size="14" fill="#57606a">MouseClick, MouseUp; focus by mouse: Enter, GotFocus, LostFocus, Leave, Validating,</text>
+<text x="20.0" y="708.0" font-size="14" fill="#57606a">Validated).</text>
 </svg>

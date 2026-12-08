@@ -27,6 +27,23 @@ sweep_period : default ``std::chrono::microseconds(1'234'568)``
 effect_instance
     The sweep's effect instance: its counters and state checksum, for
     diagnostics and tests.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole control; `caption`, the line above the
+    plot; `plot`, the trace's field; `graticule`, its first line to its
+    last; and `indicator` (the trace) and `activity` (the sweep), both the
+    whole plot, where the effect draws.
+states
+    The published anatomy states, as fields: `normal`, `enabled` and
+    `disabled`, and `reduced_motion` while the surface's presentation asks
+    for reduced motion.
+
+Methods
+-------
+sweep_scope_property_entries
+    The property table of `SweepScope`: `RangeControl`'s entries, then its
+    own two, `caption` and `sweep_period`. A derived type joins its table
+    after it.
 
 See Also
 --------

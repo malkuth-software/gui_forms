@@ -1,10 +1,13 @@
-# Threading
+# GUI.Forms threading
 
 A GUI.Forms `Window` has one UI thread, and every retained object attached to
 it belongs to that thread. Background work is explicit: you start a
 `Worker`, it computes, and it hands immutable results back through the
-window's dispatcher. Nothing in the toolkit mutates a control from another
-thread, and the toolkit rejects attempts to do so instead of racing.
+window's GUI.Forms dispatcher. Nothing in GUI.Forms mutates a control from
+another thread, and GUI.Forms rejects attempts to do so instead of racing.
+Windows Forms checks cross-thread access only under the debugger
+(`CheckForIllegalCrossThreadCalls`); GUI.Forms checks every write to an
+attached control.
 
 ## The UI thread
 
@@ -14,12 +17,12 @@ returns whether the caller is on it; `verify_access()` throws when it is not.
 `Control::invoke_required()` reports whether dispatch to its owner is needed.
 A property write or mutation called from the wrong thread on a control attached to a window
 throws and increments `MetricsSnapshot::rejected_wrong_thread_operations`; it
-never partially applies. A control that belongs to no window has no UI thread
-yet and is not checked, so build a tree on one thread before you attach it.
+never partially applies. A control that belongs to no window has no UI
+thread and is not checked, so build a tree on one thread before you attach it.
 
 Native hosts drive the UI thread with their own event loop (AppKit's run
 loop, the Win32 message loop, the X11 event loop). The headless host used by
-tests pumps it explicitly. All of them drain the same renderer-free
+tests calls the entries itself. All of them drain the same renderer-free
 dispatcher.
 
 Two other kinds of thread hold interface state. A sub-surface's controls
@@ -28,15 +31,15 @@ belong to the sub-surface's own thread
 surface's producer is a thread of the program's
 ([GUI.Forms live surfaces and pacing](live-surfaces.md)).
 
-## The dispatcher
+## The GUI.Forms dispatcher
 
 `Window::begin_invoke(callback)` posts work to the UI thread from any thread
 and returns a `DispatchOperation`. `Control::begin_invoke` does the same but
 scopes the work to the control: if the control is detached or disposed before
-its turn, the work is cancelled. Posting through a control that is not
+its turn, the work is canceled. Posting through a control that is not
 attached to a window throws `std::logic_error`. Both wake the running host.
 
-The rules are deliberately simple:
+The rules:
 
 - One dispatch turn consumes one FIFO snapshot of the queue. Work posted by a
   callback waits for the next host turn; it never runs reentrantly inside the
@@ -55,11 +58,11 @@ A post reserves its place against the pending bound with one atomic count
 (a full queue refuses) and enters a lock-free queue (STXlib's batch queue).
 It asks the host for a wake only when it finds none already asked; a turn
 clears that flag before it takes work, so no work is left queued with no
-wake asked. Cancelling is one compare-exchange on the work's state, which
-the turn honours. Shutdown seals the queue: a racing post is refused or
-cancelled, never lost. The handoff is model-checked with GenMC under the
+wake asked. Canceling is one compare-exchange on the work's state, which
+the turn honors. Shutdown seals the queue: a racing post is refused or
+canceled, never lost. The handoff is model-checked with GenMC under the
 RC11 and IMM memory models: four scenarios pass and four broken variants
-fail (`tools/ic/model_checks.toml`). Windows Forms' `BeginInvoke` takes a
+fail ({src}`tools/ic/model_checks.toml`). Windows Forms' `BeginInvoke` takes a
 lock and posts a window message; Qt's `postEvent` takes a per-thread mutex.
 Where a host drains the queue in its loop is
 [GUI.Forms window loop](the-window-loop.md).
@@ -72,9 +75,9 @@ dispatcher shuts down first, the worker is woken with
 `DispatchCancelledError`. A worker call with no running host is rejected
 rather than left waiting forever.
 
-The one deadlock the toolkit does not hide: UI-thread code that blocks on a
+The one deadlock GUI.Forms does not hide: UI-thread code that blocks on a
 worker which is itself blocked in `invoke`. There is no reentrant pumping
-(`DoEvents`) to paper over it.
+(`DoEvents`) to hide it ([Nested loops](the-window-loop.md#nested-loops)).
 
 ## Timers
 
@@ -87,7 +90,7 @@ future callbacks synchronously. A `Timer` is not a background worker.
 
 ## Workers
 
-`gui_forms/threading.hpp` provides the cooperative worker utilities. They
+{src}`include/gui_forms/threading.hpp` provides the cooperative worker utilities. They
 live in the small static library `GUIForms::Threading`, which `Core`,
 `Application` and `Audio` all link. It is linked once into your program (or
 into the C ABI library), so there is exactly one implementation in a
@@ -101,23 +104,25 @@ process.
 
 `Worker(entry, context)`
 : Runs one named function `void(const CancellationFlag&, void*)` on one
-  pthread. The context is borrowed; declare it before the worker so it
+  STXlib thread (`stxlib::Thread`). The context is borrowed; declare it before the worker so it
   outlives cleanup. `request_cancel()` may be called from any thread while
   the worker lives; `join()` waits, publishes completion and rethrows the
   entry's exception once. Destruction requests cancellation and joins, so
-  work that never cooperates blocks destruction. A worker must never destroy
-  or join itself.
+  work that never cooperates blocks destruction. Join and destruction belong
+  to the creating thread: `join()` from the worker's own thread throws
+  `std::logic_error`, and destroying the worker there ends the process
+  through STXlib's requirement check.
 
 `AtomicThreadPool`
 : A synchronous batch pool with reused task storage. Small batches run on the
-  caller; larger batches claim index ranges atomically across pthread
-  workers. Tasks are `noexcept`, borrow their contexts and must not reenter
+  caller; larger batches claim index ranges atomically across the workers of
+  STXlib's `stxlib::AtomicPool`. Tasks are `noexcept`, borrow their contexts and must not reenter
   the pool.
 
-Workers use system pthreads on macOS and Linux and MSYS2 winpthreads on
-Windows. The Threading library is a static archive linked into your
-program, and on Windows the program links winpthreads statically, so no
-`libwinpthread-1.dll` is needed beside it.
+Every thread GUI.Forms starts, workers and pool workers included, is an
+STXlib thread, on every host. On Windows STXlib starts it with its own
+runtime, so no MinGW or winpthreads library ships beside the program
+([Built on STXlib](built-on-stxlib.md)).
 
 ## Pattern: compute off-thread, publish on-thread
 
@@ -151,7 +156,7 @@ The worker touches no control. It posts a callback carrying copies, and the
 callback runs on the UI thread in a later turn. If the label is disposed
 before then, the callback still runs but writing `text` on a disposed control
 is rejected; use `Control::begin_invoke` on the label instead to have the
-dispatcher drop the work automatically.
+dispatcher drop the work.
 
 ## BackgroundWorker
 
@@ -198,12 +203,7 @@ worker.run_worker_async(gf::BindingValue{std::int64_t{100}});
   threw (`error`, `error_message`), or `cancelled`.
 - `run_worker_async` throws `std::logic_error` while a run is busy. The
   destructor requests cancellation and waits for the work to return, so a
-  work function must never wait on the UI thread.
+  work function that waits on the UI thread deadlocks the destructor.
 
-## Audio
-
-`AudioClip::load_ogg(path, cancellation)` takes a worker's
-`const CancellationFlag&` directly, checks it between decode blocks and never
-publishes a partial clip. `examples/reference/audio_worker.cpp` shows an
-adapter that links only `GUIForms::Audio`, decodes on a worker and joins
-before reading the result.
+Decoding audio on a worker, with a `CancellationFlag` passed to
+`AudioClip::load_ogg`, is on [Audio](audio.md).

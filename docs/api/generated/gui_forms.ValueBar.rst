@@ -67,7 +67,7 @@ gui_forms::ValueBar
 
       **label** : ``std::string``, default empty
          The name shown at the bar's start, with the value at its end; empty
-         centres the value. It is localizable.
+         centers the value. It is localizable.
 
       **scrub_rate** : ``stxlib::Optional<double>``, default none
          Value units per logical unit of scrub travel, or none for the soft range
@@ -82,6 +82,8 @@ gui_forms::ValueBar
          held within the hard range. :cpp:func:`effective_soft_maximum <gui_forms::ValueBar::effective_soft_maximum>` is the high end.
 
       **effective_soft_maximum** : ``double``, read-only
+         The soft range's high end in force: :cpp:member:`soft_maximum <gui_forms::ValueBar::soft_maximum>`, else ``maximum``, held
+         within the hard range and never below :cpp:func:`effective_soft_minimum <gui_forms::ValueBar::effective_soft_minimum>`.
 
       **soft_proportion** : ``double``, read-only
          The value's proportion of the soft range, from 0 to 1: the fill's width.
@@ -123,13 +125,27 @@ gui_forms::ValueBar
          The arrows, at both ends in the field style; empty in the fill style.
 
       **increment_bounds** : ``Rect``, read-only
+         The increment arrow at the maximum's end of the track, at most 14 units
+         wide and at most half the track; at the left under right-to-left layout.
+         Empty in the fill style.
 
       **overrange_bounds** : ``Rect``, read-only
          The overrange marker at the end the value passed; empty within.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout: ``region``, the whole control; ``track``; ``fill`` (empty in the
+         field style); :cpp:member:`label <gui_forms::ValueBar::label>` (only when :cpp:member:`label <gui_forms::ValueBar::label>` is set) and ``value``, both the
+         content area; ``decrement_arrow`` and ``increment_arrow``, with their
+         ``decrement_glyph`` and ``increment_glyph`` in the same rectangles (empty in
+         the fill style); :cpp:func:`overrange <gui_forms::ValueBar::overrange>`, the marker; ``validation``, the track while
+         a typed text is refused; and ``focus``, the track.
 
       **states** : ``States``, read-only
+         The published anatomy states, as fields: ``normal``, ``hot`` (under the
+         pointer), ``enabled``, ``disabled``, ``focused`` and ``focus_visible``;
+         ``pressed`` and ``captured`` while the user scrubs (which clears ``normal``);
+         and ``invalid`` while :cpp:func:`edit_defect <gui_forms::ValueBar::edit_defect>` is not none.
 
    :Events:
 
@@ -152,7 +168,7 @@ gui_forms::ValueBar
       :widths: 35 65
 
       * - :cpp:func:`initialize_control_tree <gui_forms::ValueBar::initialize_control_tree>`
-        -  
+        - Creates the hidden inline editor, a borderless :cpp:class:`TextBox <gui_forms::TextBox>`, and commits its text when focus leaves it.
       * - :cpp:func:`begin_edit <gui_forms::ValueBar::begin_edit>`
         - Opens the inline editor with the formatted value selected; false while disabled or scrubbing.
       * - :cpp:func:`commit_edit <gui_forms::ValueBar::commit_edit>`
@@ -170,9 +186,9 @@ gui_forms::ValueBar
       * - :cpp:func:`copy_value <gui_forms::ValueBar::copy_value>`
         - Copies the value as text to the clipboard; false without the window's host services.
       * - :cpp:func:`paste_value <gui_forms::ValueBar::paste_value>`
-        -  
+        - Reads the clipboard's text and applies it as typed (:cpp:func:`apply_text <gui_forms::ValueBar::apply_text>`), clamped to the hard range; :cpp:func:`value_committed <gui_forms::ValueBar::value_committed>` follows when the value changes.
       * - :cpp:func:`value_bar_property_entries <gui_forms::ValueBar::value_bar_property_entries>`
-        -  
+        - The property table of :cpp:class:`ValueBar <gui_forms::ValueBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own nine, :cpp:member:`soft_minimum <gui_forms::ValueBar::soft_minimum>`, :cpp:member:`soft_maximum <gui_forms::ValueBar::soft_maximum>`, :cpp:member:`snap_step <gui_forms::ValueBar::snap_step>`, :cpp:member:`precision <gui_forms::ValueBar::precision>`, :cpp:member:`unit <gui_forms::ValueBar::unit>`, :cpp:member:`default_value <gui_forms::ValueBar::default_value>`, :cpp:member:`presentation <gui_forms::ValueBar::presentation>`, :cpp:member:`label <gui_forms::ValueBar::label>` and :cpp:member:`scrub_rate <gui_forms::ValueBar::scrub_rate>`.
 
    .. seealso::
 
@@ -211,7 +227,7 @@ gui_forms::ValueBar
    the inline editor is an edit while it is open. The parts are ``track``,
    ``fill``, ``label``, ``value``, the arrows and their glyphs, ``overrange``,
    ``validation`` and ``focus``. The label and value are painted twice,
-   clipped: over the track in their own colour and over the fill in the label
+   clipped: over the track in their own color and over the fill in the label
    part's ``fill-text-color``, so the text stays readable where the fill
    crosses it.
 
@@ -263,7 +279,7 @@ gui_forms::ValueBar
    .. cpp:member:: std::string label
 
       The name shown at the bar's start, with the value at its end; empty
-      centres the value. It is localizable.
+      centers the value. It is localizable.
 
    .. cpp:member:: stxlib::Optional<double> scrub_rate
 
@@ -281,6 +297,9 @@ gui_forms::ValueBar
       held within the hard range. :cpp:func:`effective_soft_maximum <gui_forms::ValueBar::effective_soft_maximum>` is the high end.
 
    .. cpp:function:: double effective_soft_maximum() const noexcept
+
+      The soft range's high end in force: :cpp:member:`soft_maximum <gui_forms::ValueBar::soft_maximum>`, else ``maximum``, held
+      within the hard range and never below :cpp:func:`effective_soft_minimum <gui_forms::ValueBar::effective_soft_minimum>`.
 
    .. cpp:function:: double soft_proportion() const noexcept
 
@@ -334,13 +353,30 @@ gui_forms::ValueBar
 
    .. cpp:function:: Rect increment_bounds() const noexcept
 
+      The increment arrow at the maximum's end of the track, at most 14 units
+      wide and at most half the track; at the left under right-to-left layout.
+      Empty in the fill style.
+
    .. cpp:function:: Rect overrange_bounds() const noexcept
 
       The overrange marker at the end the value passed; empty within.
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout: ``region``, the whole control; ``track``; ``fill`` (empty in the
+      field style); :cpp:member:`label <gui_forms::ValueBar::label>` (only when :cpp:member:`label <gui_forms::ValueBar::label>` is set) and ``value``, both the
+      content area; ``decrement_arrow`` and ``increment_arrow``, with their
+      ``decrement_glyph`` and ``increment_glyph`` in the same rectangles (empty in
+      the fill style); :cpp:func:`overrange <gui_forms::ValueBar::overrange>`, the marker; ``validation``, the track while
+      a typed text is refused; and ``focus``, the track.
+
    .. cpp:function:: States states() const
+
+      The published anatomy states, as fields: ``normal``, ``hot`` (under the
+      pointer), ``enabled``, ``disabled``, ``focused`` and ``focus_visible``;
+      ``pressed`` and ``captured`` while the user scrubs (which clears ``normal``);
+      and ``invalid`` while :cpp:func:`edit_defect <gui_forms::ValueBar::edit_defect>` is not none.
 
 
    .. rubric:: Events
@@ -356,6 +392,10 @@ gui_forms::ValueBar
    .. rubric:: Methods
 
    .. cpp:function:: void initialize_control_tree()
+
+      Creates the hidden inline editor, a borderless :cpp:class:`TextBox <gui_forms::TextBox>`, and commits
+      its text when focus leaves it. ``make_control`` calls it; do not call it
+      yourself.
 
    .. cpp:function:: bool begin_edit()
 
@@ -399,58 +439,137 @@ gui_forms::ValueBar
 
    .. cpp:function:: bool paste_value()
 
+      Reads the clipboard's text and applies it as typed (:cpp:func:`apply_text <gui_forms::ValueBar::apply_text>`),
+      clamped to the hard range; :cpp:func:`value_committed <gui_forms::ValueBar::value_committed>` follows when the value
+      changes. Returns true when the text parsed in :cpp:member:`unit <gui_forms::ValueBar::unit>`; false, changing
+      nothing, without the window's host services, without text on the
+      clipboard, or when the text does not parse.
+
    .. cpp:function:: static const std::array<PropertyEntry, value_bar_property_count>& value_bar_property_entries() noexcept
+
+      The property table of :cpp:class:`ValueBar <gui_forms::ValueBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own
+      nine, :cpp:member:`soft_minimum <gui_forms::ValueBar::soft_minimum>`, :cpp:member:`soft_maximum <gui_forms::ValueBar::soft_maximum>`, :cpp:member:`snap_step <gui_forms::ValueBar::snap_step>`, :cpp:member:`precision <gui_forms::ValueBar::precision>`, :cpp:member:`unit <gui_forms::ValueBar::unit>`,
+      :cpp:member:`default_value <gui_forms::ValueBar::default_value>`, :cpp:member:`presentation <gui_forms::ValueBar::presentation>`, :cpp:member:`label <gui_forms::ValueBar::label>` and :cpp:member:`scrub_rate <gui_forms::ValueBar::scrub_rate>`.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
+      Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
    .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
+      Overrides ``Control::on_key_preview``: The preview phase of the key route: called on each control from the root
+      down to the focused control before the focused control's ``on_key_down``
+      or ``on_key_up``. Setting ``handled`` ends the route. The base does nothing.
+
    .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
 
    .. cpp:function:: bool begin_keyboard_drag() override
 
+      Overrides ``Control::begin_keyboard_drag``: Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value_text) override
+
+      Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
+      automation sends to the control: press, select, increment, decrement,
+      expand, collapse, show_menu, set_value, close or focus. Return true when
+      it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
+      focusable attached control and refuses everything else.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 

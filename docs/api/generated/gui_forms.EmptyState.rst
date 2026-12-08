@@ -18,7 +18,7 @@ gui_forms::EmptyState
    .. gf-preview:: controls/empty_state
       :alt: A EmptyState as the stock specimen shows it, in the windows-professional theme.
 
-   The control draws a column centred in itself: the :cpp:member:`image <gui_forms::EmptyState::image>`, the :cpp:member:`title <gui_forms::EmptyState::title>`,
+   The control draws a column centered in itself: the :cpp:member:`image <gui_forms::EmptyState::image>`, the :cpp:member:`title <gui_forms::EmptyState::title>`,
    the :cpp:member:`description <gui_forms::EmptyState::description>` and the optional action control, each only when it has
    something to show. It draws no face of its own, so the container's ground
    shows through.
@@ -51,6 +51,11 @@ gui_forms::EmptyState
          parent throws ``std::logic_error``.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates
+         after layout, each empty when it has nothing to show: ``region``, the
+         client rectangle; ``icon``, the 48-unit picture; ``caption``, the title's
+         line; ``label``, the description's line; and ``content``, the action
+         control. They stack in that order, centered as one column.
 
    :Inherited:
 
@@ -63,7 +68,7 @@ gui_forms::EmptyState
       :widths: 35 65
 
       * - :cpp:func:`empty_state_property_entries <gui_forms::EmptyState::empty_state_property_entries>`
-        -  
+        - The property table of :cpp:class:`EmptyState <gui_forms::EmptyState>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`image <gui_forms::EmptyState::image>`, :cpp:member:`title <gui_forms::EmptyState::title>` and :cpp:member:`description <gui_forms::EmptyState::description>`.
 
    .. seealso::
 
@@ -73,7 +78,7 @@ gui_forms::EmptyState
    .. rubric:: Notes
 
    The parts take the theme's ``panel`` family. The title and the description
-   are single lines, centred; text wider than the control is clipped. The
+   are single lines, centered; text wider than the control is clipped. The
    control publishes the accessibility role ``group``, named by its title and
    described by its description, with the action inside it. It takes no focus
    or pointer input of its own.
@@ -126,31 +131,68 @@ gui_forms::EmptyState
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates
+      after layout, each empty when it has nothing to show: ``region``, the
+      client rectangle; ``icon``, the 48-unit picture; ``caption``, the title's
+      line; ``label``, the description's line; and ``content``, the action
+      control. They stack in that order, centered as one column.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: static const std::array<PropertyEntry, empty_state_property_count>& empty_state_property_entries() noexcept
+
+      The property table of :cpp:class:`EmptyState <gui_forms::EmptyState>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own
+      three, :cpp:member:`image <gui_forms::EmptyState::image>`, :cpp:member:`title <gui_forms::EmptyState::title>` and :cpp:member:`description <gui_forms::EmptyState::description>`.
 
 
    .. rubric:: Extension points
 
    .. cpp:function:: Size measure(Size available) override
 
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
+
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
+
    .. cpp:function:: bool hit_test_local(Point local_point) const override
+
+      Overrides ``Control::hit_test_local``: Override to refine which local points hit the control. The base version
+      accepts the whole client rectangle.
 
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
 
+      Overrides ``Control::publish_part_geometry``: Called by fill_part_geometry with ``geometry`` already sized to anatomy().parts.size() and every record reset to absent.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
+
+      Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
 
    .. cpp:member:: constexpr std::size_t empty_state_property_count
 

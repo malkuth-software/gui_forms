@@ -64,7 +64,7 @@ gui_forms::ColorDialog
       :widths: 35 65
 
       * - :cpp:func:`show_dialog <gui_forms::ColorDialog::show_dialog>`
-        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user chose a color, ``cancel`` when the user cancelled, ``none`` when the dialog could not be shown.
+        - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user chose a color, ``cancel`` when the user canceled, ``none`` when the dialog could not be shown.
       * - :cpp:func:`reset <gui_forms::ColorDialog::reset>`
         - Restores every setting to its default.
 
@@ -139,7 +139,7 @@ gui_forms::ColorDialog
    .. cpp:function:: DialogResult show_dialog(Window& owner)
 
       Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the
-      user chose a color, ``cancel`` when the user cancelled, ``none`` when
+      user chose a color, ``cancel`` when the user canceled, ``none`` when
       the dialog could not be shown. Throws ``std::logic_error`` for a disposed
       dialog, for one already showing, and off the window's UI thread.
 
@@ -149,7 +149,7 @@ gui_forms::ColorDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ColorDialog``. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 9 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ColorDialog``. Members declared here and by the counterpart: 6 supported, 6 deferred, 2 excluded, 0 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -167,39 +167,39 @@ Counterpart: ``ColorDialog``. Members declared here and by the counterpart: 5 su
    * - property
      - ``AllowFullOpen``
      - none
-     - unclassified (unmatched)
+     - deferred: The host color dialog request has no field for refusing the full picker.
    * - property
      - ``AnyColor``
      - none
-     - unclassified (unmatched)
+     - deferred: The host color dialog request has no field for the basic color set.
    * - property
      - ``Color``
      - none
-     - unclassified (unmatched)
+     - supported
    * - property
      - ``CustomColors``
      - none
-     - unclassified (unmatched)
+     - deferred: The host color dialog request has no field for custom colors.
    * - property
      - ``FullOpen``
      - none
-     - unclassified (unmatched)
+     - deferred: The host color dialog request has no field for opening the full picker.
    * - property
      - ``Instance``
      - none
-     - unclassified (unmatched)
+     - excluded: A Win32 module handle for dialog templates; the host draws its own dialog.
    * - property
      - ``Options``
      - none
-     - unclassified (unmatched)
+     - excluded: Win32 \`ChooseColor\` flags; the dialog's settings are typed properties.
    * - property
      - ``ShowHelp``
      - none
-     - unclassified (unmatched)
+     - deferred: Waits for a host help button, which no host dialog has.
    * - property
      - ``SolidColorOnly``
      - none
-     - unclassified (unmatched)
+     - deferred: The host color dialog request has no field for limiting the choice to solid colors.
    * - property
      - GUI.Forms-only
      - ``status``

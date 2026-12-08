@@ -25,7 +25,7 @@ gui_forms::NodeCanvas
    lies in view, at a level of detail chosen from the zoom with hysteresis:
    an overview of plain rectangles, silhouettes, compact nodes with ports, and
    full nodes with captions, port labels and the application's own body
-   drawing. Every colour, line and the grid come from the theme's canvas look
+   drawing. Every color, line and the grid come from the theme's canvas look
    (``canvas_look.hpp``, the ``node-canvas`` parts): a ``blue``, ``green`` or ``grey``
    class picks a grid variant. It is a GUI.Forms control; Windows Forms has no
    equivalent.
@@ -59,17 +59,29 @@ gui_forms::NodeCanvas
          the middle button, or Space with the primary button, pans.
 
       **zoom_range** : ``SceneZoomRange``, read-only
+         The zooms the view is held to (:cpp:class:`SceneZoomRange <gui_forms::SceneZoomRange>`): 1/64 to 8.
 
       **detail_level** : ``SceneDetailLevel``, read-only
          The level of detail the last frame painted.
 
       **detail_thresholds** : ``SceneDetailThresholds``
+         The zooms at which the level of detail changes (:cpp:class:`SceneDetailThresholds <gui_forms::SceneDetailThresholds>`:
+         silhouette at 0.1, compact at 0.3, full at 0.6, hysteresis 1.1). A level
+         is entered upward at its threshold and left downward only below the
+         threshold divided by the hysteresis, so a zoom resting near a threshold
+         does not flicker. :cpp:func:`set_detail_thresholds <gui_forms::NodeCanvas::set_detail_thresholds>` returns false, changing
+         nothing, for thresholds that do not ascend or a hysteresis under 1.
 
       **link_style** : ``NodeLinkStyle``
          ``soft`` curves leave and enter along each port's edge; ``routed`` links
          take the link router's obstacle-avoiding routes.
 
       **router_options** : ``LinkRouterOptions``
+         The link router's options (:cpp:class:`LinkRouterOptions <gui_forms::LinkRouterOptions>`) for the ``routed`` link
+         style: the clearance round nodes, the bend and crossing penalties, the
+         spacing of parallel links, and the soft style's corner radius and
+         flattening tolerance. :cpp:func:`set_router_options <gui_forms::NodeCanvas::set_router_options>` drops the cached routes and
+         routes again at the next paint.
 
       **snap_to_grid** : ``bool``
          Whether moves snap to the grid (on by default; Ctrl inverts it during a
@@ -91,6 +103,8 @@ gui_forms::NodeCanvas
          nodes it contains, or with Alt those it touches.
 
       **selected_link** : ``stxlib::Optional<LinkId>``, read-only
+         The selected link, or none. Selecting a link clears the node selection,
+         and selecting a node clears the link.
 
       **focused_node** : ``stxlib::Optional<NodeId>``
          The keyboard's current node.
@@ -99,13 +113,18 @@ gui_forms::NodeCanvas
          The current port inside the focused node, or none.
 
       **editing** : ``bool``, read-only
+         Whether an edit is open: an editor from the ``edit`` callback is hosted
+         over a node until :cpp:func:`end_edit <gui_forms::NodeCanvas::end_edit>`.
 
       **edited_node** : ``stxlib::Optional<NodeId>``, read-only
+         The node being edited, or none while no edit is open.
 
       **visible_nodes** : ``std::span<const std::uint32_t>``, read-only
          The node slots the last paint drew, in paint order.
 
       **gesture** : ``NodeCanvasGesture``, read-only
+         The pointer gesture in progress (:cpp:enum:`NodeCanvasGesture <gui_forms::NodeCanvasGesture>`): none, a move, a
+         link drag, a marquee, the knife or a pan. One runs at a time.
 
       **announcement** : ``std::string_view``, read-only
          The live region's current text.
@@ -116,10 +135,18 @@ gui_forms::NodeCanvas
          connections, cuts and suppressed clicks.
 
       **drag_statistics** : ``DragTrackerStatistics``, read-only
+         The counters of the canvas's drag engine (:cpp:class:`DragTrackerStatistics <gui_forms::DragTrackerStatistics>`),
+         which runs every move, link, marquee, knife and pan gesture; zeros
+         before the canvas made one.
 
       **node_index_statistics** : ``SpatialIndexStatistics``, read-only
+         The counters of the spatial index that finds nodes by area
+         (:cpp:class:`SpatialIndexStatistics <gui_forms::SpatialIndexStatistics>`). It is rebuilt when the graph's revision
+         changes and updated in place while a drag moves nodes.
 
       **link_index_statistics** : ``SpatialIndexStatistics``, read-only
+         The counters of the spatial index that finds links by area, as
+         :cpp:func:`node_index_statistics <gui_forms::NodeCanvas::node_index_statistics>`.
 
    :Events:
 
@@ -142,7 +169,7 @@ gui_forms::NodeCanvas
          and, after a link drag, the output it would connect to.
 
       **edit_ended** : ``Event<const NodeEditEnded&>``
-         Raised after an edit ends, with whether it was committed or cancelled.
+         Raised after an edit ends, with whether it was committed or canceled.
 
    :Inherited:
 
@@ -157,13 +184,13 @@ gui_forms::NodeCanvas
       * - :cpp:func:`refresh <gui_forms::NodeCanvas::refresh>`
         - Call after the application changed the graph (a load, an edit, an evaluation's lamps): drops stale selection and focus identities and repaints.
       * - :cpp:func:`zoom_about <gui_forms::NodeCanvas::zoom_about>`
-        -  
+        - ``zoom_about(point, factor)`` multiplies the zoom by a factor, keeping the world point under a local point where it is, held to :cpp:func:`zoom_range <gui_forms::NodeCanvas::zoom_range>`.
       * - :cpp:func:`pan_by <gui_forms::NodeCanvas::pan_by>`
-        -  
+        - ``pan_by(delta)`` moves the view by a distance in view units.
       * - :cpp:func:`frame_all <gui_forms::NodeCanvas::frame_all>`
-        -  
+        - Centers every live node in the canvas at the largest zoom in :cpp:func:`zoom_range <gui_forms::NodeCanvas::zoom_range>` that fits them with a 40-unit margin.
       * - :cpp:func:`frame_selection <gui_forms::NodeCanvas::frame_selection>`
-        -  
+        - As :cpp:func:`frame_all <gui_forms::NodeCanvas::frame_all>` for the selected nodes, with an 80-unit margin.
       * - :cpp:func:`reveal_node <gui_forms::NodeCanvas::reveal_node>`
         - Reveals the node (pans the least that shows it whole, if it fits).
       * - :cpp:func:`clear_grid_spacing <gui_forms::NodeCanvas::clear_grid_spacing>`
@@ -171,33 +198,33 @@ gui_forms::NodeCanvas
       * - :cpp:func:`grid_spacing <gui_forms::NodeCanvas::grid_spacing>`
         - The grid's spacing in world units, which is also the snap cell of a move: the canvas's own when set, else the theme's (16 in the GUI.Forms theme).
       * - :cpp:func:`canvas_look <gui_forms::NodeCanvas::canvas_look>`
-        - The theme's look the canvas paints from, resolved again only when its theme, colour scheme, contrast, classes or ``back_color`` change.
+        - The theme's look the canvas paints from, resolved again only when its theme, color scheme, contrast, classes or ``back_color`` change.
       * - :cpp:func:`link_flowing <gui_forms::NodeCanvas::link_flowing>`
         - Whether a link is marked flowing.
       * - :cpp:func:`selected <gui_forms::NodeCanvas::selected>`
-        -  
+        - Whether a node is selected; false for a stale identity.
       * - :cpp:func:`select_only <gui_forms::NodeCanvas::select_only>`
-        -  
+        - Makes a node the whole selection and the keyboard's current node, clearing the selected link; a stale identity clears the selection.
       * - :cpp:func:`add_to_selection <gui_forms::NodeCanvas::add_to_selection>`
-        -  
+        - Adds a live node that is not selected yet and makes it the keyboard's current node, clearing the selected link.
       * - :cpp:func:`toggle_selection <gui_forms::NodeCanvas::toggle_selection>`
-        -  
+        - Adds a node that is not selected, as :cpp:func:`add_to_selection <gui_forms::NodeCanvas::add_to_selection>`, or removes one that is.
       * - :cpp:func:`select_link <gui_forms::NodeCanvas::select_link>`
-        -  
+        - Selects a live link alone, clearing the node selection.
       * - :cpp:func:`clear_selection <gui_forms::NodeCanvas::clear_selection>`
-        -  
+        - Clears the node and link selection.
       * - :cpp:func:`select_all <gui_forms::NodeCanvas::select_all>`
-        -  
+        - Selects every live node and clears the selected link, as Ctrl+A does.
       * - :cpp:func:`select_in_rect <gui_forms::NodeCanvas::select_in_rect>`
         - Selects the live nodes ``mode`` matches in ``area`` (replacing the selection, or adding to it); returns how many it added.
       * - :cpp:func:`delete_selection <gui_forms::NodeCanvas::delete_selection>`
         - -- operations (each one undo step) --------------------------------------- Each refuses (returns false or nothing) without a graph, inside a callback, during a gesture or an edit.
       * - :cpp:func:`undo <gui_forms::NodeCanvas::undo>`
-        -  
+        - Undoes the graph's newest step and raises :cpp:func:`graph_edited <gui_forms::NodeCanvas::graph_edited>`.
       * - :cpp:func:`redo <gui_forms::NodeCanvas::redo>`
-        -  
+        - Redoes the graph's oldest undone step, under the same conditions as :cpp:func:`undo <gui_forms::NodeCanvas::undo>`.
       * - :cpp:func:`move_selection <gui_forms::NodeCanvas::move_selection>`
-        -  
+        - ``move_selection(delta)`` moves every selected node by a distance in world units as one undo step and raises :cpp:func:`graph_edited <gui_forms::NodeCanvas::graph_edited>`.
       * - :cpp:func:`cut_links <gui_forms::NodeCanvas::cut_links>`
         - Disconnects every link whose drawn path crosses the local segment from-to; returns how many it cut.
       * - :cpp:func:`connect_ports <gui_forms::NodeCanvas::connect_ports>`
@@ -219,11 +246,16 @@ gui_forms::NodeCanvas
       * - :cpp:func:`set_link_flowing <gui_forms::NodeCanvas::set_link_flowing>`
         - Marks a link as carrying data: while it is shown, the theme's flow marks travel along it (the link part's ``flow``), on the window's motion clock only while motion is neither reduced nor switched off.
 
+   .. seealso::
+
+      :cpp:class:`NodeGraph <gui_forms::NodeGraph>`
+         The model of nodes, ports and links the canvas draws and edits.
+
    .. rubric:: Notes
 
    A gesture is one undo step: a move drag, a detach and its reconnection, an
    edit from its opening to its commit. Escape during a gesture, or a
-   cancelled edit, rolls its changes back. The release that ends a drag is no
+   canceled edit, rolls its changes back. The release that ends a drag is no
    click, so a drag of several selected nodes keeps them selected; a press and
    release without a drag narrows the selection to the node clicked.
 
@@ -237,7 +269,7 @@ gui_forms::NodeCanvas
    Each node, port and link is an item of the theme's ``:item()`` rules: a
    node's ID is its key, a port's is ``<node key>.<port name>`` with the class
    ``socket-<socket type>``, and a link's is its key with its output's socket
-   class, so a theme can colour ports and links by data type. Keyboard focus
+   class, so a theme can color ports and links by data type. Keyboard focus
    is drawn as the theme's focus ring around the focused node or port.
 
    A subclass may override the protected raisers (``on_selection_changed``,
@@ -245,8 +277,8 @@ gui_forms::NodeCanvas
    ``on_palette_requested``, ``on_edit_ended``) and call the base, which raises
    the event; the C and C# class tables reach the same raisers.
 
-   Accessibility has no flow relations yet: an input port names its source in
-   its text.
+   The accessibility tree has no flow relations, so each input port names its
+   source in its text ("input Color, connected to Noise").
 
 
    .. rubric:: Construction
@@ -289,15 +321,24 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: SceneZoomRange zoom_range() const noexcept
 
+      The zooms the view is held to (:cpp:class:`SceneZoomRange <gui_forms::SceneZoomRange>`): 1/64 to 8.
+
    .. cpp:function:: SceneDetailLevel detail_level() const noexcept
 
       The level of detail the last frame painted.
 
    .. cpp:function:: const SceneDetailThresholds& detail_thresholds() const noexcept
 
+      The zooms at which the level of detail changes (:cpp:class:`SceneDetailThresholds <gui_forms::SceneDetailThresholds>`:
+      silhouette at 0.1, compact at 0.3, full at 0.6, hysteresis 1.1). A level
+      is entered upward at its threshold and left downward only below the
+      threshold divided by the hysteresis, so a zoom resting near a threshold
+      does not flicker. :cpp:func:`set_detail_thresholds <gui_forms::NodeCanvas::set_detail_thresholds>` returns false, changing
+      nothing, for thresholds that do not ascend or a hysteresis under 1.
+
    .. cpp:function:: bool set_detail_thresholds(const SceneDetailThresholds& thresholds)
 
-      False (no change) for thresholds that are not valid.
+      Sets :cpp:func:`detail_thresholds <gui_forms::NodeCanvas::detail_thresholds>`; see the property's description above.
 
    .. cpp:function:: NodeLinkStyle link_style() const noexcept
 
@@ -310,7 +351,15 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: const LinkRouterOptions& router_options() const noexcept
 
+      The link router's options (:cpp:class:`LinkRouterOptions <gui_forms::LinkRouterOptions>`) for the ``routed`` link
+      style: the clearance round nodes, the bend and crossing penalties, the
+      spacing of parallel links, and the soft style's corner radius and
+      flattening tolerance. :cpp:func:`set_router_options <gui_forms::NodeCanvas::set_router_options>` drops the cached routes and
+      routes again at the next paint.
+
    .. cpp:function:: void set_router_options(const LinkRouterOptions& options)
+
+      Sets :cpp:func:`router_options <gui_forms::NodeCanvas::router_options>`; see the property's description above.
 
    .. cpp:function:: bool snap_to_grid() const noexcept
 
@@ -342,6 +391,9 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: stxlib::Optional<LinkId> selected_link() const noexcept
 
+      The selected link, or none. Selecting a link clears the node selection,
+      and selecting a node clears the link.
+
    .. cpp:function:: stxlib::Optional<NodeId> focused_node() const noexcept
 
       The keyboard's current node.
@@ -356,13 +408,21 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: bool editing() const noexcept
 
+      Whether an edit is open: an editor from the ``edit`` callback is hosted
+      over a node until :cpp:func:`end_edit <gui_forms::NodeCanvas::end_edit>`.
+
    .. cpp:function:: stxlib::Optional<NodeId> edited_node() const noexcept
+
+      The node being edited, or none while no edit is open.
 
    .. cpp:function:: std::span<const std::uint32_t> visible_nodes() const& noexcept
 
       The node slots the last paint drew, in paint order.
 
    .. cpp:function:: NodeCanvasGesture gesture() const noexcept
+
+      The pointer gesture in progress (:cpp:enum:`NodeCanvasGesture <gui_forms::NodeCanvasGesture>`): none, a move, a
+      link drag, a marquee, the knife or a pan. One runs at a time.
 
    .. cpp:function:: std::string_view announcement() const& noexcept
 
@@ -376,9 +436,20 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: DragTrackerStatistics drag_statistics() const
 
+      The counters of the canvas's drag engine (:cpp:class:`DragTrackerStatistics <gui_forms::DragTrackerStatistics>`),
+      which runs every move, link, marquee, knife and pan gesture; zeros
+      before the canvas made one.
+
    .. cpp:function:: const SpatialIndexStatistics& node_index_statistics() const noexcept
 
+      The counters of the spatial index that finds nodes by area
+      (:cpp:class:`SpatialIndexStatistics <gui_forms::SpatialIndexStatistics>`). It is rebuilt when the graph's revision
+      changes and updated in place while a drag moves nodes.
+
    .. cpp:function:: const SpatialIndexStatistics& link_index_statistics() const noexcept
+
+      The counters of the spatial index that finds links by area, as
+      :cpp:func:`node_index_statistics <gui_forms::NodeCanvas::node_index_statistics>`.
 
 
    .. rubric:: Events
@@ -408,7 +479,7 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: Event<const NodeEditEnded&>& edit_ended() noexcept
 
-      Raised after an edit ends, with whether it was committed or cancelled.
+      Raised after an edit ends, with whether it was committed or canceled.
 
 
    .. rubric:: Methods
@@ -419,11 +490,26 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: void zoom_about(Point local, double factor)
 
+      ``zoom_about(point, factor)`` multiplies the zoom by a factor, keeping the
+      world point under a local point where it is, held to :cpp:func:`zoom_range <gui_forms::NodeCanvas::zoom_range>`. A
+      factor that is not finite and positive changes nothing. Raises
+      :cpp:func:`view_changed <gui_forms::NodeCanvas::view_changed>` when the view changes.
+
    .. cpp:function:: void pan_by(Point delta)
+
+      ``pan_by(delta)`` moves the view by a distance in view units. Raises
+      :cpp:func:`view_changed <gui_forms::NodeCanvas::view_changed>` when the view changes.
 
    .. cpp:function:: void frame_all()
 
+      Centers every live node in the canvas at the largest zoom in
+      :cpp:func:`zoom_range <gui_forms::NodeCanvas::zoom_range>` that fits them with a 40-unit margin. Nothing without a
+      graph or nodes. Home does the same.
+
    .. cpp:function:: void frame_selection()
+
+      As :cpp:func:`frame_all <gui_forms::NodeCanvas::frame_all>` for the selected nodes, with an 80-unit margin. F does
+      the same.
 
    .. cpp:function:: void reveal_node(NodeId node)
 
@@ -442,7 +528,7 @@ gui_forms::NodeCanvas
    .. cpp:function:: const CanvasLook& canvas_look()
 
       The theme's look the canvas paints from, resolved again only when its
-      theme, colour scheme, contrast, classes or ``back_color`` change.
+      theme, color scheme, contrast, classes or ``back_color`` change.
 
    .. cpp:function:: bool link_flowing(LinkId link) const noexcept
 
@@ -450,17 +536,38 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: bool selected(NodeId node) const noexcept
 
+      Whether a node is selected; false for a stale identity.
+
    .. cpp:function:: void select_only(NodeId node)
+
+      Makes a node the whole selection and the keyboard's current node,
+      clearing the selected link; a stale identity clears the selection.
+      Raises :cpp:func:`selection_changed <gui_forms::NodeCanvas::selection_changed>`.
 
    .. cpp:function:: void add_to_selection(NodeId node)
 
+      Adds a live node that is not selected yet and makes it the keyboard's
+      current node, clearing the selected link. Raises :cpp:func:`selection_changed <gui_forms::NodeCanvas::selection_changed>`.
+
    .. cpp:function:: void toggle_selection(NodeId node)
+
+      Adds a node that is not selected, as :cpp:func:`add_to_selection <gui_forms::NodeCanvas::add_to_selection>`, or removes one
+      that is. Raises :cpp:func:`selection_changed <gui_forms::NodeCanvas::selection_changed>`.
 
    .. cpp:function:: void select_link(LinkId link)
 
+      Selects a live link alone, clearing the node selection. Raises
+      :cpp:func:`selection_changed <gui_forms::NodeCanvas::selection_changed>`.
+
    .. cpp:function:: void clear_selection()
 
+      Clears the node and link selection. Raises :cpp:func:`selection_changed <gui_forms::NodeCanvas::selection_changed>` only
+      when something was selected.
+
    .. cpp:function:: void select_all()
+
+      Selects every live node and clears the selected link, as Ctrl+A does.
+      Raises :cpp:func:`selection_changed <gui_forms::NodeCanvas::selection_changed>`.
 
    .. cpp:function:: std::size_t select_in_rect(const WorldRect& area, SpatialQueryMode mode, bool add)
 
@@ -472,9 +579,21 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: bool undo()
 
+      Undoes the graph's newest step and raises :cpp:func:`graph_edited <gui_forms::NodeCanvas::graph_edited>`. Returns false,
+      changing nothing, without a graph, inside a callback, during a gesture
+      or an edit, or with nothing to undo.
+
    .. cpp:function:: bool redo()
 
+      Redoes the graph's oldest undone step, under the same conditions as
+      :cpp:func:`undo <gui_forms::NodeCanvas::undo>`.
+
    .. cpp:function:: bool move_selection(WorldPoint delta)
+
+      ``move_selection(delta)`` moves every selected node by a distance in world
+      units as one undo step and raises :cpp:func:`graph_edited <gui_forms::NodeCanvas::graph_edited>`. Returns false without
+      a selection or under the conditions of :cpp:func:`undo <gui_forms::NodeCanvas::undo>`, or when the graph refuses
+      the move (a node would pass the coordinate bound).
 
    .. cpp:function:: std::size_t cut_links(Point from, Point to)
 
@@ -529,15 +648,39 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 
+      Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
+      the final bounds and lays out children by ``dock`` and ``anchor``. A layout
+      container that places its own children calls ``arrange_self`` and
+      ``set_child_layout`` instead.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
+      what you draw and replays it in later frames until the control is
+      invalidated again, so draw the whole control each time; the rectangle
+      it passes is the whole local area. The base version draws nothing.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
+
+      Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
+      value and states. The base version reports only ``accessible_name`` and
+      ``accessible_description``.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+      Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
+      as list rows or tab headers, to assistive technology and automation. The
+      base returns none.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
+
+      Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
+      stable ID. The base returns false.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
@@ -545,31 +688,46 @@ gui_forms::NodeCanvas
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: virtual void on_selection_changed(const NodeCanvasSelection& arguments)
 
       *Protected.*
 
-      The raisers (per event): each base raises its event with ``arguments``.
+      Raises :cpp:func:`selection_changed <gui_forms::NodeCanvas::selection_changed>`. Override it to observe the change first and
+      call the base to keep the event. Like every raiser, it runs after the
+      change, outside the callbacks' scope, so it may use the canvas, detach
+      it or destroy it.
 
    .. cpp:function:: virtual void on_link_connected(const NodeLinkConnected& arguments)
 
       *Protected.*
 
+      Raises :cpp:func:`link_connected <gui_forms::NodeCanvas::link_connected>`; an override calls the base.
+
    .. cpp:function:: virtual void on_graph_edited(const NodeGraphEdited& arguments)
 
       *Protected.*
+
+      Raises :cpp:func:`graph_edited <gui_forms::NodeCanvas::graph_edited>`; an override calls the base.
 
    .. cpp:function:: virtual void on_view_changed(const SceneViewTransform& arguments)
 
       *Protected.*
 
+      Raises :cpp:func:`view_changed <gui_forms::NodeCanvas::view_changed>`; an override calls the base.
+
    .. cpp:function:: virtual void on_palette_requested(const NodePaletteRequest& arguments)
 
       *Protected.*
 
+      Raises :cpp:func:`palette_requested <gui_forms::NodeCanvas::palette_requested>`; an override calls the base.
+
    .. cpp:function:: virtual void on_edit_ended(const NodeEditEnded& arguments)
 
       *Protected.*
+
+      Raises :cpp:func:`edit_ended <gui_forms::NodeCanvas::edit_ended>`; an override calls the base.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
@@ -581,49 +739,93 @@ gui_forms::NodeCanvas
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
+      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
+      release, a move and a wheel turn the same way. Do the control's own
+      handling, then call the base, which raises the event to its
+      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
+      ``on_pointer_preview`` runs before it from the root down, and
+      ``on_pointer_bubble`` after it from the parent up.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
+      ``mouse_move``.
 
    .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
+      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
+      ``suppress_click`` to cancel the clicks and the activation that would
+      follow; ``handled`` only ends the route.
+
    .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
+      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
 
    .. cpp:function:: void on_mouse_leave() override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_leave``: Windows Forms' ``OnMouseLeave``. The base raises ``mouse_leave``.
+
    .. cpp:function:: void on_mouse_click(MouseEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_mouse_click``: Windows Forms' ``OnMouseClick``. The base raises ``mouse_click``.
 
    .. cpp:function:: void on_mouse_double_click(MouseEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_mouse_double_click``: Windows Forms' ``OnMouseDoubleClick``. The base raises ``mouse_double_click``.
+
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
       *Protected.*
+
+      Overrides ``Control::on_key_down``: Override to handle a key while this control has focus; ``on_key_up``
+      takes the release. Call the base first, which raises the event to its
+      subscribers, and skip a key they handled. Set ``handled`` to stop the key
+      bubbling and to keep it from accelerators, dialog keys and Tab
+      traversal. ``on_key_preview`` and ``on_key_bubble`` run around it.
 
    .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
 
       *Protected.*
 
+      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
+      ``suppress_key_press`` into ``handled``; a control's own handling runs after
+      the base call while ``handled`` is clear, and skips a key released by
+      deactivation.
+
    .. cpp:function:: void on_context_menu_requested(ContextMenuRequest& request) override
 
       *Protected.*
+
+      Overrides ``Control::on_context_menu_requested``: A context menu was asked for on this control (ContextMenuRequest), before the control's ContextMenuRequested subscribers. A control that shows its own menu sets ``request.handled``, which also stops the request reaching its ancestors. The base does nothing.
 
    .. cpp:function:: void on_detaching_from_window(SurfaceRoot& former_window) noexcept override
 
       *Protected.*
 
+      Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
+
    .. cpp:function:: void on_attached_to_window() override
 
       *Protected.*
+
+      Overrides ``Control::on_attached_to_window``: Override to acquire window resources when the control joins a window.
+      Parents are notified before children, after the whole subtree is bound;
+      throwing undoes the whole attachment.
 
    .. cpp:function:: bool on_ambient_frame(FrameTime now) override
 

@@ -188,17 +188,29 @@ gui_forms::BindingContext
 
       *Protected.*
 
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: void verify_dispose_thread() override
 
       *Protected.*
+
+      Overrides ``Component::verify_dispose_thread``: Called by ``dispose`` before anything changes; throw from an override to
+      refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
+      overrides it to require the window's UI thread and to refuse disposal
+      during an attach or detach notification.
 
    .. cpp:function:: void on_dispose() noexcept override
 
       *Protected.*
 
+      Overrides ``Component::on_dispose``: Override to release your own resources during ``dispose``. It runs after
+      every owned connection has been revoked, so no handler of this component
+      can run while it executes. It must not throw. Natural destruction does
+      not call it.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``BindingContext``. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 7 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``BindingContext``. Members declared here and by the counterpart: 11 supported, 0 deferred, 3 excluded, 0 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -216,11 +228,11 @@ Counterpart: ``BindingContext``. Members declared here and by the counterpart: 8
    * - property
      - ``IsReadOnly``
      - none
-     - unclassified (unmatched)
+     - excluded: A .NET collection flag that is always false; the context changes through \`add\`, \`remove\` and \`clear\`.
    * - property
      - ``this[]``
-     - none
-     - unclassified (unmatched)
+     - ``manager``
+     - supported
    * - event
      - ``CollectionChanged``
      - ``collection_changed``
@@ -231,16 +243,16 @@ Counterpart: ``BindingContext``. Members declared here and by the counterpart: 8
      - supported
    * - method
      - ``AddCore``
-     - none
-     - unclassified (unmatched)
+     - ``add``
+     - supported
    * - method
      - ``Clear``
      - ``clear``
      - supported
    * - method
      - ``ClearCore``
-     - none
-     - unclassified (unmatched)
+     - ``clear``
+     - supported
    * - method
      - ``Contains``
      - ``contains``
@@ -248,24 +260,20 @@ Counterpart: ``BindingContext``. Members declared here and by the counterpart: 8
    * - method
      - ``OnCollectionChanged``
      - none
-     - unclassified (hook)
+     - excluded: GUI.Forms raises \`collection_changed\` without an overridable raiser; subscribe to the event. The class tables (\`gf_abi_classes.h\`, \`GuiForms.Forms\`) let C and C# override only the raisers GUI.Forms declares.
    * - method
      - ``Remove``
      - ``remove``
      - supported
    * - method
      - ``RemoveCore``
-     - none
-     - unclassified (unmatched)
+     - ``remove``
+     - supported
    * - method
      - ``UpdateBinding``
      - none
-     - unclassified (unmatched)
+     - excluded: A \`Binding\` follows its own \`BindingSource\`'s \`CurrencyManager\`, so no binding moves between contexts.
    * - property
      - GUI.Forms-only
      - ``size``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``manager``
      - supported

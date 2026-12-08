@@ -48,7 +48,9 @@ show_week_numbers : default ``false``
     Whether each row of days has its week number: week 1 is the week that
     holds 1 January, and weeks start on `first_day_of_week`.
 first_day_of_week : default ``CalendarWeekday::sunday``
-    The weekday each row starts on.
+    The weekday each row starts on once written with a change; until then
+    the calendar follows the window's locale
+    (`effective_first_day_of_week`).
 calendar_dimensions : default 1 by 1
     How many months are shown, as columns by rows. A zero dimension or more
     than twelve months throws `std::out_of_range`.
@@ -58,7 +60,9 @@ scroll_change : default ``0``
 first_displayed_month
     The first day of the first month shown.
 format_provider
-    The month and day names and the date pattern of the "Today:" line.
+    The month and day names and the date pattern of the "Today:" line, once
+    written with a change; until then the calendar follows the window's
+    locale (`effective_format_provider`).
 font
     The font of the titles, names and days.
 bolded_dates
@@ -71,6 +75,25 @@ monthly_bolded_dates
     Days shown in bold every month: only their day counts.
 realized_days
     The days shown, with their parts and states.
+effective_first_day_of_week
+    The weekday each row starts on as shown: the window's locale's first day
+    while the calendar follows the host locale, else `first_day_of_week`. A
+    changed write of `first_day_of_week` stops following;
+    `follow_host_locale` resumes it.
+follows_host_locale
+    Whether both the format provider and the first day of the week follow
+    the window's locale (`Control::effective_locale`). True from
+    construction until `format_provider` or `first_day_of_week` is written
+    with a change.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, `face` and `focus`, the client rectangle;
+    `previous_arrow` and `previous_glyph` in the first month's title,
+    `next_arrow` and `next_glyph` in the last month's, each hot or pressed
+    under the pointer and disabled where the range allows no scrolling; and
+    `today_label`, the "Today:" line below the months, empty while
+    `show_today` is false. The days are an item system with their own parts
+    (`realized_days`).
 
 Events
 ------
@@ -88,6 +111,39 @@ scroll_months
     and `max_date`, and returns whether they changed.
 bolded
     Whether a day is shown in bold.
+add_bolded_date
+    Adds one date to `bolded_dates`, as Windows Forms' `AddBoldedDate`. An
+    invalid date throws `std::invalid_argument`.
+remove_bolded_date
+    Removes every entry of `bolded_dates` on the same day as the date, as
+    Windows Forms' `RemoveBoldedDate`. A date not in the list changes
+    nothing.
+remove_all_bolded_dates
+    Empties `bolded_dates`, as Windows Forms' `RemoveAllBoldedDates`.
+add_annually_bolded_date
+    Adds a date to `annually_bolded_dates`, as Windows Forms'
+    `AddAnnuallyBoldedDate`; only its month and day count. An invalid date
+    throws `std::invalid_argument`.
+remove_annually_bolded_date
+    Removes every entry of `annually_bolded_dates` with the date's month and
+    day, as Windows Forms' `RemoveAnnuallyBoldedDate`.
+remove_all_annually_bolded_dates
+    Empties `annually_bolded_dates`, as Windows Forms'
+    `RemoveAllAnnuallyBoldedDates`.
+add_monthly_bolded_date
+    Adds a date to `monthly_bolded_dates`, as Windows Forms'
+    `AddMonthlyBoldedDate`; only its day counts. An invalid date throws
+    `std::invalid_argument`.
+remove_monthly_bolded_date
+    Removes every entry of `monthly_bolded_dates` with the date's day, as
+    Windows Forms' `RemoveMonthlyBoldedDate`.
+remove_all_monthly_bolded_dates
+    Empties `monthly_bolded_dates`, as Windows Forms'
+    `RemoveAllMonthlyBoldedDates`.
+follow_host_locale
+    Makes the format provider and the first day of the week follow the
+    window's locale again, after a write of `format_provider` or
+    `first_day_of_week` stopped them. Does nothing while both follow.
 
 See Also
 --------
@@ -96,7 +152,7 @@ DateTimePicker : A date field with a drop-down calendar.
 Notes
 -----
 Dates are civil days: the time of day of a date the calendar takes is
-dropped. Days of the neighbouring months are not shown.
+dropped. Days of the neighboring months are not shown.
 
 Keys: the arrows move a day or a week, Page Up and Page Down a month, Home
 and End to the first and last day of the month; with Shift they extend the

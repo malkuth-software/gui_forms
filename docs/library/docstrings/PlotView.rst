@@ -34,7 +34,7 @@ crosshair : default ``false``
 handles
     The handles the user drags across the plot, as `PlotHandle` records:
     points, and vertical or horizontal lines, in the data coordinates of the
-    first axes. `set_handles` replaces them, cancelling a running handle
+    first axes. `set_handles` replaces them, canceling a running handle
     drag first; it throws `std::invalid_argument` and changes nothing for a
     non-finite position, a repeated ``id`` or more than
     `maximum_plot_handles`.
@@ -58,6 +58,20 @@ plot_bounds
     The plot rectangle, in local coordinates.
 live_host
     The `SubSurfaceHost` the plot draws on while `live`; null otherwise.
+table_row_count
+    The number of data rows `table_text` holds: each series' point count, at
+    most 1000, summed over the series.
+parts
+    The geometry of the published parts, as fields, in local coordinates
+    after layout: `region`, the whole control; `title`, empty while `title`
+    is; `plot`, the data rectangle; `x_axis` and `y_axis`, the first axes'
+    bands (drawn as one-unit lines along the plot's bottom and left edges);
+    `legend`, the union of its entries, empty while `show_legend` is false
+    or there are no entries; `crosshair`, the plot while `crosshair` is set;
+    and `focus`, the plot grown by 2 units on each side.
+states
+    The published anatomy states, as fields: `normal`, `enabled`,
+    `disabled`, `focused` and `focus_visible`.
 
 Events
 ------
@@ -75,7 +89,7 @@ legend_toggled
     Raised after a click on a legend entry, or `toggle_series`, changed a
     series' ``hidden``; it carries the series' position.
 handle_moved
-    Raised at each move of a dragged handle, and when a drag is cancelled
+    Raised at each move of a dragged handle, and when a drag is canceled
     (by Escape, a lost capture or the window's deactivation) with the handle
     back where it was.
 handle_committed
@@ -87,15 +101,16 @@ set_handle_position
     Moves a handle; false for an unknown ``id`` or a non-finite position.
     It raises nothing.
 handle_point
-    A handle's centre in local coordinates on the first axes, or none while
+    A handle's center in local coordinates on the first axes, or none while
     the plot is not laid out.
 x_range
     The visible range of the x axis at an index: the axis item's range until
-    a gesture, a fit or following moves it. `y_range` gives a y axis's.
+    a gesture, a fit or following moves it. An index past the last x axis
+    gives the default `plots::PlotRange`, 0 to 1.
 set_x_range
     Sets the visible range of an x axis; false, changing nothing, when the
-    axis does not exist or the range cannot be shown. `set_y_range` sets a
-    y axis's. Each raises `view_changed` for the first axes.
+    axis does not exist or the range cannot be shown. Setting the first x
+    axis raises `view_changed`.
 fit_view
     Fits the view to the visible series' data, and raises `view_changed`
     when it moved.
@@ -106,6 +121,17 @@ toggle_series
     raises `legend_toggled`, as a click on its legend entry does.
 clear_query
     Removes the query rectangle.
+y_range
+    The visible range of the y axis at an index: the axis item's range until
+    a gesture, a fit or following moves it. An index past the last y axis
+    gives the default `plots::PlotRange`, 0 to 1.
+set_y_range
+    Sets the visible range of a y axis; false, changing nothing, when the
+    axis does not exist or the range cannot be shown. Setting the first y
+    axis raises `view_changed`.
+plot_view_property_entries
+    The property table of `PlotView`: `Control`'s entries, then its own
+    five, `title`, `live`, `show_legend`, `show_grid` and `crosshair`.
 
 See Also
 --------

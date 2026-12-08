@@ -1,7 +1,7 @@
 # Repository tools
 
-The scripts and programs under `tools/` that a contributor runs. Commands run
-from the repository root. Each Python script prints its full options with
+This page lists the scripts and programs under `tools/` that a contributor
+runs. Commands run from the repository root. Each Python script prints its full options with
 `--help`.
 
 The shared CI tools and the checkers (`check_house_style.py`,
@@ -22,7 +22,7 @@ template_harness, checked out beside this repository at the commit
   member manifest `manifests/members.json` (`tools/member_manifest.py`): every
   control's properties, events and methods against Windows Forms, supported,
   deferred, excluded or unclassified; `--catalogue` reads the Windows
-  Forms catalogue in the notes repository again, `--runtime` dotnet/runtime's reference sources for
+  Forms catalog in the notes repository again, `--runtime` dotnet/runtime's reference sources for
   `Component` and `BackgroundWorker`, and `--check` fails when the manifest and the
   registry, schema or headers disagree.
   `python3 tools/control_registry.py check`
@@ -30,7 +30,7 @@ template_harness, checked out beside this repository at the commit
 
 `tools/winforms_divergences.py`
 : Checks `manifests/winforms-divergences.json`, the record of every difference
-  from a Windows Forms control's observable behaviour (each entry complete,
+  from a Windows Forms control's observable behavior (each entry complete,
   with its reason and decision), and `render` writes
   `docs/controls/generated/winforms-divergences.md`.
   `python3 tools/winforms_divergences.py check`
@@ -43,13 +43,6 @@ template_harness, checked out beside this repository at the commit
   regenerates into a temporary directory and fails if the committed output
   differs.
   `python3 tools/generate_library_docs.py --check`
-
-`tools/make_roadmap_svg.py`
-: Draws the chevron bar at the top of the [Roadmap](roadmap.md) page,
-  `docs/_static/roadmap.svg`, with the Portsmouth Rapids faces subset and
-  embedded. Edit its `STAGES` list and the matching section of the roadmap
-  page together, then commit the regenerated image.
-  `python3 tools/make_roadmap_svg.py`
 
 `tools/api_reference.py`
 : Extracts the exact declaration inventory `docs/reference/inventory.json`
@@ -78,8 +71,11 @@ template_harness, checked out beside this repository at the commit
   (`tools/check_member_views.py`): an inline accessor returning a view of a
   data member (`std::span`, `std::string_view`, `BorrowedSpan`,
   `BorrowedText`) is qualified `const&` and has a deleted `&&` overload.
-  The `house-style` CI job calls the harness's checker directly, so this
-  member-accessor rule runs only through the shim.
+  The shim then applies the termination rule for statics in `src/`
+  (`tools/check_exit_statics.py`), the tests' stable-ID literal rule
+  (`tools/check_stable_id_literals.py`, `tests/` paths only) and, run from
+  the repository root, the exception gates `catch-all` and `handlers` of
+  `tools/check_exception_edges.py`. The `house-style` job runs the shim.
   `python3 -B tools/check_lifetime_rules.py src/core`
 
 `tools/check_std_rules.py`
@@ -97,11 +93,10 @@ template_harness, checked out beside this repository at the commit
 : Counts the standard vocabulary at the C++ surface (`std::string`,
   `std::vector`, the ownership pointers, `std::optional`,
   `std::string_view`, `std::span`, qualified, in `include/gui_forms/` without
-  `c/`). It is a change report: std types in public signatures are fine
-  (owner, 2026-11-17, restated 2026-11-24; the STXlib shield keeps our std
-  on our side, and no public signature changes type for the census). The
-  baseline, `manifests/std_surface_census.json`, was set to the shipped 1.0
-  surface in 1.0.4. `check` fails when a count differs from it; `update`
+  `c/`). It is a change report: standard types in public signatures are
+  part of the API, and the census changes no signature. The baseline,
+  `manifests/std_surface_census.json`, records the public surface of the
+  current release. `check` fails when a count differs from it; `update`
   lowers it, and records a rise only with `--accept-rise`. The
   `house-style` job reports the result and never fails on it.
   `python3 -I tools/std_surface_census.py check`
@@ -111,8 +106,8 @@ template_harness, checked out beside this repository at the commit
   build tree of its own (`gui-forms-lifetime-lint` beside the plain tree),
   report-only: it prints the findings, marks the six known false positives
   (a pointer taken through a local `std::unique_ptr` that then moves into a
-  container) and always exits 0. The checkpoint verification runs it;
-  `--stx-prefix` links an stx package already built.
+  container) and always exits 0. `--stx-prefix` links an stx package
+  already built.
   `python3 -B tools/lifetime_lint.py --jobs 4 --stx-prefix <stx-package>`
 
 `tools/check_state_machines.py`
@@ -120,7 +115,8 @@ template_harness, checked out beside this repository at the commit
   `--build-dir`, it runs the compiler's switch warnings over a configured
   ninja tree. The `state-machine-gate` CI job
   (`.github/workflows/state-machines.yml`) runs it with `--gate`, which
-  fails on any F1 or F2. `--changed-from BASE` checks only the translation
+  fails on a switch with no default that is not in the compliant form, and
+  on a default that hides enumerators without a stated reason. `--changed-from BASE` checks only the translation
   units that the C and C++ changes since BASE can affect, and passes at once
   when there are none. The daily run checks the whole tree.
   `python3 -B tools/check_state_machines.py --root . --build-dir <tree> --gate --changed-from origin/main`
@@ -194,8 +190,7 @@ with the change that needs it.
 `tools/drawing_bridge.py`
 : Generates the System.Drawing facade's native bridge
   (`generated/facade-v1/System.Drawing.Common/DrawingBridge.g.cs`) from its
-  template, `tools/drawing_bridge/DrawingBridge.cs.in`, the retired facade
-  generator's bridge template. Both imports load the C ABI library,
+  template, `tools/drawing_bridge/DrawingBridge.cs.in`. Both imports load the C ABI library,
   `gui_forms_abi<GF_ABI_MAJOR>`, which holds the drawing ABI and its raster
   service. Edit the template, not the generated file.
   `python3 -B tools/drawing_bridge.py --check`
@@ -231,7 +226,7 @@ with the change that needs it.
 `tools/control_schema.py`, `tools/stock_anatomies.py`, `tools/stock_specimens.py`
 : Check and render the control schema (`manifests/control-schema.json`,
   written from a laid-out Gallery), and project it into the stock anatomy
-  table the core compiles and the stock specimen catalogue.
+  table the core compiles and the stock specimen catalog.
   `python3 tools/control_schema.py check`
   `python3 -B tools/stock_anatomies.py --check`
 
@@ -251,6 +246,11 @@ with the change that needs it.
   `manifests/host_trig_allowance.json` may only shrink.
   `python3 -B tools/host_trig_check.py check`
 
+## Source checkers
+
+The STXC checks ([STXC rules](../user/reliability-stxc.md)). The
+`house-style` job runs each that needs no build, with its unit tests.
+
 `tools/check_platform_headers.py`
 : Refuses an operating-system, window-system or platform-framework header
   (`windows.h`, `unistd.h`, `pthread.h`, X11, AppKit and the rest) anywhere
@@ -263,7 +263,7 @@ with the change that needs it.
 : The layering gate (STXC R5): refuses a reference that points up the layer
   table in `manifests/layers.toml` (the library layers, then the seven core
   areas presentation, theme, display, dispatcher, control, surface_root and
-  window), apart from its named exceptions E1 to E6. It counts `#include`
+  window), apart from its named exceptions ([Layer order](../user/layer-order.md)). It counts `#include`
   edges and type names, attributed through namespaces, from the source tree
   alone. The baseline, `manifests/layers_baseline.json`, may only shrink;
   `record --accept-rise "<reason>"` records a rise, and `report` also lists
@@ -294,12 +294,12 @@ runs inside every toolkit compile while the plugin is usable
 removes `const` and writes through the result at once, fails the compile.
 
 `tools/check_wait_rules.py`
-: The wait rule (STXC-CONC-W, redrafted 2026-11-29): every blocking wait can
-  be ended by its owner; lifetimes are structured (stop, then join); no
+: The wait rule (STXC-CONC-W): every blocking wait can be ended by the code
+  that started it; lifetimes are structured (stop, then join); no
   thread waits on its own waker; no raw blocking I/O call outside STXlib's
   I/O layer backends (a Loop's streams, or a BlockingEdge for an inherited
-  synchronous handle). It finds the primitives that block without an
-  owner's stop (synchronous `ReadFile`/`WriteFile`, `INFINITE` waits,
+  synchronous handle). It finds the primitives that block with no stop
+  from the code that started them (synchronous `ReadFile`/`WriteFile`, `INFINITE` waits,
   `GetOverlappedResult(..., TRUE)`, `FlushFileBuffers`, `ConnectNamedPipe`
   without `OVERLAPPED`, POSIX `read`/`write`/`recv`/`send`/`accept`/`connect`,
   `waitpid` without `WNOHANG`, pthread joins and waits, dispatch waits for
@@ -311,8 +311,9 @@ removes `const` and writes through the result at once, fails the compile.
   `python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools`
 
 `tools/check_abi_handles.py`
-: The ABI handle gate (the class of security audit H6, 2026-12-05): every
-  handle the stable C ABI hands a client is a generation-checked identity.
+: The ABI handle gate: every handle the stable C ABI hands a client is a
+  generation-checked identity, so a stale or forged handle is refused instead
+  of reaching freed memory.
   Every `void*` in `include/gui_forms/c/*.h` is classified (a client's
   pointer, a caller's buffer, or a token the library issues); no handle
   typedef is a pointer; every function in `src/abi` taking an issued token
@@ -321,16 +322,88 @@ removes `const` and writes through the result at once, fails the compile.
   `python3 -B tools/check_abi_handles.py`
 
 `tools/check_iteration_appends.py`
-: The iteration-append gate (the class of security audit H1, 2026-12-05):
-  no member list is changed while a loop holds an iterator into it. It
-  finds range-for and iterator loops over a member (`name_`) whose body
-  changes it, directly or through the class's own non-const methods,
-  transitively (H1: settle_dirty's walk of pending_local_damage_ reached
-  mark_present_again, which appended to it). A loop by position that
+: The iteration-append gate: no member list is changed while a loop holds
+  an iterator into it. It finds range-for and iterator loops over a member
+  (`name_`) whose body changes it, directly or through the class's own
+  non-const methods, transitively. A loop by position that
   re-reads the size and copies the element is the form for a list that
   grows while it is walked. `manifests/iteration_append_baseline.txt`
   holds the known safe sites, with reasons, and only shrinks.
   `python3 -B tools/check_iteration_appends.py --baseline manifests/iteration_append_baseline.txt src`
+
+`tools/check_globals.py`
+: The globals gate (STXC F4): every mutable global or static local is
+  atomic, a lock, `thread_local` and trivially destructible, a
+  `ProcessStatic`, `GUARDED_BY` a lock, or written only before threads start.
+  The allowance `tools/globals_allowance.txt` only shrinks.
+  `python3 -I tools/check_globals.py --root . --allowance tools/globals_allowance.txt src include`
+
+`tools/check_stxc_smells.py`
+: The STXC smell triggers: recursion bounds (E1), floating-point equality
+  (E2), a `new` not handed to an owner (E3), implicit one-argument
+  constructors (E5) and `dynamic_cast` (E6). Each finding is in its
+  baseline under `tools/stxc_smells/` with a verdict, or fails;
+  `--write-baseline` adds new findings as TODO, which still fails.
+  `python3 -B tools/check_stxc_smells.py`
+
+`tools/check_value_conversions.py`, `tools/check_property_ranges.py`
+: Property values convert through `type()` and `as_type(...)`; a kind-level
+  conversion outside the binding core needs its verdict in
+  `tools/value_conversion_verdicts.txt` (STXC H1). Every numeric or index
+  property declares its range (STXC H2).
+  `python3 -B tools/check_value_conversions.py`
+  `python3 -B tools/check_property_ranges.py`
+
+`tools/check_call_outs.py`
+: Application code runs only through the call-out primitive
+  (`include/gui_forms/event/call_out/call_out.hpp`); an overridable `Control`
+  handler is never called directly; a tail form sits in tail position. No
+  baseline: every raw site fails.
+  `python3 -B tools/check_call_outs.py`
+
+`tools/check_theme_asks.py`
+: Code under `src/controls/` and `src/core/control/` reads its look through
+  `gui_forms::product`, never `effective_theme()`; the allowance
+  `manifests/theme_ask_allowance.json` only shrinks.
+  `python3 -B tools/check_theme_asks.py check`
+
+`tools/check_exception_edges.py`
+: The exception gates: `catch-all` (STXC E4) and `handlers` (G-EXC-2) read
+  source, `graph` (G-EXC-1) reads the facts `tools/exception_graph/run.sh`
+  writes from a configured Linux tree; the edges are declared in
+  `tools/exception_edges.toml`. `.github/workflows/exception-graph.yml` runs
+  `graph`.
+  `python3 -B tools/check_exception_edges.py catch-all src`
+
+`tools/check_cert_tidy.py`, `tools/check_analyzer.py`, `tools/stxc_passes/`
+: The source gates over a built tree's compilation database: clang-tidy's
+  `cert-err33-c`, `cert-err58-cpp` and `bugprone-exception-escape`; the
+  path-sensitive analyzer against `tools/analyzer_baseline.txt` (STXC F6);
+  and the STXC passes, whose baselines in `tools/stxc_passes/baselines/`
+  only shrink ({src}`tools/stxc_passes/README.md`). CI runs them in shards
+  through `ci_build.py --gates-only` and judges them with
+  `tools/collect_source_gates.py`.
+  `python3 -B tools/ci_build.py --gates-only --gate tidy`
+  `python3 -B tools/stxc_passes/stxc_passes.py check --build <build>`
+
+`tools/opt_lint/opt_lint.py`
+: The optimization lint over a macOS arm64 build's objects: spills in
+  call-free innermost loops, constant reloads across an aliasing store, and
+  unwind code in `noexcept` functions, against the reviewed baseline
+  `tools/opt_lint/baseline.txt` ({src}`tools/opt_lint/README.md`).
+  `python3 -B tools/opt_lint/opt_lint.py run --build <build> --out <dir> --scope library`
+
+`tools/check_state_agreement.py`
+: Lists candidates where two facts that must agree are kept in step only
+  by statement order. A report: it exits 0 unless `--strict` is given.
+  `python3 -B tools/check_state_agreement.py src`
+
+`code_integrity_checker/check.py`
+: Lists references and storage shapes the source does not make evidently
+  safe; with `--gate` it fails on a candidate that no recognized guard
+  protects and no decision in `code_integrity_checker/reviews.json` covers,
+  and on a stale decision (`.github/workflows/code-integrity.yml`).
+  `python3 -B code_integrity_checker/check.py include src --gate`
 
 `tools/warning_baseline.py`
 : Counts the distinct warning sites per directory in a build's compiler
@@ -339,45 +412,28 @@ removes `const` and writes through the result at once, fails the compile.
 
 ## Migrations
 
-`tools/convert_form_to_xml.py`
-: Converts a form document in the old, CSS-like syntax, which the form
-  compiler no longer reads, to the XML form ([Forms](../user/forms.md)), in
-  place and keeping the `.form` extension. Property order, comments and
-  blank lines are kept, so the generated header does not change; a document
-  whose order XML cannot keep is refused. `--check` fails while a document
-  is still in the old syntax.
-  `python3 -B tools/convert_form_to_xml.py forms/main.form`
-
-`tools/verify_form_conversion.py`
-: Proves a conversion: compiles each form of a configured Ninja tree twice,
-  the old document with the form compiler of a build at the base commit and
-  the converted one with the current compiler, and compares the two headers
-  byte for byte.
-  `python3 -B tools/verify_form_conversion.py --build-dir <build> --old-bin-dir <old-build>/bin --base <commit>`
-
 `tools/flatten_control_headers.py`
-: Moved the control headers to `include/gui_forms/controls/<name>.hpp`;
-  `check` fails on any remaining old include spelling, and
-  `tools/control_header_moves.json` lists the moves for consumers.
+: `check` fails on an include of a control header outside
+  `include/gui_forms/controls/<name>.hpp`; `tools/control_header_moves.json`
+  maps the old paths for consumers.
   `python3 -B tools/flatten_control_headers.py check`
 
 `tools/migrate_right_to_left.py`
-: Rewrites the retired `layout_direction` spelling to `right_to_left`.
+: Rewrites the `layout_direction` spelling to `right_to_left`.
   `python3 -B tools/migrate_right_to_left.py --write src/`
 
 `tools/restructure/r1_move.py`
-: Made R1 of the 1.1 restructure: moved the presenting half of the window
-  folders to `src/core/surface_root/` and `src/core/presentation/` (and their
-  public headers to `include/gui_forms/presentation/` and
-  `include/gui_forms/surface_root/`), split the five mixed window sources at
-  their column-0 definitions without editing a body, and rewrote includes,
-  CMake source lists and path-keyed baselines here and in the consumers. No
-  forwarding headers remain at the old public paths. A second `apply`
+: Moves the presenting half of the window folders to
+  `src/core/surface_root/` and `src/core/presentation/` (public headers to
+  `include/gui_forms/presentation/` and `include/gui_forms/surface_root/`)
+  and rewrites includes, CMake source lists and path-keyed baselines, here
+  and in a consumer's tree. No forwarding headers exist at the old public
+  paths, so a consumer runs it over its own sources. A second `apply`
   changes nothing; its tests are `tools/restructure/test_r1_move.py`.
   `python3 -B tools/restructure/r1_move.py --dry-run`
 
 `tools/relocate_colours.py`
-: Moves colours written in form documents into a theme sheet.
+: Moves colors written in form documents into a theme sheet.
   `python3 -B tools/relocate_colours.py --sheet themes/app/app.theme.css --no-dark forms/main.form`
 
 ## Build, install and packaging
@@ -415,7 +471,7 @@ removes `const` and writes through the result at once, fails the compile.
 
 `tools/abi_tsan.py`
 : Builds the ThreadSanitizer tree for the C ABI's thread promises and the
-  event stack; see [ThreadSanitizer](../building/index.md#threadsanitizer).
+  event stack; see [ThreadSanitizer](../building/sanitized-builds.md#threadsanitizer).
   `python3 -B tools/abi_tsan.py --jobs 4`
 
 `tools/build_sdk.py`, `tools/package_sdk.py`
@@ -530,16 +586,16 @@ gui_forms_devkit's `programs/tools/package_programs.py`
 
 `tools/mcp_client.py`
 : A small MCP client over a program's standard input and output: it starts a
-  GUI.Forms program with `--mcp-fcfs`, says initialize and calls the automation's
-  tools (`snapshot`, `act`, `pointer`, `keyboard`, `capture`, ...). The
-  contention fuzzer drives programs with it. `close` sends a hard
+  GUI.Forms program with `--mcp-fcfs`, sends `initialize` and calls the
+  automation's tools (`snapshot`, `act`, `pointer`, `keyboard`, `capture`,
+  ...). gui_forms_tests' contention fuzzer drives programs with it. `close` sends a hard
   `disconnect` before it closes the program's input, which alone ends only
   the stdio session. A program can also run a script
   of the same calls by itself: `--mcp-script <file.jsonl>`.
 
 `tools/check_mcp_launch.py`
 : Starts each program it is given with `--mcp-fcfs` and checks that it answers
-  initialize and `tools/list`, then exits after a hard `disconnect`. One line per
+  `initialize` and `tools/list`, then exits after a hard `disconnect`. One line per
   program; exit status 1 when any fails. gui_forms_devkit's package smoke runs
   it on every packaged program, and `examples/reference` on `collection_gallery`.
   It needs a window server (`xvfb-run` on Linux CI).
@@ -547,7 +603,7 @@ gui_forms_devkit's `programs/tools/package_programs.py`
 
 `tools/run_windows_wine_smoke.sh`, `tools/run_windows_gallery_text_smoke.sh`, `tools/run_windows_gallery_services_smoke.sh`
 : Run a Windows build of the gallery under Wine with an automation script and assert
-  on the structured log; see [Windows builds and Wine](../building/index.md#windows-builds-and-wine).
+  on the structured log; see [Windows builds from a Mac and under Wine](../building/windows-builds.md#from-a-mac-and-under-wine).
   They need `wine` (`WINE_BINARY`, default `/opt/homebrew/bin/wine`) and
   `rg`. The plain and text smokes accept `GUI_FORMS_EVIDENCE_DIR` to redirect
   their logs and captures.
@@ -577,21 +633,17 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   `python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx=../stx stxlib=../stxlib`
 
 `tools/integrity_counts.py`
-: Counts audit findings found, fixed and declined, by source and severity,
-  for the high-integrity report (owner, 2026-11-16). It reads only records:
-  the audit folders' findings and decline sections, the queue entries, and
-  the commit messages of the named histories, and resolves the coders' short
-  forms (`02-F7`, `F1 to F5`) against the last full finding ID in the same
-  record. Each finding is traceable to its IDs, commits and queue entries;
-  `--markdown` and `--json` write the other forms. The audit folders live
-  outside the repository, so every path is an argument.
+: Counts the findings in a set of review records, by source and severity,
+  each traced to its finding IDs and commits; `--markdown` and `--json`
+  write the other forms. The records live outside the repository, so every
+  path is an argument.
   `python3 -B tools/integrity_counts.py --audit <audit folder> --queue <queue> --repo gui_forms=.@HEAD --repo stx=../stx@<pin>`
 
 `tools/factory_bundle_sizes.py`
 : Prints the factory bundle's sizes and character coverage for
   [Factory bundle](../user/factory-bundle.md): the faces the font pack
   embeds, its groups, each face's bytes and covered characters (it needs
-  fontTools), and the installed licence files. `--pack` also reads a built
+  fontTools), and the installed license files. `--pack` also reads a built
   pack's coded group sizes.
   `python3 -B tools/factory_bundle_sizes.py --pack <build>/generated/bundled_fonts/bundled_fonts.fpk`
 
@@ -606,12 +658,12 @@ gui_forms_devkit's `programs/tools/package_programs.py`
 `tools/profile_cache.py`
 : The toolkit half of the Linux hot-path profile: builds GUI.Forms at
   Release with frame pointers and line tables (shipped arithmetic, no
-  link-time optimisation) in `.build/native-<platform>/gui-forms-profile`,
+  link-time optimization) in `.build/native-<platform>/gui-forms-profile`,
   packs it as a `profile` test cache, and runs gui_forms_tests'
   `tools/profile_hot_paths.py`, which builds the recorded workloads against
   it, samples them under `perf record` and lists every function's share of
   the samples. The workloads, the profiler and its weekly workflow
-  (`profile-linux.yml`) are in gui_forms_tests since 2026-11-22.
+  (`profile-linux.yml`) are in gui_forms_tests.
   `python3 -B tools/profile_cache.py --tests-checkout ../gui_forms_tests --jobs 4`
 
 `tools/linux_vm/`

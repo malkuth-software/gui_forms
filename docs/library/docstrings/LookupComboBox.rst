@@ -45,6 +45,12 @@ filtered_rows
     The rows the open list shows, as indices into `rows`, in order.
 highlighted
     The highlighted position in `filtered_rows`, or none.
+parts
+    The box's parts and where they lie, in local coordinates after layout:
+    ``region``; ``well``, the field's ground; ``label``, the shown text;
+    ``actuator``, the drop-down button; ``glyph``, the button's arrow; and
+    ``focus``, over the well, present only while the box has focus or its
+    list is open.
 
 Events
 ------
@@ -61,6 +67,11 @@ open_drop_down
     Opens the list.
 close_drop_down
     Closes the list without choosing.
+lookup_combo_box_property_entries
+    The property table of `LookupComboBox`: `Control`'s entries, then its
+    own three (`selected_key`, `display_column` and `max_drop_down_rows`).
+    `selected_key` carries `selected_key_changed`, so a binding through the
+    table follows it. `property_table` returns the table.
 
 See Also
 --------
