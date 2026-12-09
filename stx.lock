@@ -84,6 +84,8 @@
 # (2026-12-08): stx#26 (Windows on windows-msvc and STXlib's own runtime, no
 # MSYS2) with its follow-ups, the pinned LLVM 23.1.7, vecscan and stx_json,
 # on STXlib main 5dfda25.
+# 98cf33b is a61eb5b with harness.lock at template_harness main and STXlib 673af7c
+# (5dfda25 with its harness.lock moved).
 [stx]
 repository = "malkuth-software/stx"
-commit = "a61eb5b4a92bea62a2204aff48013ba02244b125"
+commit = "98cf33beee5408b5299a9ba151c7d3eaf60066b8"
