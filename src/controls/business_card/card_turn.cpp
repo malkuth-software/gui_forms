@@ -1,4 +1,5 @@
 #include "card_turn.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -106,8 +107,8 @@ bool face_fits(const CardFaceView& face) noexcept {
 std::array<double, 4> sample_face(const CardFaceView& face, double u, double v) noexcept {
     const double x = std::clamp(u * face.width - 0.5, 0.0, static_cast<double>(face.width - 1U));
     const double y = std::clamp(v * face.height - 0.5, 0.0, static_cast<double>(face.height - 1U));
-    const std::uint32_t x0 = static_cast<std::uint32_t>(x);
-    const std::uint32_t y0 = static_cast<std::uint32_t>(y);
+    const std::uint32_t x0 = gui_forms::detail::saturating_cast<std::uint32_t>(x);
+    const std::uint32_t y0 = gui_forms::detail::saturating_cast<std::uint32_t>(y);
     const std::uint32_t x1 = std::min(x0 + 1U, face.width - 1U);
     const std::uint32_t y1 = std::min(y0 + 1U, face.height - 1U);
     const double across = x - static_cast<double>(x0);
@@ -232,10 +233,13 @@ bool draw_turned_card(const CardFaceView& front, const CardFaceView& back, const
     const double last_y = std::ceil(covered.bottom() * scale) + 1.0;
     const double width_limit = static_cast<double>(destination.extent.width);
     const double height_limit = static_cast<double>(destination.extent.height);
-    const std::uint32_t x_begin = static_cast<std::uint32_t>(std::clamp(first_x, 0.0, width_limit));
-    const std::uint32_t y_begin = static_cast<std::uint32_t>(std::clamp(first_y, 0.0, height_limit));
-    const std::uint32_t x_end = static_cast<std::uint32_t>(std::clamp(last_x, 0.0, width_limit));
-    const std::uint32_t y_end = static_cast<std::uint32_t>(std::clamp(last_y, 0.0, height_limit));
+    const std::uint32_t x_begin =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(first_x, 0.0, width_limit));
+    const std::uint32_t y_begin =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(first_y, 0.0, height_limit));
+    const std::uint32_t x_end = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(last_x, 0.0, width_limit));
+    const std::uint32_t y_end =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(last_y, 0.0, height_limit));
 
     for (std::uint32_t y = y_begin; y < y_end; ++y) {
         std::uint8_t* const line = destination.pixels.data() + static_cast<std::size_t>(y) * destination.row_bytes;

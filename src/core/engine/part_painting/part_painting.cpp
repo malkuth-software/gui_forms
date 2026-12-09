@@ -1,4 +1,5 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
@@ -214,8 +215,8 @@ bool paint_dotted_ring(Painter& painter, Rect ring, double width, Color colour) 
     const double across_dots = std::ceil(across / pitch);
     const double down_dots = std::ceil(down / pitch);
     if (!(across_dots <= maximum_dots_per_side) || !(down_dots <= maximum_dots_per_side)) return false;
-    const std::size_t across_count = static_cast<std::size_t>(across_dots);
-    const std::size_t down_count = static_cast<std::size_t>(down_dots);
+    const std::size_t across_count = gui_forms::detail::saturating_cast<std::size_t>(across_dots);
+    const std::size_t down_count = gui_forms::detail::saturating_cast<std::size_t>(down_dots);
     const double left = ring.x - half;
     const double top = ring.y - half;
     const double right = left + across;
@@ -284,7 +285,7 @@ void fill_arrow(Painter& painter, Rect bounds, PartMark direction, Color color) 
     const double half = std::min(std::floor(side * 0.5), maximum_arrow_strips);
     const double centre_x = std::floor(bounds.x + bounds.width * 0.5);
     const double centre_y = std::floor(bounds.y + bounds.height * 0.5);
-    const std::int32_t rows = static_cast<std::int32_t>(half);
+    const std::int32_t rows = gui_forms::detail::saturating_cast<std::int32_t>(half);
     const double middle_row = std::floor(half * 0.5);
     switch (direction) {
     case PartMark::arrow_down:
@@ -1715,7 +1716,8 @@ bool paint_light_plane_part(Painter& painter, const Control& control, const Part
     if (!(device_width >= 1.0 && device_height >= 1.0 && device_width <= largest && device_height <= largest)) {
         return false;
     }
-    const DeviceExtent extent{static_cast<std::uint32_t>(device_width), static_cast<std::uint32_t>(device_height)};
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(device_width),
+                              gui_forms::detail::saturating_cast<std::uint32_t>(device_height)};
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
     engine_light::LightPlaneRaster* const kept = (*services).recording_light_raster(control, part_name);
     if (kept == nullptr) return false;

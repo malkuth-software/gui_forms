@@ -1,4 +1,5 @@
 #include "gui_forms/controls/metrics_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -48,7 +49,7 @@ std::string MetricsView::metrics_text() const {
          << metrics.display_chunks_reused << " chunks reused · "
          << metrics.input_events << " inputs · "
          << metrics.focus_scope_depth << " focus scopes · damage "
-         << static_cast<unsigned long long>(std::round(metrics.painted_damage_area))
+         << gui_forms::detail::saturating_cast<unsigned long long>(std::round(metrics.painted_damage_area))
          << " px";
     return text.str();
 }
@@ -77,7 +78,7 @@ std::string MetricsView::frame_text() const {
     append_count(text, drawn.by_call_items, " by call · ");
     append_count(text, drawn.window_chunk_commands, " window commands · ");
     append_count(text, drawn.hidden_items, " hidden (");
-    append_count(text, static_cast<std::uint64_t>(std::round(drawn.hidden_area)), " px) · ");
+    append_count(text, gui_forms::detail::saturating_cast<std::uint64_t>(std::round(drawn.hidden_area)), " px) · ");
     append_count(text, drawn.levels, " levels · ");
     append_count(text, drawn.runs_to_workers, " on workers · ");
     append_count(text, drawn.dropped_items, " dropped");

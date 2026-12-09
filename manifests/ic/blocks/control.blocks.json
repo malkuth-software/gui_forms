@@ -25,12 +25,12 @@
           "name": "incoming",
           "type": "Size",
           "bounded_by": [
-            "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height)"
+            "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height)"
           ]
         }
       ],
       "requires": [
-        "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height)"
+        "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height)"
       ],
       "fails": [],
       "returns": {}
@@ -39,7 +39,7 @@
       "name": "gui_forms.control.minimum_size_write.misuse.minimum_size",
       "mode": "misuse",
       "call": "minimum_size",
-      "violates": "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height)",
+      "violates": "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height)",
       "expect": {
         "kind": "failure",
         "failure": "invalid_argument"
@@ -63,12 +63,12 @@
           "name": "incoming",
           "type": "Size",
           "bounded_by": [
-            "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height)"
+            "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height)"
           ]
         }
       ],
       "requires": [
-        "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height)"
+        "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height)"
       ],
       "fails": [],
       "returns": {}
@@ -77,7 +77,7 @@
       "name": "gui_forms.control.maximum_size_write.misuse.maximum_size",
       "mode": "misuse",
       "call": "maximum_size",
-      "violates": "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height)",
+      "violates": "finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height)",
       "expect": {
         "kind": "failure",
         "failure": "invalid_argument"

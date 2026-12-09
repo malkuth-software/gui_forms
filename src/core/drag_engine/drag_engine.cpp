@@ -3,6 +3,7 @@
 
 #include "drag_engine.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
@@ -917,8 +918,8 @@ bool DragEngine::sample_drop_zones(Rect area, Size cell, std::span<std::int32_t>
     // The map is a diagnostic: refuse anything past a million cells rather
     // than overflow the count.
     if (column_count * row_count > 1.0e6) return false;
-    const std::size_t columns = static_cast<std::size_t>(column_count);
-    const std::size_t rows = static_cast<std::size_t>(row_count);
+    const std::size_t columns = gui_forms::detail::saturating_cast<std::size_t>(column_count);
+    const std::size_t rows = gui_forms::detail::saturating_cast<std::size_t>(row_count);
     if (columns * rows != out.size()) return false;
     for (std::size_t row = 0U; row < rows; ++row) {
         for (std::size_t column = 0U; column < columns; ++column) {

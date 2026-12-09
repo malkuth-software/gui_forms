@@ -1,4 +1,5 @@
 #include "gui_forms/docking/dock_frames/dock_frames.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../dock_layout/dock_layout_internal.hpp"
 
@@ -62,7 +63,7 @@ void collect_frames(const DockLayout& layout, std::vector<PlannedFrame>& out) {
 [[nodiscard]] std::size_t icons_per_row(Size area, const DockFrameMetrics& metrics) noexcept {
     if (!(metrics.icon_width > 0.0) || !(area.width > 0.0)) return 1U;
     const double fitting = std::floor(area.width / metrics.icon_width);
-    const std::size_t count = fitting < 1.0 ? 1U : static_cast<std::size_t>(fitting);
+    const std::size_t count = fitting < 1.0 ? 1U : gui_forms::detail::saturating_cast<std::size_t>(fitting);
     return count;
 }
 
@@ -93,7 +94,7 @@ void plan_cascade(DockTransaction& transaction, const std::vector<PlannedFrame>&
     const double height = std::max(region.height * 2.0 / 3.0, std::min(region.height, step * 3.0));
     const double room = std::min(region.width - width, region.height - height);
     const double fitting = room > 0.0 ? std::floor(room / step) + 1.0 : 1.0;
-    const std::size_t wrap = static_cast<std::size_t>(std::max(fitting, 1.0));
+    const std::size_t wrap = gui_forms::detail::saturating_cast<std::size_t>(std::max(fitting, 1.0));
     // Back to front: the frame at the back takes the corner, the front one
     // the farthest step, so every caption shows.
     const std::size_t count = front_first.size();

@@ -1,4 +1,5 @@
 #include "gui_forms/types.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/prepared_text/types/prepared_text_types.hpp"
@@ -83,7 +84,7 @@ void Painter::fill_rounded_rect(Rect rect, double radius, Color color) {
     }
     fill_rect({rect.x, rect.y + radius, rect.width,
                std::max(0.0, rect.height - radius * 2.0)}, color);
-    const std::uint32_t slices = std::max(1U, static_cast<std::uint32_t>(std::ceil(radius)));
+    const std::uint32_t slices = std::max(1U, gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(radius)));
     const double step = radius / static_cast<double>(slices);
     for (std::uint32_t slice = 0; slice < slices; ++slice) {
         const double sample_y = (static_cast<double>(slice) + 0.5) * step;
@@ -688,9 +689,9 @@ void Painter::fill_image_pattern(ImageId image, Size source_pixel_size,
     }
     // `mirror` draws as `tile` here (painter.hpp): there is no flip.
     constexpr std::size_t maximum_fallback_tiles = 4096U;
-    const std::size_t columns = static_cast<std::size_t>(
+    const std::size_t columns = gui_forms::detail::saturating_cast<std::size_t>(
         std::ceil(destination.width / logical_tile_size.width));
-    const std::size_t rows = static_cast<std::size_t>(
+    const std::size_t rows = gui_forms::detail::saturating_cast<std::size_t>(
         std::ceil(destination.height / logical_tile_size.height));
     if (columns == 0U || rows == 0U ||
         columns > maximum_fallback_tiles / rows) {

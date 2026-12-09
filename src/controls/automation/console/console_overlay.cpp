@@ -1,5 +1,6 @@
 #include "console_overlay.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../../../core/application/application_state.hpp"
@@ -236,8 +237,8 @@ public:
             // The rows are as tall as the paint draws them: a whole number
             // of buffer pixels at this density, scaled back.
             const double row_height = std::max(1.0, std::ceil(line_height_ * density)) / density;
-            columns = std::max<std::size_t>(16U, static_cast<std::size_t>(usable / advance_));
-            rows = std::max<std::size_t>(1U, static_cast<std::size_t>(text_height / row_height));
+            columns = std::max<std::size_t>(16U, gui_forms::detail::saturating_cast<std::size_t>(usable / advance_));
+            rows = std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(text_height / row_height));
         }
         const bool changed = columns != columns_ || rows != screen_.visible_rows() || density != density_;
         if (changed && columns > 0U && !rebuild_posted_) {

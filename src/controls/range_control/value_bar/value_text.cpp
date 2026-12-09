@@ -1,6 +1,7 @@
 #include "value_text.hpp"
 
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
@@ -386,7 +387,7 @@ bool Parser::power() noexcept {
     if (exponent != std::floor(exponent) || std::abs(exponent) > limit) {
         return fail(ValueTextDefect::bad_operand, caret_position);
     }
-    const std::int32_t steps = static_cast<std::int32_t>(std::abs(exponent));
+    const std::int32_t steps = gui_forms::detail::saturating_cast<std::int32_t>(std::abs(exponent));
     double product = 1.0;
     for (std::int32_t step = 0; step < steps; ++step) product = product * base;
     if (exponent < 0.0) {

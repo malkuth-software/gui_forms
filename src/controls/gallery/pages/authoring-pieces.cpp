@@ -1,5 +1,6 @@
 #include "demo_parts.hpp"
 #include "gui_forms/controls/check_box.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/controls/drawing_surface.hpp"
 #include "gui_forms/controls/list_box.hpp"
@@ -1953,8 +1954,8 @@ private:
         if (!picture.has_value()) return stxlib::Optional<Color>::none();
         const WindowCapture& capture = *picture;
         if (at.x < 0.0 || at.y < 0.0) return stxlib::Optional<Color>::none();
-        const std::size_t column = static_cast<std::size_t>(at.x * capture.scale);
-        const std::size_t row = static_cast<std::size_t>(at.y * capture.scale);
+        const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(at.x * capture.scale);
+        const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(at.y * capture.scale);
         if (column >= capture.pixel_width || row >= capture.pixel_height) return stxlib::Optional<Color>::none();
         const std::size_t first = (row * static_cast<std::size_t>(capture.pixel_width) + column) * 4U;
         if (first + 3U >= capture.bgra.size()) return stxlib::Optional<Color>::none();

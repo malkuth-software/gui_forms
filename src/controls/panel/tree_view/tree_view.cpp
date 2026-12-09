@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tree_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
@@ -376,7 +377,7 @@ std::size_t TreeView::visible_row_count() const noexcept {
     double height = local_bounds().height;
     if (height <= 4.0) height = requested_bounds().height;
     const double row_height = item_height.read() * effective_text_scale();
-    return std::max<std::size_t>(1U, static_cast<std::size_t>(
+    return std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(
         std::floor(std::max(0.0, height - 4.0) / row_height)));
 }
 
@@ -387,7 +388,7 @@ stxlib::Optional<std::size_t> TreeView::visible_row_at(Point absolute) const noe
     const double local_y = (*local.value()).y;
     if (!(*bounds.value()).contains(absolute) || local_y < 2.0) return stxlib::Optional<std::size_t>::none();
     const double row_height = item_height.read() * effective_text_scale();
-    const std::size_t row = top_row_ + static_cast<std::size_t>(
+    const std::size_t row = top_row_ + gui_forms::detail::saturating_cast<std::size_t>(
         std::floor((local_y - 2.0) / row_height));
     if (row >= visible_.size()) return stxlib::Optional<std::size_t>::none();
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of(row);

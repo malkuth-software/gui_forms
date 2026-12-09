@@ -1,4 +1,5 @@
 #include "gui_forms/scene/spatial_index/spatial_index.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
@@ -42,7 +43,7 @@ std::uint32_t SpatialIndex::column_of(double x) const noexcept {
     if (!(cell > 0.0)) cell = 0.0;
     const double last = static_cast<double>(columns_ - 1U);
     if (cell > last) cell = last;
-    const std::uint32_t column = static_cast<std::uint32_t>(cell);
+    const std::uint32_t column = gui_forms::detail::saturating_cast<std::uint32_t>(cell);
     return column;
 }
 
@@ -51,7 +52,7 @@ std::uint32_t SpatialIndex::row_of(double y) const noexcept {
     if (!(cell > 0.0)) cell = 0.0;
     const double last = static_cast<double>(rows_ - 1U);
     if (cell > last) cell = last;
-    const std::uint32_t row = static_cast<std::uint32_t>(cell);
+    const std::uint32_t row = gui_forms::detail::saturating_cast<std::uint32_t>(cell);
     return row;
 }
 
@@ -130,8 +131,8 @@ void SpatialIndex::build(std::span<const SpatialEntry> entries, const SpatialInd
     left_ = left;
     top_ = top;
     cell_ = cell;
-    columns_ = static_cast<std::uint32_t>(columns);
-    rows_ = static_cast<std::uint32_t>(rows);
+    columns_ = gui_forms::detail::saturating_cast<std::uint32_t>(columns);
+    rows_ = gui_forms::detail::saturating_cast<std::uint32_t>(rows);
     std::uint64_t listed = 0U;
     for (const SpatialEntry& entry : entries) {
         if (!entry.present) continue;

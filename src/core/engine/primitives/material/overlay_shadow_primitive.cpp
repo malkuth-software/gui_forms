@@ -4,6 +4,7 @@
 #include "material_primitive.hpp"
 
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 
 #include <algorithm>
@@ -68,9 +69,9 @@ bool OverlayShadowPrimitive::accepts(const PrimitiveParameterBlock&, const Primi
         if (!(shadow_extent(shadow, scale) <= overlay_shadow_outset)) return false;
     }
     // A shadow assembled from slices bakes only its reference.
-    const DeviceExtent extent{static_cast<std::uint32_t>(std::ceil(
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(
                                   (target.logical_size.width + overlay_shadow_outset * 2.0) * scale)),
-                              static_cast<std::uint32_t>(std::ceil(
+                              gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(
                                   (target.logical_size.height + overlay_shadow_outset * 2.0) * scale))};
     const PrimitiveSlicePlan plan = material_slice_plan(material, target, extent, overlay_shadow_outset);
     PrimitiveTarget baked = target;

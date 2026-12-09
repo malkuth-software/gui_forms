@@ -9,6 +9,7 @@
 #include "../../types/paint_marks/grid_lines.hpp"
 #include "../../types/painter/painter_support.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/published_checking/published_checking.hpp"
 
 #include <stxlib/math.hpp>
@@ -638,10 +639,10 @@ private:
             return true;
         }
         emit_rect_fill(rect, pattern.first, state);
-        const std::int64_t column_begin = static_cast<std::int64_t>(first_column);
-        const std::int64_t column_end = static_cast<std::int64_t>(last_column);
-        const std::int64_t row_begin = static_cast<std::int64_t>(first_row);
-        const std::int64_t row_end = static_cast<std::int64_t>(last_row);
+        const std::int64_t column_begin = gui_forms::detail::saturating_cast<std::int64_t>(first_column);
+        const std::int64_t column_end = gui_forms::detail::saturating_cast<std::int64_t>(last_column);
+        const std::int64_t row_begin = gui_forms::detail::saturating_cast<std::int64_t>(first_row);
+        const std::int64_t row_end = gui_forms::detail::saturating_cast<std::int64_t>(last_row);
         for (std::int64_t row = row_begin; row < row_end; ++row) {
             for (std::int64_t column = column_begin; column < column_end; ++column) {
                 if ((column + row) % 2 == 0) continue;
@@ -1435,10 +1436,10 @@ private:
                     width * height > static_cast<double>(maximum_clip_coverage_pixels)) {
                     return nullptr;
                 }
-                coverage.left = static_cast<std::int64_t>(left);
-                coverage.top = static_cast<std::int64_t>(top);
-                coverage.width = static_cast<std::uint32_t>(width);
-                coverage.height = static_cast<std::uint32_t>(height);
+                coverage.left = gui_forms::detail::saturating_cast<std::int64_t>(left);
+                coverage.top = gui_forms::detail::saturating_cast<std::int64_t>(top);
+                coverage.width = gui_forms::detail::saturating_cast<std::uint32_t>(width);
+                coverage.height = gui_forms::detail::saturating_cast<std::uint32_t>(height);
                 coverage.coverage.assign(static_cast<std::size_t>(coverage.width) * coverage.height, 0U);
                 const ClipMaskBounds bounds{coverage.left, coverage.top, coverage.width, coverage.height};
                 const ClipMaskStatus status = rasterize_clip_mask(

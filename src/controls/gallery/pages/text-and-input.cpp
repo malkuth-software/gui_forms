@@ -1,5 +1,6 @@
 #include "pages.hpp"
 #include "gui_forms/controls/auto_complete.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/button_text_box.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/controls/combo_box_values.hpp"
@@ -228,16 +229,18 @@ public:
         pixels_.resize(static_cast<std::size_t>(row_bytes * height));
         fill(width, height, 0U, 0U, width, height, paper_);
         const double scale = request.scale;
-        const std::uint32_t dot = static_cast<std::uint32_t>(std::max(1.0, std::round(toy_dot * scale)));
+        const std::uint32_t dot =
+            gui_forms::detail::saturating_cast<std::uint32_t>(std::max(1.0, std::round(toy_dot * scale)));
         for (const ContentTextCluster& cluster : layout.clusters) {
             const std::size_t start = cluster.range.start.value();
             const std::size_t length = std::min(toy_sequence_length(static_cast<unsigned char>(text[start])),
                                                 text.size() - start);
             const std::uint16_t glyph = toy_glyph(toy_decode(text, start, length));
             const ToyColour& colour = glyph == toy_block ? muted_ink_ : ink_;
-            const std::uint32_t left = static_cast<std::uint32_t>(std::round(cluster.bounds.x * scale));
-            const std::uint32_t top =
-                static_cast<std::uint32_t>(std::round((cluster.bounds.y + toy_glyph_top) * scale));
+            const std::uint32_t left =
+                gui_forms::detail::saturating_cast<std::uint32_t>(std::round(cluster.bounds.x * scale));
+            const double glyph_top = (cluster.bounds.y + toy_glyph_top) * scale;
+            const std::uint32_t top = gui_forms::detail::saturating_cast<std::uint32_t>(std::round(glyph_top));
             draw_glyph(width, height, glyph, left, top, dot, colour);
         }
         frame.width = width;

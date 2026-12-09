@@ -1,4 +1,5 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/scheduler/display_timing/display_timing.hpp"
@@ -162,10 +163,10 @@ using detail::unite_pixels;
         std::clamp(std::ceil((logical.x + logical.width) * scale), 0.0, static_cast<double>(width));
     const double bottom =
         std::clamp(std::ceil((logical.y + logical.height) * scale), 0.0, static_cast<double>(height));
-    result.left = static_cast<std::uint32_t>(left);
-    result.top = static_cast<std::uint32_t>(top);
-    result.right = static_cast<std::uint32_t>(right);
-    result.bottom = static_cast<std::uint32_t>(bottom);
+    result.left = gui_forms::detail::saturating_cast<std::uint32_t>(left);
+    result.top = gui_forms::detail::saturating_cast<std::uint32_t>(top);
+    result.right = gui_forms::detail::saturating_cast<std::uint32_t>(right);
+    result.bottom = gui_forms::detail::saturating_cast<std::uint32_t>(bottom);
     return result;
 }
 

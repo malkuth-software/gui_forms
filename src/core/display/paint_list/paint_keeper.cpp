@@ -3,6 +3,7 @@
 #include "paint_list_compare.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/part_table/engine_part_table.hpp"
 
 #include <algorithm>
@@ -201,16 +202,16 @@ PaintKeeper::Landing PaintKeeper::land(const PaintPlacement& placement, const Re
     const double bottom = std::ceil(mapped.bottom());
     const double most_side = 32768.0;
     if (!(right > left) || !(bottom > top) || right - left > most_side || bottom - top > most_side) return landing;
-    landing.whole_x = static_cast<std::int64_t>(std::floor(map.e));
-    landing.whole_y = static_cast<std::int64_t>(std::floor(map.f));
+    landing.whole_x = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(map.e));
+    landing.whole_y = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(map.f));
     landing.phase_x = map.e - std::floor(map.e);
     landing.phase_y = map.f - std::floor(map.f);
     landing.scale_x = map.a;
     landing.scale_y = map.d;
-    landing.box.left = static_cast<std::int64_t>(left) - landing.whole_x;
-    landing.box.top = static_cast<std::int64_t>(top) - landing.whole_y;
-    landing.box.width = static_cast<std::uint32_t>(right - left);
-    landing.box.height = static_cast<std::uint32_t>(bottom - top);
+    landing.box.left = gui_forms::detail::saturating_cast<std::int64_t>(left) - landing.whole_x;
+    landing.box.top = gui_forms::detail::saturating_cast<std::int64_t>(top) - landing.whole_y;
+    landing.box.width = gui_forms::detail::saturating_cast<std::uint32_t>(right - left);
+    landing.box.height = gui_forms::detail::saturating_cast<std::uint32_t>(bottom - top);
     landing.valid = true;
     return landing;
 }

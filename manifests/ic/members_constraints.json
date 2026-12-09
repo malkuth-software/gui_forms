@@ -2586,13 +2586,13 @@
     {
       "type": "gui_forms::Control",
       "member": "maximum_size",
-      "constraints": "Requires finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height), else failure invalid_argument, unchanged.",
+      "constraints": "Requires finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height), else failure invalid_argument, unchanged.",
       "declaration": "include/gui_forms/control/control/control.ic.toml"
     },
     {
       "type": "gui_forms::Control",
       "member": "minimum_size",
-      "constraints": "Requires finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height), else failure invalid_argument, unchanged.",
+      "constraints": "Requires finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height), else failure invalid_argument, unchanged.",
       "declaration": "include/gui_forms/control/control/control.ic.toml"
     },
     {

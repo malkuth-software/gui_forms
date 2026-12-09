@@ -1,5 +1,6 @@
 #include "display_snapshot.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../paint_list/paint_list_writer.hpp"
 #include "../replay/replay_display_chunk.hpp"
 
@@ -63,7 +64,8 @@ std::optional<DeviceExtent> device_extent_of(const Size logical_size, const Devi
     const double height = std::ceil(logical_size.height * scale.value);
     const double side = static_cast<double>(maximum_part_raster_side);
     if (!(width >= 1.0 && height >= 1.0 && width <= side && height <= side)) return std::nullopt;
-    const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width),
+                              gui_forms::detail::saturating_cast<std::uint32_t>(height)};
     return extent;
 }
 

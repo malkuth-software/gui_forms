@@ -13,6 +13,7 @@
 
 #include "surface_root_band_shared.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/control/active_border/active_border.hpp"
 #include "gui_forms/host/services/host_services.hpp"
@@ -731,7 +732,7 @@ std::int32_t device_extent(double logical, double scale, std::int32_t limit) noe
     const double device = std::ceil(logical * scale - 1.0e-6);
     if (!std::isfinite(device) || device <= 0.0) return 0;
     if (device >= static_cast<double>(limit)) return limit;
-    return static_cast<std::int32_t>(device);
+    return gui_forms::detail::saturating_cast<std::int32_t>(device);
 }
 
 } // namespace

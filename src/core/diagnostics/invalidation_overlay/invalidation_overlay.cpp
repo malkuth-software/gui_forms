@@ -1,4 +1,5 @@
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -111,10 +112,10 @@ std::int32_t device_unit(double scale) noexcept {
 
 DevicePixelRect device_bounds(Rect bounds, double scale) noexcept {
     DevicePixelRect device{};
-    device.left = static_cast<std::int32_t>(std::floor(bounds.x * scale));
-    device.top = static_cast<std::int32_t>(std::floor(bounds.y * scale));
-    device.right = static_cast<std::int32_t>(std::ceil((bounds.x + bounds.width) * scale));
-    device.bottom = static_cast<std::int32_t>(std::ceil((bounds.y + bounds.height) * scale));
+    device.left = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(bounds.x * scale));
+    device.top = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(bounds.y * scale));
+    device.right = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((bounds.x + bounds.width) * scale));
+    device.bottom = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((bounds.y + bounds.height) * scale));
     return device;
 }
 

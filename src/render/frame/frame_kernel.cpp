@@ -1,4 +1,5 @@
 #include "frame_kernel.hpp"
+#include "stxlib/require.hpp"
 #include "frame_image_painter.hpp"
 #include "frame_kernel_scratch.hpp"
 #include "frame_shadow.hpp"
@@ -2276,6 +2277,10 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     if (same) return scratch.clip_empty ? Generated::nothing : Generated::blend;
     scratch.clip_identity = nullptr;
     if (right <= left || bottom <= top) return Generated::nothing;
+    // The clip mask's cut to the target (frame_kernel_area's twin for clips).
+    STXLIB_REQUIRE(left >= 0 && top >= 0 && right <= static_cast<std::int64_t>(target.width) &&
+                       bottom <= static_cast<std::int64_t>(target.height),
+                   "skia_clip_mask: an area handed on lies outside the target");
     const SkIRect pixels = SkIRect::MakeLTRB(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
                                              static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom));
     const Generated made = mapped_path_coverage(stx_skia::kernels::identity_map(), device, pixels, scratch);
@@ -2503,6 +2508,12 @@ FramePixelRect frame_kernel_area(const FrameKernelInput& input, const FrameTarge
     const double bottom =
         std::min({std::ceil(box.bottom()) + 1.0, std::ceil(clip.bottom()), static_cast<double>(target.height)});
     if (!(right > left) || !(bottom > top)) return area;
+    // The frame renderer's clip to its target: every kernel's pixel area
+    // comes from here (and skia_clip_mask's from its own cut below), so an
+    // item laid out at any size hands on only pixels inside the target.
+    STXLIB_REQUIRE(left >= 0.0 && top >= 0.0 && right <= static_cast<double>(target.width) &&
+                       bottom <= static_cast<double>(target.height),
+                   "frame_kernel_area: an area handed on lies outside the target");
     area.left = static_cast<std::int64_t>(left);
     area.top = static_cast<std::int64_t>(top);
     area.right = static_cast<std::int64_t>(right);

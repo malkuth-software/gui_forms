@@ -1,4 +1,5 @@
 #include "gui_forms/controls/stock_specimens.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 // Each row's type (generated: tools/stock_specimens.py).
 #include "stock_specimen_includes.inc"
@@ -1789,12 +1790,12 @@ void present_modal_layer(const StockSpecimenInstance& instance, Window& window) 
 void paint_sample_drawing(Painter& painter, Rect bounds, Rect) {
     painter.fill_rect(bounds, Color::rgba(250, 250, 247));
     const Color grid = Color::rgba(222, 226, 232);
-    const std::size_t columns = static_cast<std::size_t>(bounds.width / 16.0);
+    const std::size_t columns = gui_forms::detail::saturating_cast<std::size_t>(bounds.width / 16.0);
     for (std::size_t column = 1U; column <= columns; ++column) {
         const double x = bounds.x + 16.0 * static_cast<double>(column);
         painter.draw_line(Point{x, bounds.y}, Point{x, bounds.y + bounds.height}, grid, 1.0);
     }
-    const std::size_t rows = static_cast<std::size_t>(bounds.height / 16.0);
+    const std::size_t rows = gui_forms::detail::saturating_cast<std::size_t>(bounds.height / 16.0);
     for (std::size_t row = 1U; row <= rows; ++row) {
         const double y = bounds.y + 16.0 * static_cast<double>(row);
         painter.draw_line(Point{bounds.x, y}, Point{bounds.x + bounds.width, y}, grid, 1.0);

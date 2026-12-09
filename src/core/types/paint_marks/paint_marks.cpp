@@ -1,4 +1,5 @@
 #include "gui_forms/types/paint_marks/paint_marks.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "grid_lines.hpp"
 
 #include <algorithm>
@@ -229,8 +230,8 @@ GridLineRange grid_line_range(double low, double high, double origin, double spa
         std::abs(last) > index_bound) {
         return range;
     }
-    range.first = static_cast<std::int64_t>(first);
-    range.last = static_cast<std::int64_t>(last);
+    range.first = gui_forms::detail::saturating_cast<std::int64_t>(first);
+    range.last = gui_forms::detail::saturating_cast<std::int64_t>(last);
     range.count = range.last - range.first + 1;
     return range;
 }

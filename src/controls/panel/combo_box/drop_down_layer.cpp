@@ -1,5 +1,6 @@
 #include "drop_down_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../list_box/list_box_anatomy.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -26,7 +27,7 @@ void DropDownList::initialize_control_tree() {
 }
 
 void DropDownList::synchronize_scroll() {
-    const std::size_t visible = std::max<std::size_t>(1, static_cast<std::size_t>(
+    const std::size_t visible = std::max<std::size_t>(1, gui_forms::detail::saturating_cast<std::size_t>(
         std::floor(std::max(0.0, local_bounds().height - 4) / (item_height.read() * effective_text_scale()))));
     const std::size_t maximum = items.read().size() > visible ? items.read().size() - visible : 0;
     synchronizing_ = true;
@@ -47,7 +48,7 @@ void DropDownList::arrange(Rect bounds) {
 }
 
 void DropDownList::scroll_changed(double value) {
-    if (!synchronizing_) top_index = static_cast<std::size_t>(std::round(value));
+    if (!synchronizing_) top_index = gui_forms::detail::saturating_cast<std::size_t>(std::round(value));
 }
 
 // A press, release or move on the visible scroll bar is the bar's (a

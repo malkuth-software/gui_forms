@@ -1,4 +1,5 @@
 #include "gui_forms/plots/plot_transform/plot_transform.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -55,7 +56,7 @@ DeviceColumn PlotTransform::column_of(double device_x) const noexcept {
 
 std::size_t PlotTransform::column_count() const noexcept {
     const double columns = std::ceil(plot_.width * device_scale_);
-    const std::size_t result = columns < 1.0 ? 1U : static_cast<std::size_t>(columns);
+    const std::size_t result = columns < 1.0 ? 1U : gui_forms::detail::saturating_cast<std::size_t>(columns);
     return result;
 }
 

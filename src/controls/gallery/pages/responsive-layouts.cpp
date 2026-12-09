@@ -1,5 +1,6 @@
 #include "pages.hpp"
 #include "gui_forms/controls/command_bar.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/command_overflow_panel.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/master_detail_view.hpp"
@@ -138,11 +139,12 @@ private:
     }
 
     void describe_width(const double width) {
-        (*document_.gallery_responsive_width_value).text = "Stage " + std::to_string(static_cast<std::int32_t>(width)) +
+        (*document_.gallery_responsive_width_value).text =
+            "Stage " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(width)) +
                                   " px · minimum " +
-                                  std::to_string(static_cast<std::int32_t>(stage_minimum)) +
+                                  std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(stage_minimum)) +
                                   " · maximum " +
-                                  std::to_string(static_cast<std::int32_t>(stage_maximum));
+                                  std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(stage_maximum));
     }
 
     void describe_tracks() {

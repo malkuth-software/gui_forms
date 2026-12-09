@@ -1,4 +1,5 @@
 #include "gui_forms/controls/table_layout_panel_compat.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "../container_layout_utilities.hpp"
 #include "../text_collection_property.hpp"
@@ -142,7 +143,7 @@ BindingValue read_cell(const Component& container, const Control& child) {
 bool cell_coordinate(double value, std::uint32_t& coordinate) noexcept {
     if (!std::isfinite(value) || value < 0.0 || value >= static_cast<double>(maximum_layout_tracks)) return false;
     if (std::floor(value) != value) return false;
-    coordinate = static_cast<std::uint32_t>(value);
+    coordinate = gui_forms::detail::saturating_cast<std::uint32_t>(value);
     return true;
 }
 

@@ -1,4 +1,5 @@
 #include "gui_forms/window.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../control/control/control_tree_access.hpp"
 #include "../../display/chunk/display_chunk.hpp"
@@ -63,7 +64,7 @@ void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& frameb
 std::uint32_t backplane_image_pad(const DeviceScale scale) noexcept {
     const double widest = std::ceil(12.0 * scale.value);
     if (!(widest >= 0.0) || widest > 4096.0) return 4096U;
-    return static_cast<std::uint32_t>(widest) + 2U;
+    return gui_forms::detail::saturating_cast<std::uint32_t>(widest) + 2U;
 }
 
 } // namespace
@@ -116,8 +117,8 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     }
     BackplaneRegion region{};
     region.origin = Point{-static_cast<double>(pad), -static_cast<double>(pad)};
-    region.extent = DeviceExtent{static_cast<std::uint32_t>(width) + pad * 2U,
-                                 static_cast<std::uint32_t>(height) + pad * 2U};
+    region.extent = DeviceExtent{gui_forms::detail::saturating_cast<std::uint32_t>(width) + pad * 2U,
+                                 gui_forms::detail::saturating_cast<std::uint32_t>(height) + pad * 2U};
     region.scale = scale;
     // What the image is made of: the material's facts, and the backplane
     // plane's chunks and places, whose changes are noted as they happen

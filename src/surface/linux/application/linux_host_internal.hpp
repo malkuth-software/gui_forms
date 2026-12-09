@@ -13,6 +13,7 @@
 #include "../../../host/linux/application/linux_input_rules.hpp"
 #include "../../../host/touch/touch_contact_rules.hpp"
 #include "gui_forms/types/extent/extent.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
 #include "gui_forms/host/windowing/first_frame_show.hpp"
@@ -52,7 +53,7 @@ struct X11RootPosition final {
     return 1U;
   if (device > 32768.0)
     return 32768U;
-  const unsigned pixels = static_cast<unsigned>(device);
+  const unsigned pixels = gui_forms::detail::saturating_cast<unsigned>(device);
   return pixels;
 }
 // An X client area as a device extent: a side the server reports below 0
@@ -79,7 +80,7 @@ struct X11RootPosition final {
     return -32768;
   if (device > 32767.0)
     return 32767;
-  const int coordinate = static_cast<int>(device);
+  const int coordinate = gui_forms::detail::saturating_cast<int>(device);
   return coordinate;
 }
 // Application-scope windowing on X11 (stage DK phase W0, decisions 6 and 7;

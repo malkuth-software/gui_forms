@@ -1,6 +1,7 @@
 #include "backplane_composite.hpp"
 
 #include "gui_forms/types/part_raster/part_raster.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -35,7 +36,7 @@ constexpr std::size_t maximum_composite_depth = 64U;
 std::int64_t first_pixel(double edge, std::int64_t limit) noexcept {
     const double pixel = std::ceil(edge - 0.5);
     const double bounded = std::clamp(pixel, 0.0, static_cast<double>(limit));
-    const std::int64_t first = static_cast<std::int64_t>(bounded);
+    const std::int64_t first = gui_forms::detail::saturating_cast<std::int64_t>(bounded);
     return first;
 }
 
@@ -77,13 +78,13 @@ void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double o
     const double down = static_cast<double>(source.height) / height;
     for (std::int64_t row = row_start; row < row_end; ++row) {
         const double source_y = std::floor((static_cast<double>(row) + 0.5 - top) * down);
-        const std::size_t from_row = static_cast<std::size_t>(
+        const std::size_t from_row = gui_forms::detail::saturating_cast<std::size_t>(
             std::clamp(source_y, 0.0, static_cast<double>(source.height - 1U)));
         const std::size_t read_row = from_row * raster.row_bytes();
         const std::size_t write_row = static_cast<std::size_t>(row) * image_row_bytes;
         for (std::int64_t column = column_start; column < column_end; ++column) {
             const double source_x = std::floor((static_cast<double>(column) + 0.5 - left) * across);
-            const std::size_t from_column = static_cast<std::size_t>(
+            const std::size_t from_column = gui_forms::detail::saturating_cast<std::size_t>(
                 std::clamp(source_x, 0.0, static_cast<double>(source.width - 1U)));
             const std::size_t read = read_row + from_column * 4U;
             const std::size_t write = write_row + static_cast<std::size_t>(column) * 4U;

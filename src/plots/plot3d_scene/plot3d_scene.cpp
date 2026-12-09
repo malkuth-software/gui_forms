@@ -1,4 +1,5 @@
 #include "gui_forms/plots/plot3d_scene/plot3d_scene.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/plots/scale/scale.hpp"
 
@@ -317,7 +318,7 @@ void kept_nodes(std::size_t count, std::size_t stride, std::vector<std::size_t>&
     if (!(position > 0.0)) return static_cast<double>(kept.front());
     const double last = static_cast<double>(kept.size() - 1U);
     if (position >= last) return static_cast<double>(kept.back());
-    const std::size_t cell = static_cast<std::size_t>(position);
+    const std::size_t cell = gui_forms::detail::saturating_cast<std::size_t>(position);
     const double fraction = position - static_cast<double>(cell);
     const double low = static_cast<double>(kept[cell]);
     const double high = static_cast<double>(kept[cell + 1U]);
@@ -813,8 +814,8 @@ void build_view_lines(State& state, const stx_raster3d::View& view, const Plot3D
     const double x = point.x * scale;
     const double y = point.y * scale;
     if (!(x >= 0.0) || !(y >= 0.0)) return false;
-    const std::size_t column = static_cast<std::size_t>(x);
-    const std::size_t row = static_cast<std::size_t>(y);
+    const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(x);
+    const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(y);
     if (column >= state.renderer.width() || row >= state.renderer.height()) return false;
     const stx_raster3d::Pick found = state.renderer.pick(column, row, &state.mesh);
     bool data = false;
@@ -1153,7 +1154,8 @@ DeviceExtent Plot3DScene::device_extent(const Plot3DFrame& frame) noexcept {
     const double height = std::round(frame.height * scale);
     if (!(width >= 1.0) || !(height >= 1.0)) return DeviceExtent{};
     if (width > static_cast<double>(maximum_side) || height > static_cast<double>(maximum_side)) return DeviceExtent{};
-    const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width),
+                              gui_forms::detail::saturating_cast<std::uint32_t>(height)};
     return extent;
 }
 
@@ -1228,8 +1230,8 @@ Plot3DHit Plot3DScene::hit(Point point) const {
     const double x = point.x * state.view_scale;
     const double y = point.y * state.view_scale;
     if (!(x >= 0.0) || !(y >= 0.0)) return result;
-    const std::size_t column = static_cast<std::size_t>(x);
-    const std::size_t row = static_cast<std::size_t>(y);
+    const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(x);
+    const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(y);
     const stx_raster3d::Pick found = state.renderer.pick(column, row, &state.mesh);
     result.depth = found.depth;
     switch (found.kind) {

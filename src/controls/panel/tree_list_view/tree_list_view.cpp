@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tree_list_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
@@ -65,7 +66,7 @@ bool valid_check_state(CheckState state) noexcept {
 std::size_t fitting_rows(double available, double extent) noexcept {
     if (extent <= 0.0 || available <= 0.0) return 1U;
     const double rows = std::floor(available / extent);
-    const std::size_t result = std::max<std::size_t>(1U, static_cast<std::size_t>(rows));
+    const std::size_t result = std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(rows));
     return result;
 }
 
@@ -73,7 +74,7 @@ std::size_t fitting_rows(double available, double extent) noexcept {
 std::size_t touched_rows(double available, double extent) noexcept {
     if (extent <= 0.0 || available <= 0.0) return 0U;
     const double rows = std::ceil(available / extent);
-    const std::size_t result = static_cast<std::size_t>(rows);
+    const std::size_t result = gui_forms::detail::saturating_cast<std::size_t>(rows);
     return result;
 }
 
@@ -1522,7 +1523,7 @@ void TreeListView::sync_scroll_bars(const Layout& placed) {
 void TreeListView::on_vertical_scroll(double value) {
     if (synchronizing_scroll_ || !is_alive()) return;
     const double row = std::max(0.0, std::round(value));
-    set_top_row(static_cast<std::size_t>(row));
+    set_top_row(gui_forms::detail::saturating_cast<std::size_t>(row));
 }
 
 void TreeListView::on_horizontal_scroll(double value) {
@@ -1817,7 +1818,7 @@ TreeListView::Hit TreeListView::hit_test(const Layout& placed, Point local) cons
     }
     if (placed.viewport.empty() || !placed.viewport.contains(local)) return hit;
     const double down = local.y - placed.viewport.y;
-    std::size_t row = placed.top_row + static_cast<std::size_t>(down / placed.row_height);
+    std::size_t row = placed.top_row + gui_forms::detail::saturating_cast<std::size_t>(down / placed.row_height);
     if (row_source_) {
         const RowHeightIndex& heights = *row_heights_;
         const double target = heights.offset_of(placed.top_row) + down / placed.scale;

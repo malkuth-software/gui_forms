@@ -1,4 +1,5 @@
 #include "gui_forms/controls/raster_canvas.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/window.hpp"
@@ -137,7 +138,8 @@ std::int32_t RasterCanvas::offset_reach_bits() const noexcept {
     if (!bitmap_) return least;
     const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
     const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_ * device_scale();
-    const std::int32_t bits = static_cast<std::int32_t>(std::ceil(std::log2(std::max(1.0, extent * 2.0))));
+    const std::int32_t bits =
+        gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(std::log2(std::max(1.0, extent * 2.0))));
     return std::clamp(bits, least, most);
 }
 
@@ -375,10 +377,14 @@ void RasterCanvas::paint_transparency_grid(Painter& painter, Rect bounds, Point 
     // The cells crossing `bounds`, numbered from the anchor's cell; the
     // second colour fills the anchor's own cell and those whose row and
     // column sum to an even number with it.
-    const std::int64_t first_column = static_cast<std::int64_t>(std::floor((bounds.x - anchor.x) / tile));
-    const std::int64_t end_column = static_cast<std::int64_t>(std::ceil((bounds.right() - anchor.x) / tile));
-    const std::int64_t first_row = static_cast<std::int64_t>(std::floor((bounds.y - anchor.y) / tile));
-    const std::int64_t end_row = static_cast<std::int64_t>(std::ceil((bounds.bottom() - anchor.y) / tile));
+    const std::int64_t first_column =
+        gui_forms::detail::saturating_cast<std::int64_t>(std::floor((bounds.x - anchor.x) / tile));
+    const std::int64_t end_column =
+        gui_forms::detail::saturating_cast<std::int64_t>(std::ceil((bounds.right() - anchor.x) / tile));
+    const std::int64_t first_row =
+        gui_forms::detail::saturating_cast<std::int64_t>(std::floor((bounds.y - anchor.y) / tile));
+    const std::int64_t end_row =
+        gui_forms::detail::saturating_cast<std::int64_t>(std::ceil((bounds.bottom() - anchor.y) / tile));
     for (std::int64_t row = first_row; row < end_row; ++row) {
         const std::int64_t even_start = ((first_column + row) % 2 == 0) ? first_column : first_column + 1;
         for (std::int64_t column = even_start; column < end_column; column += 2) {

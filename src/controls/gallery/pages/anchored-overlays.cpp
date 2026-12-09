@@ -1,5 +1,6 @@
 #include "pages.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/anchored_overlay_placement.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/controls/text_box.hpp"
@@ -184,8 +185,9 @@ private:
         const AnchoredOverlayPlacementResult resolved = resolve_anchored_overlay(
             (*anchor).absolute_bounds(), (*window).client_size(), placement());
         std::string text = prefix + " · placed " + (resolved.placed_above ? "above" : "below") +
-                           " at " + std::to_string(static_cast<std::int32_t>(resolved.bounds.x)) + "," +
-                           std::to_string(static_cast<std::int32_t>(resolved.bounds.y));
+                           " at " +
+                           std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.x)) + "," +
+                           std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.y));
         if (resolved.width_clamped) text += " · width clamped";
         if (resolved.height_clamped) text += " · height clamped";
         (*document_.gallery_overlays_status).text = std::move(text);

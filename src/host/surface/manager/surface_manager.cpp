@@ -3,6 +3,7 @@
 // composed into the host's surface.
 #include "surface_manager_internal.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/resources/page_files/content_arrival.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -75,7 +76,7 @@ std::uint32_t device_extent(double logical, double scale) noexcept {
     const double device = std::round(logical * scale);
     if (!(device >= 1.0)) return 1U;
     if (device > 32768.0) return 32768U;
-    const std::uint32_t pixels = static_cast<std::uint32_t>(device);
+    const std::uint32_t pixels = gui_forms::detail::saturating_cast<std::uint32_t>(device);
     return pixels;
 }
 
@@ -84,7 +85,7 @@ std::int32_t device_coordinate(double logical, double scale) noexcept {
     const double device = std::round(logical * scale);
     if (!(device > -32768.0)) return -32768;
     if (device > 32768.0) return 32768;
-    const std::int32_t pixel = static_cast<std::int32_t>(device);
+    const std::int32_t pixel = gui_forms::detail::saturating_cast<std::int32_t>(device);
     return pixel;
 }
 

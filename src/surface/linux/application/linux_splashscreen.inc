@@ -57,8 +57,8 @@ public:
     if (XMatchVisualInfo(display_, screen, 24, TrueColor, &visual) == 0) return false;
     visual_ = visual.visual;
     depth_ = visual.depth;
-    width_ = static_cast<unsigned>(std::ceil(size.width * scale_));
-    height_ = static_cast<unsigned>(std::ceil(size.height * scale_));
+    width_ = gui_forms::detail::saturating_cast<unsigned>(std::ceil(size.width * scale_));
+    height_ = gui_forms::detail::saturating_cast<unsigned>(std::ceil(size.height * scale_));
     const int x = (DisplayWidth(display_, screen) - static_cast<int>(width_)) / 2;
     const int y = (DisplayHeight(display_, screen) - static_cast<int>(height_)) / 2;
     const ::Window root = RootWindow(display_, screen);

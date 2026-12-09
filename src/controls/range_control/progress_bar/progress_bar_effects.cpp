@@ -104,7 +104,15 @@ void ProgressStripes::run(const EffectView<ProgressBar>& parent, const EffectFra
     const double whole = first - effect_fraction(first);
     const double begin = shift + whole * stripes.pitch;
     const double span = far_edge - lead - begin;
-    const std::size_t count = span > 0.0 ? static_cast<std::size_t>(span / stripes.pitch) + 1U : 0U;
+    // The loop below draws at most maximum_stripes bands, so the count is
+    // converted only once it is known to fit (effect code names no library
+    // helper, so it is bounded here rather than by saturating_cast; NaN
+    // fails the test and draws none).
+    const double bands = span / stripes.pitch;
+    std::size_t count = 0U;
+    if (span > 0.0) count = maximum_stripes;
+    const bool fits = bands >= 0.0 && bands < static_cast<double>(maximum_stripes);
+    if (span > 0.0 && fits) count = static_cast<std::size_t>(bands) + 1U;
 
     canvas.save();
     canvas.clip_rounded_rect(clip, stripes.clip_radius);
@@ -296,7 +304,9 @@ void ProgressWovenStripes::setup(const EffectView<ProgressBar>& parent, const Ef
     const double length = parent.vertical ? setup.part.height : setup.part.width;
     const double pitch = (parent.stripe_width > 2.0 ? parent.stripe_width : 2.0) * 1.5;
     const double wanted = length / pitch;
-    const double clamped = effect_clamp(wanted, 4.0, static_cast<double>(maximum_stripes));
+    // NaN passes through effect_clamp; a length that is not a number weaves
+    // the fewest stripes.
+    const double clamped = wanted >= 4.0 ? effect_clamp(wanted, 4.0, static_cast<double>(maximum_stripes)) : 4.0;
     const std::uint32_t count = static_cast<std::uint32_t>(clamped);
     // Which stripes exist and where.
     for (const std::size_t index : bounded_range<maximum_stripes>(count)) {

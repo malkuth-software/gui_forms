@@ -1,4 +1,5 @@
 #include "text_mask_state.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -104,7 +105,7 @@ TextMaskResult normalize_mask_request(const TextMaskRequest& request, MaskOption
     MaskOptions normalized{};
     normalized.primary_face = request.primary_face;
     normalized.size_64 = static_cast<std::int32_t>(std::floor(request.size * 64.0 + 0.5));
-    normalized.width_64 = static_cast<std::int32_t>(std::floor(request.wrap_width * 64.0 + 0.5));
+    normalized.width_64 = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(request.wrap_width * 64.0 + 0.5));
     normalized.gap_64 = static_cast<std::int32_t>(std::floor(static_cast<double>(normalized.size_64) * 0.05 + 0.5));
     normalized.scale = request.device_scale;
     normalized.raster = request.raster;

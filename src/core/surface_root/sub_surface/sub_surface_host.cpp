@@ -1,4 +1,5 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 
@@ -28,7 +29,7 @@ namespace {
     const double extent = std::ceil(logical * scale);
     if (!std::isfinite(extent) || extent < 1.0) return 0U;
     if (extent > static_cast<double>(std::numeric_limits<std::int32_t>::max())) return 0U;
-    return static_cast<std::uint32_t>(extent);
+    return gui_forms::detail::saturating_cast<std::uint32_t>(extent);
 }
 
 // A request's tooltip item ID among the host's items.

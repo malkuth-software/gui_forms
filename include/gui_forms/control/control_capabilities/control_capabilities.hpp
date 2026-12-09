@@ -151,7 +151,7 @@ struct ForeColorCapability {
     }
 };
 
-// The smallest size layout gives the control (MinimumSize).
+// The smallest size layout gives the control (MinimumSize). Throws std::invalid_argument, changing nothing, unless both sides are finite, from 0 to practical_unbounded_extent, and within a nonzero maximum_size.
 template <typename Declaring>
 struct MinimumSizeCapability {
     PropertyCell<Size, MinimumSizeCapability<Declaring>> minimum_size{};
@@ -164,7 +164,7 @@ struct MinimumSizeCapability {
     }
 };
 
-// The largest size layout gives the control; zero is unbounded.
+// The largest size layout gives the control; zero is unbounded. Throws std::invalid_argument, changing nothing, unless both sides are finite, from 0 to practical_unbounded_extent, and a nonzero side is at least minimum_size's.
 template <typename Declaring>
 struct MaximumSizeCapability {
     PropertyCell<Size, MaximumSizeCapability<Declaring>> maximum_size{};

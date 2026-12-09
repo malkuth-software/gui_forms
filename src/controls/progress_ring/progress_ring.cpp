@@ -1,4 +1,5 @@
 #include "gui_forms/controls/progress_ring.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "ring_dots.hpp"
 
@@ -88,7 +89,8 @@ std::size_t ProgressRing::lit_dots() const noexcept {
     const double share = fraction();
     if (!(share > 0.0)) return 0U;
     const double rounded = std::round(share * static_cast<double>(dot_count));
-    const std::size_t lit = std::clamp(static_cast<std::size_t>(rounded), std::size_t{1U}, dot_count);
+    const std::size_t lit =
+        std::clamp(gui_forms::detail::saturating_cast<std::size_t>(rounded), std::size_t{1U}, dot_count);
     return lit;
 }
 

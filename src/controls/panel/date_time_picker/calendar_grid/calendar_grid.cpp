@@ -1,4 +1,5 @@
 #include "calendar_grid.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../date_time_utilities.hpp"
 
@@ -102,8 +103,10 @@ std::optional<std::size_t> month_grid_cell_at(const MonthGridMetrics& metrics, P
     const double right = (metrics.cell_left + metrics.column_pitch * static_cast<double>(grid_columns)) * scale;
     const double bottom = (metrics.cell_top + metrics.row_pitch * static_cast<double>(grid_rows)) * scale;
     if (point.x < left || point.y < top || point.x >= right || point.y >= bottom) return std::nullopt;
-    const std::size_t column = static_cast<std::size_t>((point.x - left) / (metrics.column_pitch * scale));
-    const std::size_t row = static_cast<std::size_t>((point.y - top) / (metrics.row_pitch * scale));
+    const std::size_t column =
+        gui_forms::detail::saturating_cast<std::size_t>((point.x - left) / (metrics.column_pitch * scale));
+    const std::size_t row =
+        gui_forms::detail::saturating_cast<std::size_t>((point.y - top) / (metrics.row_pitch * scale));
     if (column >= grid_columns || row >= grid_rows) return std::nullopt;
     return row * grid_columns + column;
 }

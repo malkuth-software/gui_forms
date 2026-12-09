@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon_gallery.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
@@ -628,7 +629,7 @@ void RibbonGallery::handle_mouse(MouseEventArgs& arguments) {
         const double magnitude = std::abs(delta);
         double counted = 1.0;
         if (magnitude <= 8.0) counted = std::max(1.0, magnitude);
-        const std::size_t lines = static_cast<std::size_t>(counted);
+        const std::size_t lines = gui_forms::detail::saturating_cast<std::size_t>(counted);
         if (delta > 0.0) {
             scroll_to_line(first_line_ > lines ? first_line_ - lines : 0U);
         } else if (can_scroll_down()) {

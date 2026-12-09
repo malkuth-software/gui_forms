@@ -1,6 +1,7 @@
 #include "plot_engine.hpp"
 
 #include "gui_forms/controls/plot_view_palette.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/plots/colormap/colormap.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -414,7 +415,12 @@ void PlotEngine::layout(Rect bounds, bool has_title) {
 
 void PlotEngine::prepare(std::span<const PlotEngineSeries> series, double device_scale) {
     const double scale = device_scale > 0.0 && std::isfinite(device_scale) ? device_scale : 1.0;
-    const std::size_t columns = static_cast<std::size_t>(std::ceil(layout_.plot.width * scale)) + 2U;
+    // The plot draws at most one mark column per device column of the
+    // largest raster (gui_drawing::Bitmap::maximum_dimension), however wide
+    // layout made it: a size up to practical_unbounded_extent reserves no more.
+    constexpr std::size_t largest_device_columns = 32768U;
+    const std::size_t device_columns = saturating_cast<std::size_t>(std::ceil(layout_.plot.width * scale));
+    const std::size_t columns = std::min(device_columns, largest_device_columns) + 2U;
     std::size_t points = 4096U;
     for (std::size_t index = 0U; index < series.size(); ++index) {
         points = std::max(points, series_size(series[index]));

@@ -2,6 +2,7 @@
 // one geometry function, used both by on_paint and by the published anatomy.
 
 #include "gui_forms/controls/ribbon_gallery.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 
@@ -235,7 +236,7 @@ std::size_t RibbonGallery::visible_line_end(const Geometry& layout) const noexce
 std::size_t RibbonGallery::lines_per_page(const Geometry& layout) const noexcept {
     if (layout.cell.height <= 0.0) return 1U;
     const double rows = std::floor(layout.viewport.height / layout.cell.height);
-    return static_cast<std::size_t>(std::max(1.0, rows));
+    return gui_forms::detail::saturating_cast<std::size_t>(std::max(1.0, rows));
 }
 
 bool RibbonGallery::can_scroll_down() const noexcept {
@@ -437,7 +438,7 @@ RibbonGallery::HitResult RibbonGallery::hit_test(Point local) const {
         const double column = std::floor((local.x - layout.viewport.x) / layout.cell.width);
         if (column < 0.0 || column >= static_cast<double>(entry.count)) return result;
         result.zone = HitZone::item;
-        result.position = entry.first + static_cast<std::size_t>(column);
+        result.position = entry.first + gui_forms::detail::saturating_cast<std::size_t>(column);
         return result;
     }
     return result;

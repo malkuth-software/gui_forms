@@ -1,4 +1,5 @@
 #include "gui_forms/controls/content_text_editor.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel/input_control_utilities.hpp"
@@ -39,7 +40,7 @@ namespace {
     const double extent = std::ceil(logical * scale);
     if (!std::isfinite(extent) || extent < 1.0) return 0U;
     if (extent > static_cast<double>(std::numeric_limits<std::int32_t>::max())) return 0U;
-    return static_cast<std::uint32_t>(extent);
+    return gui_forms::detail::saturating_cast<std::uint32_t>(extent);
 }
 
 // The x of `offset` within `cluster`, whose range holds it: its leading
