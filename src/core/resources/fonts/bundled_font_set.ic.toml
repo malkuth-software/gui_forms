@@ -53,3 +53,17 @@ premises = [
   "a wait (AtomicWord::wait in enter_gate and keep) is modelled as an await (GenMC's assume); a decoder that throws reopens its gate (GateRun), outside the model, whose decoders do not throw",
   "GenMC explores every execution RC11 (the default) and IMM (--imm) allow",
 ]
+
+# The core decode's crew on the shared pool (CoreFontStart, begin_shared;
+# coordinator, 2026-12-06: a deadlock guard that rests on STXlib's claim
+# order is checked, not argued), discharged as above.
+[[obligation]]
+id = "core_decode_crew_never_deadlocks"
+statement = "Under every execution RC11 and IMM allow, the core fonts' start (one begin_shared batch of helpers and, last, a leader; the leader enters an eager group's gate only if it is open, publishes each decode step to the crew by a claim word of generation, call count and next call, waits only for the calls helpers claimed, and ends the crew on every path; a helper waits only for the leader's next step or its end; the pool claims a batch's tasks highest index first; begin_shared moves the shared pool from busy to held, and run_shared_in_turn on another thread runs inline while it is held) never deadlocks, with more tasks than workers, with another thread's batch in turn while the UI thread waits on that thread, with cancellation before the finish, and with the UI thread holding a group's gate while it finishes the batch; every task runs once, every claimed call once, each step's results are whole when the leader goes on, and the crew ends."
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_core_decode_crew.c, a step-for-step model of CoreFontStart::publish, lead_core_decode, run_crew_step, run_crew_calls, help_core_decode, AtomicPool's ticket claims and the shared pool's phases, each wait one look judged at the end (a stopped thread whose condition nothing left can make true is a deadlock), in four scenarios, and three deliberately broken variants that must fail (the leader first, claimed last; run_shared_in_turn waiting behind the held phase; the leader waiting for a busy gate)."
+premises = [
+  "the model's steps are the code's (each names the function of bundled_font_set.cpp, core_font_start.cpp, worker.cpp or STXlib thread_pool.cpp it copies); a claim of one ticket stands for a claim of a block, which runs its tickets highest first too",
+  "the pool's wake is outside the model (STXlib proofs/genmc/stxlib_pool_wake.c): the workers start once the batch is published",
+  "a wait is one look: an execution whose stopped thread's condition holds at the end is not a finished one (GenMC's assume), and GenMC explores the same execution with the look after the write",
+  "GenMC explores every execution RC11 (the default) and IMM (--imm) allow",
+]
