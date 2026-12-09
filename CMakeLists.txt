@@ -816,6 +816,7 @@ add_library(gui_forms_core STATIC
     src/core/resources/user_themes/user_themes.cpp
     src/core/resources/integrity/sha256.cpp
     src/core/resources/fonts/bundled_font_set.cpp
+    src/core/resources/fonts/core_font_start.cpp
     src/core/resources/fonts/bundled_font_pack.cpp
     ${GUI_FORMS_FONT_PACK_RECORDS}
     src/core/resources/fonts/app_font_registry.cpp

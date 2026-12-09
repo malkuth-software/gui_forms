@@ -150,6 +150,17 @@ or folder, or packaged by gui_forms_devkit: only the licenses and the
 attribution are. [The factory bundle](../user/factory-bundle) describes the
 faces and the run-time checks.
 
+At run time the interface group (every Portsmouth face and Carlito) is
+decoded as the application starts: `Application::create` publishes its
+decode to the core worker pool and returns, so it overlaps the theme compile
+and the windows' construction, and text waits for a face only while that
+face's group is still decoding. Without the application library (tests,
+headless use) it is decoded on the first request for any face. Every other
+group is decoded on the first request for one of its faces, on the core
+worker pool. Each face is checked against the CRC-32 the pack stores for
+it; a refused group is reported once on stderr and by
+`bundled_font_pack_refusal()`, and its faces draw as missing.
+
 A build configured with `-DGUI_FORMS_DEVELOPMENT_FONT_DIRECTORY=ON` reads
 the directory `GUI_FORMS_FONT_DIR` names, or else this checkout's
 `assets/fonts`, and falls back to the pack. Shipped builds leave it off.

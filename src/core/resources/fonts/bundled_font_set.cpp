@@ -596,6 +596,82 @@ bool enter_gate(stxlib::AtomicWord& state) noexcept {
     }
 }
 
+// enter_gate without the wait: true when the caller is to run the gate's work; false when it
+// is done or another thread is running it (that thread finishes it).
+bool try_enter_gate(stxlib::AtomicWord& state) noexcept {
+    std::uint32_t seen = gate_open;
+    const bool entered =
+        state.compare_exchange(seen, gate_running, stxlib::MemoryOrder::acquire, stxlib::MemoryOrder::acquire);
+    return entered;
+}
+
+// The claim word of a crew step: its generation (high 16 bits), its call count (8 bits) and
+// the next call (low 8 bits), one word, so a claim checks the count of its own step.
+constexpr std::uint32_t crew_generation_shift = 16U;
+constexpr std::uint32_t crew_count_shift = 8U;
+constexpr std::uint32_t crew_field_mask = 0xffU;
+constexpr std::uint32_t crew_generation_mask = 0xffffU;
+static_assert(stx_fontpack::kMaxWorkers <= crew_field_mask, "a crew step's call count fits its 8 bits");
+
+// Claims and runs the calls of the step of `generation` while any is left.
+void run_crew_calls(CoreDecodeCrew& crew, const std::uint32_t generation) noexcept {
+    const std::uint32_t tag = (generation & crew_generation_mask) << crew_generation_shift;
+    for (;;) {
+        std::uint32_t word = crew.claim.load(stxlib::MemoryOrder::acquire);
+        if ((word & (crew_generation_mask << crew_generation_shift)) != tag) return;
+        const std::uint32_t calls = (word >> crew_count_shift) & crew_field_mask;
+        const std::uint32_t call = word & crew_field_mask;
+        if (call >= calls) return;
+        if (!crew.claim.compare_exchange(word, word + 1U, stxlib::MemoryOrder::acquire_release,
+                                         stxlib::MemoryOrder::acquire))
+            continue;
+        // The claim succeeded on this step's word, so the step is this generation's: the leader
+        // publishes the next (step, then claim, with release) only after every call finished.
+        const stx_fontpack::WorkerTask& step = *crew.step.load(std::memory_order_acquire);
+        (*step.run)(step.context, call);
+        const std::uint32_t done = crew.finished.fetch_add(1U, stxlib::MemoryOrder::acquire_release) + 1U;
+        if (done == calls) crew.finished.notify_all();
+    }
+}
+
+// stx_fontpack's Executor::run_workers over a crew (the leader's side): publishes the step,
+// runs calls with the helpers, and returns once every call has. It waits only for calls a
+// helper claimed, which run to their end without waiting (stx_fontpack/runtime.hpp).
+void run_crew_step(void* const context, const stx_fontpack::WorkerTask& task) {
+    CoreDecodeCrew& crew = *static_cast<CoreDecodeCrew*>(context);
+    const std::uint32_t calls = std::min<std::uint32_t>(task.worker_count, stx_fontpack::kMaxWorkers);
+    if (calls == 0U) return;
+    // 1 to 65535: 0 is a helper's "nothing seen yet", and the tag holds 16 bits.
+    std::uint32_t generation = (crew.generation.load(stxlib::MemoryOrder::relaxed) + 1U) & crew_generation_mask;
+    if (generation == 0U) generation = 1U;
+    crew.step.store(&task, std::memory_order_release);
+    crew.finished.store(0U, stxlib::MemoryOrder::release);
+    crew.claim.store((generation << crew_generation_shift) | (calls << crew_count_shift), stxlib::MemoryOrder::release);
+    crew.generation.store(generation, stxlib::MemoryOrder::release);
+    crew.generation.notify_all();
+    run_crew_calls(crew, generation);
+    std::uint32_t done = crew.finished.load(stxlib::MemoryOrder::acquire);
+    while (done != calls) {
+        // stxc-wait: lock a helper's claimed call ends it (a step's calls never wait; the helper counts it finished and notifies)
+        done = crew.finished.wait(done, stxlib::MemoryOrder::acquire);
+    }
+}
+
+// Ends a crew on every path out of the leader: its helpers return.
+class CrewEnd final {
+public:
+    explicit CrewEnd(CoreDecodeCrew& crew) noexcept : crew_(&crew) {}
+    CrewEnd(const CrewEnd&) = delete;
+    CrewEnd& operator=(const CrewEnd&) = delete;
+    ~CrewEnd() {
+        (*crew_).generation.store(CoreDecodeCrew::crew_ended, stxlib::MemoryOrder::release);
+        (*crew_).generation.notify_all();
+    }
+
+private:
+    CoreDecodeCrew* crew_;
+};
+
 // A gate the caller entered: opened again if the work unwinds (the next request tries
 // again), finished by name once the work is kept.
 class GateRun final {
@@ -845,6 +921,59 @@ FontFaceLoad BundledFontSet::load_from_page(std::size_t index) const {
 #endif
 }
 
+void BundledFontSet::decode_core_faces(const CancellationFlag& cancellation) {
+    if (!pack_set_) {
+        for (const BundledFaceUse& use : face_uses) {
+            if (cancellation.requested()) return;
+            if (!use.required) continue;
+            const std::optional<std::size_t> position = manifest_position(use.file_name);
+            if (position) static_cast<void>(result_of(*position));
+        }
+        return;
+    }
+    if (!pack_opened_) return;
+    std::uint32_t unclaimed = 0U;
+    if (!eager_claimed_.compare_exchange_strong(unclaimed, 1U, std::memory_order_acq_rel, std::memory_order_relaxed))
+        return;
+    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
+        if (cancellation.requested()) return;
+        if (!(*index_).groups[group].eager) continue;
+        decode_group_once(group);
+    }
+}
+
+void BundledFontSet::lead_core_decode(CoreDecodeCrew& crew, const CancellationFlag& cancellation) {
+    const CrewEnd end(crew);
+    if (!pack_set_) {
+        decode_core_faces(cancellation);
+        return;
+    }
+    if (!pack_opened_) return;
+    std::uint32_t unclaimed = 0U;
+    if (!eager_claimed_.compare_exchange_strong(unclaimed, 1U, std::memory_order_acq_rel, std::memory_order_relaxed))
+        return;
+    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
+        if (cancellation.requested()) return;
+        if (!(*index_).groups[group].eager) continue;
+        static_cast<void>(decode_group_if_free(group, crew));
+    }
+}
+
+void BundledFontSet::help_core_decode(CoreDecodeCrew& crew) noexcept {
+    std::uint32_t seen = 0U;
+    for (;;) {
+        // stxc-wait: lock the leader's next step or its end ends it (CrewEnd ends the crew on every path out of lead_core_decode)
+        seen = crew.generation.wait(seen, stxlib::MemoryOrder::acquire);
+        if (seen == CoreDecodeCrew::crew_ended) return;
+        run_crew_calls(crew, seen);
+    }
+}
+
+std::uint32_t BundledFontSet::core_decode_helpers() noexcept {
+    const std::uint32_t workers = decode_workers();
+    return workers - 1U;
+}
+
 void BundledFontSet::decode_eager_groups() {
     if (!pack_opened_) return;
     for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
@@ -863,16 +992,27 @@ void BundledFontSet::decode_group_once(const std::uint32_t group) {
     run.finish();
 }
 
-// Decodes `group` (on the shared pool, or in turn here), keeps a sealed copy of every
-// manifest face in it and gives the decoded storage back, so the set holds each face once.
-// A refusal refuses every manifest face of the group and is recorded.
-void BundledFontSet::decode_group(std::uint32_t group) {
+bool BundledFontSet::decode_group_if_free(const std::uint32_t group, CoreDecodeCrew& crew) {
+    OnceGate& gate = group_gates_[group];
+    if (!try_enter_gate(gate.state)) return false;
+    GateRun run(gate.state);
+    decode_group_with(group, &crew);
+    run.finish();
+    return true;
+}
+
+void BundledFontSet::decode_group(const std::uint32_t group) { decode_group_with(group, nullptr); }
+
+// Decodes `group` (its steps on the shared pool, or on `crew`, or in turn here), keeps a
+// sealed copy of every manifest face in it and gives the decoded storage back, so the set
+// holds each face once. A refusal refuses every manifest face of the group and is recorded.
+void BundledFontSet::decode_group_with(const std::uint32_t group, CoreDecodeCrew* const crew) {
     decoded_groups_.fetch_add(1U, std::memory_order_acq_rel);
     stx_fontpack::Executor executor = stx_fontpack::serial_executor();
     const std::uint32_t workers = decode_workers();
     if (workers > 1U) {
-        executor.run_workers = &run_pool_workers;
-        executor.context = nullptr;
+        executor.run_workers = crew != nullptr ? &run_crew_step : &run_pool_workers;
+        executor.context = crew;
         executor.worker_count = workers;
     }
     DecodedGroup decoded;

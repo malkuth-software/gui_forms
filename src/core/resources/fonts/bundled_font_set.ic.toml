@@ -22,6 +22,26 @@ declarations = ["[[nodiscard]] FontFaceLoad face(std::string_view file_name);"]
 kind = "member"
 returns = { type = "FontFaceLoad", owns = "caller" }
 
+[[call]]
+name = "lead_core_decode"
+declarations = ["void lead_core_decode(CoreDecodeCrew& crew, const CancellationFlag& cancellation);"]
+kind = "member"
+
+[[call]]
+name = "help_core_decode"
+declarations = ["static void help_core_decode(CoreDecodeCrew& crew) noexcept;"]
+kind = "static"
+
+[[call]]
+name = "core_decode_helpers"
+declarations = ["[[nodiscard]] static std::uint32_t core_decode_helpers() noexcept;"]
+kind = "static"
+
+[[call]]
+name = "decode_core_faces"
+declarations = ["void decode_core_faces(const CancellationFlag& cancellation);"]
+kind = "member"
+
 # The faces' once gates and publication, discharged by the runs
 # tools/ic_record_run.py records (tools/ic/model_checks.toml).
 [[obligation]]

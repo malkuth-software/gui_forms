@@ -45,6 +45,8 @@ Related types
      - The owner's threadpool_atomic_fast algorithm: synchronous batches, reusable task storage, STXlib's AtomicPool workers.
    * - :cpp:class:`MotionPolicy <gui_forms::MotionPolicy>`
      - MotionPolicy is the resolved environment policy for active/quiescent cadence, speed scaling, and presentation phase.
+   * - :cpp:class:`SharedBatch <gui_forms::SharedBatch>`
+     - A batch begin_shared published to the shared pool: open until finish, which waits for its last task and gives the pool back.
 
 .. cpp:namespace:: gui_forms
 
@@ -149,6 +151,10 @@ Related types
 
       As run_shared, but a batch that finds the pool held waits its turn for the workers instead of running on the caller (coordinator ruling 2026-12-06: work worth doing is queued, not skipped or moved by timing): it claims the pool as soon as the holding batch gives it back. It runs on the caller only where there are no workers (one processor, threads refused, shut down; a shutdown also ends the wait) or the caller is itself a task of a shared batch, which could be the batch holding the pool. True when the workers ran it.
 
+   .. cpp:function:: static SharedBatch begin_shared(std::span<const AtomicTask> tasks) noexcept
+
+      Publishes ``tasks`` to the shared pool's workers and returns at once, without waiting for them: a batch the caller ends later (SharedBatch::finish, or its destruction), on this thread. Claims the pool as run_shared does, never waiting for another caller's batch; while the batch is open the pool is held, so another caller's run_shared runs on that caller and run_shared_in_turn waits its turn. This thread's next shared call (run_shared, run_shared_in_turn or begin_shared) finishes this thread's open batch first, so the owner never waits on its own batch. Runs nothing, and returns a batch not begun, where the pool is held, shut down or cannot be made, on a task of a shared batch, or when the batch's table cannot be stored: the caller's work is then done where it is next needed. Every entry must be non-null; the contexts stay borrowed until the batch is finished.
+
    .. cpp:function:: static void shutdown_shared() noexcept
 
       Shuts the shared pool down for the rest of the process: later run_shared calls run on their callers. Joins the workers now when the pool is idle; when a batch holds it, the caller that runs that batch joins them once it finishes, so nothing here waits (the wait rule: the work is ended before its join, with no timeout). Any thread.
@@ -194,6 +200,39 @@ Related types
    .. cpp:member:: bool paused
 
    .. cpp:member:: bool reduced
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: SharedBatch final
+
+   ``#include <gui_forms/threading.hpp>`` (:src:`source <include/gui_forms/threading.hpp>`)
+
+   A batch begin_shared published to the shared pool: open until finish, which waits for its last task and gives the pool back. Finish and destruction belong to the thread that began it (STXlib's batch owner); both wait without a timeout for tasks that are finite (the wait rule).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: SharedBatch() noexcept
+
+   .. cpp:function:: SharedBatch(SharedBatch&& other) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool begun() const noexcept
+
+      Whether the batch was published to the workers.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: bool open() const noexcept
+
+      Whether it is still open (begun and not finished).
+
+   .. cpp:function:: void finish() noexcept
+
+      Waits for every task and gives the pool back; nothing when the batch was not begun or is finished. On the beginning thread only.
 
 Enumerations
 ------------

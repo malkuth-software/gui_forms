@@ -4,6 +4,7 @@
 #include "../surface_root/access/surface_lifetime_access.hpp"
 #include "../surface_root/access/surface_application_access.hpp"
 #include "../host/session/session_directory.hpp"
+#include "../resources/fonts/core_font_start.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 
@@ -413,6 +414,11 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
         result.error = ApplicationCreateError::already_exists;
         return result;
     }
+    // The core fonts first, at this fixed point (owner, 2026-12-06: they
+    // load as soon as possible): their decode runs on the shared pool while
+    // the theme compiles and the program builds its windows. A refusal
+    // below cancels it and waits for the group being decoded.
+    std::unique_ptr<detail::CoreFontStart> core_fonts = detail::CoreFontStart::start();
     std::shared_ptr<ApplicationResources> resources = gui_forms::detail::make_library_shared<ApplicationResources>(config.image_limits);
     // The theme compiles here, once (APP_WINDOW_RULES_DESIGN K.1): the base,
     // then the program's packages. The process default's base alone is
@@ -461,6 +467,7 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
 #endif
     const PresentationSettings presentation = config.presentation.value_or(PresentationSettings{});
     std::unique_ptr<Application> application(new Application(std::move(resources), presentation));
+    (*application).core_fonts_ = std::move(core_fonts);
     Application* expected = nullptr;
     if (!current_application.compare_exchange_strong(expected, application.get(), std::memory_order_acq_rel)) {
         // Another create won since the check: this one was never current.
@@ -512,6 +519,7 @@ ApplicationResult Application::close() {
     if (closed_) return {};
     if (window_count_ > 0U) return {ApplicationError::windows_alive};
     closed_ = true;
+    core_fonts_.reset();
     Application* expected = this;
     static_cast<void>(current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
     return {};

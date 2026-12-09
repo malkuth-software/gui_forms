@@ -13,13 +13,19 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <stxlib/atomic_word.hpp>
 #include <stxlib/threads.hpp>
 #include <variant>
 #include <vector>
 
 namespace stx_fontpack {
 struct PackIndex;
+struct WorkerTask;
 } // namespace stx_fontpack
+
+namespace gui_forms {
+class CancellationFlag;
+} // namespace gui_forms
 
 namespace gui_forms::detail {
 
@@ -180,6 +186,24 @@ private:
     State state_;
 };
 
+// The crew of one core decode (BundledFontSet::lead_core_decode, help_core_decode): the tasks
+// of one shared-pool batch, a leader and its helpers, sharing each parallel step of the
+// leader's decodes. The leader publishes a step (its WorkerTask, a new generation) and runs
+// calls itself; a helper claims calls of the step it sees, by compare-exchange on `claim`
+// (the generation in the high 16 bits, the step's call count in the next 8, the next call in
+// the low 8), so a helper that saw an earlier step never claims a call of a later one, and
+// the count it checks is always its step's. The leader
+// waits only for calls a helper has claimed and is running (a step's calls never wait,
+// stx_fontpack/runtime.hpp); a helper waits only for the leader's next step or its end. The
+// leader always ends the crew (generation crew_ended), so every helper returns.
+struct CoreDecodeCrew final {
+    static constexpr std::uint32_t crew_ended = 0xffffffffU;
+    stxlib::AtomicWord generation{};
+    stxlib::AtomicWord claim{};
+    stxlib::AtomicWord finished{};
+    std::atomic<const stx_fontpack::WorkerTask*> step{nullptr};
+};
+
 // The bundled faces of one application run, shared by all of its windows. Any thread: a
 // fallback face is read when text first needs it, on whichever thread shapes that text.
 // A face is read (from a directory) or its group decoded (from a pack) on its first request;
@@ -227,6 +251,28 @@ public:
     [[nodiscard]] std::uint64_t loaded_bytes() const;
     // Pack groups decoded so far, refused ones included; 0 for a directory set.
     [[nodiscard]] std::size_t decoded_group_count() const;
+    // The core faces: a pack set's eager groups, or a directory set's required faces, decoded
+    // before anything asks for them, each through its gate as a request would, so a face
+    // decoded here is kept and handed to every later request; a request meanwhile waits only
+    // for its own face's group, and only while that group is being decoded. Any thread
+    // (CoreFontStart publishes them to the shared pool at Application::create).
+    //
+    // The pool form (CoreFontStart): one batch of core_decode_helpers() helping tasks and one
+    // leading task. The leader claims the eager groups and decodes each it can
+    // enter now, its parallel steps shared with the helpers; a group whose gate another
+    // thread holds is left to that thread, so the leader never waits for one. It stops
+    // between groups once `cancellation` is requested, and ends the crew on every path. A
+    // directory set's leader reads the required faces. Any thread.
+    void lead_core_decode(CoreDecodeCrew& crew, const CancellationFlag& cancellation);
+    // A helper: runs claimed calls of the leader's steps until the leader ends the crew.
+    static void help_core_decode(CoreDecodeCrew& crew) noexcept;
+    // How many helpers a core decode uses: the decode's workers less the leader; 0 where no
+    // pool can run.
+    [[nodiscard]] static std::uint32_t core_decode_helpers() noexcept;
+    // The serial form: claims and decodes the eager groups in turn, or reads a directory
+    // set's required faces, stopping between groups (or faces) once `cancellation` is
+    // requested; a group already decoding finishes.
+    void decode_core_faces(const CancellationFlag& cancellation);
 
 private:
     struct OnceGate;
@@ -243,7 +289,10 @@ private:
     [[nodiscard]] FontFaceLoad load_from_page(std::size_t index) const;
     void decode_eager_groups();
     void decode_group_once(std::uint32_t group);
+    // decode_group_once unless another thread holds the group's gate: false, nothing waited.
+    bool decode_group_if_free(std::uint32_t group, CoreDecodeCrew& crew);
     void decode_group(std::uint32_t group);
+    void decode_group_with(std::uint32_t group, CoreDecodeCrew* crew);
     void refuse_group(std::uint32_t group, std::string_view reason);
     // Keeps `result` for the face at `index` unless one is kept already (two groups may name
     // the same face); the first keeper's stands.

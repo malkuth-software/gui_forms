@@ -4,6 +4,7 @@
 #include "../../core/application/application_state.hpp"
 #include "../../core/application/splashscreen_surface.hpp"
 #include "../../core/failure/fail_fast.hpp"
+#include "../../core/resources/fonts/core_font_start.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #if defined(GUI_FORMS_MCP_BUILT)
 #include "../automation/automation_run.hpp"
@@ -11,6 +12,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <utility>
 
@@ -30,6 +32,13 @@
 #include "skia_raster.hpp"
 #endif
 
+#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
+    defined(GUI_FORMS_APPLICATION_LINUX)
+#define GUI_FORMS_APPLICATION_CORE_FONTS 1
+#include "../../host/offscreen_font_lookup.hpp"
+#include "../../render/skia/executor/sealed_pages.hpp"
+#endif
+
 namespace gui_forms {
 namespace {
 
@@ -43,6 +52,26 @@ bool on_main_thread() noexcept {
     const bool result = *answer.value();
     return result;
 }
+#endif
+#if defined(GUI_FORMS_APPLICATION_CORE_FONTS)
+// The application's bundled font set as its host's run finds it (the
+// host's source, the same set the run then holds), for the core fonts'
+// start at Application::create (core_font_start.hpp).
+std::shared_ptr<detail::BundledFontSet> application_font_set() {
+#if defined(_WIN32)
+    const detail::SealedPageFunctions pages = host::windows_sealed_pages();
+#else
+    const detail::SealedPageFunctions pages = host::posix_sealed_pages();
+#endif
+    const detail::BundledFontLocation location = host::offscreen_bundled_font_location();
+    std::shared_ptr<detail::BundledFontSet> set = detail::shared_bundled_font_set(location, pages);
+    return set;
+}
+
+// Installs application_font_set before main, so Application::create finds
+// it: this unit is linked wherever the program calls Application::run.
+// Const, written once at static initialisation.
+[[maybe_unused]] const bool core_font_source_installed = (detail::install_core_font_source(&application_font_set), true);
 #endif
 std::atomic_flag running = ATOMIC_FLAG_INIT;
 // Set once by Application::shutdown. Read and written only while `running`
@@ -502,6 +531,10 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
     // or --mcp-script it joins every window as it becomes ready, and ends after the windowing.
     const automation::AutomationRunScope automation_scope{};
 #endif
+    // The core fonts' decode, published at create, ends here, before the
+    // host's windows: the run's first layout finds the faces decoded, and
+    // the shared pool is free for the run's frames.
+    if (core_fonts_ != nullptr) (*core_fonts_).finish();
     // Before any native window exists (stage T5).
     for (ApplicationWindow& entry : windows) {
         if (entry.options.non_opaque) static_cast<void>((*entry.model).declare_non_opaque());
@@ -552,6 +585,9 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
     // The native host normally ends the windowing itself; this covers a
     // host that returned early.
     detail::detach_run_windowing(*run_state);
+    // The run held the fonts the core start decoded; they are released with
+    // it, so a later run takes a set of its own and shutdown finds none.
+    core_fonts_.reset();
     if ((*failure).exception) {
         result.error = ApplicationError::callback_failure;
         result.callback_exception = (*failure).exception;
@@ -573,6 +609,9 @@ ApplicationResult Application::shutdown() {
     if (!running_scope.acquired()) return {ApplicationError::already_running};
     if (shut_down.load()) return {ApplicationError::after_shutdown};
     shut_down.store(true);
+    // An application still current keeps no fonts past the library's end.
+    Application* const current_application = current();
+    if (current_application != nullptr) (*current_application).core_fonts_.reset();
     // Every run has returned, so its windows, rasters and fonts are destroyed
     // (the window models are consumed by run, and handles are weak).
 #if defined(GUI_FORMS_APPLICATION_SKIA)

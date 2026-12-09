@@ -2495,8 +2495,32 @@
     },
     {
       "type": "gui_forms::BundledFontSet",
+      "member": "core_decode_helpers",
+      "constraints": "No declared constraint.",
+      "declaration": "src/core/resources/fonts/bundled_font_set.ic.toml"
+    },
+    {
+      "type": "gui_forms::BundledFontSet",
+      "member": "decode_core_faces",
+      "constraints": "No declared constraint.",
+      "declaration": "src/core/resources/fonts/bundled_font_set.ic.toml"
+    },
+    {
+      "type": "gui_forms::BundledFontSet",
       "member": "face",
       "constraints": "Returns FontFaceLoad, owned by the caller.",
+      "declaration": "src/core/resources/fonts/bundled_font_set.ic.toml"
+    },
+    {
+      "type": "gui_forms::BundledFontSet",
+      "member": "help_core_decode",
+      "constraints": "No declared constraint.",
+      "declaration": "src/core/resources/fonts/bundled_font_set.ic.toml"
+    },
+    {
+      "type": "gui_forms::BundledFontSet",
+      "member": "lead_core_decode",
+      "constraints": "No declared constraint.",
       "declaration": "src/core/resources/fonts/bundled_font_set.ic.toml"
     },
     {

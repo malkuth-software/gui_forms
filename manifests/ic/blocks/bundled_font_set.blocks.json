@@ -28,6 +28,68 @@
         "type": "FontFaceLoad",
         "owns": "caller"
       }
+    },
+    {
+      "name": "gui_forms.bundledfontset.lead_core_decode",
+      "mode": "legal",
+      "call": "lead_core_decode",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::BundledFontSet"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.bundledfontset.help_core_decode",
+      "mode": "legal",
+      "call": "help_core_decode",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.bundledfontset.core_decode_helpers",
+      "mode": "legal",
+      "call": "core_decode_helpers",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.bundledfontset.decode_core_faces",
+      "mode": "legal",
+      "call": "decode_core_faces",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::BundledFontSet"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
     }
   ]
 }
