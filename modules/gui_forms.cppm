@@ -3531,6 +3531,7 @@ using gui_forms::abi::PropertyGridTable;
 using gui_forms::abi::RulesTable;
 using gui_forms::abi::RuntimeTable;
 using gui_forms::abi::SchemaTable;
+using gui_forms::abi::SettingsTable;
 using gui_forms::abi::SubscriptionReference;
 using gui_forms::abi::SubsurfacesTable;
 using gui_forms::abi::TextEditingTable;

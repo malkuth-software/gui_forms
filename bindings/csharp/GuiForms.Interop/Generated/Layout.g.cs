@@ -1878,6 +1878,115 @@ public static unsafe class Layout
             failures += expect(output, "gf_automation_table.reply_cancelled offset", (long)((byte*)&value.reply_cancelled - start), 160);
         }
         {
+            gf_settings_item value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_settings_item size", sizeof(gf_settings_item), 32);
+            failures += expect(output, "gf_settings_item.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_settings_item.kind offset", (long)((byte*)&value.kind - start), 4);
+            failures += expect(output, "gf_settings_item.name offset", (long)((byte*)&value.name - start), 8);
+            failures += expect(output, "gf_settings_item.maximum offset", (long)((byte*)&value.maximum - start), 24);
+        }
+        {
+            gf_settings_key value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_settings_key size", sizeof(gf_settings_key), 112);
+            failures += expect(output, "gf_settings_key.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_settings_key.type offset", (long)((byte*)&value.type - start), 4);
+            failures += expect(output, "gf_settings_key.key offset", (long)((byte*)&value.key - start), 8);
+            failures += expect(output, "gf_settings_key.boolean_default offset", (long)((byte*)&value.boolean_default - start), 24);
+            failures += expect(output, "gf_settings_key.reserved offset", (long)((byte*)&value.reserved - start), 28);
+            failures += expect(output, "gf_settings_key.integer_minimum offset", (long)((byte*)&value.integer_minimum - start), 32);
+            failures += expect(output, "gf_settings_key.integer_maximum offset", (long)((byte*)&value.integer_maximum - start), 40);
+            failures += expect(output, "gf_settings_key.integer_default offset", (long)((byte*)&value.integer_default - start), 48);
+            failures += expect(output, "gf_settings_key.real_minimum offset", (long)((byte*)&value.real_minimum - start), 56);
+            failures += expect(output, "gf_settings_key.real_maximum offset", (long)((byte*)&value.real_maximum - start), 64);
+            failures += expect(output, "gf_settings_key.real_default offset", (long)((byte*)&value.real_default - start), 72);
+            failures += expect(output, "gf_settings_key.maximum_bytes offset", (long)((byte*)&value.maximum_bytes - start), 80);
+            failures += expect(output, "gf_settings_key.maximum_items offset", (long)((byte*)&value.maximum_items - start), 88);
+            failures += expect(output, "gf_settings_key.text_default offset", (long)((byte*)&value.text_default - start), 96);
+        }
+        {
+            gf_settings_plan value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_settings_plan size", sizeof(gf_settings_plan), 88);
+            failures += expect(output, "gf_settings_plan.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_settings_plan.preferences_version offset", (long)((byte*)&value.preferences_version - start), 4);
+            failures += expect(output, "gf_settings_plan.identity offset", (long)((byte*)&value.identity - start), 8);
+            failures += expect(output, "gf_settings_plan.roaming_directory offset", (long)((byte*)&value.roaming_directory - start), 24);
+            failures += expect(output, "gf_settings_plan.local_directory offset", (long)((byte*)&value.local_directory - start), 40);
+            failures += expect(output, "gf_settings_plan.items offset", (long)((byte*)&value.items - start), 56);
+            failures += expect(output, "gf_settings_plan.item_count offset", (long)((byte*)&value.item_count - start), 64);
+            failures += expect(output, "gf_settings_plan.keys offset", (long)((byte*)&value.keys - start), 72);
+            failures += expect(output, "gf_settings_plan.key_count offset", (long)((byte*)&value.key_count - start), 80);
+        }
+        {
+            gf_window_placement value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_window_placement size", sizeof(gf_window_placement), 56);
+            failures += expect(output, "gf_window_placement.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_window_placement.state offset", (long)((byte*)&value.state - start), 4);
+            failures += expect(output, "gf_window_placement.x offset", (long)((byte*)&value.x - start), 8);
+            failures += expect(output, "gf_window_placement.y offset", (long)((byte*)&value.y - start), 16);
+            failures += expect(output, "gf_window_placement.width offset", (long)((byte*)&value.width - start), 24);
+            failures += expect(output, "gf_window_placement.height offset", (long)((byte*)&value.height - start), 32);
+            failures += expect(output, "gf_window_placement.monitor_id offset", (long)((byte*)&value.monitor_id - start), 40);
+        }
+        {
+            gf_settings_diagnostic value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_settings_diagnostic size", sizeof(gf_settings_diagnostic), 32);
+            failures += expect(output, "gf_settings_diagnostic.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_settings_diagnostic.issue offset", (long)((byte*)&value.issue - start), 4);
+            failures += expect(output, "gf_settings_diagnostic.line offset", (long)((byte*)&value.line - start), 8);
+            failures += expect(output, "gf_settings_diagnostic.key offset", (long)((byte*)&value.key - start), 16);
+        }
+        {
+            gf_settings_table value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_settings_table size", sizeof(gf_settings_table), 320);
+            failures += expect(output, "gf_settings_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_settings_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
+            failures += expect(output, "gf_settings_table.open offset", (long)((byte*)&value.open - start), 8);
+            failures += expect(output, "gf_settings_table.boolean offset", (long)((byte*)&value.boolean - start), 16);
+            failures += expect(output, "gf_settings_table.set_boolean offset", (long)((byte*)&value.set_boolean - start), 24);
+            failures += expect(output, "gf_settings_table.integer offset", (long)((byte*)&value.integer - start), 32);
+            failures += expect(output, "gf_settings_table.set_integer offset", (long)((byte*)&value.set_integer - start), 40);
+            failures += expect(output, "gf_settings_table.real offset", (long)((byte*)&value.real - start), 48);
+            failures += expect(output, "gf_settings_table.set_real offset", (long)((byte*)&value.set_real - start), 56);
+            failures += expect(output, "gf_settings_table.text offset", (long)((byte*)&value.text - start), 64);
+            failures += expect(output, "gf_settings_table.set_text offset", (long)((byte*)&value.set_text - start), 72);
+            failures += expect(output, "gf_settings_table.item_count offset", (long)((byte*)&value.item_count - start), 80);
+            failures += expect(output, "gf_settings_table.item_at offset", (long)((byte*)&value.item_at - start), 88);
+            failures += expect(output, "gf_settings_table.set_items offset", (long)((byte*)&value.set_items - start), 96);
+            failures += expect(output, "gf_settings_table.reset offset", (long)((byte*)&value.reset - start), 104);
+            failures += expect(output, "gf_settings_table.window_placement offset", (long)((byte*)&value.window_placement - start), 112);
+            failures += expect(output, "gf_settings_table.set_window_placement offset", (long)((byte*)&value.set_window_placement - start), 120);
+            failures += expect(output, "gf_settings_table.keep_grid_layout offset", (long)((byte*)&value.keep_grid_layout - start), 128);
+            failures += expect(output, "gf_settings_table.restore_grid_layout offset", (long)((byte*)&value.restore_grid_layout - start), 136);
+            failures += expect(output, "gf_settings_table.keep_dock_layout offset", (long)((byte*)&value.keep_dock_layout - start), 144);
+            failures += expect(output, "gf_settings_table.restore_dock_layout offset", (long)((byte*)&value.restore_dock_layout - start), 152);
+            failures += expect(output, "gf_settings_table.recent_file_count offset", (long)((byte*)&value.recent_file_count - start), 160);
+            failures += expect(output, "gf_settings_table.recent_file_at offset", (long)((byte*)&value.recent_file_at - start), 168);
+            failures += expect(output, "gf_settings_table.add_recent_file offset", (long)((byte*)&value.add_recent_file - start), 176);
+            failures += expect(output, "gf_settings_table.remove_recent_file offset", (long)((byte*)&value.remove_recent_file - start), 184);
+            failures += expect(output, "gf_settings_table.clear_recent_files offset", (long)((byte*)&value.clear_recent_files - start), 192);
+            failures += expect(output, "gf_settings_table.bookmark_count offset", (long)((byte*)&value.bookmark_count - start), 200);
+            failures += expect(output, "gf_settings_table.bookmark_at offset", (long)((byte*)&value.bookmark_at - start), 208);
+            failures += expect(output, "gf_settings_table.set_bookmarks offset", (long)((byte*)&value.set_bookmarks - start), 216);
+            failures += expect(output, "gf_settings_table.save offset", (long)((byte*)&value.save - start), 224);
+            failures += expect(output, "gf_settings_table.reload_if_changed offset", (long)((byte*)&value.reload_if_changed - start), 232);
+            failures += expect(output, "gf_settings_table.finish offset", (long)((byte*)&value.finish - start), 240);
+            failures += expect(output, "gf_settings_table.conflict_count offset", (long)((byte*)&value.conflict_count - start), 248);
+            failures += expect(output, "gf_settings_table.resolve_conflicts offset", (long)((byte*)&value.resolve_conflicts - start), 256);
+            failures += expect(output, "gf_settings_table.conflict_copy_count offset", (long)((byte*)&value.conflict_copy_count - start), 264);
+            failures += expect(output, "gf_settings_table.adopt_conflict_copies offset", (long)((byte*)&value.adopt_conflict_copies - start), 272);
+            failures += expect(output, "gf_settings_table.discard_conflict_copies offset", (long)((byte*)&value.discard_conflict_copies - start), 280);
+            failures += expect(output, "gf_settings_table.diagnostic_count offset", (long)((byte*)&value.diagnostic_count - start), 288);
+            failures += expect(output, "gf_settings_table.diagnostic_at offset", (long)((byte*)&value.diagnostic_at - start), 296);
+            failures += expect(output, "gf_settings_table.follow_activation offset", (long)((byte*)&value.follow_activation - start), 304);
+            failures += expect(output, "gf_settings_table.stop_following offset", (long)((byte*)&value.stop_following - start), 312);
+        }
+        {
             gf_windows_paint_endpoint_table value = default;
             byte* start = (byte*)&value;
             failures += expect(output, "gf_windows_paint_endpoint_table size", sizeof(gf_windows_paint_endpoint_table), 104);

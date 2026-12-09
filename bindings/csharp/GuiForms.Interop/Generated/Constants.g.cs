@@ -7,7 +7,7 @@ namespace GuiForms.Interop;
 public static class Constants
 {
     public const uint GF_ABI_MAJOR = 1u;
-    public const uint GF_ABI_MINOR = 7u;
+    public const uint GF_ABI_MINOR = 8u;
     public const int GF_STATUS_OK = 0;
     public const int GF_STATUS_INVALID_ARGUMENT = 1;
     public const int GF_STATUS_STALE_HANDLE = 2;
@@ -52,6 +52,7 @@ public static class Constants
     public const uint GF_TABLE_CONTENT = 25u;
     public const uint GF_TABLE_LIST_VIEW = 26u;
     public const uint GF_TABLE_AUTOMATION = 27u;
+    public const uint GF_TABLE_SETTINGS = 28u;
     public const uint GF_TABLE_WINDOWS_PAINT_ENDPOINT = 256u;
     public const uint GF_ABI_ENTRY_SLOT = 4294967295u;
     public const uint GF_SPLASHSCREEN_STATE_SHOWN = 0u;
@@ -723,6 +724,22 @@ public static class Constants
     public const uint GF_AUTOMATION_TOOL_ERROR_BUSY = 17u;
     public const uint GF_AUTOMATION_TOOL_ERROR_INTERNAL = 18u;
     public const uint GF_AUTOMATION_TOOL_ERROR_EXPECTATION_FAILED = 19u;
+    public const uint GF_SETTINGS_ITEM_WINDOW = 0u;
+    public const uint GF_SETTINGS_ITEM_GRID = 1u;
+    public const uint GF_SETTINGS_ITEM_DOCK_LAYOUT = 2u;
+    public const uint GF_SETTINGS_ITEM_RECENT_FILES = 3u;
+    public const uint GF_SETTINGS_ITEM_BOOKMARKS = 4u;
+    public const uint GF_SETTINGS_VALUE_BOOLEAN = 0u;
+    public const uint GF_SETTINGS_VALUE_INTEGER = 1u;
+    public const uint GF_SETTINGS_VALUE_REAL = 2u;
+    public const uint GF_SETTINGS_VALUE_TEXT = 3u;
+    public const uint GF_SETTINGS_VALUE_TEXT_LIST = 4u;
+    public const uint GF_SETTINGS_KEEP_THEIRS = 0u;
+    public const uint GF_SETTINGS_USE_MINE = 1u;
+    public const uint GF_WINDOW_PLACEMENT_NORMAL = 0u;
+    public const uint GF_WINDOW_PLACEMENT_MAXIMIZED = 1u;
+    public const uint GF_WINDOW_PLACEMENT_FULL_SCREEN = 2u;
+    public const uint GF_SETTINGS_MAXIMUM_RECENT_FILES = 64u;
     public const uint GF_PAINT_ENDPOINT_MAXIMUM_SIDE = 32768u;
     public const uint GF_CLASS_COMPONENT = 1u;
     public const uint GF_CLASS_CONTROL = 2u;

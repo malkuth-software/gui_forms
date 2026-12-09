@@ -2003,6 +2003,121 @@ public unsafe struct gf_automation_table
     public delegate* unmanaged[Cdecl]<void*, uint*, gf_status> reply_cancelled;
 }
 
+/// <summary>gf_settings_item (extensible, 32 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_settings_item
+{
+    public uint struct_size;
+    public gf_settings_item_kind kind;
+    public gf_utf8_view name;
+    public ulong maximum;
+}
+
+/// <summary>gf_settings_key (extensible, 112 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_settings_key
+{
+    public uint struct_size;
+    public gf_settings_value_type type;
+    public gf_utf8_view key;
+    public uint boolean_default;
+    public uint reserved;
+    public long integer_minimum;
+    public long integer_maximum;
+    public long integer_default;
+    public double real_minimum;
+    public double real_maximum;
+    public double real_default;
+    public ulong maximum_bytes;
+    public ulong maximum_items;
+    public gf_utf8_view text_default;
+}
+
+/// <summary>gf_settings_plan (extensible, 88 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_settings_plan
+{
+    public uint struct_size;
+    public uint preferences_version;
+    public gf_utf8_view identity;
+    public gf_utf8_view roaming_directory;
+    public gf_utf8_view local_directory;
+    public gf_settings_item* items;
+    public ulong item_count;
+    public gf_settings_key* keys;
+    public ulong key_count;
+}
+
+/// <summary>gf_window_placement (extensible, 56 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_window_placement
+{
+    public uint struct_size;
+    public gf_window_placement_state state;
+    public double x;
+    public double y;
+    public double width;
+    public double height;
+    public gf_utf8_view monitor_id;
+}
+
+/// <summary>gf_settings_diagnostic (extensible, 32 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_settings_diagnostic
+{
+    public uint struct_size;
+    public gf_settings_issue issue;
+    public ulong line;
+    public gf_utf8_view key;
+}
+
+/// <summary>gf_settings_table (table, 320 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_settings_table
+{
+    public uint struct_size;
+    public uint abi_minor;
+    public delegate* unmanaged[Cdecl]<gf_settings_plan*, gf_object*, gf_status> open;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, uint*, gf_status> boolean;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, uint, gf_status> set_boolean;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, long*, gf_status> integer;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, long, gf_status> set_integer;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, double*, gf_status> real;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, double, gf_status> set_real;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, byte*, ulong, ulong*, gf_status> text;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view, gf_status> set_text;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong*, gf_status> item_count;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong, byte*, ulong, ulong*, gf_status> item_at;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view*, ulong, gf_status> set_items;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_status> reset;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_window_placement*, byte*, ulong, ulong*, gf_status> window_placement;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_window_placement*, gf_status> set_window_placement;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_object, gf_status> keep_grid_layout;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_object, uint*, gf_status> restore_grid_layout;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_object, gf_status> keep_dock_layout;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_object, uint*, gf_status> restore_dock_layout;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong*, gf_status> recent_file_count;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong, byte*, ulong, ulong*, gf_status> recent_file_at;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view, gf_status> add_recent_file;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view, gf_status> remove_recent_file;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_status> clear_recent_files;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong*, gf_status> bookmark_count;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong, byte*, ulong, ulong*, gf_status> bookmark_at;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view*, ulong, gf_status> set_bookmarks;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> save;
+    public delegate* unmanaged[Cdecl]<gf_object, uint*, gf_status> reload_if_changed;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> finish;
+    public delegate* unmanaged[Cdecl]<gf_object, ulong*, gf_status> conflict_count;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_settings_resolution, gf_status> resolve_conflicts;
+    public delegate* unmanaged[Cdecl]<gf_object, ulong*, gf_status> conflict_copy_count;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> adopt_conflict_copies;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> discard_conflict_copies;
+    public delegate* unmanaged[Cdecl]<gf_object, ulong*, gf_status> diagnostic_count;
+    public delegate* unmanaged[Cdecl]<gf_object, ulong, gf_settings_diagnostic*, byte*, ulong, ulong*, gf_status> diagnostic_at;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_object, gf_status> follow_activation;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> stop_following;
+}
+
 /// <summary>gf_windows_paint_endpoint_table (table, 104 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_windows_paint_endpoint_table

@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "component": "gf_abi::settings",
+  "generated_by": "tools/ic_declarations.py",
+  "declaration": {
+    "path": "include/gui_forms/c/gf_abi_settings.ic.toml",
+    "sha256": "f79ab97c2b1a207f3139026f0844d4e74d9e9a83035b8c424ca15d59e67f70e9"
+  },
+  "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
+  "obligations": [
+    {
+      "id": "gf_abi.settings.open.requires.open_outputs",
+      "kind": "entry-check",
+      "statement": "open runs only when not_null(plan) and not_null(settings); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_open_outputs, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.open.refusal.open_outputs",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(plan) and not_null(settings), open changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.boolean.requires.boolean_value",
+      "kind": "entry-check",
+      "statement": "boolean runs only when not_null(value); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_boolean_value, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.boolean.refusal.boolean_value",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(value), boolean changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.integer.requires.integer_value",
+      "kind": "entry-check",
+      "statement": "integer runs only when not_null(value); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_integer_value, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.integer.refusal.integer_value",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(value), integer changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.real.requires.real_value",
+      "kind": "entry-check",
+      "statement": "real runs only when not_null(value); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_real_value, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.real.refusal.real_value",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(value), real changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.item_count.requires.item_count_count",
+      "kind": "entry-check",
+      "statement": "item_count runs only when not_null(count); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_item_count_count, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.item_count.refusal.item_count_count",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(count), item_count changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.restore_grid_layout.requires.restore_grid_layout_restored",
+      "kind": "entry-check",
+      "statement": "restore_grid_layout runs only when not_null(restored); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_restore_grid_layout_restored, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.restore_grid_layout.refusal.restore_grid_layout_restored",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(restored), restore_grid_layout changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.restore_dock_layout.requires.restore_dock_layout_restored",
+      "kind": "entry-check",
+      "statement": "restore_dock_layout runs only when not_null(restored); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_restore_dock_layout_restored, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.restore_dock_layout.refusal.restore_dock_layout_restored",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(restored), restore_dock_layout changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.recent_file_count.requires.recent_file_count_count",
+      "kind": "entry-check",
+      "statement": "recent_file_count runs only when not_null(count); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_recent_file_count_count, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.recent_file_count.refusal.recent_file_count_count",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(count), recent_file_count changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.bookmark_count.requires.bookmark_count_count",
+      "kind": "entry-check",
+      "statement": "bookmark_count runs only when not_null(count); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_bookmark_count_count, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.bookmark_count.refusal.bookmark_count_count",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(count), bookmark_count changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.reload_if_changed.requires.reload_if_changed_adopted",
+      "kind": "entry-check",
+      "statement": "reload_if_changed runs only when not_null(adopted); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_reload_if_changed_adopted, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.reload_if_changed.refusal.reload_if_changed_adopted",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(adopted), reload_if_changed changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.conflict_count.requires.conflict_count_count",
+      "kind": "entry-check",
+      "statement": "conflict_count runs only when not_null(count); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_conflict_count_count, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.conflict_count.refusal.conflict_count_count",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(count), conflict_count changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.conflict_copy_count.requires.conflict_copy_count_count",
+      "kind": "entry-check",
+      "statement": "conflict_copy_count runs only when not_null(count); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_conflict_copy_count_count, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.conflict_copy_count.refusal.conflict_copy_count_count",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(count), conflict_copy_count changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.diagnostic_count.requires.diagnostic_count_count",
+      "kind": "entry-check",
+      "statement": "diagnostic_count runs only when not_null(count); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_settings::admits_diagnostic_count_count, called in src/abi/stable/tables/abi_settings.cpp"
+    },
+    {
+      "id": "gf_abi.settings.diagnostic_count.refusal.diagnostic_count_count",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(count), diagnostic_count changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.settings.identity",
+      "kind": "identity",
+      "statement": "A stale identity (generational) is refused: returns GF_STATUS_STALE_HANDLE, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    }
+  ]
+}

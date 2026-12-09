@@ -27,6 +27,16 @@ docking = "dock_workspace"
 help = "help_book_system"
 content = "content_surface"
 list_view = "list_view"
+# A settings object (GF_TABLE_SETTINGS) comes from settings.open over the
+# engine's own plan, whose two directories are under the run's scratch root
+# (tests/ic/ic_engine.hpp there, SettingsScratch), never the user's folders.
+settings = "settings"
+
+# Input records drawn by an engine method rather than zeroed: a settings
+# plan's directories always name the run's scratch root, so settings.open
+# (drawn or legal) never opens the user's configuration folders.
+[inputs]
+gf_settings_plan = "settings_plan"
 
 # Slots the engine never calls, with the reason; each one's blocks are left
 # out of the table and counted in its header. Slots whose parameters carry

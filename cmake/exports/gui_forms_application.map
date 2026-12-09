@@ -331,6 +331,7 @@
     _ZGVZN9gui_forms12RuleAncestor*;
     _ZGVZN9gui_forms12RuleSelector*;
     _ZGVZN9gui_forms12SemanticNode*;
+    _ZGVZN9gui_forms12SettingsPlan*;
     _ZGVZN9gui_forms12Sha256Digest*;
     _ZGVZN9gui_forms12Sha256Hasher*;
     _ZGVZN9gui_forms12SpatialEntry*;
@@ -723,6 +724,7 @@
     _ZGVZN9gui_forms15WindowChromeHit*;
     _ZGVZN9gui_forms15WindowFrameDrag*;
     _ZGVZN9gui_forms15WindowOverrides*;
+    _ZGVZN9gui_forms15WindowPlacement*;
     _ZGVZN9gui_forms15XmlWriteOptions*;
     _ZGVZN9gui_forms16AcceleratorToken*;
     _ZGVZN9gui_forms16ActiveBorderPath*;
@@ -1817,6 +1819,7 @@
     _ZGVZN9gui_forms8PieChart*;
     _ZGVZN9gui_forms8PieSlice*;
     _ZGVZN9gui_forms8PlotView*;
+    _ZGVZN9gui_forms8Settings*;
     _ZGVZN9gui_forms8Splitter*;
     _ZGVZN9gui_forms8StableId*;
     _ZGVZN9gui_forms8TextEdit*;
@@ -2203,6 +2206,7 @@
     _ZGVZNK9gui_forms12RuleAncestor*;
     _ZGVZNK9gui_forms12RuleSelector*;
     _ZGVZNK9gui_forms12SemanticNode*;
+    _ZGVZNK9gui_forms12SettingsPlan*;
     _ZGVZNK9gui_forms12Sha256Digest*;
     _ZGVZNK9gui_forms12Sha256Hasher*;
     _ZGVZNK9gui_forms12SpatialEntry*;
@@ -2595,6 +2599,7 @@
     _ZGVZNK9gui_forms15WindowChromeHit*;
     _ZGVZNK9gui_forms15WindowFrameDrag*;
     _ZGVZNK9gui_forms15WindowOverrides*;
+    _ZGVZNK9gui_forms15WindowPlacement*;
     _ZGVZNK9gui_forms15XmlWriteOptions*;
     _ZGVZNK9gui_forms16AcceleratorToken*;
     _ZGVZNK9gui_forms16ActiveBorderPath*;
@@ -3689,6 +3694,7 @@
     _ZGVZNK9gui_forms8PieChart*;
     _ZGVZNK9gui_forms8PieSlice*;
     _ZGVZNK9gui_forms8PlotView*;
+    _ZGVZNK9gui_forms8Settings*;
     _ZGVZNK9gui_forms8Splitter*;
     _ZGVZNK9gui_forms8StableId*;
     _ZGVZNK9gui_forms8TextEdit*;
@@ -4253,6 +4259,7 @@
     _ZN9gui_forms12RuleAncestor*;
     _ZN9gui_forms12RuleSelector*;
     _ZN9gui_forms12SemanticNode*;
+    _ZN9gui_forms12SettingsPlan*;
     _ZN9gui_forms12Sha256Digest*;
     _ZN9gui_forms12Sha256Hasher*;
     _ZN9gui_forms12SpatialEntry*;
@@ -4789,6 +4796,7 @@
     _ZN9gui_forms15WindowChromeHit*;
     _ZN9gui_forms15WindowFrameDrag*;
     _ZN9gui_forms15WindowOverrides*;
+    _ZN9gui_forms15WindowPlacement*;
     _ZN9gui_forms15XmlWriteOptions*;
     _ZN9gui_forms15add_blend_frameB*;
     _ZN9gui_forms15add_blend_frameE*;
@@ -4995,6 +5003,8 @@
     _ZN9gui_forms16find_item_systemE*;
     _ZN9gui_forms16fit_to_work_areaB*;
     _ZN9gui_forms16fit_to_work_areaE*;
+    _ZN9gui_forms16grid_layout_textB*;
+    _ZN9gui_forms16grid_layout_textE*;
     _ZN9gui_forms16help_entry_fieldB*;
     _ZN9gui_forms16help_entry_fieldE*;
     _ZN9gui_forms16host_accent_seedB*;
@@ -5193,6 +5203,8 @@
     _ZN9gui_forms17WindowBandTexture*;
     _ZN9gui_forms17WindowCapsuleLook*;
     _ZN9gui_forms17XmlSourcePosition*;
+    _ZN9gui_forms17apply_grid_layoutB*;
+    _ZN9gui_forms17apply_grid_layoutE*;
     _ZN9gui_forms17assemble_materialB*;
     _ZN9gui_forms17assemble_materialE*;
     _ZN9gui_forms17build_candy_themeB*;
@@ -5498,6 +5510,8 @@
     _ZN9gui_forms18parse_ribbon_stateE*;
     _ZN9gui_forms18place_radial_itemsB*;
     _ZN9gui_forms18place_radial_itemsE*;
+    _ZN9gui_forms18placement_state_ofB*;
+    _ZN9gui_forms18placement_state_ofE*;
     _ZN9gui_forms18read_theme_requestB*;
     _ZN9gui_forms18read_theme_requestE*;
     _ZN9gui_forms18resolved_text_roleB*;
@@ -5908,6 +5922,8 @@
     _ZN9gui_forms20familiar_theme_buildE*;
     _ZN9gui_forms20familiar_theme_namedB*;
     _ZN9gui_forms20familiar_theme_namedE*;
+    _ZN9gui_forms20fit_window_placementB*;
+    _ZN9gui_forms20fit_window_placementE*;
     _ZN9gui_forms20focus_inside_ellipseB*;
     _ZN9gui_forms20focus_inside_ellipseE*;
     _ZN9gui_forms20font_family_drawableB*;
@@ -6151,6 +6167,8 @@
     _ZN9gui_forms21valid_paint_transformE*;
     _ZN9gui_forms21validate_interactionsB*;
     _ZN9gui_forms21validate_interactionsE*;
+    _ZN9gui_forms21window_placement_textB*;
+    _ZN9gui_forms21window_placement_textE*;
     _ZN9gui_forms22ActiveBorderConditions*;
     _ZN9gui_forms22ApplicationModalResult*;
     _ZN9gui_forms22ApplicationThemeConfig*;
@@ -6278,6 +6296,8 @@
     _ZN9gui_forms22paint_part_from_recipeE*;
     _ZN9gui_forms22paint_surface_materialB*;
     _ZN9gui_forms22paint_surface_materialE*;
+    _ZN9gui_forms22parse_window_placementB*;
+    _ZN9gui_forms22parse_window_placementE*;
     _ZN9gui_forms22place_viewport_contentB*;
     _ZN9gui_forms22place_viewport_contentE*;
     _ZN9gui_forms22plan_dock_drop_targetsB*;
@@ -7519,6 +7539,7 @@
     _ZN9gui_forms8PieChart*;
     _ZN9gui_forms8PieSlice*;
     _ZN9gui_forms8PlotView*;
+    _ZN9gui_forms8Settings*;
     _ZN9gui_forms8Splitter*;
     _ZN9gui_forms8StableId*;
     _ZN9gui_forms8TextEdit*;
@@ -7973,6 +7994,7 @@
     _ZNK[RO]9gui_forms12RuleAncestor*;
     _ZNK[RO]9gui_forms12RuleSelector*;
     _ZNK[RO]9gui_forms12SemanticNode*;
+    _ZNK[RO]9gui_forms12SettingsPlan*;
     _ZNK[RO]9gui_forms12Sha256Digest*;
     _ZNK[RO]9gui_forms12Sha256Hasher*;
     _ZNK[RO]9gui_forms12SpatialEntry*;
@@ -8365,6 +8387,7 @@
     _ZNK[RO]9gui_forms15WindowChromeHit*;
     _ZNK[RO]9gui_forms15WindowFrameDrag*;
     _ZNK[RO]9gui_forms15WindowOverrides*;
+    _ZNK[RO]9gui_forms15WindowPlacement*;
     _ZNK[RO]9gui_forms15XmlWriteOptions*;
     _ZNK[RO]9gui_forms16AcceleratorToken*;
     _ZNK[RO]9gui_forms16ActiveBorderPath*;
@@ -9459,6 +9482,7 @@
     _ZNK[RO]9gui_forms8PieChart*;
     _ZNK[RO]9gui_forms8PieSlice*;
     _ZNK[RO]9gui_forms8PlotView*;
+    _ZNK[RO]9gui_forms8Settings*;
     _ZNK[RO]9gui_forms8Splitter*;
     _ZNK[RO]9gui_forms8StableId*;
     _ZNK[RO]9gui_forms8TextEdit*;
@@ -9845,6 +9869,7 @@
     _ZN[KRO]9gui_forms12RuleAncestor*;
     _ZN[KRO]9gui_forms12RuleSelector*;
     _ZN[KRO]9gui_forms12SemanticNode*;
+    _ZN[KRO]9gui_forms12SettingsPlan*;
     _ZN[KRO]9gui_forms12Sha256Digest*;
     _ZN[KRO]9gui_forms12Sha256Hasher*;
     _ZN[KRO]9gui_forms12SpatialEntry*;
@@ -10237,6 +10262,7 @@
     _ZN[KRO]9gui_forms15WindowChromeHit*;
     _ZN[KRO]9gui_forms15WindowFrameDrag*;
     _ZN[KRO]9gui_forms15WindowOverrides*;
+    _ZN[KRO]9gui_forms15WindowPlacement*;
     _ZN[KRO]9gui_forms15XmlWriteOptions*;
     _ZN[KRO]9gui_forms16AcceleratorToken*;
     _ZN[KRO]9gui_forms16ActiveBorderPath*;
@@ -11331,6 +11357,7 @@
     _ZN[KRO]9gui_forms8PieChart*;
     _ZN[KRO]9gui_forms8PieSlice*;
     _ZN[KRO]9gui_forms8PlotView*;
+    _ZN[KRO]9gui_forms8Settings*;
     _ZN[KRO]9gui_forms8Splitter*;
     _ZN[KRO]9gui_forms8StableId*;
     _ZN[KRO]9gui_forms8TextEdit*;
@@ -11717,6 +11744,7 @@
     _ZT[VIST]N9gui_forms12RuleAncestor*E;
     _ZT[VIST]N9gui_forms12RuleSelector*E;
     _ZT[VIST]N9gui_forms12SemanticNode*E;
+    _ZT[VIST]N9gui_forms12SettingsPlan*E;
     _ZT[VIST]N9gui_forms12Sha256Digest*E;
     _ZT[VIST]N9gui_forms12Sha256Hasher*E;
     _ZT[VIST]N9gui_forms12SpatialEntry*E;
@@ -12109,6 +12137,7 @@
     _ZT[VIST]N9gui_forms15WindowChromeHit*E;
     _ZT[VIST]N9gui_forms15WindowFrameDrag*E;
     _ZT[VIST]N9gui_forms15WindowOverrides*E;
+    _ZT[VIST]N9gui_forms15WindowPlacement*E;
     _ZT[VIST]N9gui_forms15XmlWriteOptions*E;
     _ZT[VIST]N9gui_forms16AcceleratorToken*E;
     _ZT[VIST]N9gui_forms16ActiveBorderPath*E;
@@ -13203,6 +13232,7 @@
     _ZT[VIST]N9gui_forms8PieChart*E;
     _ZT[VIST]N9gui_forms8PieSlice*E;
     _ZT[VIST]N9gui_forms8PlotView*E;
+    _ZT[VIST]N9gui_forms8Settings*E;
     _ZT[VIST]N9gui_forms8Splitter*E;
     _ZT[VIST]N9gui_forms8StableId*E;
     _ZT[VIST]N9gui_forms8TextEdit*E;
@@ -13589,6 +13619,7 @@
     _ZT[hvc]*9gui_forms12RuleAncestor*;
     _ZT[hvc]*9gui_forms12RuleSelector*;
     _ZT[hvc]*9gui_forms12SemanticNode*;
+    _ZT[hvc]*9gui_forms12SettingsPlan*;
     _ZT[hvc]*9gui_forms12Sha256Digest*;
     _ZT[hvc]*9gui_forms12Sha256Hasher*;
     _ZT[hvc]*9gui_forms12SpatialEntry*;
@@ -13981,6 +14012,7 @@
     _ZT[hvc]*9gui_forms15WindowChromeHit*;
     _ZT[hvc]*9gui_forms15WindowFrameDrag*;
     _ZT[hvc]*9gui_forms15WindowOverrides*;
+    _ZT[hvc]*9gui_forms15WindowPlacement*;
     _ZT[hvc]*9gui_forms15XmlWriteOptions*;
     _ZT[hvc]*9gui_forms16AcceleratorToken*;
     _ZT[hvc]*9gui_forms16ActiveBorderPath*;
@@ -15075,6 +15107,7 @@
     _ZT[hvc]*9gui_forms8PieChart*;
     _ZT[hvc]*9gui_forms8PieSlice*;
     _ZT[hvc]*9gui_forms8PlotView*;
+    _ZT[hvc]*9gui_forms8Settings*;
     _ZT[hvc]*9gui_forms8Splitter*;
     _ZT[hvc]*9gui_forms8StableId*;
     _ZT[hvc]*9gui_forms8TextEdit*;
@@ -15461,6 +15494,7 @@
     _ZZN9gui_forms12RuleAncestor*;
     _ZZN9gui_forms12RuleSelector*;
     _ZZN9gui_forms12SemanticNode*;
+    _ZZN9gui_forms12SettingsPlan*;
     _ZZN9gui_forms12Sha256Digest*;
     _ZZN9gui_forms12Sha256Hasher*;
     _ZZN9gui_forms12SpatialEntry*;
@@ -15853,6 +15887,7 @@
     _ZZN9gui_forms15WindowChromeHit*;
     _ZZN9gui_forms15WindowFrameDrag*;
     _ZZN9gui_forms15WindowOverrides*;
+    _ZZN9gui_forms15WindowPlacement*;
     _ZZN9gui_forms15XmlWriteOptions*;
     _ZZN9gui_forms16AcceleratorToken*;
     _ZZN9gui_forms16ActiveBorderPath*;
@@ -16947,6 +16982,7 @@
     _ZZN9gui_forms8PieChart*;
     _ZZN9gui_forms8PieSlice*;
     _ZZN9gui_forms8PlotView*;
+    _ZZN9gui_forms8Settings*;
     _ZZN9gui_forms8Splitter*;
     _ZZN9gui_forms8StableId*;
     _ZZN9gui_forms8TextEdit*;
@@ -17333,6 +17369,7 @@
     _ZZNK9gui_forms12RuleAncestor*;
     _ZZNK9gui_forms12RuleSelector*;
     _ZZNK9gui_forms12SemanticNode*;
+    _ZZNK9gui_forms12SettingsPlan*;
     _ZZNK9gui_forms12Sha256Digest*;
     _ZZNK9gui_forms12Sha256Hasher*;
     _ZZNK9gui_forms12SpatialEntry*;
@@ -17725,6 +17762,7 @@
     _ZZNK9gui_forms15WindowChromeHit*;
     _ZZNK9gui_forms15WindowFrameDrag*;
     _ZZNK9gui_forms15WindowOverrides*;
+    _ZZNK9gui_forms15WindowPlacement*;
     _ZZNK9gui_forms15XmlWriteOptions*;
     _ZZNK9gui_forms16AcceleratorToken*;
     _ZZNK9gui_forms16ActiveBorderPath*;
@@ -18819,6 +18857,7 @@
     _ZZNK9gui_forms8PieChart*;
     _ZZNK9gui_forms8PieSlice*;
     _ZZNK9gui_forms8PlotView*;
+    _ZZNK9gui_forms8Settings*;
     _ZZNK9gui_forms8Splitter*;
     _ZZNK9gui_forms8StableId*;
     _ZZNK9gui_forms8TextEdit*;

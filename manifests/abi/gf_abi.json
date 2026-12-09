@@ -7,7 +7,7 @@
   ],
   "abi": {
     "major": 1,
-    "minor": 7
+    "minor": 8
   },
   "targets": [
     "x86_64-w64-windows-gnu",
@@ -24,7 +24,7 @@
     },
     {
       "name": "GF_ABI_MINOR",
-      "value": 7,
+      "value": 8,
       "type": "uint32"
     },
     {
@@ -245,6 +245,11 @@
     {
       "name": "GF_TABLE_AUTOMATION",
       "value": 27,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_TABLE_SETTINGS",
+      "value": 28,
       "type": "uint32"
     },
     {
@@ -3603,6 +3608,86 @@
       "type": "uint32"
     },
     {
+      "name": "GF_SETTINGS_ITEM_WINDOW",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_ITEM_GRID",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_ITEM_DOCK_LAYOUT",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_ITEM_RECENT_FILES",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_ITEM_BOOKMARKS",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_VALUE_BOOLEAN",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_VALUE_INTEGER",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_VALUE_REAL",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_VALUE_TEXT",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_VALUE_TEXT_LIST",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_KEEP_THEIRS",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_USE_MINE",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_WINDOW_PLACEMENT_NORMAL",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_WINDOW_PLACEMENT_MAXIMIZED",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_WINDOW_PLACEMENT_FULL_SCREEN",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SETTINGS_MAXIMUM_RECENT_FILES",
+      "value": 64,
+      "type": "uint32"
+    },
+    {
       "name": "GF_PAINT_ENDPOINT_MAXIMUM_SIDE",
       "value": 32768,
       "type": "uint32"
@@ -4272,6 +4357,26 @@
     },
     {
       "name": "gf_automation_tool_error",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_settings_item_kind",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_settings_value_type",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_settings_resolution",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_window_placement_state",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_settings_issue",
       "type": "uint32_t"
     },
     {
@@ -19549,6 +19654,1238 @@
             ]
           },
           "since": "1.7"
+        }
+      ]
+    },
+    {
+      "name": "gf_settings_item",
+      "kind": "extensible",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "kind",
+          "type": "gf_settings_item_kind",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "name",
+          "type": "gf_utf8_view",
+          "offset": 8,
+          "size": 16
+        },
+        {
+          "name": "maximum",
+          "type": "uint64_t",
+          "offset": 24,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "gf_settings_key",
+      "kind": "extensible",
+      "size": 112,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "type",
+          "type": "gf_settings_value_type",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "key",
+          "type": "gf_utf8_view",
+          "offset": 8,
+          "size": 16
+        },
+        {
+          "name": "boolean_default",
+          "type": "uint32_t",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 28,
+          "size": 4
+        },
+        {
+          "name": "integer_minimum",
+          "type": "int64_t",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "integer_maximum",
+          "type": "int64_t",
+          "offset": 40,
+          "size": 8
+        },
+        {
+          "name": "integer_default",
+          "type": "int64_t",
+          "offset": 48,
+          "size": 8
+        },
+        {
+          "name": "real_minimum",
+          "type": "double",
+          "offset": 56,
+          "size": 8
+        },
+        {
+          "name": "real_maximum",
+          "type": "double",
+          "offset": 64,
+          "size": 8
+        },
+        {
+          "name": "real_default",
+          "type": "double",
+          "offset": 72,
+          "size": 8
+        },
+        {
+          "name": "maximum_bytes",
+          "type": "uint64_t",
+          "offset": 80,
+          "size": 8
+        },
+        {
+          "name": "maximum_items",
+          "type": "uint64_t",
+          "offset": 88,
+          "size": 8
+        },
+        {
+          "name": "text_default",
+          "type": "gf_utf8_view",
+          "offset": 96,
+          "size": 16
+        }
+      ]
+    },
+    {
+      "name": "gf_settings_plan",
+      "kind": "extensible",
+      "size": 88,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "preferences_version",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "identity",
+          "type": "gf_utf8_view",
+          "offset": 8,
+          "size": 16
+        },
+        {
+          "name": "roaming_directory",
+          "type": "gf_utf8_view",
+          "offset": 24,
+          "size": 16
+        },
+        {
+          "name": "local_directory",
+          "type": "gf_utf8_view",
+          "offset": 40,
+          "size": 16
+        },
+        {
+          "name": "items",
+          "type": "const gf_settings_item*",
+          "offset": 56,
+          "size": 8
+        },
+        {
+          "name": "item_count",
+          "type": "uint64_t",
+          "offset": 64,
+          "size": 8
+        },
+        {
+          "name": "keys",
+          "type": "const gf_settings_key*",
+          "offset": 72,
+          "size": 8
+        },
+        {
+          "name": "key_count",
+          "type": "uint64_t",
+          "offset": 80,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "gf_window_placement",
+      "kind": "extensible",
+      "size": 56,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "state",
+          "type": "gf_window_placement_state",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "x",
+          "type": "double",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "y",
+          "type": "double",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "width",
+          "type": "double",
+          "offset": 24,
+          "size": 8
+        },
+        {
+          "name": "height",
+          "type": "double",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "monitor_id",
+          "type": "gf_utf8_view",
+          "offset": 40,
+          "size": 16
+        }
+      ]
+    },
+    {
+      "name": "gf_settings_diagnostic",
+      "kind": "extensible",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "issue",
+          "type": "gf_settings_issue",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "line",
+          "type": "uint64_t",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "key",
+          "type": "gf_utf8_view",
+          "offset": 16,
+          "size": 16
+        }
+      ]
+    },
+    {
+      "name": "gf_settings_table",
+      "kind": "table",
+      "size": 320,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "abi_minor",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "open",
+          "type": "function",
+          "offset": 8,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "plan",
+                "type": "const gf_settings_plan*"
+              },
+              {
+                "name": "settings",
+                "type": "gf_object*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "boolean",
+          "type": "function",
+          "offset": 16,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "value",
+                "type": "uint32_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "set_boolean",
+          "type": "function",
+          "offset": 24,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "value",
+                "type": "uint32_t"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "integer",
+          "type": "function",
+          "offset": 32,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "value",
+                "type": "int64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "set_integer",
+          "type": "function",
+          "offset": 40,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "value",
+                "type": "int64_t"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "real",
+          "type": "function",
+          "offset": 48,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "value",
+                "type": "double*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "set_real",
+          "type": "function",
+          "offset": 56,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "value",
+                "type": "double"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "text",
+          "type": "function",
+          "offset": 64,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "required",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "set_text",
+          "type": "function",
+          "offset": 72,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "value",
+                "type": "gf_utf8_view"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "item_count",
+          "type": "function",
+          "offset": 80,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "item_at",
+          "type": "function",
+          "offset": 88,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "index",
+                "type": "uint64_t"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "required",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "set_items",
+          "type": "function",
+          "offset": 96,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "items",
+                "type": "const gf_utf8_view*"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "reset",
+          "type": "function",
+          "offset": 104,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "key",
+                "type": "gf_utf8_view"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "window_placement",
+          "type": "function",
+          "offset": 112,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "placement",
+                "type": "gf_window_placement*"
+              },
+              {
+                "name": "text_buffer",
+                "type": "char*"
+              },
+              {
+                "name": "text_capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "text_required",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "set_window_placement",
+          "type": "function",
+          "offset": 120,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "placement",
+                "type": "const gf_window_placement*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "keep_grid_layout",
+          "type": "function",
+          "offset": 128,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "grid",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "restore_grid_layout",
+          "type": "function",
+          "offset": 136,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "grid",
+                "type": "gf_object"
+              },
+              {
+                "name": "restored",
+                "type": "uint32_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "keep_dock_layout",
+          "type": "function",
+          "offset": 144,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "workspace",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "restore_dock_layout",
+          "type": "function",
+          "offset": 152,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "workspace",
+                "type": "gf_object"
+              },
+              {
+                "name": "restored",
+                "type": "uint32_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "recent_file_count",
+          "type": "function",
+          "offset": 160,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "recent_file_at",
+          "type": "function",
+          "offset": 168,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "index",
+                "type": "uint64_t"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "required",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "add_recent_file",
+          "type": "function",
+          "offset": 176,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "path",
+                "type": "gf_utf8_view"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "remove_recent_file",
+          "type": "function",
+          "offset": 184,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "path",
+                "type": "gf_utf8_view"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "clear_recent_files",
+          "type": "function",
+          "offset": 192,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "bookmark_count",
+          "type": "function",
+          "offset": 200,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "bookmark_at",
+          "type": "function",
+          "offset": 208,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "index",
+                "type": "uint64_t"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "required",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "set_bookmarks",
+          "type": "function",
+          "offset": 216,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "name",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "ids",
+                "type": "const gf_utf8_view*"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "save",
+          "type": "function",
+          "offset": 224,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "reload_if_changed",
+          "type": "function",
+          "offset": 232,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "adopted",
+                "type": "uint32_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "finish",
+          "type": "function",
+          "offset": 240,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "conflict_count",
+          "type": "function",
+          "offset": 248,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "resolve_conflicts",
+          "type": "function",
+          "offset": 256,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "resolution",
+                "type": "gf_settings_resolution"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "conflict_copy_count",
+          "type": "function",
+          "offset": 264,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "adopt_conflict_copies",
+          "type": "function",
+          "offset": 272,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "discard_conflict_copies",
+          "type": "function",
+          "offset": 280,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "diagnostic_count",
+          "type": "function",
+          "offset": 288,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "count",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "diagnostic_at",
+          "type": "function",
+          "offset": 296,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "index",
+                "type": "uint64_t"
+              },
+              {
+                "name": "diagnostic",
+                "type": "gf_settings_diagnostic*"
+              },
+              {
+                "name": "text_buffer",
+                "type": "char*"
+              },
+              {
+                "name": "text_capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "text_required",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "follow_activation",
+          "type": "function",
+          "offset": 304,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              },
+              {
+                "name": "window",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
+        },
+        {
+          "name": "stop_following",
+          "type": "function",
+          "offset": 312,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "settings",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.8"
         }
       ]
     },

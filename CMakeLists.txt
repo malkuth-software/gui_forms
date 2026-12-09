@@ -1435,6 +1435,7 @@ add_library(gui_forms_controls STATIC
     src/controls/progress_ring/progress_ring.cpp
     src/controls/progress_ring/ring_dots.cpp
     src/controls/toast/toast.cpp
+    src/controls/settings/settings.cpp
     src/controls/button_base/button_base.cpp
     src/controls/button_base/button/button.cpp
     src/controls/button_base/button/drop_down_button/drop_down_button.cpp
