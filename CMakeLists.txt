@@ -1043,6 +1043,12 @@ target_link_libraries(gui_forms_core PRIVATE stx_fontpack::stx_fontpack)
 # SVG resources and the public vector drawing read with it; no stx_svg type
 # is public (VectorDrawing is opaque).
 target_link_libraries(gui_forms_core PRIVATE stx_svg::stx_svg)
+
+# stx_json, the one JSON reader (stx's stx_json/DESIGN.md), under
+# detail::read_json (src/core/json/json_reader); no stx_json type is in
+# GUI.Forms' public headers. Programs read their tools' arguments with it
+# directly (include/gui_forms/automation/tools/model_tools.hpp).
+target_link_libraries(gui_forms_core PRIVATE stx_json::stx_json)
 if(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY)
     # The checkout's own faces: development_source_font_directory, offered after GUI_FORMS_FONT_DIR.
     target_compile_definitions(gui_forms_core PRIVATE
@@ -3112,6 +3118,8 @@ install(FILES ${gui_forms_stx_licenses}/stx_fontpack/LICENSE DESTINATION ${CMAKE
 install(FILES ${gui_forms_stx_licenses}/stx_fontpack/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_svg/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_svg-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_svg/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_svg-PROVENANCE.md)
+install(FILES ${gui_forms_stx_licenses}/stx_json/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_json-LICENSE.txt)
+install(FILES ${gui_forms_stx_licenses}/stx_json/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_json-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_png/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_png-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_raster3d/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_raster3d-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_raster3d/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_raster3d-PROVENANCE.md)

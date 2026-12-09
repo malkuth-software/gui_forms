@@ -78,6 +78,12 @@
 # bd0b3f6 is stx main after the step 13 merge (stx#22), on STXlib main ef8c20b;
 # de438e0 (stx#23) moves STXlib to 2d09ccb, the Windows CRT's math.h reaching libc++'s;
 # ccd7743 (stx#24) moves it to d4e3b31, the Windows API headers declaring every MSVC intrinsic.
+# ab6646d (stx_json) is a4054fd with stx_json over STXlib db21cfa, whose
+# stxlib::json is the one JSON reader core.
+# a61eb5b is stx main after the merge of every outstanding local item
+# (2026-12-08): stx#26 (Windows on windows-msvc and STXlib's own runtime, no
+# MSYS2) with its follow-ups, the pinned LLVM 23.1.7, vecscan and stx_json,
+# on STXlib main 5dfda25.
 [stx]
 repository = "malkuth-software/stx"
-commit = "a5364b0fdc4c36d21d335e95e95e0312c630ce6e"
+commit = "a61eb5b4a92bea62a2204aff48013ba02244b125"

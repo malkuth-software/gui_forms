@@ -1,415 +1,141 @@
 #include "json_reader.hpp"
 
 #include "../../algorithm/tree_teardown.hpp"
-#include "../../failure/proven_calls.hpp"
+#include "../../failure/fail_fast.hpp"
+
+#include <stx_json/json.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <new>
+#include <optional>
 #include <utility>
 #include <vector>
+
+// read_json is a thin adapter over stx_json, the one JSON reader of
+// GUI.Forms and the stx packages (stx's stx_json/DESIGN.md): stx_json reads
+// the text into its flat document under the same limits and rules (repeated
+// names, an escaped U+0000 and a byte order mark refused; each defect named
+// at its first byte), and the adapter builds this header's value tree from
+// the document level by level in a work list.
 
 namespace gui_forms::detail {
 
 namespace {
 
-// One decoded UTF-8 sequence; length zero when the bytes are ill-formed
-// (overlong forms, surrogates, values above U+10FFFF, truncation).
-struct DecodedScalar final {
-    std::uint32_t scalar{};
-    std::size_t length{};
-};
-
-bool continuation(std::uint8_t byte) noexcept {
-    const bool follows = (byte & 0xC0U) == 0x80U;
-    return follows;
-}
-
-DecodedScalar decode_utf8(std::string_view text, std::size_t offset) noexcept {
-    const std::uint8_t lead = static_cast<std::uint8_t>(text[offset]);
-    DecodedScalar decoded{};
-    std::size_t length = 0U;
-    std::uint32_t scalar = 0U;
-    std::uint32_t minimum = 0U;
-    if (lead < 0x80U) {
-        decoded.scalar = lead;
-        decoded.length = 1U;
-        return decoded;
-    }
-    if ((lead & 0xE0U) == 0xC0U) {
-        length = 2U;
-        scalar = lead & 0x1FU;
-        minimum = 0x80U;
-    } else if ((lead & 0xF0U) == 0xE0U) {
-        length = 3U;
-        scalar = lead & 0x0FU;
-        minimum = 0x800U;
-    } else if ((lead & 0xF8U) == 0xF0U) {
-        length = 4U;
-        scalar = lead & 0x07U;
-        minimum = 0x10000U;
-    } else {
-        return decoded;
-    }
-    if (text.size() - offset < length) return decoded;
-    for (std::size_t index = 1U; index < length; ++index) {
-        const std::uint8_t byte = static_cast<std::uint8_t>(text[offset + index]);
-        if (!continuation(byte)) return decoded;
-        scalar = (scalar << 6U) | (byte & 0x3FU);
-    }
-    const bool surrogate = scalar >= 0xD800U && scalar <= 0xDFFFU;
-    if (scalar < minimum || scalar > 0x10FFFFU || surrogate) return decoded;
-    decoded.scalar = scalar;
-    decoded.length = length;
-    return decoded;
-}
-
-void append_utf8(std::string& text, std::uint32_t scalar) {
-    if (scalar < 0x80U) {
-        text.push_back(static_cast<char>(scalar));
-    } else if (scalar < 0x800U) {
-        text.push_back(static_cast<char>(0xC0U | (scalar >> 6U)));
-        text.push_back(static_cast<char>(0x80U | (scalar & 0x3FU)));
-    } else if (scalar < 0x10000U) {
-        text.push_back(static_cast<char>(0xE0U | (scalar >> 12U)));
-        text.push_back(static_cast<char>(0x80U | ((scalar >> 6U) & 0x3FU)));
-        text.push_back(static_cast<char>(0x80U | (scalar & 0x3FU)));
-    } else {
-        text.push_back(static_cast<char>(0xF0U | (scalar >> 18U)));
-        text.push_back(static_cast<char>(0x80U | ((scalar >> 12U) & 0x3FU)));
-        text.push_back(static_cast<char>(0x80U | ((scalar >> 6U) & 0x3FU)));
-        text.push_back(static_cast<char>(0x80U | (scalar & 0x3FU)));
-    }
-}
-
-bool json_whitespace(char character) noexcept {
-    const bool space = character == ' ' || character == '\t' || character == '\n' || character == '\r';
-    return space;
-}
-
-bool decimal_digit(char character) noexcept {
-    const bool digit = character >= '0' && character <= '9';
-    return digit;
-}
-
-std::int32_t hex_value(char character) noexcept {
-    if (character >= '0' && character <= '9') return character - '0';
-    if (character >= 'a' && character <= 'f') return character - 'a' + 10;
-    if (character >= 'A' && character <= 'F') return character - 'A' + 10;
-    return -1;
-}
-
-bool limits_valid(const JsonLimits& limits) noexcept {
+[[nodiscard]] bool limits_valid(const JsonLimits& limits) noexcept {
     const bool valid = limits.maximum_depth != 0U && limits.maximum_depth <= json_depth_ceiling &&
                        limits.maximum_values != 0U && limits.maximum_members != 0U &&
                        limits.maximum_number_bytes != 0U;
     return valid;
 }
 
-// The line and column of `offset`.
-JsonSourcePosition position_of(std::string_view text, std::size_t offset) noexcept {
-    JsonSourcePosition position{};
-    position.byte_offset = offset;
-    position.line = 1U;
-    position.column = 1U;
-    std::size_t index = 0U;
-    while (index < offset && index < text.size()) {
-        const char character = text[index];
-        if (character == '\r' || character == '\n') {
-            const bool pair = character == '\r' && index + 1U < text.size() && text[index + 1U] == '\n';
-            index += pair ? 2U : 1U;
-            position.line += 1U;
-            position.column = 1U;
-            continue;
-        }
-        const DecodedScalar decoded = decode_utf8(text, index);
-        index += decoded.length == 0U ? 1U : decoded.length;
-        position.column += 1U;
-    }
-    return position;
+[[nodiscard]] stx_json::Limits reader_limits(const JsonLimits& limits) noexcept {
+    stx_json::Limits converted{};
+    converted.input_bytes = limits.maximum_input_bytes;
+    converted.depth = limits.maximum_depth;
+    converted.values = limits.maximum_values;
+    converted.members = limits.maximum_members;
+    converted.string_bytes = limits.maximum_string_bytes;
+    converted.number_bytes = limits.maximum_number_bytes;
+    return converted;
 }
 
-// One open container while it is read.
-struct Frame final {
-    JsonValue value{};
+// stx_json's refusals are this header's, one for one. out_of_memory is
+// this reader's std::bad_alloc (its contract); the Reader-only errors and
+// internal cannot come from stx_json::read with valid limits, so reaching
+// one is a defect.
+[[nodiscard]] JsonError converted_error(const stx_json::Error error) {
+    switch (error) {
+    case stx_json::Error::none: return JsonError::none;
+    case stx_json::Error::invalid_limits: return JsonError::invalid_limits;
+    case stx_json::Error::input_too_large: return JsonError::input_too_large;
+    case stx_json::Error::byte_order_mark: return JsonError::byte_order_mark;
+    case stx_json::Error::invalid_utf8: return JsonError::invalid_utf8;
+    case stx_json::Error::unexpected_end: return JsonError::unexpected_end;
+    case stx_json::Error::syntax_error: return JsonError::syntax_error;
+    case stx_json::Error::invalid_literal: return JsonError::invalid_literal;
+    case stx_json::Error::invalid_number: return JsonError::invalid_number;
+    case stx_json::Error::number_too_long: return JsonError::number_too_long;
+    case stx_json::Error::invalid_escape: return JsonError::invalid_escape;
+    case stx_json::Error::invalid_unicode_escape: return JsonError::invalid_unicode_escape;
+    case stx_json::Error::control_character: return JsonError::control_character;
+    case stx_json::Error::nul_character: return JsonError::nul_character;
+    case stx_json::Error::string_too_long: return JsonError::string_too_long;
+    case stx_json::Error::depth_exceeded: return JsonError::depth_exceeded;
+    case stx_json::Error::value_limit_exceeded: return JsonError::value_limit_exceeded;
+    case stx_json::Error::member_limit_exceeded: return JsonError::member_limit_exceeded;
+    case stx_json::Error::duplicate_name: return JsonError::duplicate_name;
+    case stx_json::Error::content_after_value: return JsonError::content_after_value;
+    case stx_json::Error::out_of_memory: throw std::bad_alloc();
+    case stx_json::Error::block_too_small:
+    case stx_json::Error::misuse:
+    case stx_json::Error::internal:
+    default: break;
+    }
+    fail_fast("json.read", "stx_json::read answered a refusal its allocating form never gives");
+}
+
+// One document value and the tree value being filled from it.
+struct JsonBuildStep final {
+    stx_json::ValueRef source{};
+    JsonValue* destination{nullptr};
 };
 
-class Reader final {
-public:
-    Reader(std::string_view text, const JsonLimits& limits) noexcept : text_(text), limits_(limits) {}
-
-    // Reads the document into `root`; false with error_ and at_ set.
-    bool read(JsonValue& root) {
-        JsonValue completed{};
-        while (true) {
-            // A value is needed here.
-            skip_whitespace();
-            if (at_end()) return fail(JsonError::unexpected_end);
-            const char character = text_[next_];
-            if (character == '{' || character == '[') {
-                if (!open_container(character == '{' ? JsonKind::object : JsonKind::array)) return false;
-                skip_whitespace();
-                if (at_end()) return fail(JsonError::unexpected_end);
-                const char closer = (*top()).kind == JsonKind::object ? '}' : ']';
-                if (text_[next_] != closer) {
-                    if ((*top()).kind == JsonKind::object && !read_name()) return false;
-                    continue;
-                }
-                next_ += 1U;
-                completed = close_container();
-            } else if (!read_scalar(completed)) {
-                return false;
-            }
-            // A value is complete: give it to its container, then read on
-            // until another value is needed.
-            while (true) {
-                if (stack_.empty()) {
-                    skip_whitespace();
-                    if (!at_end()) return fail(JsonError::content_after_value);
-                    root = std::move(completed);
-                    return true;
-                }
-                JsonValue& container = *top();
-                container.items.push_back(std::move(completed));
-                skip_whitespace();
-                if (at_end()) return fail(JsonError::unexpected_end);
-                const char after = text_[next_];
-                const char closer = container.kind == JsonKind::object ? '}' : ']';
-                if (after == ',') {
-                    next_ += 1U;
-                    if (container.items.size() >= limits_.maximum_members) {
-                        return fail(JsonError::member_limit_exceeded);
-                    }
-                    if (container.kind == JsonKind::object) {
-                        skip_whitespace();
-                        if (!read_name()) return false;
-                    }
-                    break;
-                }
-                if (after != closer) return fail(JsonError::syntax_error);
-                next_ += 1U;
-                completed = close_container();
-            }
-        }
-    }
-
-    [[nodiscard]] JsonError error() const noexcept { return error_; }
-    [[nodiscard]] std::size_t error_offset() const noexcept { return at_; }
-
-private:
-    [[nodiscard]] bool at_end() const noexcept { return next_ >= text_.size(); }
-
-    JsonValue* top() noexcept { return &stack_.back().value; }
-
-    void skip_whitespace() noexcept {
-        while (!at_end() && json_whitespace(text_[next_])) next_ += 1U;
-    }
-
-    bool fail(JsonError error) noexcept { return fail_at(error, next_); }
-
-    bool fail_at(JsonError error, std::size_t offset) noexcept {
-        error_ = error;
-        at_ = offset;
-        return false;
-    }
-
-    bool count_value() noexcept {
-        if (values_ >= limits_.maximum_values) return fail(JsonError::value_limit_exceeded);
-        values_ += 1U;
-        return true;
-    }
-
-    bool open_container(JsonKind kind) {
-        if (stack_.size() + 1U > limits_.maximum_depth) return fail(JsonError::depth_exceeded);
-        if (!count_value()) return false;
-        stack_.emplace_back();
-        (*top()).kind = kind;
-        next_ += 1U;
-        return true;
-    }
-
-    JsonValue close_container() {
-        JsonValue closed = std::move(stack_.back().value);
-        stack_.pop_back();
-        return closed;
-    }
-
-    // A member's name and its ':' in the object on top, not yet named
-    // twice.
-    bool read_name() {
-        if (at_end()) return fail(JsonError::unexpected_end);
-        if (text_[next_] != '"') return fail(JsonError::syntax_error);
-        const std::size_t start = next_;
-        std::string name{};
-        if (!read_string(name)) return false;
-        JsonValue& object = *top();
-        for (const std::string& held : object.names) {
-            if (held == name) return fail_at(JsonError::duplicate_name, start);
-        }
-        skip_whitespace();
-        if (at_end()) return fail(JsonError::unexpected_end);
-        if (text_[next_] != ':') return fail(JsonError::syntax_error);
-        next_ += 1U;
-        object.names.push_back(std::move(name));
-        return true;
-    }
-
-    bool read_scalar(JsonValue& value) {
-        if (stack_.size() + 1U > limits_.maximum_depth) return fail(JsonError::depth_exceeded);
-        if (!count_value()) return false;
-        value = JsonValue{};
-        const char character = text_[next_];
-        if (character == '"') {
-            value.kind = JsonKind::string;
-            return read_string(value.text);
-        }
-        if (character == '-' || decimal_digit(character)) {
-            value.kind = JsonKind::number;
-            return read_number(value.text);
-        }
-        if (character == 't') {
-            value.kind = JsonKind::boolean;
-            value.boolean = true;
-            return read_literal("true");
-        }
-        if (character == 'f') {
-            value.kind = JsonKind::boolean;
-            return read_literal("false");
-        }
-        if (character == 'n') return read_literal("null");
-        return fail(JsonError::syntax_error);
-    }
-
-    bool read_literal(std::string_view literal) noexcept {
-        if (text_slice(text_, next_, literal.size()) != literal) return fail(JsonError::invalid_literal);
-        next_ += literal.size();
-        return true;
-    }
-
-    bool read_digits() noexcept {
-        if (at_end() || !decimal_digit(text_[next_])) return fail(JsonError::invalid_number);
-        while (!at_end() && decimal_digit(text_[next_])) next_ += 1U;
-        return true;
-    }
-
-    bool read_number(std::string& text) {
-        const std::size_t start = next_;
-        if (text_[next_] == '-') next_ += 1U;
-        if (at_end()) return fail(JsonError::invalid_number);
-        if (text_[next_] == '0') {
-            next_ += 1U;
-        } else if (!read_digits()) {
-            return false;
-        }
-        if (!at_end() && text_[next_] == '.') {
-            next_ += 1U;
-            if (!read_digits()) return false;
-        }
-        if (!at_end() && (text_[next_] == 'e' || text_[next_] == 'E')) {
-            next_ += 1U;
-            if (!at_end() && (text_[next_] == '+' || text_[next_] == '-')) next_ += 1U;
-            if (!read_digits()) return false;
-        }
-        if (next_ - start > limits_.maximum_number_bytes) return fail_at(JsonError::number_too_long, start);
-        text.assign(text_.substr(start, next_ - start));
-        return true;
-    }
-
-    // Four hexadecimal digits after `\u`; -1 with the error set when they
-    // are not.
-    std::int32_t read_hex4() noexcept {
-        if (text_.size() - next_ < 4U) {
-            fail_at(JsonError::invalid_escape, next_);
-            return -1;
-        }
-        std::int32_t value = 0;
-        for (std::size_t index = 0U; index < 4U; ++index) {
-            const std::int32_t digit = hex_value(text_[next_ + index]);
-            if (digit < 0) {
-                fail_at(JsonError::invalid_escape, next_ + index);
-                return -1;
-            }
-            value = value * 16 + digit;
-        }
-        next_ += 4U;
-        return value;
-    }
-
-    bool read_unicode_escape(std::string& text, std::size_t escape) {
-        const std::int32_t first = read_hex4();
-        if (first < 0) return false;
-        std::uint32_t scalar = static_cast<std::uint32_t>(first);
-        if (scalar >= 0xDC00U && scalar <= 0xDFFFU) return fail_at(JsonError::invalid_unicode_escape, escape);
-        if (scalar >= 0xD800U && scalar <= 0xDBFFU) {
-            if (text_.substr(next_, 2U) != "\\u") return fail_at(JsonError::invalid_unicode_escape, escape);
-            next_ += 2U;
-            const std::int32_t second = read_hex4();
-            if (second < 0) return false;
-            const std::uint32_t low = static_cast<std::uint32_t>(second);
-            if (low < 0xDC00U || low > 0xDFFFU) return fail_at(JsonError::invalid_unicode_escape, escape);
-            scalar = 0x10000U + ((scalar - 0xD800U) << 10U) + (low - 0xDC00U);
-        }
-        if (scalar == 0U) return fail_at(JsonError::nul_character, escape);
-        append_utf8(text, scalar);
-        return true;
-    }
-
-    bool read_escape(std::string& text) {
-        const std::size_t escape = next_;
-        next_ += 1U;
-        if (at_end()) return fail(JsonError::unexpected_end);
-        const char kind = text_[next_];
-        next_ += 1U;
+// The tree of `document`, level by level: each step fills one value's own
+// fields and, for a container, all its items' slots (reserved first, so the
+// queued pointers into them stay valid), then queues each item.
+[[nodiscard]] JsonValue build_tree(const stx_json::Document& document) {
+    JsonValue root{};
+    std::vector<JsonBuildStep> pending{};
+    pending.push_back(JsonBuildStep{document.root(), &root});
+    while (!pending.empty()) {
+        const JsonBuildStep step = pending.back();
+        pending.pop_back();
+        JsonValue& value = *step.destination;
+        const stx_json::Kind kind = document.kind(step.source);
         switch (kind) {
-        case '"': text.push_back('"'); return true;
-        case '\\': text.push_back('\\'); return true;
-        case '/': text.push_back('/'); return true;
-        case 'b': text.push_back('\b'); return true;
-        case 'f': text.push_back('\f'); return true;
-        case 'n': text.push_back('\n'); return true;
-        case 'r': text.push_back('\r'); return true;
-        case 't': text.push_back('\t'); return true;
-        case 'u': return read_unicode_escape(text, escape);
-        default: return fail_at(JsonError::invalid_escape, escape);
+        case stx_json::Kind::null_value:
+            value.kind = JsonKind::null;
+            break;
+        case stx_json::Kind::boolean:
+            value.kind = JsonKind::boolean;
+            value.boolean = document.boolean(step.source).value_or(false);
+            break;
+        case stx_json::Kind::number:
+            value.kind = JsonKind::number;
+            value.text.assign(document.number_text(step.source).value_or(std::string_view{}));
+            break;
+        case stx_json::Kind::string:
+            value.kind = JsonKind::string;
+            value.text.assign(document.string(step.source).value_or(std::string_view{}));
+            break;
+        case stx_json::Kind::array:
+        case stx_json::Kind::object: {
+            const bool object = kind == stx_json::Kind::object;
+            value.kind = object ? JsonKind::object : JsonKind::array;
+            const std::size_t count = document.size(step.source);
+            value.items.reserve(count);
+            if (object) value.names.reserve(count);
+            std::vector<stx_json::ValueRef> children{};
+            children.reserve(count);
+            for (std::optional<stx_json::ValueRef> child = document.first(step.source); child.has_value();
+                 child = document.next(*child)) {
+                value.items.emplace_back();
+                if (object) value.names.emplace_back(document.key(*child).value_or(std::string_view{}));
+                children.push_back(*child);
+            }
+            for (std::size_t index = 0U; index < children.size(); ++index) {
+                pending.push_back(JsonBuildStep{children[index], &value.items[index]});
+            }
+            break;
+        }
+        default:
+            fail_fast("json.read", "stx_json::Document answered a kind outside its set");
         }
     }
-
-    // A string from its opening quote, decoded into `text`.
-    bool read_string(std::string& text) {
-        text.clear();
-        next_ += 1U;
-        while (true) {
-            if (at_end()) return fail(JsonError::unexpected_end);
-            const std::size_t at = next_;
-            const std::uint8_t byte = static_cast<std::uint8_t>(text_[next_]);
-            if (byte == '"') {
-                next_ += 1U;
-                return true;
-            }
-            if (byte == 0U) return fail(JsonError::nul_character);
-            if (byte < 0x20U) return fail(JsonError::control_character);
-            if (byte == '\\') {
-                if (!read_escape(text)) return false;
-            } else if (byte < 0x80U) {
-                text.push_back(static_cast<char>(byte));
-                next_ += 1U;
-            } else {
-                const DecodedScalar decoded = decode_utf8(text_, next_);
-                if (decoded.length == 0U) return fail(JsonError::invalid_utf8);
-                text.append(text_.substr(next_, decoded.length));
-                next_ += decoded.length;
-            }
-            if (text.size() > limits_.maximum_string_bytes) return fail_at(JsonError::string_too_long, at);
-        }
-    }
-
-    std::string_view text_;
-    const JsonLimits& limits_;
-    std::vector<Frame> stack_{};
-    std::size_t next_{};
-    std::uint32_t values_{};
-    JsonError error_{JsonError::none};
-    std::size_t at_{};
-};
+    return root;
+}
 
 } // namespace
 
@@ -527,29 +253,25 @@ bool operator==(const JsonValue& left, const JsonValue& right) {
 
 JsonReadResult read_json(std::string_view utf8, const JsonLimits& limits) {
     JsonReadResult result{};
+    // GUI.Forms' own ceiling (256) is below stx_json's; the rest of the
+    // checks are the same, and stx_json makes them again.
     if (!limits_valid(limits)) {
         result.error = JsonError::invalid_limits;
         return result;
     }
-    if (utf8.size() > limits.maximum_input_bytes) {
-        result.error = JsonError::input_too_large;
-        result.position = position_of(utf8, 0U);
-        result.position.byte_offset = limits.maximum_input_bytes;
+    stx_json::Options options{};
+    options.duplicates = stx_json::Duplicates::refuse;
+    options.refuse_nul = true;
+    const stx_json::ReadResult read = stx_json::read(utf8, reader_limits(limits), options);
+    const stx_json::ReadFailure* const failure = read.failure();
+    if (failure != nullptr) {
+        result.error = converted_error((*failure).error);
+        result.position.byte_offset = (*failure).position.byte_offset;
+        result.position.line = (*failure).position.line;
+        result.position.column = (*failure).position.column;
         return result;
     }
-    if (utf8.substr(0U, 3U) == "\xEF\xBB\xBF") {
-        result.error = JsonError::byte_order_mark;
-        result.position = position_of(utf8, 0U);
-        return result;
-    }
-    Reader reader(utf8, limits);
-    JsonValue root{};
-    if (!reader.read(root)) {
-        result.error = reader.error();
-        result.position = position_of(utf8, reader.error_offset());
-        return result;
-    }
-    result.root = std::move(root);
+    result.root = build_tree(*read.document());
     return result;
 }
 

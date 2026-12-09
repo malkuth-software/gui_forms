@@ -15,7 +15,7 @@ cmake_minimum_required(VERSION 3.25)
 #   GUI.Forms built these sources itself.
 #
 # Outputs: two install components, each a relocatable prefix of its own.
-# - `stx`: the stx libraries (stx_zlib, stx_png, stx_raster3d, stx_rtf2md, stx_fontpack and, when
+# - `stx`: the stx libraries (stx_zlib, stx_png, stx_raster3d, stx_rtf2md, stx_fontpack, stx_json and, when
 #   asked, stx_vorbis) and STXlib (stxlib::algorithms with its boundary and
 #   state, and its licences) exactly as the stx root installs
 #   them. Stx.cmake installs it at <package>/stx, and the SDK carries that
@@ -92,3 +92,4 @@ install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_rtf2md/LICENSE" DESTINATION ${_st
 install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_fontpack/LICENSE" DESTINATION ${_stx_notice_root}/stx_fontpack)
 install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_svg/LICENSE" "${GUI_FORMS_STX_SOURCE_DIR}/stx_svg/PROVENANCE.md"
     DESTINATION ${_stx_notice_root}/stx_svg)
+install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_json/LICENSE" DESTINATION ${_stx_notice_root}/stx_json)

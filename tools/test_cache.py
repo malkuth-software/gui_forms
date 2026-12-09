@@ -463,7 +463,7 @@ def loader_text(description: dict[str, str], locations: dict[str, str], relocati
     out.append('set(GUI_FORMS_STX_BUILD_PREFIX_DIR "${GUI_FORMS_STX_PACKAGE_ROOT}/build")')
     out.append('list(PREPEND CMAKE_PREFIX_PATH "${GUI_FORMS_STX_PREFIX_DIR}" "${GUI_FORMS_STX_BUILD_PREFIX_DIR}")')
     package: str
-    for package in ('stxlib', 'stx_zlib', 'stx_png', 'stx_raster3d', 'stx_rtf2md', 'stx_fontpack', 'stx_svg'):
+    for package in ('stxlib', 'stx_zlib', 'stx_png', 'stx_raster3d', 'stx_rtf2md', 'stx_fontpack', 'stx_svg', 'stx_json'):
         out.append(f'find_package({package} CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${{GUI_FORMS_STX_PREFIX_DIR}}")')
     out.append('if(EXISTS "${GUI_FORMS_STX_PREFIX_DIR}/lib/cmake/stx_vorbis")')
     out.append('    find_package(stx_vorbis CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")')
