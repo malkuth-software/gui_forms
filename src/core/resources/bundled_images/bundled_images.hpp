@@ -13,10 +13,13 @@
 
 // Internal: the images that ship with GUI.Forms itself, which a theme names
 // as `url("bundle:<name>")` (familiar themes and packaged themes alike).
-// They are the PNG files of assets/theme_bundles, compiled into Core as
-// byte arrays at build time (cmake/embed_theme_bundles.cmake), as the
+// They are the PNG files of assets/theme_bundles, compiled into the program
+// as byte arrays at build time (cmake/embed_theme_bakes.cmake), as the
 // light-plane bakes are (light_planes.hpp, shipped_light_plane_store), so
-// no directory or environment variable is needed to find them.
+// no directory or environment variable is needed to find them. A program
+// whose windows are fixed at build time carries only those its declared
+// themes reach (theme_bakes.hpp); a name its build left out is answered as
+// not shipped, after report_left_out_theme_bake.
 //
 // A built-in theme is compiled once for the process, before and apart from
 // any window's ImageRegistry, so a bundled image cannot be an entry of the

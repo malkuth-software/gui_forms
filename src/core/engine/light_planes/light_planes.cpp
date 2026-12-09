@@ -4,6 +4,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../primitives/finish/finish_kernel.hpp"
 #include "../../../platform/library_files.hpp"
+#include "../../resources/theme_bakes/theme_bakes.hpp"
 
 #include <algorithm>
 #include <array>
@@ -34,15 +35,6 @@ namespace {
 
 constexpr std::size_t header_bytes = 12U;
 
-// One shipped store: its name and its bytes (static storage).
-struct ShippedStore final {
-    std::string_view name{};
-    std::span<const unsigned char> bytes{};
-};
-
-// The shipped stores, generated from assets/light_planes at build time
-// (cmake/embed_light_planes.cmake): shipped_stores, by name.
-#include "shipped_light_planes.inc"
 
 std::uint32_t little_endian_word(std::span<const std::byte> bytes, std::size_t at) noexcept {
     const std::uint32_t b0 = static_cast<std::uint32_t>(bytes[at]);
@@ -506,7 +498,10 @@ LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, Light
 }
 
 std::span<const std::byte> shipped_light_plane_store(std::string_view name) noexcept {
-    for (const ShippedStore& store : shipped_stores) {
+    // The stores this program carries (gui_forms::detail::program_theme_bakes),
+    // generated from assets/light_planes at build time
+    // (cmake/embed_theme_bakes.cmake), by name.
+    for (const gui_forms::detail::ShippedThemeBake& store : gui_forms::detail::program_theme_bakes().light_planes) {
         if (store.name == name) return std::as_bytes(store.bytes);
     }
     return {};
@@ -828,6 +823,10 @@ std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) 
         bake.defect = read_light_plane_store(bytes, *planes);
     } else {
         const std::span<const std::byte> shipped = shipped_light_plane_store(name);
+        // A shipped store this program's build left out fails fast in a
+        // debug build and is reported once in a release build (theme_bakes.hpp).
+        if (shipped.empty() && gui_forms::detail::theme_bake_left_out(name))
+            gui_forms::detail::report_left_out_theme_bake(name);
         bake.defect = shipped.empty() ? LightPlanesDefect::unreadable : read_light_plane_store(shipped, *planes);
     }
     if (bake.defect == LightPlanesDefect::none) bake.planes = std::move(planes);

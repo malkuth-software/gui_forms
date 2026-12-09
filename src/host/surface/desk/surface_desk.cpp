@@ -219,12 +219,17 @@ Rect SurfaceDesk::clamped(const Layer& entry, Rect content) const noexcept {
     if (entry.kind == HostWindowKind::popup) return result;
     if (entry.state != SurfaceWindowState::normal && entry.state != SurfaceWindowState::minimized)
         return state_content(entry, result);
-    // The frame inside the canvas: the size first, then the position.
+    // The frame inside the canvas: the size first, then the position. A
+    // window is never made smaller than its minimum, even on a surface too
+    // small for it (a fixed-layout dialog cut to the surface lost its OK and
+    // Cancel buttons): it stays whole and reaches past the surface, and its
+    // title bar is kept on the surface below, so it can be moved to show
+    // the rest.
     const double widest = std::max(1.0, extent_.width - 2.0 * theme_.border_width);
     const double frame_top = top_of(entry);
     const double tallest = std::max(1.0, extent_.height - frame_top - theme_.border_width);
-    result.width = std::min(std::max(result.width, entry.minimum.width), widest);
-    result.height = std::min(std::max(result.height, entry.minimum.height), tallest);
+    result.width = std::max(std::min(result.width, widest), entry.minimum.width);
+    result.height = std::max(std::min(result.height, tallest), entry.minimum.height);
     // The frame's top stays inside the surface, and title_bar_kept of it
     // inside horizontally.
     const double top_limit = frame_top;
@@ -807,8 +812,18 @@ Rect SurfaceDesk::placement(HostWindowKind kind, HostWindowId owner, Size size) 
         result.x = anchor.right() - size.width - theme_.cascade_step;
         result.y = anchor.y + theme_.cascade_step + theme_.title_bar_height;
     }
+    // A window wider or taller than the surface opens at the surface's
+    // left or top edge, so its title bar's start and its content's top-left
+    // are on the surface.
+    if (size.width > extent_.width - 2.0 * theme_.border_width) result.x = theme_.border_width;
+    if (size.height > extent_.height - theme_.title_bar_height - theme_.border_width) {
+        result.y = theme_.title_bar_height;
+    }
     Layer probe{};
     probe.kind = kind;
+    // The size asked for is kept (the caller has applied the window's
+    // minimum), as add keeps it with the layer's minimum.
+    probe.minimum = size;
     // Moved on while another layer's client area starts at the same point,
     // at most once per layer (the desk holds at most maximum_windows).
     for (std::size_t attempt = 0U; attempt < layers_.size(); ++attempt) {

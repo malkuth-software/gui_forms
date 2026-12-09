@@ -1,9 +1,12 @@
 #include "bundled_images.hpp"
 
+#include "../theme_bakes/theme_bakes.hpp"
+
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -19,17 +22,17 @@
 namespace gui_forms::detail {
 namespace {
 
-// One embedded image: its bundle name, its source pixels per logical pixel
-// (from its file's `@<n>x`, else 1) and its PNG bytes (static storage).
-struct BundledImageRecord final {
-    std::string_view name{};
-    std::uint32_t scale{};
-    std::span<const unsigned char> bytes{};
-};
-
-// The embedded images, generated from assets/theme_bundles at build time
-// (cmake/embed_theme_bundles.cmake): bundled_image_records, by name.
-#include "bundled_images.inc"
+// The embedded images this program carries (theme_bakes.hpp): each one's
+// bundle name, its source pixels per logical pixel (from its file's
+// `@<n>x`, else 1) and its PNG bytes (static storage), generated from
+// assets/theme_bundles at build time (cmake/embed_theme_bakes.cmake). The
+// generator refuses more than maximum_bundled_images; the count is bounded
+// here as well, so an id's index and a painter's slot always fit.
+std::span<const ShippedThemeBake> bundled_image_records() noexcept {
+    const std::span<const ShippedThemeBake> images = program_theme_bakes().images;
+    const std::span<const ShippedThemeBake> bounded = images.first(std::min(images.size(), maximum_bundled_images));
+    return bounded;
+}
 
 // A bundled image's ImageId: both of the top two bits set, and the record's
 // index plus one in the low 16 bits; every other bit clear. A registry entry
@@ -38,9 +41,7 @@ struct BundledImageRecord final {
 constexpr std::uint64_t bundled_image_tag = (1ULL << 63U) | (1ULL << 62U);
 constexpr std::uint64_t bundled_image_index_mask = 0xFFFFULL;
 
-static_assert(bundled_image_records.size() < bundled_image_index_mask, "the index fits the id's low 16 bits");
-static_assert(bundled_image_records.size() <= maximum_bundled_images,
-              "a painter keeps a decode slot for every shipped image (maximum_bundled_images)");
+static_assert(maximum_bundled_images < bundled_image_index_mask, "the index fits the id's low 16 bits");
 
 ImageId bundled_image_id(std::size_t index) noexcept {
     const ImageId made{bundled_image_tag | (static_cast<std::uint64_t>(index) + 1ULL)};
@@ -65,11 +66,12 @@ struct BundleStore final {
 BundleStore make_store() noexcept {
     BundleStore store{};
     try {
-        store.images.reserve(bundled_image_records.size());
-        store.registry_ids.reserve(bundled_image_records.size());
-        store.loaded.reserve(bundled_image_records.size());
-        for (std::size_t index = 0U; index < bundled_image_records.size(); ++index) {
-            const BundledImageRecord& record = bundled_image_records[index];
+        const std::span<const ShippedThemeBake> records = bundled_image_records();
+        store.images.reserve(records.size());
+        store.registry_ids.reserve(records.size());
+        store.loaded.reserve(records.size());
+        for (std::size_t index = 0U; index < records.size(); ++index) {
+            const ShippedThemeBake& record = records[index];
             BundledImage image{};
             image.name = record.name;
             image.image = bundled_image_id(index);
@@ -118,10 +120,11 @@ const BundleStore& bundle_store() noexcept {
 std::size_t bundled_index(ImageId image) noexcept {
     // A bundled id is the tag and an index, and nothing else.
     if ((image.value & ~bundled_image_index_mask) != bundled_image_tag) {
-        return bundled_image_records.size();
+        return bundled_image_records().size();
     }
     const std::uint64_t encoded = image.value & bundled_image_index_mask;
-    if (encoded == 0U || encoded > bundled_image_records.size()) return bundled_image_records.size();
+    const std::size_t count = bundled_image_records().size();
+    if (encoded == 0U || encoded > count) return count;
     const std::size_t index = static_cast<std::size_t>(encoded - 1ULL);
     return index;
 }
@@ -146,7 +149,7 @@ bool variant_of(std::string_view name, std::string_view& stem, std::size_t& numb
 // never cleared; any thread. A name is counted after its flag is set, so a
 // painter that reads the count and then the flags sees every name counted.
 struct NamedBundles final {
-    std::array<std::atomic<bool>, bundled_image_records.size()> named{};
+    std::array<std::atomic<bool>, maximum_bundled_images> named{};
     std::atomic<std::uint64_t> count{};
 };
 
@@ -200,6 +203,10 @@ const BundledImage* find_bundled_image(std::string_view name) noexcept {
             return &store.images[index];
         }
     }
+    // A shipped image this program's build left out (theme_bakes.hpp): a
+    // debug build fails fast here, naming the declaration to widen; a
+    // release build reports it once and answers as for any name not shipped.
+    if (theme_bake_left_out(name)) report_left_out_theme_bake(name);
     return nullptr;
 }
 
@@ -256,7 +263,7 @@ std::vector<ImageId> bundled_image_ids() {
 
 std::size_t bundled_image_slot(const ImageId image) noexcept {
     const std::size_t index = bundled_index(image);
-    if (index >= bundled_image_records.size()) return maximum_bundled_images;
+    if (index >= bundled_image_records().size()) return maximum_bundled_images;
     return index;
 }
 

@@ -20,7 +20,11 @@ struct BundledFaceLoader final {
         const gui_forms::detail::FontFaceLoad load = (*set).face(file_name);
         const std::shared_ptr<const gui_forms::detail::SealedFontFace>* face = load.face();
         LazyFaceBytes result{};
-        if (face == nullptr) return result;
+        if (face == nullptr) {
+            // A face the page fetches on demand that has not arrived: ask again later.
+            result.retry_later = load.error() == gui_forms::detail::FontSetError::not_fetched_yet;
+            return result;
+        }
         result.bytes = (*(*face)).bytes();
         result.owner = *face;
         return result;

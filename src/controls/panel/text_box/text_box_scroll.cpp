@@ -65,7 +65,8 @@ bool TextBox::multiline_layout_current() const {
     const TextMetricsProvider* provider = owner == nullptr ? nullptr : (*owner).text_metrics_provider();
     const bool current = !visual_lines_.empty() && multiline_width_ >= 0.0 &&
         multiline_revision_ == (*editing_).store().revision() && multiline_font_ == content_font &&
-        multiline_provider_ == provider && multiline_device_scale_ == scale &&
+        multiline_provider_ == provider && multiline_measurement_ == (provider == nullptr ? 0U : (*provider).measurement_identity()) &&
+        multiline_device_scale_ == scale &&
         multiline_client_size_ == client && multiline_scroll_enabled_ == auto_scroll.read() &&
         multiline_decoration_revision_ == decorations_.layout_revision();
     return current;

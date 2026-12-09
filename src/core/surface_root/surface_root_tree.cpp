@@ -3586,6 +3586,15 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
     // (resolve_owed) and owes its description (describe_owed), both set at
     // the subtree mark's settle.
     mark_subtree_dirty(*control, invalidation::visual_tree | Dirty::style);
+    // A subtree attached again (an overlay opened a second time, a child
+    // put back) describes equal to the chunks it kept from before, so
+    // collect adds nothing and its place would never be drawn: the menu
+    // opened but did not show. As for a subtree shown again
+    // (refresh_hidden), its place is the explicit region: where it was
+    // painted and where it is. A first attachment has painted nowhere and
+    // is damaged where its arrange places it.
+    add_subtree_damage(control);
+    touch_paint();
     // Theme sheets set while detached, or compiled into other resources,
     // compile once the attachment is committed. A handler of their event
     // may change the tree, so each is checked again before it compiles.

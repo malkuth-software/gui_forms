@@ -10,6 +10,12 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
   as a desktop loop does, and so do the nested loops of modal windows and
   dialogs. The browser's main thread holds the DOM, the canvas and WebGL2. It
   never waits on the program.
+  - No waiter ever runs on the browser's main thread (owner ruling, web I/O
+    study, 2026-12-06): every blocking wait (the event loop's, a nested
+    modal loop's, a dialog's answer, a futex, a pool's join) is on the
+    program's worker or the pool's threads. The page half only posts to the
+    program and answers its proxied calls; STXlib keeps no I/O backend on
+    the web for the same reason (its docs/dev/io_layer.md, section 4).
 - **Two halves.** The program half (`application/`) is C++. The page half
   (`src/surface/web/page/web_host.js`, an Emscripten `--js-library`) is
   JavaScript. The Emscripten calls live in `src/surface/web/`
@@ -44,7 +50,8 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
     closes the file it wrote there, the page writes it to the file the
     browser's save chooser picked (`showSaveFilePicker`, where offered), or
     starts a download.
-  - The folder dialog is unsupported.
+  - The folder dialog is the window manager's own (a page has no folder
+    chooser): a modal window listing the program's file system.
   - Message boxes are drawn by the host.
 - **Clipboard.** A browser grants no synchronous read. The page keeps the
   text of every paste event and of the program's own writes. A paste key
@@ -56,6 +63,23 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
   the program. A face that was looked up and missing before its group
   arrived stays missing for the run: the bundled font set caches failures.
   This is an open decision (see the queue entry).
+- **Fallback faces on demand.** With `GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND`
+  the Noto fallback faces are not in the module: the site carries them in
+  `gui_forms/fonts/` (the files `GUI_FORMS_ON_DEMAND_FONT_FILES` names), and
+  the font set requests one with `request_page_file` the first time text needs
+  a character only it covers. The coverage tables are compiled in, so nothing
+  is fetched until such text appears. Until the face arrives the text draws
+  missing-glyph boxes; the face is checked against the manifest's size and
+  SHA-256 before it is used.
+- **Files on demand.** `gui_forms::request_page_file` (`gui_forms/platform/page_files.hpp`)
+  asks for a file of the site, relative to the page, and never waits: the
+  page's main thread runs the browser's fetch and retries a failure on a timer
+  (250 ms, doubling to 60 s), writing each failure to the console. The
+  arrival is stored, then posted to the window manager like a font group's,
+  and every window lays out again (`ApplicationResources::relayout_for_arrived_content`),
+  so text that fell back is shaped again with the face. `await_page_file`
+  waits for an arrival before a program's first window (Plan Paint's chosen
+  translation); the wait is on the event, not on a fetch.
 
 What a page cannot do is reported in `web_capabilities()`, not imitated:
 - accessibility publication;
@@ -107,7 +131,11 @@ cmake --build .build/web --target gui_forms_application
 - `index.html`, `shell.css` and `shell.js`;
 - `page.json`, listing the program, its asset packs (file_packager
   `--js-output`) and its font groups;
-- `.htaccess`, for COOP/COEP, MIME types and caching;
+- `.htaccess`, for COOP/COEP, MIME types, caching and the gzip copies:
+  `cmake/web_precompress.cmake` writes `<file>.gz` beside the files a
+  program names (the module, the asset packs, the scripts), and a client
+  that accepts gzip is sent the copy with `Content-Encoding: gzip`
+  (mod_rewrite and mod_headers; without them the files go as they are);
 - `coi-serviceworker.js`, the fallback where the front proxy drops the
   isolation headers.
 

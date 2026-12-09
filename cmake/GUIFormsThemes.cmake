@@ -123,6 +123,14 @@ function(gui_forms_add_theme target directory)
     endif()
     get_filename_component(package "${directory}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     file(GLOB sheets CONFIGURE_DEPENDS "${package}/*.css")
+    # The package and the packages its imports may name, for
+    # gui_forms_theme_bakes (GUIFormsThemeBakes.cmake), which packs the
+    # theme bakes their sheets reach.
+    set_property(TARGET ${target} APPEND PROPERTY GUI_FORMS_THEME_PACKAGE_DIRECTORIES "${package}")
+    foreach(imported IN LISTS THEME_LIBRARY)
+        get_filename_component(imported "${imported}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        set_property(TARGET ${target} APPEND PROPERTY GUI_FORMS_THEME_PACKAGE_DIRECTORIES "${imported}")
+    endforeach()
     set(forms "")
     foreach(form IN LISTS THEME_FORMS)
         get_filename_component(absolute "${form}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")

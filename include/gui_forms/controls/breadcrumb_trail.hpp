@@ -149,11 +149,14 @@ private:
         double height{-1.0};
         FontSpec font{};
         const TextMetricsProvider* provider{};
+        // The provider's measurement_identity (its faces changed).
+        std::uint64_t measurement{};
         bool right_to_left{};
 
         friend bool operator==(const ArrangeKey& left, const ArrangeKey& right) noexcept {
             return left.width == right.width && left.height == right.height && left.font == right.font &&
-                   left.provider == right.provider && left.right_to_left == right.right_to_left;
+                   left.provider == right.provider && left.measurement == right.measurement &&
+                   left.right_to_left == right.right_to_left;
         }
     };
 

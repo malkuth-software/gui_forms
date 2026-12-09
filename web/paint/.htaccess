@@ -1,32 +1,65 @@
-# malkuthsoft.com/paint (cPanel Apache behind nginx; src/host/web/README.md).
-# Shared memory and threads need a cross-origin isolated page: COOP and COEP
-# on every response. Where the front proxy drops them, shell.js falls back to
-# coi-serviceworker.js.
+# The page shell's Apache settings (src/host/web/README.md): the program
+# runs on threads over shared memory, which a browser allows only on a
+# cross-origin isolated page. Where the server applies this file
+# (AllowOverride FileInfo Headers), the page is isolated from its first
+# load; where it does not, coi-serviceworker.js adds the same headers after
+# one reload (HTTPS only, as every service worker).
 <IfModule mod_headers.c>
   Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Cross-Origin-Embedder-Policy "require-corp"
   Header always set Cross-Origin-Resource-Policy "same-origin"
-  Header always set X-Content-Type-Options "nosniff"
 </IfModule>
-
+# The program's module compiles while it downloads only when served as
+# application/wasm; the asset pack is plain bytes.
 AddType application/wasm .wasm
-AddType application/javascript .js .mjs
-AddType application/json .json
 AddType application/octet-stream .data
-
-# The shell and its manifest are revalidated on every load; the program, its
-# packs and font groups are requested with ?v=<version> and kept.
-<IfModule mod_headers.c>
-  <FilesMatch "^(index\.html|page\.json|shell\.js|shell\.css|coi-serviceworker\.js)$">
+AddType application/json .json
+AddType text/javascript .js
+AddType font/ttf .ttf
+AddType font/otf .otf
+# The build writes a gzip copy beside the module, the asset pack, the
+# scripts and the files the program fetches when it needs them (fallback
+# faces, translations; cmake/web_precompress.cmake). A client that accepts gzip is sent
+# the copy in place of the file, with the file's type and Content-Encoding
+# gzip: the 27 MB module travels as about 17 MB. Without mod_rewrite the
+# files are sent as they are.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Accept-Encoding} gzip
+  RewriteCond %{REQUEST_FILENAME}.gz -f
+  RewriteRule ^(.+)\.(wasm|data|js|json|ttf|otf)$ $1.$2.gz [L]
+</IfModule>
+<FilesMatch "\.wasm\.gz$">
+  ForceType application/wasm
+</FilesMatch>
+<FilesMatch "\.data\.gz$">
+  ForceType application/octet-stream
+</FilesMatch>
+<FilesMatch "\.js\.gz$">
+  ForceType text/javascript
+</FilesMatch>
+<FilesMatch "\.json\.gz$">
+  ForceType application/json
+</FilesMatch>
+<FilesMatch "\.ttf\.gz$">
+  ForceType font/ttf
+</FilesMatch>
+<FilesMatch "\.otf\.gz$">
+  ForceType font/otf
+</FilesMatch>
+<FilesMatch "\.(wasm|data|js|json|ttf|otf)\.gz$">
+  # No second compression by mod_deflate, and caches keep one copy per
+  # encoding.
+  SetEnv no-gzip 1
+  <IfModule mod_headers.c>
+    Header set Content-Encoding gzip
+    Header append Vary Accept-Encoding
+  </IfModule>
+</FilesMatch>
+# page.json is read on every load (the shell fetches it with no-cache):
+# its version, appended to every other URL, names the build.
+<Files "page.json">
+  <IfModule mod_headers.c>
     Header set Cache-Control "no-cache"
-  </FilesMatch>
-  <FilesMatch "\.(wasm|data|js)$">
-    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{QUERY_STRING} =~ /(^|&)v=/"
-  </FilesMatch>
-</IfModule>
-
-<IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE application/wasm application/javascript application/json text/html text/css
-</IfModule>
-
-Options -Indexes
+  </IfModule>
+</Files>

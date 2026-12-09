@@ -426,21 +426,25 @@ void TextBox::rebuild_multiline_rows(const double width) {
     const double device_scale = surface_scale();
     const TextMetricsProvider* provider = nullptr;
     if (owner != nullptr) provider = (*owner).text_metrics_provider();
+    const std::uint64_t measurement = (provider == nullptr ? 0U : (*provider).measurement_identity());
     if (!visual_lines_.empty() && multiline_revision_ == (*editing_).store().revision() &&
         multiline_font_ == content_font && multiline_width_ == width &&
-        multiline_provider_ == provider && multiline_device_scale_ == device_scale &&
+        multiline_provider_ == provider && multiline_measurement_ == measurement &&
+        multiline_device_scale_ == device_scale &&
         multiline_decoration_revision_ == decorations_.layout_revision()) return;
     // A decoration's font alone moves glyphs, not the caret's place in the
     // text: the view stays where it is.
     const bool decorations_only = !visual_lines_.empty() && multiline_revision_ == (*editing_).store().revision() &&
         multiline_font_ == content_font && multiline_width_ == width &&
-        multiline_provider_ == provider && multiline_device_scale_ == device_scale;
+        multiline_provider_ == provider && multiline_measurement_ == measurement &&
+        multiline_device_scale_ == device_scale;
     // Only the text changed since a committed build, and no decoration sets
     // a font: the logical lines the edit did not touch keep their rows
     // (audit P3). Decided before the cache is invalidated below.
     const bool text_only = !visual_lines_.empty() && !laid_lines_.empty() &&
         multiline_font_ == content_font && multiline_width_ == width &&
-        multiline_provider_ == provider && multiline_device_scale_ == device_scale &&
+        multiline_provider_ == provider && multiline_measurement_ == measurement &&
+        multiline_device_scale_ == device_scale &&
         multiline_decoration_revision_ == decorations_.layout_revision() && !decorations_.changes_font();
     // Invalidate before modifying retained rows: an allocation/metrics failure
     // leaves the cache uncommitted and the next call must rebuild it.
@@ -624,6 +628,7 @@ void TextBox::rebuild_multiline_rows(const double width) {
     multiline_font_ = content_font;
     multiline_width_ = width;
     multiline_provider_ = provider;
+    multiline_measurement_ = measurement;
     multiline_device_scale_ = device_scale;
     multiline_decoration_revision_ = decorations_.layout_revision();
     if (!decorations_only) reveal_pending_ = true;

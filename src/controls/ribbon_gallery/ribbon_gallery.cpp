@@ -2,6 +2,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
+#include "../menu/command_tool_tips.hpp"
 #include "../scrollable_control/scrolling_utilities.hpp"
 
 #include "gui_forms/delegate.hpp"
@@ -63,6 +64,8 @@ RibbonGallery::RibbonGallery(StableId stable_id, RibbonGalleryForm form)
     }
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
+    // Its items show their labels as tooltips (tool_tip_items).
+    set_publishes_item_tool_tips(true);
     set_paint_plane(form_ == RibbonGalleryForm::drop_down ? PaintPlane::overlay : PaintPlane::control);
     // Its routine draws the parts its declaration gives (stage C, 2.10).
     paint_declared_parts(typeid(RibbonGallery));
@@ -982,6 +985,12 @@ std::vector<SemanticNode> RibbonGallery::semantic_virtual_children() const {
         more.actions = {SemanticAction::press, SemanticAction::expand};
         nodes.push_back(std::move(more));
     }
+    return nodes;
+}
+
+std::vector<SemanticNode> RibbonGallery::tool_tip_items() const {
+    std::vector<SemanticNode> nodes = semantic_virtual_children();
+    menu_detail::name_command_tool_tips(nodes);
     return nodes;
 }
 

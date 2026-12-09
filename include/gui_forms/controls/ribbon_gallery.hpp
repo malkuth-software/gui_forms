@@ -150,6 +150,9 @@ public:
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    // Its items as tooltip parts: an item shows its label (an item without
+    // a label shows none).
+    [[nodiscard]] std::vector<SemanticNode> tool_tip_items() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;

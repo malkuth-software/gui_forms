@@ -461,6 +461,8 @@ private:
     bool multiline_scroll_enabled_{};
     double multiline_device_scale_{};
     const TextMetricsProvider* multiline_provider_{};
+    // multiline_provider_'s measurement_identity when the rows were built.
+    std::uint64_t multiline_measurement_{};
     bool focused_{};
     bool selecting_{};
     bool caret_visible_{true};

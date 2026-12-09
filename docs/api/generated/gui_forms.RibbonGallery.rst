@@ -466,6 +466,10 @@ gui_forms::RibbonGallery
       as list rows or tab headers, to assistive technology and automation. The
       base returns none.
 
+   .. cpp:function:: std::vector<SemanticNode> tool_tip_items() const override
+
+      Its items as tooltip parts: an item shows its label (an item without a label shows none).
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
       Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its

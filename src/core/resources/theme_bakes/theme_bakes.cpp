@@ -1,0 +1,81 @@
+#include "theme_bakes.hpp"
+
+#include "../../failure/fail_fast.hpp"
+
+#include <atomic>
+#include <cstddef>
+#include <cstdio>
+#include <string>
+#include <string_view>
+
+namespace gui_forms::detail {
+namespace {
+
+// `name` without a variant's "-<digits>" and a store's "_up" or "_down": the
+// stem the left-out list names.
+std::string_view bake_stem(std::string_view name) noexcept {
+    for (const std::string_view suffix : {std::string_view("_up"), std::string_view("_down")}) {
+        if (name.size() > suffix.size() && name.ends_with(suffix)) return name.substr(0U, name.size() - suffix.size());
+    }
+    const std::size_t dash = name.rfind('-');
+    if (dash == std::string_view::npos || dash + 1U >= name.size()) return name;
+    for (std::size_t at = dash + 1U; at < name.size(); ++at) {
+        if (name[at] < '0' || name[at] > '9') return name;
+    }
+    return name.substr(0U, dash);
+}
+
+#if defined(NDEBUG)
+// Set by the first release-build report: later ones are not written.
+std::atomic<bool> reported{};
+#endif
+
+// Fails fast in a debug build, or writes `text` once to stderr.
+void report(const stxlib::Operation site, const std::string& text) noexcept {
+#if !defined(NDEBUG)
+    fail_fast(site, text);
+#else
+    static_cast<void>(site);
+    // Nowhere to report a failed write to standard error.
+    if (!reported.exchange(true, std::memory_order_acq_rel)) static_cast<void>(std::fprintf(stderr, "%s\n", text.c_str()));
+#endif
+}
+
+} // namespace
+
+bool theme_bake_left_out(std::string_view name) noexcept {
+    const std::string_view stem = bake_stem(name);
+    for (const std::string_view left_out : program_theme_bakes().left_out) {
+        if (left_out == name || left_out == stem) return true;
+    }
+    return false;
+}
+
+void report_left_out_theme_bake(std::string_view name) noexcept {
+    try {
+        std::string text = "GUI.Forms: the theme bake ";
+        text.append(name);
+        text.append(" was asked for, but this program's build left it out (");
+        text.append(program_theme_bakes().declaration);
+        text.append("). Declare the theme that names it, or name it in BAKES, in gui_forms_theme_bakes; a program "
+                    "whose windows are made at run time declares DYNAMIC_WINDOWS and carries every bake.");
+        report("theme_bakes.left_out", text);
+    } catch (...) {
+        // The text could not be made: the request is answered as not shipped.
+    }
+}
+
+void report_dynamic_window_in_fixed_program() noexcept {
+    try {
+        std::string text = "GUI.Forms: a form document was made into a window at run time, but this program "
+                           "declared its windows fixed at build time (";
+        text.append(program_theme_bakes().declaration);
+        text.append("), so its build may have left out bakes the window's theme reaches. Declare DYNAMIC_WINDOWS "
+                    "in gui_forms_theme_bakes instead.");
+        report("theme_bakes.dynamic_window", text);
+    } catch (...) {
+        // The text could not be made: the window is made as asked.
+    }
+}
+
+} // namespace gui_forms::detail

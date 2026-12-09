@@ -468,6 +468,8 @@ private:
     double layout_width_{-1.0};
     double layout_scale_{};
     const TextMetricsProvider* layout_provider_{};
+    // layout_provider_'s measurement_identity when the rows were laid out.
+    std::uint64_t layout_measurement_{};
     bool layout_wrap_{};
     Size layout_client_{-1.0, -1.0};
     bool layout_scroll_{};

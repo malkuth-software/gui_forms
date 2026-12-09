@@ -1,4 +1,5 @@
 #include "ribbon_group_overlay.hpp"
+#include "../menu/command_tool_tips.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 
@@ -12,6 +13,8 @@ RibbonGroupOverlay::RibbonGroupOverlay(StableId stable_id, Ribbon& ribbon, Ribbo
     : Control(std::move(stable_id)), ribbon_(&ribbon), kind_(kind) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    // The opened group's commands show tooltips as on the ribbon.
+    set_publishes_item_tool_tips(true);
 }
 
 bool RibbonGroupOverlay::ribbon_alive() const noexcept {
@@ -202,6 +205,12 @@ std::vector<SemanticNode> RibbonGroupOverlay::semantic_virtual_children() const 
     // ribbon's collapsed command plane node restores the plane.
     if (!ribbon_alive() || kind_ == RibbonOverlayKind::plane) return {};
     std::vector<SemanticNode> nodes = (*ribbon_).overlay_semantic_children(panel_);
+    return nodes;
+}
+
+std::vector<SemanticNode> RibbonGroupOverlay::tool_tip_items() const {
+    std::vector<SemanticNode> nodes = semantic_virtual_children();
+    menu_detail::name_command_tool_tips(nodes);
     return nodes;
 }
 

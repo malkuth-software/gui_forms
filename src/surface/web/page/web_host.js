@@ -14,7 +14,7 @@
 // and draws it over the canvas.
 
 addToLibrary({
-  $GFWeb__deps: ['$FS', '$stringToNewUTF8', '$UTF8ToString'],
+  $GFWeb__deps: ['$FS', '$IDBFS', '$stringToNewUTF8', '$UTF8ToString'],
   $GFWeb: {
     canvas: null,
     gl: null,
@@ -38,6 +38,10 @@ addToLibrary({
     cursor: 'default',
     cursorHidden: false,
     saves: new Map(),
+    // The persisted mounts' flush (persistSoon).
+    persistTimer: 0,
+    persisting: false,
+    persistAgain: false,
     scratch: null,
     copyUploads: false,
     // web_present.hpp offsets (bytes).
@@ -81,16 +85,37 @@ addToLibrary({
       }
     },
 
+    // Past this many candidate names a file is refused (writeFiles throws).
+    nameAttempts: 1000,
+
+    // The first path under `directory` for `name` that `exists` does not
+    // claim: the name itself, then 1-name, 2-name, ... The prefix counts
+    // attempts, not the file's place in its batch, so every candidate is
+    // new and the search ends. Null past nameAttempts candidates.
+    freeName(directory, name, exists) {
+      const safe = GFWeb.safeName(name);
+      let path = directory + '/' + safe;
+      for (let attempt = 1; exists(path); ++attempt) {
+        if (attempt > GFWeb.nameAttempts) return null;
+        path = directory + '/' + attempt + '-' + safe;
+      }
+      return path;
+    },
+
     // Writes `files` (File objects) under `directory` and returns their
-    // paths.
+    // paths. Throws when a file finds no free name (freeName).
     async writeFiles(files, directory) {
       FS.mkdirTree(directory);
       const paths = [];
+      const exists = (path) => FS.analyzePath(path).exists;
       for (let index = 0; index < files.length; ++index) {
         const file = files[index];
         const bytes = new Uint8Array(await file.arrayBuffer());
-        let path = directory + '/' + GFWeb.safeName(file.name);
-        while (FS.analyzePath(path).exists) path = directory + '/' + index + '-' + GFWeb.safeName(file.name);
+        const path = GFWeb.freeName(directory, file.name, exists);
+        if (path === null) {
+          throw new Error('no free name for ' + file.name + ' in ' + directory + ' after ' +
+                          GFWeb.nameAttempts + ' attempts');
+        }
         FS.writeFile(path, bytes);
         paths.push(path);
       }
@@ -155,8 +180,51 @@ addToLibrary({
       }
     },
 
+    // Whether `path` lies in a mount kept in IndexedDB (IDBFS: the page's
+    // persisted home directory, page.json's "persist"); false for a path
+    // that does not resolve.
+    persisted(path) {
+      try {
+        const node = FS.lookupPath(path, { follow: false }).node;
+        return node.mount.type === IDBFS;
+      } catch (error) {
+        return false;
+      }
+    },
+
+    // A change in a persisted mount reaches IndexedDB: one FS.syncfs, after
+    // the program's current file call returns (a timer, so a temporary
+    // written and renamed over its target is flushed once); a change made
+    // while a flush runs flushes again when it ends. Nothing waits for it:
+    // the main thread only starts the flush, and the program never blocks
+    // on it. A failure is reported on the console. The settings a program
+    // saves (Plan Paint's settings.txt) survive a reload from here on;
+    // before, only the shell's 30-second timer and pagehide flushed, and a
+    // reload soon after a save lost it.
+    persistSoon() {
+      if (GFWeb.persistTimer) return;
+      GFWeb.persistTimer = setTimeout(() => {
+        GFWeb.persistTimer = 0;
+        if (GFWeb.persisting) {
+          GFWeb.persistAgain = true;
+          return;
+        }
+        GFWeb.persisting = true;
+        FS.syncfs(false, (error) => {
+          GFWeb.persisting = false;
+          if (error) console.error('GUI.Forms: saving to browser storage failed', error);
+          if (GFWeb.persistAgain) {
+            GFWeb.persistAgain = false;
+            GFWeb.persistSoon();
+          }
+        });
+      }, 0);
+    },
+
     // FS.close's and FS.rename's hooks for saves: the program closing a file
     // it wrote at a save dialog's path, or renaming one onto it, delivers it.
+    // Each also flushes a change in a persisted mount (persistSoon), as do
+    // removals there.
     hookClose() {
       const close = FS.close;
       FS.close = function (stream) {
@@ -164,6 +232,7 @@ addToLibrary({
         const written = (stream.flags & 3) !== 0;
         const result = close.call(FS, stream);
         if (written && GFWeb.saves.has(path)) GFWeb.finishSave(path);
+        if (written && path && GFWeb.persisted(path)) GFWeb.persistSoon();
         return result;
       };
       // A program that saves atomically writes a temporary file beside the
@@ -173,8 +242,18 @@ addToLibrary({
       FS.rename = function (oldPath, newPath) {
         const result = rename.call(FS, oldPath, newPath);
         if (GFWeb.saves.has(newPath)) GFWeb.finishSave(newPath);
+        if (GFWeb.persisted(newPath)) GFWeb.persistSoon();
         return result;
       };
+      for (const name of ['unlink', 'rmdir']) {
+        const remove = FS[name];
+        FS[name] = function (path) {
+          const kept = GFWeb.persisted(path);
+          const result = remove.call(FS, path);
+          if (kept) GFWeb.persistSoon();
+          return result;
+        };
+      }
     },
 
     compile(type, source) {
@@ -526,7 +605,13 @@ addToLibrary({
         const position = GFWeb.position(event);
         const modifiers = GFWeb.modifiers(event);
         GFWeb.drops = (GFWeb.drops || 0) + 1;
-        const paths = await GFWeb.writeFiles(event.dataTransfer.files, '/web/drops/' + GFWeb.drops);
+        let paths;
+        try {
+          paths = await GFWeb.writeFiles(event.dataTransfer.files, '/web/drops/' + GFWeb.drops);
+        } catch (error) {
+          console.error('GUI.Forms: reading the dropped files failed', error);
+          return;
+        }
         const joined = stringToNewUTF8(paths.join('\n'));
         try {
           _gf_web_post_drop(position[0], position[1], joined, modifiers);

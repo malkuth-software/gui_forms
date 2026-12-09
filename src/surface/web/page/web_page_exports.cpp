@@ -8,6 +8,7 @@
 // here blocks beyond the queue's short lock.
 #include "../../../host/web/application/web_surface_host.hpp"
 #include "../../../host/web/input/web_input_rules.hpp"
+#include "../../../core/resources/page_files/content_arrival.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -49,6 +50,23 @@ void split_lines(const char* joined, std::vector<std::string>& lines) {
 void post(SurfaceInputRecord record) {
     static_cast<void>(gui_forms::host::web_detail::web_input_queue().post(std::move(record)));
 }
+
+// A page file arrived (page_files.cpp, on the page's main thread): the
+// window manager announces it on its own thread, as for a font group.
+void post_arrived_content() noexcept {
+    SurfaceInputRecord record;
+    record.kind = SurfaceInputKind::fonts;
+    record.text = "page file";
+    post(std::move(record));
+}
+
+bool install_arrival_wake() noexcept {
+    gui_forms::detail::set_content_arrival_wake(&post_arrived_content);
+    return true;
+}
+
+// Installed when the page half is linked, before main.
+[[maybe_unused]] const bool arrival_wake_installed = install_arrival_wake();
 
 } // namespace
 

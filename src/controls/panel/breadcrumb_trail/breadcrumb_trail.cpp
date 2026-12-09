@@ -175,6 +175,7 @@ BreadcrumbTrail::ArrangeKey BreadcrumbTrail::current_key(double width, double he
     key.height = height;
     key.font = text_font(font.read());
     key.provider = root == nullptr ? nullptr : (*root).text_metrics_provider();
+    key.measurement = key.provider == nullptr ? 0U : (*key.provider).measurement_identity();
     key.right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
     return key;
 }

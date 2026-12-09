@@ -2883,6 +2883,12 @@ Related types
 
       One shaping of ``utf8`` in ``effective_font`` into ``workspace``, which this provider created and which holds at least utf8.size() bytes: the shaping measure_text_extent_utf8 measures and Painter::draw_text_utf8 draws, answered with the same extent and status, and kept in the workspace (its glyphs, runs and cluster advances) until the next shaping into it. With a reserved workspace the bundled engine allocates nothing here once each face the text needs has been opened. The status is invalid_request, with the workspace holding no shaping, for invalid UTF-8, an invalid font, a workspace of another provider or one too small, or (the default) a provider without workspaces.
 
+   .. cpp:function:: static std::uint64_t fresh_measurement_identity() noexcept
+
+      *Protected.*
+
+      A number from the same count as metrics_identity, never handed out before: for a provider whose measurements change (its faces did) to answer a new measurement_identity.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Position> TextRange final

@@ -129,6 +129,10 @@ gui_forms::ApplicationResources
 
    .. rubric:: Methods
 
+   .. cpp:function:: void relayout_for_arrived_content()
+
+      Content arrived after the windows were shown (a page file such as a fallback face fetched on demand): every window sharing these resources is measured, arranged and painted again at its next settle.
+
    .. list-table::
       :class: autosummary longtable
       :widths: 35 65

@@ -2,6 +2,7 @@
 
 #include "../material/material_bake_policy.hpp"
 #include "../material/material_primitive.hpp"
+#include "../../../resources/theme_bakes/theme_bakes.hpp"
 
 #include <stdexcept>
 #include "gui_forms/engine/light_planes/light_planes.hpp"
@@ -1017,7 +1018,15 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     const std::size_t chosen = static_cast<std::size_t>(parameters.values[light_map_bake].number);
     if (chosen >= light_map_bake_names.size()) return;
     const DecodedKey& key = decoded_keys()[chosen];
-    if (!key.read) return;
+    if (!key.read) {
+        // A bake this program's build left out (theme_bakes.hpp): a debug
+        // build fails fast naming it, a release build reports it once and
+        // draws the part without its bake. Reported here, where a part
+        // draws it, not as decoded_keys reads every stem at once.
+        const std::string_view stem = light_map_bake_names[chosen];
+        if (gui_forms::detail::theme_bake_left_out(stem)) gui_forms::detail::report_left_out_theme_bake(stem);
+        return;
+    }
     engine_light::LightPlaneRect box = box_rect(target, destination.extent);
     if (box.width <= 0 || box.height <= 0) return;
     // `travel`: pressed, the key's top edge moves down by it (at most a third

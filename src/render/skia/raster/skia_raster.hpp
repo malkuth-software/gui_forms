@@ -247,6 +247,10 @@ public:
                                           const std::shared_ptr<RetainedDrawCache>& cache) override;
     [[nodiscard]] Size measure_text_utf8(std::string_view text,
                                          FontSpec font) override;
+    // Changes whenever the faces text is measured with change (a lazy face
+    // opened, such as a fallback face fetched on demand): a control keeping
+    // measurements keyed on it measures again.
+    [[nodiscard]] std::uint64_t measurement_identity() const noexcept override;
     [[nodiscard]] ResolvedTextLayout resolve_text_layout_utf8(
         std::string_view text, FontSpec font) override;
     // Read from the kept layout (N56), with no copy of it.

@@ -48,6 +48,8 @@ public:
     [[nodiscard]] Insets visual_outsets() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    // The opened group's commands as tooltip parts, as on the ribbon.
+    [[nodiscard]] std::vector<SemanticNode> tool_tip_items() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
 

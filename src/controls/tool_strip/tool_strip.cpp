@@ -1,6 +1,7 @@
 #include "gui_forms/controls/tool_strip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
+#include "../menu/command_tool_tips.hpp"
 #include "../menu/menu_utilities.hpp"
 #include "strip_merge.hpp"
 #include "../scrollable_control/scrolling_utilities.hpp"
@@ -1305,6 +1306,12 @@ std::vector<SemanticNode> ToolStrip::semantic_virtual_children() const {
         }
         nodes.push_back(std::move(node));
     }
+    return nodes;
+}
+
+std::vector<SemanticNode> ToolStrip::tool_tip_items() const {
+    std::vector<SemanticNode> nodes = semantic_virtual_children();
+    menu_detail::name_command_tool_tips(nodes);
     return nodes;
 }
 

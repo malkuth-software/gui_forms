@@ -53,9 +53,14 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
         content = Rect{((*popup.value())).origin.x, ((*popup.value())).origin.y, entry.options.initial_size.width,
                        entry.options.initial_size.height};
     } else {
-        const Size wanted{std::min(entry.options.initial_size.width, std::max(64.0, extent.width - 16.0)),
-                          std::min(entry.options.initial_size.height,
-                                   std::max(64.0, extent.height - runtime_.desk.theme().title_bar_height - 8.0))};
+        // Fitted to the surface, but never below the window's minimum
+        // (SurfaceDesk::clamped).
+        const Size wanted{std::max(std::min(entry.options.initial_size.width, std::max(64.0, extent.width - 16.0)),
+                                   entry.options.minimum_size.width),
+                          std::max(std::min(entry.options.initial_size.height,
+                                            std::max(64.0, extent.height -
+                                                               runtime_.desk.theme().title_bar_height - 8.0)),
+                                   entry.options.minimum_size.height)};
         content = runtime_.desk.placement(kind, owner_id, wanted);
     }
     SurfaceDeskLayerInit layer{};
