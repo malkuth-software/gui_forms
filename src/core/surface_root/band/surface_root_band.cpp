@@ -850,6 +850,7 @@ bool SurfaceRoot::render_band_strips(const std::array<DevicePixelRect, 4>& devic
         paint_band(painter, painted);
         painter.restore();
         (*framebuffer).end();
+        keep_offscreen_live_frames(*framebuffer);
     }
     band_strip_devices_ = devices;
     band_strips_scale_ = scale;

@@ -12,7 +12,7 @@ machinery underneath.
 |---|---|---|
 | Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
 | A region that changes continuously, or work kept off the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
-| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` | Your producer thread |
+| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` paced by its `LiveSurfacePacer` | Your producer thread, or the window's UI thread woken by the pacer |
 
 All three follow the same rule: change what changed, damage only that, and
 let the window decide when to paint. Nothing redraws every frame by itself,
@@ -73,10 +73,16 @@ Work that is not drawing, such as a press-and-hold repeat, uses
 
 - Pocket Reference's speed mockups, in
   [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit)
-  under `pocket_reference/src/mockups/`: `tile_sweep.cpp` damages one span
-  per row and reports its counts back through atomics; `speed_stage.cpp`
-  is the smallest complete sub-surface.
-- The devkit's `programs/labs/vsync_lab.cpp`: a raw `LiveSurface` with a
-  producer thread paced by `LiveSurfacePacer`.
+  under `pocket_reference/src/mockups/`. `speed_stage.hpp` and
+  `speed_stage.cpp` are the smallest complete sub-surface pattern: a
+  content that builds the root and starts its clock in `root_started`, a
+  stage that steps on `SurfaceRoot::schedule_ui_timer`, and toolbar
+  commands posted through the host's dispatcher. `tile_sweep.cpp` damages
+  one span per row and reports its counts back through atomics. The strip
+  across their top, `frame_meter.hpp` and `frame_meter.cpp`, is the
+  smallest producer on the window's UI thread: a `LiveSurface` the program
+  writes, stepped by its pacer through `connect_ready`.
+- The devkit's `programs/labs/vsync_lab.cpp`: a raw
+  `LiveSurface` with a producer thread paced by `LiveSurfacePacer`.
 - The Gallery's live surfaces page, {src}`src/controls/gallery/pages/live-surfaces.cpp`:
   a write lease, damage and a sub-surface side by side.

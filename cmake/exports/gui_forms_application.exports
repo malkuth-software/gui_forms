@@ -810,6 +810,7 @@ __ZGVZN9gui_forms16PageCloseRequest*
 __ZGVZN9gui_forms16PaintCornerRadii*
 __ZGVZN9gui_forms16PaintFramebuffer*
 __ZGVZN9gui_forms16PaintGroupEffect*
+__ZGVZN9gui_forms16PaintedLiveFrame*
 __ZGVZN9gui_forms16ParagraphBuffers*
 __ZGVZN9gui_forms16ParagraphMetrics*
 __ZGVZN9gui_forms16ParagraphStorage*
@@ -2681,6 +2682,7 @@ __ZGVZNK9gui_forms16PageCloseRequest*
 __ZGVZNK9gui_forms16PaintCornerRadii*
 __ZGVZNK9gui_forms16PaintFramebuffer*
 __ZGVZNK9gui_forms16PaintGroupEffect*
+__ZGVZNK9gui_forms16PaintedLiveFrame*
 __ZGVZNK9gui_forms16ParagraphBuffers*
 __ZGVZNK9gui_forms16ParagraphMetrics*
 __ZGVZNK9gui_forms16ParagraphStorage*
@@ -4928,6 +4930,7 @@ __ZN9gui_forms16PageCloseRequest*
 __ZN9gui_forms16PaintCornerRadii*
 __ZN9gui_forms16PaintFramebuffer*
 __ZN9gui_forms16PaintGroupEffect*
+__ZN9gui_forms16PaintedLiveFrame*
 __ZN9gui_forms16ParagraphBuffers*
 __ZN9gui_forms16ParagraphMetrics*
 __ZN9gui_forms16ParagraphStorage*
@@ -8449,6 +8452,7 @@ __ZNK[RO]9gui_forms16PageCloseRequest*
 __ZNK[RO]9gui_forms16PaintCornerRadii*
 __ZNK[RO]9gui_forms16PaintFramebuffer*
 __ZNK[RO]9gui_forms16PaintGroupEffect*
+__ZNK[RO]9gui_forms16PaintedLiveFrame*
 __ZNK[RO]9gui_forms16ParagraphBuffers*
 __ZNK[RO]9gui_forms16ParagraphMetrics*
 __ZNK[RO]9gui_forms16ParagraphStorage*
@@ -10320,6 +10324,7 @@ __ZN[KRO]9gui_forms16PageCloseRequest*
 __ZN[KRO]9gui_forms16PaintCornerRadii*
 __ZN[KRO]9gui_forms16PaintFramebuffer*
 __ZN[KRO]9gui_forms16PaintGroupEffect*
+__ZN[KRO]9gui_forms16PaintedLiveFrame*
 __ZN[KRO]9gui_forms16ParagraphBuffers*
 __ZN[KRO]9gui_forms16ParagraphMetrics*
 __ZN[KRO]9gui_forms16ParagraphStorage*
@@ -12191,6 +12196,7 @@ __ZT[VIST]N9gui_forms16PageCloseRequest*E
 __ZT[VIST]N9gui_forms16PaintCornerRadii*E
 __ZT[VIST]N9gui_forms16PaintFramebuffer*E
 __ZT[VIST]N9gui_forms16PaintGroupEffect*E
+__ZT[VIST]N9gui_forms16PaintedLiveFrame*E
 __ZT[VIST]N9gui_forms16ParagraphBuffers*E
 __ZT[VIST]N9gui_forms16ParagraphMetrics*E
 __ZT[VIST]N9gui_forms16ParagraphStorage*E
@@ -14062,6 +14068,7 @@ __ZT[hvc]*9gui_forms16PageCloseRequest*
 __ZT[hvc]*9gui_forms16PaintCornerRadii*
 __ZT[hvc]*9gui_forms16PaintFramebuffer*
 __ZT[hvc]*9gui_forms16PaintGroupEffect*
+__ZT[hvc]*9gui_forms16PaintedLiveFrame*
 __ZT[hvc]*9gui_forms16ParagraphBuffers*
 __ZT[hvc]*9gui_forms16ParagraphMetrics*
 __ZT[hvc]*9gui_forms16ParagraphStorage*
@@ -15933,6 +15940,7 @@ __ZZN9gui_forms16PageCloseRequest*
 __ZZN9gui_forms16PaintCornerRadii*
 __ZZN9gui_forms16PaintFramebuffer*
 __ZZN9gui_forms16PaintGroupEffect*
+__ZZN9gui_forms16PaintedLiveFrame*
 __ZZN9gui_forms16ParagraphBuffers*
 __ZZN9gui_forms16ParagraphMetrics*
 __ZZN9gui_forms16ParagraphStorage*
@@ -17804,6 +17812,7 @@ __ZZNK9gui_forms16PageCloseRequest*
 __ZZNK9gui_forms16PaintCornerRadii*
 __ZZNK9gui_forms16PaintFramebuffer*
 __ZZNK9gui_forms16PaintGroupEffect*
+__ZZNK9gui_forms16PaintedLiveFrame*
 __ZZNK9gui_forms16ParagraphBuffers*
 __ZZNK9gui_forms16ParagraphMetrics*
 __ZZNK9gui_forms16ParagraphStorage*

@@ -1581,6 +1581,7 @@ using gui_forms::PaintReceipt;
 using gui_forms::PaintSegment;
 using gui_forms::PaintTransform;
 using gui_forms::PaintTransformGroup;
+using gui_forms::PaintedLiveFrame;
 using gui_forms::Painter;
 using gui_forms::Panel;
 using gui_forms::PanelCapabilities;

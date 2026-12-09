@@ -538,7 +538,7 @@ void SurfaceRoot::refresh_presented_effect(Control& control) {
     refresh_content_effect(control);
     const Rect after = paint_damage_bounds_of(control);
     if (before == after || before.empty()) return;
-    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control, "refresh_presented_effect");
     add_damage(before, detail::ControlTreeAccess::placed_plane(control));
     metrics_.record_requested_damage(before.area());
 }

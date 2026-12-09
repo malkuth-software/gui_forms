@@ -70,6 +70,19 @@ acquire_for_presentation
     Used by the window's presenter, not by applications. It acquires the
     newest frame and takes the damage accumulated since that presenter's
     previous call, which `acquire_latest` never consumes.
+pending_presentation_damage
+    Used by the window's presenter, not by applications. The damage
+    `acquire_for_presentation` would take now, without taking it; the
+    presenter's flush covers it, so one present shows one frame.
+decline_presentation
+    Used by the window's presenter, not by applications. Gives back the
+    damage of a taken frame the presenter cannot show whole, for its next
+    take.
+take_window_damage
+    Used by the window, not by applications. Takes the damage published
+    since the window's previous live drain, kept apart from the presenter's,
+    so the controls painted above the surface are repainted only where the
+    frames since then changed it.
 connect_presentation_wake
     `connect_presentation_wake(std::function<void()>)` registers a callback
     that runs after every publication and every reconfiguration, on the thread

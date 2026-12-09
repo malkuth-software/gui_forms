@@ -157,11 +157,26 @@ void SurfaceRoot::damage_engine_readers(std::uint64_t inputs, bool hot_only) {
 }
 
 void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
+    // Damage to the backplane plane changes the image only where a
+    // backplane-plane chunk or its place changed, which the settle tells
+    // when it makes the image (make_window_backplane compares the plane's
+    // signature): noted here, for the bands it bakes again then. The
+    // generation moves only when the image's pixels do.
+    if (damage != nullptr) {
+        backplane_dirty_.add(*damage);
+        return;
+    }
+    // The backplane's own inputs changed (theme, activation, a pattern it
+    // drew, transparency): every reader sees a new image.
+    backplane_inputs_changed_ = true;
     backplane_generation_ = backplane_generation_ + 1U;
+    queue_backplane_readers(nullptr);
+}
+
+void SurfaceRoot::queue_backplane_readers(const Rect* damage) {
     EngineDamage damaged{};
     // The readers alone (EnginePartTable::backplane_reader_slots), not
-    // every slot: a page's first layout damages once per resized control.
-    // Damage never makes or releases records.
+    // every slot. Damage never makes or releases records.
     for (const std::uint32_t slot : engine_parts_.backplane_reader_slots()) {
         const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
         if (record == nullptr || !(*record).reads_backplane) continue;
@@ -171,11 +186,11 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
             const Rect extent = frame_to_outer(local_frame_of(*recorded_by), (*record).extent);
             if (Rect::intersection(extent, *damage).empty()) continue;
         }
-        // Damaged by a description (the backplane's chunk collected): the
-        // reader is presented after the backplane plane's descriptions and
-        // the window's image, in this frame, rather than the next
-        // (describe_next; present_backplane_readers).
-        if (describing_now()) {
+        // While the engines describe, or the settle makes the image
+        // (make_window_backplane): presented after the image, in this
+        // frame (present_backplane_readers). The reference walk, which
+        // presents nothing, repaints them at the next frame.
+        if (describing_now() || (making_backplane_ && detail::retained_presenting())) {
             if (std::find(backplane_readers_owed_.begin(), backplane_readers_owed_.end(), slot) ==
                 backplane_readers_owed_.end()) {
                 backplane_readers_owed_.push_back(slot);

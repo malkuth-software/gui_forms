@@ -1,11 +1,16 @@
 #include "gui_forms/live_surface/pacer/live_surface_pacer.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 
 #include "../state/live_surface_state.hpp"
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <stxlib/clocks.hpp>
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
@@ -76,6 +81,45 @@ bool pacer_woken(const void* const context) noexcept {
 }
 
 } // namespace
+
+namespace detail {
+
+// connect_ready's state, owned by the pacer: the dispatcher, the producer's
+// callback and whether a call is posted and not yet run.
+struct LivePacerReady final {
+    WindowDispatcher dispatcher;
+    std::function<void()> ready;
+    std::atomic<bool> posted{};
+};
+
+namespace {
+
+// The posted call: runs the producer's callback unless the pacer has gone.
+struct RunPacerReady final {
+    std::weak_ptr<LivePacerReady> state;
+    void operator()() const {
+        const std::shared_ptr<LivePacerReady> live = state.lock();
+        if (!live) return;
+        (*live).posted.store(false, std::memory_order_release);
+        (*live).ready();
+    }
+};
+
+// The presented wake: posts the call, once until it runs. It only signals,
+// as a presented wake must.
+struct PostPacerReady final {
+    std::weak_ptr<LivePacerReady> state;
+    void operator()() const {
+        const std::shared_ptr<LivePacerReady> live = state.lock();
+        if (!live || (*live).posted.exchange(true, std::memory_order_acq_rel)) return;
+        // A window that is gone cancels the post; nothing is owed then.
+        static_cast<void>((*live).dispatcher.begin_invoke(RunPacerReady{state}));
+    }
+};
+
+} // namespace
+
+} // namespace detail
 
 LiveDisplayTiming live_display_timing(const DisplayTiming& timing, FrameTime now) noexcept {
     LiveDisplayTiming result;
@@ -152,6 +196,29 @@ LivePacingResult LiveSurfacePacer::plan_locked(FrameTime now, std::uint64_t publ
     } else {
         result.outcome = LivePacingOutcome::frame;
     }
+    // The producer's cadence: never sooner than its interval since the last
+    // frame, as a timer's deadline: the first refresh shown at or after the
+    // due time (less a grain for the refresh grid's rounding). Nothing is
+    // committed while waiting.
+    if (frame_interval_ > FrameInterval::zero() && decided_once_) {
+        const FrameTime due = last_frame_time_ + frame_interval_;
+        const FrameInterval grain =
+            std::min<FrameInterval>(period / 8, std::chrono::duration_cast<FrameInterval>(std::chrono::milliseconds(1)));
+        if (result.frame_time + grain < due) {
+            const bool timed =
+                record.timing.source != LiveTimingSource::none && record.timing.refresh_period > FrameInterval::zero();
+            // Look again half a refresh before the first refresh that may
+            // show it; without display timing frames are for the time they
+            // are made, so at the due time.
+            FrameTime wake = due - grain;
+            if (timed) wake = next_vblank(due - grain - FrameInterval{1}, record.timing, period) - period / 2;
+            result.outcome = LivePacingOutcome::pending;
+            result.wake_at = wake;
+            result.missed_frames = 0U;
+            return result;
+        }
+    }
+    last_frame_time_ = result.frame_time;
     published_at_frame_ = published;
     presents_at_frame_ = record.presents;
     decided_once_ = true;
@@ -201,6 +268,10 @@ LivePacingResult LiveSurfacePacer::wait_for_frame(const stxlib::StopToken& stop)
     }
 }
 
+void LiveSurfacePacer::set_frame_interval(const FrameInterval interval) noexcept {
+    frame_interval_ = interval > FrameInterval::zero() ? interval : FrameInterval::zero();
+}
+
 void LiveSurfacePacer::idle() noexcept {
     idle_.store(true, std::memory_order_release);
 }
@@ -214,6 +285,21 @@ void LiveSurfacePacer::arm() noexcept {
         ++state.wake_sequence;
     }
     state.presented.notify_all();
+    // A UI-thread producer waits on its presented wake, not on the
+    // condition: armed, it is posted too (connect_ready). The wakes only
+    // signal; run outside the lock from the list's snapshot, as a report's.
+    const std::shared_ptr<detail::LiveSurfaceState> held = (*surface_).state_;
+    (*held).presented_wakes.for_each(detail::CallPresentedWake{});
+}
+
+void LiveSurfacePacer::connect_ready(WindowDispatcher dispatcher, std::function<void()> ready) {
+    ready_wake_ = LiveSurfaceWakeConnection{};
+    ready_.reset();
+    if (!surface_ || !ready) return;
+    ready_ = gui_forms::detail::make_library_shared<detail::LivePacerReady>();
+    (*ready_).dispatcher = std::move(dispatcher);
+    (*ready_).ready = std::move(ready);
+    ready_wake_ = (*surface_).connect_presented_wake(detail::PostPacerReady{ready_});
 }
 
 } // namespace gui_forms

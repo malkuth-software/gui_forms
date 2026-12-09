@@ -1597,6 +1597,13 @@ Related types
 
    LiveSurfacePresentation is one immutable host-consumption record coupling a retained control identity and surface to stable destination geometry and an overlay-safe clip fragment.
 
+
+   .. rubric:: Methods
+
+   .. cpp:function:: Rect copy_region(Rect changed) const noexcept
+
+      What a damage-limited copy takes: clip's share of changed (the frame's presentation region in window coordinates) united with uncovered.
+
    .. cpp:member:: RuntimeId control
 
    .. cpp:member:: std::shared_ptr<LiveSurface> surface
@@ -1607,11 +1614,15 @@ Related types
 
    .. cpp:member:: bool damage_limited
 
-      True when this window last presented the surface at the same destination, clip and overlays. A host whose raster still holds that presentation may then copy only the surface's presentation region (LiveSurface::acquire_for_presentation). False means copy all of clip.
+      True when this window last presented the surface at the same destination and clip, so a host whose raster still holds that presentation may copy only copy_region: the surface's presentation region (LiveSurface::acquire_for_presentation) and what uncovered names. False means copy all of clip.
 
    .. cpp:member:: bool paired
 
       False when the frame is older than the content the window requires of the surface (Window::require_live_surface_content) and is presented anyway, one present tick after the window waited for it. Default: ``{true}``.
+
+   .. cpp:member:: Rect uncovered
+
+      The bounds, within clip, of what the covers above the surface (overlays and controls painted above it) left since the last present. The raster holds the cover's pixels there, so a damage-limited copy takes the frame there too, whether or not the frame changed. Empty when no cover moved. A control is offered once per clip per present.
 
 .. cpp:namespace:: gui_forms
 

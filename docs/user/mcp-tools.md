@@ -139,14 +139,14 @@ No arguments.
 
 ## `inspect`
 
-**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, session, schema, clipboard, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.
+**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, invalidation, session, schema, clipboard, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
 | `window` | string | no | a window's stable ID or title; default the active window |
 | `target` | string | no | a node's stable ID, or #r<n> for a runtime ID |
 | `within` | string | no | an ancestor's stable ID, when the target's ID repeats |
-| `what` | array of one of `state`, `layout`, `paint`, `metrics`, `dispatcher`, `interaction`, `session`, `schema`, `clipboard`, `summary`, `layout_reasons`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
+| `what` | array of one of `state`, `layout`, `paint`, `metrics`, `dispatcher`, `interaction`, `invalidation`, `session`, `schema`, `clipboard`, `summary`, `layout_reasons`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
 
 ## `batch`
 

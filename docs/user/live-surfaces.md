@@ -162,6 +162,33 @@ The devkit's `programs/labs/vsync_lab.cpp` is a raw producer paced by
 {src}`src/controls/gallery/pages/live-surfaces.cpp`, shows a write lease,
 damage and a sub-surface side by side.
 
+### A producer on the window's UI thread
+
+A producer that draws on the window's UI thread (a game view that draws a
+frame in a few milliseconds) does not loop or block, and runs no timer. It
+connects its step with
+`LiveSurfacePacer::connect_ready(window.dispatcher(), step)`: the step is
+posted after each frame the window shows, by whatever route (presented
+directly, drawn by the control's paint, or drawn into a framebuffer), and
+after each `arm()`.
+
+1. The step asks `plan(now)`. On `frame` or `deadline` it steps its motion
+   to `frame_time` and publishes; on `pending` it returns, and the next
+   report posts it again.
+2. While anything moves, publish at every frame the pacer allows.
+3. When nothing moves, call `idle()`. Input that starts motion calls
+   `arm()`.
+4. A producer waiting on work of its own (a future, a delay, a scene that is
+   loading) arms the pacer when that work completes. A producer that
+   animates slower than the display on purpose steps by `display_time`, may
+   skip publishing between its own steps, and arms itself for its next
+   step. A step that publishes nothing is not woken by the pacer again
+   until the next `arm()`.
+
+No window frame clock, paint or show event drives it, and the window copies
+no unchanged frames for it. Pocket Reference's `frame_meter.cpp` is the
+smallest example.
+
 ## Porting notes
 
 | Windows Forms habit | In GUI.Forms |

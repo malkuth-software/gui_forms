@@ -295,6 +295,9 @@ gui_forms::SurfaceRoot
       **last_press_trace** : ``PressTrace``, read-only
          The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
 
+      **invalidation_trace** : ``std::span<const std::string>``, read-only
+         This window's newest trace lines, oldest first, at most maximum_invalidation_trace_lines; empty while the trace is off.
+
       **focused_control** : ``Control::Ptr``, read-only
          The control with keyboard focus, or null.
 
@@ -715,6 +718,8 @@ gui_forms::SurfaceRoot
         - The attached control with the given stable ID, or null.
       * - :cpp:func:`hit_test <gui_forms::SurfaceRoot::hit_test>`
         - The frontmost control eligible for input at a point in window coordinates, searching open overlays first, or null.
+      * - :cpp:func:`invalidation_traced <gui_forms::SurfaceRoot::invalidation_traced>`
+        - The invalidation trace (docs/user/debugging.md): on for the whole run when GUI_FORMS_TRACE_INVALIDATION, or the older name GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read.
       * - :cpp:func:`request_focus <gui_forms::SurfaceRoot::request_focus>`
         - Moves keyboard focus to a control, or clears it with null.
       * - :cpp:func:`restore_focus <gui_forms::SurfaceRoot::restore_focus>`
@@ -1255,6 +1260,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: const PressTrace& last_press_trace() const noexcept
 
       The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
+
+   .. cpp:function:: std::span<const std::string> invalidation_trace() const& noexcept
+
+      This window's newest trace lines, oldest first, at most maximum_invalidation_trace_lines; empty while the trace is off.
 
    .. cpp:function:: Control::Ptr focused_control() const noexcept
 
@@ -1974,6 +1983,10 @@ gui_forms::SurfaceRoot
       The frontmost control eligible for input at a point in window
       coordinates, searching open overlays first, or null.
 
+   .. cpp:function:: static bool invalidation_traced() noexcept
+
+      The invalidation trace (docs/user/debugging.md): on for the whole run when GUI_FORMS_TRACE_INVALIDATION, or the older name GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read. Every mark the invalidation overlay would draw (control, layout, expose, scroll copy, live surface, external content) is one line. Never on in a high-integrity build.
+
    .. cpp:function:: bool request_focus(const Control::Ptr& control)
 
       Moves keyboard focus to a control, or clears it with null. Returns true
@@ -2437,6 +2450,12 @@ gui_forms::SurfaceRoot
       For a derived root: damages a window rectangle in every paint plane
       (backplane, control, overlay).
 
+   .. cpp:function:: void add_live_surface_damage(Rect damage, const Control* source)
+
+      *Protected.*
+
+      A live surface's new frame damaging the share of a cover above it (Window::take_live_surface_presentations): add_damage_all_planes, with the live surface cause and ``source`` (the live control) named in the invalidation overlay and trace.
+
    .. cpp:function:: void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent)
 
       *Protected.*
@@ -2521,6 +2540,24 @@ gui_forms::SurfaceRoot
       widened by both its current and its last painted ``visual_outsets``, and
       by an ancestor content effect's reach. Empty for a control that paints
       nothing or is not arranged yet.
+
+   .. cpp:function:: Rect last_painted_bounds_of(const Control& control) const
+
+      *Protected.*
+
+      Where :cpp:func:`control <gui_forms::SurfaceRoot::control>` was last painted: its arranged bounds grown by the outsets of its last paint (and the effects above), never by its current look, which would be resolved outside a settle. A subtree leaving the tree or its frame is damaged by it (add_subtree_damage).
+
+   .. cpp:function:: std::optional<Rect> opaque_cover_of(const Control& control) const
+
+      *Protected.*
+
+      The window rectangle :cpp:func:`control <gui_forms::SurfaceRoot::control>`'s current recording leaves opaque whatever lies beneath (DisplayChunk::opaque_cover), or none: no current recording at the control's scale, paint owed, or a seamed cover off whole device pixels. A live frame beneath it changes none of its pixels.
+
+   .. cpp:function:: void trace_invalidation(InvalidationCause cause, std::string_view source, Rect bounds, std::string_view site)
+
+      *Protected.*
+
+      Writes one invalidation trace line (invalidation_traced): the frame, the kind, the control's stable id, the rectangle and the site that marked it, to standard error and to invalidation_trace. Nothing when the trace is off.
 
    .. cpp:function:: void touch_paint() noexcept
 
@@ -2903,6 +2940,10 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       The list of open overlays the root holds, for the derived roots.
+
+   .. cpp:member:: constexpr std::size_t maximum_invalidation_trace_lines
+
+      Default: ``256U``.
 
    .. cpp:member:: constexpr std::size_t focus_target_depth
 

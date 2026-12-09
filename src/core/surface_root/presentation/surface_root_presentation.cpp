@@ -912,6 +912,14 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
     const bool complete_revision = receipt.rendered_revision != 0U &&
         receipt.rendered_revision <= frame_.rendered_revision;
     const bool monotonic = receipt.rendered_revision > frame_.presented_revision;
+    // The live frames the latest paint drew from controls' paint are on the
+    // screen now: their producers' pacers hear of them as of a direct
+    // present. A paint that drew only a new live frame leaves the tree's
+    // revision where it was, so its receipt repeats the presented revision
+    // and is not newer; its live frames were presented all the same. Only a
+    // receipt older than the presented one (a stale present) reports nothing.
+    const bool repeats_presented = receipt.rendered_revision == frame_.presented_revision;
+    if (current_epoch && complete_revision && (monotonic || repeats_presented)) report_painted_live_frames(receipt);
     if (!current_epoch || !complete_revision || !monotonic) {
         ++frame_.presentation_receipts_rejected;
         return false;
@@ -921,6 +929,23 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
     metrics_.record_present(duration_nanoseconds, presented.device_pixels,
                             presented.rectangles);
     return true;
+}
+
+void SurfaceRoot::report_painted_live_frames(PaintReceipt receipt) {
+    if (receipt.rendered_revision == painted_live_revision_ && !painted_live_frames_.empty()) {
+        const LiveDisplayTiming timing = live_display_timing(display_timing_, FrameClock::now());
+        std::vector<PaintedLiveFrame> shown;
+        shown.swap(painted_live_frames_);
+        for (const PaintedLiveFrame& frame : shown) {
+            if (!frame.surface) continue;
+            // Once per surface and present: a host that presented this
+            // generation directly has reported it already (LiveSurface::
+            // notify_presented also folds a second report of the same
+            // generation in the same refresh into the first).
+            if ((*frame.surface).presentation_record().presented_generation >= frame.generation) continue;
+            (*frame.surface).notify_presented(frame.generation, timing);
+        }
+    }
 }
 
 void SurfaceRoot::notify_presented(std::uint64_t duration_nanoseconds) {

@@ -73,6 +73,7 @@ void SurfaceRoot::release_tree() noexcept {
     // Detaching the tree on its own thread is the controls' notifications,
     // each behind its gate: a throw past them here is a defect, stopped at
     // the gate.
+    releasing_tree_ = true;
     if (root_) detail::call_failing_fast("surface_root.release_tree", &SurfaceRoot::detach_subtree, *this, root_);
     shutdown_dispatcher();
 }
@@ -166,10 +167,10 @@ void SurfaceRoot::apply_client_resize(Rect old_bounds, Rect new_bounds, bool wid
         if (widest > 0.0 && band_.corners.shape == WindowCornerShape::rounded) {
             reach = std::max(reach, band_.corners.radius);
         }
-        const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get());
+        const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get(), "apply_client_resize");
         add_resize_strip_damage(old_bounds, new_bounds, reach);
     } else {
-        const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get());
+        const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get(), "apply_client_resize");
         add_damage_all_planes(old_bounds);
         add_damage_all_planes(new_bounds);
     }

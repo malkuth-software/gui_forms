@@ -183,6 +183,17 @@ void dispatcher_section(void* context, const InspectRequest& request, std::strin
             ", accepting " + yes_no(snapshot.accepting) + "\n";
 }
 
+// The invalidation trace's newest lines (SurfaceRoot::invalidation_trace),
+// oldest first; a note when the trace is off for this run.
+void invalidation_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    if (!SurfaceRoot::invalidation_traced()) {
+        text += "the invalidation trace is off: start the program with GUI_FORMS_TRACE_INVALIDATION=1\n";
+        return;
+    }
+    for (const std::string& line : (*request.window).invalidation_trace()) text += line + "\n";
+}
+
 void interaction_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     const InteractionSnapshot snapshot = (*request.window).interaction_snapshot();
@@ -853,6 +864,8 @@ void register_core_inspect_sections(ToolRegistry& tools) {
                                                 nullptr));
     static_cast<void>(tools.add_inspect_section("interaction", "pointer, buttons, keys, hover and capture",
                                                 &string_section<&interaction_section>, nullptr));
+    static_cast<void>(tools.add_inspect_section("invalidation", "the window's newest invalidation trace lines",
+                                                &string_section<&invalidation_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("session", "the host session's counters", &string_section<&session_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("schema", "the node's role, actions and descriptions",
                                                 &string_section<&schema_section>, nullptr));

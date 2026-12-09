@@ -118,6 +118,8 @@ NS_ASSUME_NONNULL_BEGIN
     // one surface share one acquisition) and the part of its clip to copy.
     std::vector<std::size_t> _liveFrameSources;
     std::vector<GFRect> _liveRegions;
+    // The rectangles the current draw flushes (decideDrawReuse:).
+    std::vector<GFRect> _flushedRects;
     // Per acquired frame (indexed like _liveFrames): its generation, kept
     // after the frames are released so that a presented pass can report
     // what it showed (LiveSurface::notify_presented); 0 for no frame.
@@ -209,6 +211,14 @@ NS_ASSUME_NONNULL_BEGIN
     // overlay again and paints nothing (overlay_fade_draw).
     std::vector<GFRect> _overlayFadeAreas;
     NSTimer* _Nullable _overlayTimer;
+    // Whether a draw ran since the last fade tick asked for its areas.
+    // Until one does those areas stay owed and the ticks go on: an outline
+    // that expired while no draw came (a window not yet shown, paint first)
+    // otherwise stayed in the presented front at full strength.
+    BOOL _overlayFadeAnswered;
+    // Whether outlines showed at the last fade tick: the tick after the
+    // last one faded asks for their areas, and the one after that stops.
+    BOOL _overlayShowedLastTick;
     // The first-frame show gate (gui_forms/host/windowing/first_frame_show.hpp):
     // the window stays off screen until a frame is presented or the ceiling
     // passes. What the show does, fixed by the request: make the window key
@@ -267,6 +277,7 @@ NS_ASSUME_NONNULL_BEGIN
 // transparency); the compositor state is reported again.
 - (void)accessibilityDisplayOptionsChanged:(NSNotification*)notification;
 - (void)systemColoursChanged:(NSNotification*)notification;
+- (void)applicationActivityChanged:(NSNotification*)notification;
 - (void)reportCompositorState;
 // The view the native window shows: this view, or the backdrop container
 // holding it for a window declared non-opaque (make_macos_content_view).
@@ -288,6 +299,7 @@ NS_ASSUME_NONNULL_BEGIN
 // declared with it.
 - (void)answerAccessibilityDisplayOptionsChanged:(NSNotification*)notification;
 - (void)answerSystemColoursChanged:(NSNotification*)notification;
+- (void)answerApplicationActivityChanged:(NSNotification*)notification;
 - (void)answerViewDidChangeEffectiveAppearance;
 - (void)answerScreenParametersChanged:(NSNotification*)notification;
 - (void)answerViewDidMoveToWindow;

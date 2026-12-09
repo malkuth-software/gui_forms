@@ -72,6 +72,10 @@ struct LiveSurfaceState final {
     // frame for presentation, like a window's update region. It starts as
     // the whole surface and is cleared only by acquire_for_presentation.
     Rect presentation_region{};
+    // The same region for the window's live drain (take_window_damage),
+    // which damages what is painted above the surface: everything published
+    // since the drain last took it, starting as the whole surface.
+    Rect window_region{};
     // The one presenter that consumes presentation_region. Identity only.
     const void* presenter{};
     // The previous epoch's last published frame, presented (scaled to the

@@ -687,6 +687,22 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_timed(Painter& paint
                                                      bool explicit_request) {
     const FrameTime started = FrameClock::now();
     stxlib::Optional<PaintReceipt> receipt = paint_rectangles(painter, rectangles, explicit_request);
+    // The live frames this paint drew from controls' paint, reported shown
+    // when its receipt is presented (SurfaceRoot::notify_presented). A paint
+    // with no receipt presents nothing of its own.
+    std::vector<PaintedLiveFrame>& painted_live = Access::painted_live_frames(surface_);
+    painted_live.clear();
+    painter.take_painted_live_frames(painted_live);
+    // With what the window's own framebuffers drew since (the backplane
+    // replay, the band strips): this paint carries them to the screen.
+    std::vector<PaintedLiveFrame>& offscreen_live = Access::offscreen_live_frames(surface_);
+    painted_live.insert(painted_live.end(), offscreen_live.begin(), offscreen_live.end());
+    offscreen_live.clear();
+    if (receipt.present()) {
+        Access::painted_live_revision(surface_) = (*receipt.value()).rendered_revision;
+    } else {
+        painted_live.clear();
+    }
     const FrameInterval elapsed = FrameClock::now() - started;
     // With the preparation take_damage did for this frame (the routines').
     const std::uint64_t nanoseconds = static_cast<std::uint64_t>(
@@ -1012,7 +1028,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     // until that frame begins (take_damage, or a paint with no frame open),
     // so a capture between frames does not describe it.
     frame_.frame_open = false;
-    if (Access::invalidation_overlay(surface_) != nullptr) Access::attribute_painted_damage(surface_, painted);
+    if (Access::invalidation_overlay(surface_) != nullptr || SurfaceRoot::invalidation_traced()) {
+        Access::attribute_painted_damage(surface_, painted);
+    }
     ++frame_.paint_leases_completed;
     // The settling work asked for before the pass is drawn; work asked for
     // during it keeps the window wanting a frame.
@@ -1211,6 +1229,14 @@ void detail::FrameSequence::prepare_frame() {
     present_backplane_readers();
     run_describe_engine(EnginePlanes::rest);
     run_present_engine(EnginePlanes::rest);
+    // A reader described here for the first time found no image (the
+    // image is made only while some part reads it): the settle makes it
+    // now, and the readers are presented again over it, in this frame.
+    if (Access::backplane_wanted(surface_)) {
+        Access::make_window_backplane(surface_, DeviceScale{Access::scale(surface_)});
+        present_backplane_readers();
+        run_present_engine(EnginePlanes::rest);
+    }
     // Readers a routine's mark of the backplane plane damaged while the
     // rest was described: presented at the next frame, after its image.
     present_backplane_readers();

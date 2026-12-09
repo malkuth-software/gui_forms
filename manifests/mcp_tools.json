@@ -587,7 +587,7 @@
  {
   "name": "inspect",
   "title": "Inspect",
-  "description": "The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, session, schema, clipboard, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.",
+  "description": "The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, invalidation, session, schema, clipboard, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -614,6 +614,7 @@
        "metrics",
        "dispatcher",
        "interaction",
+       "invalidation",
        "session",
        "schema",
        "clipboard",

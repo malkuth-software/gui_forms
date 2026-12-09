@@ -825,6 +825,9 @@ public:
     // outgrew the largest image, or a new one is about to be made, so that
     // two are never held at once.
     void drop_window_backplane() noexcept { clear_backplanes(); }
+    // The held image stands for `generation` too: it moved for a reason
+    // that changed none of its pixels. Not a bake.
+    void restamp_window_backplane(std::uint64_t generation) noexcept { window_backplane_.generation = generation; }
     // The handle of the live record in `slot`, or none.
     [[nodiscard]] stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept;
     // Draws the window's backplane `material` over `region` into `image`

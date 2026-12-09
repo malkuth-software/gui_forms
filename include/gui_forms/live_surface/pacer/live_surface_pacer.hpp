@@ -1,17 +1,24 @@
 #pragma once
 
+#include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
 #include "gui_forms/scheduler/display_timing/display_timing.hpp"
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <stxlib/stop_token.hpp>
 
 namespace gui_forms {
 
 class LiveSurface;
+
+namespace detail {
+struct LivePacerReady;
+}
 
 // What a pacer decided (LiveSurfacePacer).
 enum class LivePacingOutcome : std::uint8_t {
@@ -90,6 +97,26 @@ public:
     void idle() noexcept;
     void arm() noexcept;
     [[nodiscard]] bool is_idle() const noexcept { return idle_.load(std::memory_order_acquire); }
+    // The producer's own cadence: frames at least `interval` apart in
+    // display time, however fast the display refreshes (a scene drawn at
+    // 15 frames a second on a 60 or 120 Hz display), as a timer's
+    // deadlines were: the first refresh shown at or after each due time.
+    // Until then plan answers pending with the time to look again and
+    // wait_for_frame waits; nothing is committed meanwhile. Zero (the
+    // default) follows the display. A producer's motion still steps by the
+    // display time it is given.
+    void set_frame_interval(FrameInterval interval) noexcept;
+    [[nodiscard]] FrameInterval frame_interval() const noexcept { return frame_interval_; }
+    // For a producer on its window's UI thread, which must not block in
+    // wait_for_frame: posts `ready` to `dispatcher` after each report of a
+    // frame shown (LiveSurface::notify_presented, on every route a frame
+    // takes to the screen) and after each arm(), one post at a time, so the
+    // producer asks plan() again with no timer and no paint or show event.
+    // A producer that publishes at every frame plan allows, and idles when
+    // nothing moves, is woken once per frame shown. Replaces an earlier
+    // connection; ends with the pacer, after which no posted call runs.
+    // Empty pacers and empty callbacks connect nothing.
+    void connect_ready(WindowDispatcher dispatcher, std::function<void()> ready);
 
 private:
     // plan's decision with the surface's lock held.
@@ -97,6 +124,9 @@ private:
                                                const LivePresentationRecord& record);
 
     std::shared_ptr<LiveSurface> surface_{};
+    // connect_ready's target and the presented wake that posts it.
+    std::shared_ptr<detail::LivePacerReady> ready_{};
+    LiveSurfaceWakeConnection ready_wake_{};
     std::atomic<bool> idle_{};
     // At the last frame decision: the surface's published generation and
     // the presenter's report count.
@@ -106,6 +136,10 @@ private:
     // When the current wait began (the first pending since the last frame).
     FrameTime waiting_since_{};
     bool waiting_{};
+    // set_frame_interval's cadence, and the display time of the last frame
+    // decided.
+    FrameInterval frame_interval_{};
+    FrameTime last_frame_time_{};
 };
 
 } // namespace gui_forms

@@ -127,6 +127,9 @@ void run_view_accessibility_display_options_changed(GUIFormsView* object, NSNoti
 void run_view_system_colours_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerSystemColoursChanged:notification];
 }
+void run_view_application_activity_changed(GUIFormsView* object, NSNotification* notification) {
+    [object answerApplicationActivityChanged:notification];
+}
 void run_view_view_did_change_effective_appearance(GUIFormsView* object) {
     [object answerViewDidChangeEffectiveAppearance];
 }
@@ -416,6 +419,19 @@ void link_view_categories() noexcept {
                selector:@selector(systemColoursChanged:)
                    name:NSSystemColorsDidChangeNotification
                  object:nil];
+        // The application leaving or coming back to the front: the window's
+        // activation and visibility follow on both edges, with no click
+        // (applicationActivityChanged:).
+        [[NSNotificationCenter defaultCenter]
+            addObserver:self
+               selector:@selector(applicationActivityChanged:)
+                   name:NSApplicationDidResignActiveNotification
+                 object:nil];
+        [[NSNotificationCenter defaultCenter]
+            addObserver:self
+               selector:@selector(applicationActivityChanged:)
+                   name:NSApplicationDidBecomeActiveNotification
+                 object:nil];
     }
     return self;
 }
@@ -462,6 +478,31 @@ void link_view_categories() noexcept {
     (void)notification;
     [self reportCompositorState];
     [self collectDamage];
+}
+
+- (void)applicationActivityChanged:(NSNotification*)notification {
+    gui_forms::detail::call_failing_fast(
+        "macos.view.applicationActivityChanged:", &run_view_application_activity_changed, self, notification);
+}
+
+// The application left or came back to the front. AppKit's key-window
+// notifications do not always follow (leaving by a click on the desktop
+// posted no resign, so the model stayed active, and coming back changed
+// nothing it could see): the window's activation is reported from the
+// application's state on both edges, and its visibility is read again,
+// since the application switched to may have covered it and a missed
+// occlusion report would leave it hidden. Reports equal to the model's
+// state change nothing.
+- (void)answerApplicationActivityChanged:(NSNotification*)notification {
+    (void)notification;
+    if (_hostAttached == NO || self.window == nil) return;
+    NSWindow* const window = self.window;
+    const BOOL active = NSApp.isActive && window.isKeyWindow ? YES : NO;
+    [self notifyActivation:active];
+    // A first show still under way owns visibility until AppKit reports.
+    if (_firstShowPhase != MacFirstShowPhase::none) return;
+    const BOOL visible = window.isVisible && (window.occlusionState & NSWindowOcclusionStateVisible) != 0 ? YES : NO;
+    [self notifyOcclusion:visible == YES ? NO : YES];
 }
 
 - (void)systemColoursChanged:(NSNotification*)notification {
@@ -966,6 +1007,8 @@ void link_view_categories() noexcept {
     // No compositor report reaches a session that is shutting down.
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSSystemColorsDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:NSApplicationDidResignActiveNotification object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:NSApplicationDidBecomeActiveNotification object:nil];
     if (_wakeSource != nil) {
         dispatch_source_set_timer(_wakeSource, DISPATCH_TIME_FOREVER,
                                   DISPATCH_TIME_FOREVER, 0);

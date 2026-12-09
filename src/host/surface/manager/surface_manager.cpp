@@ -993,8 +993,9 @@ bool NativeWindow::gather_live_frames() {
         live_frame_sources.push_back(source);
         live_regions.push_back(Rect{});
         const Rect changed = changed_regions[source];
+        const bool framed = static_cast<bool>(live_frames[source]);
         const Rect region = presentation.damage_limited && regions_usable
-                                ? Rect::intersection(presentation.clip, changed)
+                                ? (framed ? presentation.copy_region(changed) : Rect{})
                                 : (changed.empty() ? Rect{} : presentation.clip);
         if (region.empty()) continue;
         if (live_frames[source].opaque()) {

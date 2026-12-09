@@ -62,6 +62,7 @@ std::shared_ptr<LiveSurface> LiveSurface::create(
     std::shared_ptr<gui_forms::detail::LiveSurfaceState> state = gui_forms::detail::make_library_shared<detail::LiveSurfaceState>();
     (*state).description = description;
     (*state).presentation_region = detail::full_live_surface_damage(description);
+    (*state).window_region = (*state).presentation_region;
     (*state).buffers.resize(description.buffer_count);
     (*state).slots.reset(description.buffer_count);
     for (std::shared_ptr<gui_forms::detail::LiveSurfaceBuffer>& buffer : (*state).buffers) {
@@ -118,6 +119,7 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
         (*state_).generation = 0U;
         (*state_).damage = {};
         (*state_).presentation_region = detail::full_live_surface_damage(description);
+        (*state_).window_region = (*state_).presentation_region;
         ++(*state_).epoch;
     }
     // Wakes are host and core housekeeping (a posted message, a re-armed
@@ -256,6 +258,35 @@ LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const present
     return frame;
 }
 
+Rect LiveSurface::pending_presentation_damage(const void* const presenter) const noexcept {
+    if (!state_) return {};
+    const stxlib::ScopedLock lock((*state_).mutex);
+    const detail::LiveSurfaceState& state = *state_;
+    if (state.slots.latest() == detail::LiveSurfaceSlots::none) {
+        if (!state.carried) return {};
+        return detail::full_live_surface_damage((*state.carried).description);
+    }
+    if (presenter != state.presenter) return detail::full_live_surface_damage(state.description);
+    return state.presentation_region;
+}
+
+Rect LiveSurface::take_window_damage() noexcept {
+    if (!state_) return {};
+    const stxlib::ScopedLock lock((*state_).mutex);
+    const Rect region = (*state_).window_region;
+    (*state_).window_region = {};
+    return region;
+}
+
+void LiveSurface::decline_presentation(const void* const presenter, const LiveSurfaceFrame& frame) noexcept {
+    if (!state_ || !frame) return;
+    const stxlib::ScopedLock lock((*state_).mutex);
+    detail::LiveSurfaceState& state = *state_;
+    // A carried frame took nothing (its epoch is the previous one).
+    if (presenter != state.presenter || frame.epoch() != state.epoch) return;
+    state.presentation_region = Rect::united(state.presentation_region, frame.damage());
+}
+
 namespace {
 
 // The tag of the frame acquire_latest() would return: the published one, or
@@ -310,12 +341,19 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         LivePresentationRecord& record = (*state_).presentation_record;
+        // One present, one report: the same generation reported again for
+        // the same refresh (the host presented it directly and the window's
+        // paint drew it too) is the report already counted.
+        const bool repeated = record.presents > 0U && generation == record.presented_generation &&
+                              timing.source != LiveTimingSource::none && record.timing.source != LiveTimingSource::none &&
+                              timing.last_vblank == record.timing.last_vblank;
+        if (repeated) return;
         // Generations only grow: a late report of an older frame keeps the
         // newer one, but still counts as a tick.
         if (generation > record.presented_generation) record.presented_generation = generation;
         // The frames the presenter showed before this one go back to the
         // producer (the latest stays: it is what the next tick acquires).
-        (*state_).slots.retire_presented(generation);
+        (*state_).skipped_frames += (*state_).slots.retire_presented(generation);
         record.timing = timing;
         ++record.presents;
         ++(*state_).wake_sequence;

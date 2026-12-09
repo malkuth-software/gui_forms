@@ -71,19 +71,10 @@ namespace {
     return link;
 }
 
-// Whether GUI_FORMS_TRACE_LAYOUT_INVALIDATION was set when the first layout
-// mark asked. Read once: a layout mark is a hot path, and getenv walks the
-// environment on every call. The trace is a diagnostic switch for a whole
-// run, so a variable set later in the process is not seen.
-// A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake):
-// neither trace is ever on.
+// Whether the invalidation trace is on (SurfaceRoot::invalidation_traced):
+// the layout mark's own line is part of it.
 bool layout_invalidation_traced() noexcept {
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    return false;
-#else
-    static const bool traced = std::getenv("GUI_FORMS_TRACE_LAYOUT_INVALIDATION") != nullptr;
-    return traced;
-#endif
+    return SurfaceRoot::invalidation_traced();
 }
 
 // Whether GUI_FORMS_TRACE_PRESS was set when the first press was traced:
@@ -3624,7 +3615,9 @@ void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
     // their place, so their damage and ancestor marks land where they were.
     settle_dirty();
     const Rect old_bounds = absolute_bounds_of(*control);
-    add_subtree_damage(control);
+    // A live detach damages where the subtree was; a window being destroyed
+    // presents nothing again (release_tree).
+    if (!releasing_tree_) add_subtree_damage(control);
     unregister_subtree(control);
     ControlList controls;
     detail::FramePhaseScope notifying(frame_phases_, detail::FramePhase::lifecycle_notification);
@@ -4469,7 +4462,7 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
             // Structural invalidation recomposes every plane so vacated
             // pixels cannot survive beneath a transparent or detached
             // control.
-            const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+            const DamageCauseScope cause(*this, InvalidationCause::control, &control, "apply_subtree_dirty");
             add_damage_all_planes(bounds);
             requested_damage_area += bounds.area();
         }
@@ -4558,7 +4551,7 @@ bool SurfaceRoot::covered_by_pending_subtree(const Control& control, Dirty kinds
 void SurfaceRoot::change_paint_plane(Control& control, PaintPlane plane) {
     require_root_thread("paint-plane mutation");
     const Rect bounds = paint_damage_bounds_of(control);
-    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control, "change_paint_plane");
     add_damage_all_planes(bounds);
     detail::ControlTreeAccess::placed_plane(control) = plane;
     mark_draw_order_stale();
@@ -4578,7 +4571,7 @@ void SurfaceRoot::add_damage(Rect damage, PaintPlane plane) {
     damage = Rect::intersection(damage, {0.0, 0.0, client_extent_.width(), client_extent_.height()});
     if (damage.empty()) return;
     sync_invalidation_overlay();
-    if (invalidation_overlay_ != nullptr) note_damage_cause(damage, false);
+    if (invalidation_overlay_ != nullptr || invalidation_traced()) note_damage_cause(damage, false);
     DamageRegion& region = plane_damage_[paint_plane_index(plane)];
     const std::uint64_t compactions = region.compaction_count();
     const std::uint64_t collapses = region.collapse_count();
@@ -4631,14 +4624,51 @@ InvalidationOverlay* SurfaceRoot::invalidation_overlay() noexcept {
 }
 
 void SurfaceRoot::record_presented_area(Rect bounds, InvalidationCause cause, std::string_view source) {
+    trace_invalidation(cause, source, bounds, "record_presented_area");
     sync_invalidation_overlay();
     if (invalidation_overlay_ == nullptr) return;
     (*invalidation_overlay_).record(bounds, cause, source, InvalidationClock::now());
 }
 
+// Read once: a mark is a hot path, and getenv walks the environment on every
+// call. The trace is a diagnostic switch for a whole run, so a variable set
+// later in the process is not seen. A high-integrity build reads no
+// environment variable (cmake/HighIntegrity.cmake): the trace is never on.
+bool SurfaceRoot::invalidation_traced() noexcept {
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    return false;
+#else
+    static const bool traced = std::getenv("GUI_FORMS_TRACE_INVALIDATION") != nullptr ||
+                               std::getenv("GUI_FORMS_TRACE_LAYOUT_INVALIDATION") != nullptr;
+    return traced;
+#endif
+}
+
+void SurfaceRoot::trace_invalidation(const InvalidationCause cause, const std::string_view source, const Rect bounds,
+                                     const std::string_view site) {
+    if (!invalidation_traced() || bounds.empty()) return;
+    std::array<char, 320> line{};
+    const int written = std::snprintf(
+        line.data(), line.size(), "gui-forms-invalidation frame=%llu kind=%.*s control=%.*s rect=%.1f,%.1f,%.1f,%.1f site=%.*s",
+        static_cast<unsigned long long>(display_generation_),
+        static_cast<int>(invalidation_cause_name(cause).size()), invalidation_cause_name(cause).data(),
+        static_cast<int>(std::min<std::size_t>(source.size(), 96U)), source.data(), bounds.x, bounds.y, bounds.width,
+        bounds.height, static_cast<int>(std::min<std::size_t>(site.size(), 64U)), site.data());
+    if (written <= 0) return;
+    const std::size_t length = std::min(static_cast<std::size_t>(written), line.size() - 1U);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "%.*s\n", static_cast<int>(length), line.data()));
+    if (invalidation_trace_.size() >= maximum_invalidation_trace_lines) {
+        invalidation_trace_.erase(invalidation_trace_.begin());
+    }
+    invalidation_trace_.emplace_back(line.data(), length);
+}
+
 void SurfaceRoot::note_damage_cause(Rect damage, bool presented_whole) {
     const std::string_view source =
         damage_source_ != nullptr ? (*damage_source_).stable_id().value() : std::string_view{};
+    trace_invalidation(damage_cause_, source, damage,
+                       damage_site_ != nullptr ? std::string_view(damage_site_) : std::string_view("add_damage"));
     // add_damage_all_planes notes one rectangle once a plane: keep one.
     if (!invalidation_causes_.empty()) {
         const InvalidationCauseRecord& last = invalidation_causes_.back();
@@ -4677,17 +4707,21 @@ bool inside_overlay_redraw(Rect painted, std::span<const Rect> redraws) noexcept
 } // namespace
 
 void SurfaceRoot::attribute_painted_damage(std::span<const Rect> painted) {
-    InvalidationOverlay& overlay = *invalidation_overlay_;
+    // With the trace on and the overlay off, only the exposes are traced
+    // here (the marks were traced as they were made).
+    InvalidationOverlay* const overlay = invalidation_overlay_.get();
     const InvalidationClock::time_point now = InvalidationClock::now();
-    overlay.expire(now);
-    for (const InvalidationCauseRecord& record : invalidation_causes_) {
-        if (record.presented_whole) {
-            overlay.record(record.bounds, record.cause, record.source, now);
-            continue;
-        }
-        for (const Rect& rectangle : painted) {
-            const Rect shown = Rect::intersection(record.bounds, rectangle);
-            if (!shown.empty()) overlay.record(shown, record.cause, record.source, now);
+    if (overlay != nullptr) {
+        (*overlay).expire(now);
+        for (const InvalidationCauseRecord& record : invalidation_causes_) {
+            if (record.presented_whole) {
+                (*overlay).record(record.bounds, record.cause, record.source, now);
+                continue;
+            }
+            for (const Rect& rectangle : painted) {
+                const Rect shown = Rect::intersection(record.bounds, rectangle);
+                if (!shown.empty()) (*overlay).record(shown, record.cause, record.source, now);
+            }
         }
     }
     for (const Rect& rectangle : painted) {
@@ -4703,11 +4737,13 @@ void SurfaceRoot::attribute_painted_damage(std::span<const Rect> painted) {
         // recording it would renew the outline it was fading.
         const std::span<const Rect> redraws(overlay_redraws_.data(), overlay_redraws_.size());
         if (!asked && !inside_overlay_redraw(rectangle, redraws)) {
-            overlay.record(rectangle, InvalidationCause::host_expose, std::string_view{}, now);
+            if (overlay != nullptr) (*overlay).record(rectangle, InvalidationCause::host_expose, std::string_view{}, now);
+            trace_invalidation(InvalidationCause::host_expose, std::string_view{}, rectangle, "host paint");
         }
     }
     invalidation_causes_.clear();
     overlay_redraws_.clear();
+    if (overlay == nullptr) return;
     fill_overlay_counters();
     fill_overlay_overflows();
 }
@@ -4763,6 +4799,11 @@ void SurfaceRoot::fill_overlay_counters() {
     (*invalidation_overlay_).set_counters(std::span<const std::string_view>(views.data(), views.size()));
 }
 
+void SurfaceRoot::add_live_surface_damage(const Rect damage, const Control* const source) {
+    const DamageCauseScope cause(*this, InvalidationCause::live_surface, source, "live_surface_cover_share");
+    add_damage_all_planes(damage);
+}
+
 void SurfaceRoot::add_damage_all_planes(Rect damage) {
     for (std::size_t index = 0; index < paint_plane_count; ++index) {
         add_damage(damage, static_cast<PaintPlane>(index));
@@ -4802,7 +4843,7 @@ void SurfaceRoot::damage_resized(Control& control, Rect old_bounds, Rect new_bou
     // `control` and `relaid` are for the hot-paths strip rules (material
     // bands, viewports).
     static_cast<void>(relaid);
-    const DamageCauseScope cause(*this, InvalidationCause::layout, &control);
+    const DamageCauseScope cause(*this, InvalidationCause::layout, &control, "damage_resized");
     const bool same_origin = old_bounds.x == new_bounds.x && old_bounds.y == new_bounds.y;
     // A control that paints nothing damages only what its children paint.
     if (same_origin && !detail::ControlTreeAccess::type_constants(control).paints_content) {
@@ -4840,6 +4881,18 @@ bool SurfaceRoot::opaque_fill_covers(const Control& control, Rect clip) const {
     const Rect cover = *(*chunk).opaque_cover();
     const Rect window_cover = frame_to_outer(local_frame_of(control), cover);
     return window_cover.contains(clip);
+}
+
+std::optional<Rect> SurfaceRoot::opaque_cover_of(const Control& control) const {
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
+    if (!chunk || !(*chunk).opaque_cover() || has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint)) {
+        return std::nullopt;
+    }
+    const ScaleFrame frame = local_frame_of(control);
+    if (detail::ControlTreeAccess::root_recorded_frame_scale(control) != frame.scale) return std::nullopt;
+    const Rect window_cover = frame_to_outer(frame, *(*chunk).opaque_cover());
+    if ((*chunk).opaque_cover_seamed() && !device_aligned_rect(window_cover, scale_)) return std::nullopt;
+    return window_cover;
 }
 
 bool SurfaceRoot::records_no_paint(const Control& control) const noexcept {
@@ -5033,9 +5086,9 @@ bool SurfaceRoot::accept_scroll_copy(Control& source, Rect clip, Point offset, b
         plane = damage_after_scroll_copy(plane, clip, offset);
     }
     scroll_copies_.push_back(ScrollCopy{clip, offset});
-    const DamageCauseScope cause(*this, InvalidationCause::scroll_copy, &source);
+    const DamageCauseScope cause(*this, InvalidationCause::scroll_copy, &source, "accept_scroll_copy");
     sync_invalidation_overlay();
-    if (invalidation_overlay_ != nullptr) note_damage_cause(clip, true);
+    if (invalidation_overlay_ != nullptr || invalidation_traced()) note_damage_cause(clip, true);
     if (translating) {
         scroll_translating_ = &source;
         scroll_translation_ = offset;
@@ -5141,8 +5194,8 @@ void SurfaceRoot::add_subtree_damage(const Control::Ptr& control) {
     // a subtree leaving the tree needs none. This damage may be added while
     // presenting (a control disposed from a host painter's callback), where
     // no control code may run (stage C, 2.3).
-    const DamageCauseScope cause(*this, InvalidationCause::control, control.get());
-    const Rect covered = paint_damage_bounds_of(*control);
+    const DamageCauseScope cause(*this, InvalidationCause::control, control.get(), "add_subtree_damage");
+    const Rect covered = last_painted_bounds_of(*control);
     add_damage_all_planes(covered);
     const ScaleFrame placed = children_frame_at(*control, local_frame_of(*control));
     add_descendant_damage(*control, placed, covered, effect_reach_above(*control));
@@ -5161,10 +5214,10 @@ void SurfaceRoot::add_descendant_damage(const Control& parent, const ScaleFrame&
         if (!child) continue;
         const Control& current = *child;
         const Rect placed = frame_to_outer(parent_frame, detail::ControlTreeAccess::arranged_bounds_(current));
-        const Insets shown_outsets = outsets_at_scale(detail::ControlTreeAccess::effective_visual_outsets(current), parent_frame.scale);
+        // Where it was painted, by its last paint's outsets: its current
+        // look is not resolved here (last_painted_bounds_of).
         const Insets painted_outsets = outsets_at_scale(detail::ControlTreeAccess::root_last_painted_visual_outsets(current), parent_frame.scale);
-        const Rect united =
-            Rect::united(visual_bounds_at(placed, shown_outsets), visual_bounds_at(placed, painted_outsets));
+        const Rect united = visual_bounds_at(placed, painted_outsets);
         // Spread by the effects above and at the child, as
         // paint_damage_bounds_of spreads a damage.
         const double reach = parent_reach + own_effect_reach(current) * std::max(parent_frame.scale, 1.0);
@@ -5262,7 +5315,10 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
     if (has_dirty(owed.requested, Dirty::layout)) {
         note_suspended_layout_request(control);
     }
-    if (owed.marks_layout_ancestors) {
+    // An arrange alone keeps the control's size: the pass places it from
+    // its slot (arrange_dirty_recursive) and no ancestor lays out again. A
+    // measure may change its size, which its layout ancestors take.
+    if (owed.marks_layout_ancestors && has_dirty(owed.requested, Dirty::measure)) {
         mark_layout_ancestors(control);
     }
     if (owed.requested != Dirty::none) {
@@ -5280,7 +5336,7 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
     // damage placed here.
     if (owed.damages_bounds && !detail::retained_presenting()) {
         const Rect bounds = paint_damage_bounds_of(control);
-        const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+        const DamageCauseScope cause(*this, InvalidationCause::control, &control, "settle_touch");
         add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
         metrics_.record_requested_damage(bounds.area());
     }
@@ -5370,7 +5426,7 @@ void SurfaceRoot::settle_dirty() {
         const double reach = effect_reach_above(*control) * std::max(frame.scale, 1.0);
         const Rect window_damage{placed.x - reach, placed.y - reach, placed.width + 2.0 * reach,
                                  placed.height + 2.0 * reach};
-        const DamageCauseScope cause(*this, InvalidationCause::control, control);
+        const DamageCauseScope cause(*this, InvalidationCause::control, control, "settle_dirty");
         add_damage(window_damage, detail::ControlTreeAccess::placed_plane(*control));
         metrics_.record_requested_damage(window_damage.area());
         pending_local_damage_.pop_front();
@@ -6884,7 +6940,24 @@ void SurfaceRoot::note_display_chunk_change(Control& control, bool had_chunk) no
     const bool has_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
     if (has_chunk && !had_chunk) ++display_cache_entries_;
     if (!has_chunk && had_chunk && display_cache_entries_ > 0U) --display_cache_entries_;
+    // What the window's backplane image is made of (make_window_backplane).
+    if (detail::ControlTreeAccess::placed_plane(control) == PaintPlane::backplane) backplane_content_changed_ = true;
     note_frame_plan_picture(control);
+}
+
+bool SurfaceRoot::backplane_entries_differ(const std::span<const detail::DrawEntry> before,
+                                           const std::span<const detail::DrawEntry> after) noexcept {
+    if (before.size() != after.size()) return true;
+    for (std::size_t index = 0U; index < before.size(); ++index) {
+        const detail::DrawEntry& was = before[index];
+        const detail::DrawEntry& now = after[index];
+        const bool same = was.kind == now.kind && was.slot_index == now.slot_index &&
+                          was.generation == now.generation && was.frame.origin == now.frame.origin &&
+                          was.frame.scale == now.frame.scale && was.visual == now.visual && was.clip == now.clip &&
+                          was.reach == now.reach && was.group_bounds == now.group_bounds;
+        if (!same) return true;
+    }
+    return false;
 }
 
 void SurfaceRoot::note_gesture_input_change(const Control& control) noexcept {
@@ -6960,7 +7033,7 @@ void SurfaceRoot::resample_reports_after_routine(Control& control) {
     const Rect new_visual = visual_bounds_at(placed, outsets_at_scale(after, parent_frame.scale));
     const Rect united = Rect::united(old_visual, new_visual);
     if (united.empty()) return;
-    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control, "resample_reports_after_routine");
     add_damage(united, detail::ControlTreeAccess::placed_plane(control));
     metrics_.record_requested_damage(united.area());
     touch_paint();
@@ -7179,7 +7252,7 @@ void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, c
     segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
     const Rect bounds = paint_damage_bounds_of(control);
     if (!bounds.empty()) {
-        const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+        const DamageCauseScope cause(*this, InvalidationCause::control, &control, "check_frame_hole");
         add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
     }
     touch_paint();
@@ -7269,7 +7342,7 @@ void SurfaceRoot::damage_content_effect(const Control& control) {
     if (!detail::retained_presenting()) return;
     const Rect bounds = paint_damage_bounds_of(control);
     if (bounds.empty()) return;
-    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control, "damage_content_effect");
     add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
     metrics_.record_requested_damage(bounds.area());
 }
@@ -7334,6 +7407,10 @@ void SurfaceRoot::refresh_draw_order() {
     if (!frame_.draw_order_stale) return;
     frame_.draw_order_stale = false;
     frame_.draw_geometry_stale = false;
+    // The backplane plane's entries as they were, to tell whether the
+    // rebuild changed what its image is made of (make_window_backplane).
+    const std::vector<detail::DrawEntry>& backplane_entries = frame_.draw_order[paint_plane_index(PaintPlane::backplane)];
+    backplane_entries_before_.assign(backplane_entries.begin(), backplane_entries.end());
     // The plan is placed whole from the new lists (refresh_frame_plan).
     if (frame_.frame_plan) {
         (*frame_.frame_plan).whole = true;
@@ -7380,6 +7457,9 @@ void SurfaceRoot::refresh_draw_order() {
         compute_draw_boxes(frame_.draw_order[plane], frame_.draw_hot[plane], 0U, frame_.draw_order[plane].size());
     }
     compute_draw_boxes(frame_.overlay_draw_order, frame_.overlay_draw_hot, 0U, frame_.overlay_draw_order.size());
+    if (backplane_entries_differ(backplane_entries_before_, frame_.draw_order[paint_plane_index(PaintPlane::backplane)])) {
+        backplane_content_changed_ = true;
+    }
     // Each slot's entry, for collect and the rewrites.
     frame_.draw_entry_list.assign(segment_.slot_count(), static_cast<std::uint8_t>(paint_plane_count));
     frame_.draw_entry_index.assign(segment_.slot_count(), detail::no_draw_entry);
@@ -7486,6 +7566,9 @@ bool SurfaceRoot::rewrite_draw_subtree() {
     }
     compute_draw_boxes(cold, hot, begin, end);
     frame_.draw_entries_rewritten += written.size();
+    // A backplane subtree moved: what the window's backplane image is made
+    // of changed (make_window_backplane).
+    if (list == paint_plane_index(PaintPlane::backplane)) backplane_content_changed_ = true;
     // The plan places the same range again.
     note_frame_plan_range(list, begin, end);
     // Its ancestors' boxes widened to hold its own (never narrowed: a box
@@ -8249,7 +8332,7 @@ void SurfaceRoot::collect_region(const Control& control, const detail::DisplayCh
         placed = frame_to_outer(parent_frame, arranged);
     }
     const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
-    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control, "collect_region");
     Rect before{};
     Rect after{};
     if (previous != nullptr) {
@@ -8290,6 +8373,22 @@ Rect SurfaceRoot::paint_damage_bounds_of(const Control& control) const {
     const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
     if (!(reach > 0.0) || united.empty()) return united;
     const Rect result{united.x - reach, united.y - reach, united.width + 2.0 * reach, united.height + 2.0 * reach};
+    return result;
+}
+
+Rect SurfaceRoot::last_painted_bounds_of(const Control& control) const {
+    if (!detail::ControlTreeAccess::type_constants(control).paints_content) return Rect{};
+    if (detail::ControlTreeAccess::arranged_bounds_(control).empty()) return Rect{};
+    for (const Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr; ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
+        if (detail::ControlTreeAccess::arranged_bounds_(*ancestor).empty()) return Rect{};
+    }
+    const ScaleFrame parent_frame = parent_frame_of(control);
+    const Rect placed = frame_to_outer(parent_frame, detail::ControlTreeAccess::arranged_bounds_(control));
+    const Insets painted_outsets = outsets_at_scale(detail::ControlTreeAccess::root_last_painted_visual_outsets(control), parent_frame.scale);
+    const Rect painted = visual_bounds_at(placed, painted_outsets);
+    const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
+    if (!(reach > 0.0) || painted.empty()) return painted;
+    const Rect result{painted.x - reach, painted.y - reach, painted.width + 2.0 * reach, painted.height + 2.0 * reach};
     return result;
 }
 

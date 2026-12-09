@@ -1626,6 +1626,20 @@ public:
     // and what the route did with it. Written by every primary press, read
     // by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
     [[nodiscard]] const PressTrace& last_press_trace() const noexcept { return press_trace_; }
+    // The invalidation trace (docs/user/debugging.md): on for the whole run
+    // when GUI_FORMS_TRACE_INVALIDATION, or the older name
+    // GUI_FORMS_TRACE_LAYOUT_INVALIDATION, is set at its first read. Every
+    // mark the invalidation overlay would draw (control, layout, expose,
+    // scroll copy, live surface, external content) is one line. Never on
+    // in a high-integrity build.
+    [[nodiscard]] static bool invalidation_traced() noexcept;
+    // This window's newest trace lines, oldest first, at most
+    // maximum_invalidation_trace_lines; empty while the trace is off.
+    [[nodiscard]] std::span<const std::string> invalidation_trace() const& noexcept {
+        return std::span<const std::string>(invalidation_trace_.data(), invalidation_trace_.size());
+    }
+    std::span<const std::string> invalidation_trace() const&& = delete;
+    static constexpr std::size_t maximum_invalidation_trace_lines = 256U;
     bool request_focus(const Control::Ptr& control);
     [[nodiscard]] Control::Ptr focused_control() const noexcept { return focused_.lock(); }
     // Gives the window's last focused control its focus back: keeps the
@@ -2256,6 +2270,11 @@ protected:
     // rejection, off the root's thread.
     void require_root_thread(std::string_view operation);
     void add_damage_all_planes(Rect damage);
+    // A live surface's new frame damaging the share of a cover above it
+    // (Window::take_live_surface_presentations): add_damage_all_planes,
+    // with the live surface cause and `source` (the live control) named in
+    // the invalidation overlay and trace.
+    void add_live_surface_damage(Rect damage, const Control* source);
     void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent);
     [[nodiscard]] bool eligible(const Control::Ptr& control) const noexcept;
     // Resolves the band against its declaration and appearance, the
@@ -2302,6 +2321,22 @@ protected:
     void gather_veil_surfaces(detail::ModelSignState& sign);
     void damage_veil(const detail::ModelSignState& sign);
     [[nodiscard]] Rect paint_damage_bounds_of(const Control& control) const;
+    // Where `control` was last painted: its arranged bounds grown by the
+    // outsets of its last paint (and the effects above), never by its
+    // current look, which would be resolved outside a settle. A subtree
+    // leaving the tree or its frame is damaged by it (add_subtree_damage).
+    [[nodiscard]] Rect last_painted_bounds_of(const Control& control) const;
+    // The window rectangle `control`'s current recording leaves opaque
+    // whatever lies beneath (DisplayChunk::opaque_cover), or none: no
+    // current recording at the control's scale, paint owed, or a seamed
+    // cover off whole device pixels. A live frame beneath it changes none
+    // of its pixels.
+    [[nodiscard]] std::optional<Rect> opaque_cover_of(const Control& control) const;
+    // Writes one invalidation trace line (invalidation_traced): the frame,
+    // the kind, the control's stable id, the rectangle and the site that
+    // marked it, to standard error and to invalidation_trace. Nothing when
+    // the trace is off.
+    void trace_invalidation(InvalidationCause cause, std::string_view source, Rect bounds, std::string_view site);
     void touch_paint() noexcept;
     [[nodiscard]] Rect absolute_bounds_of(const Control& control) const;
     // `control`'s child viewport in window coordinates.
@@ -2826,11 +2861,39 @@ private:
     // hold it or there is no theme.
     [[nodiscard]] std::shared_ptr<PartRaster> make_backplane_image(const BackplaneRegion& region,
                                                                    std::uint64_t& skipped, bool& replayed);
+    // Draws the backplane over `region` into `image` (material, then the
+    // backplane plane replayed or composited); false without a theme.
+    // `whole` is the held image's region, of which `region` is the whole
+    // region or a band of its rows: a replay goes through the framebuffer
+    // of `whole`, so that a band reuses it.
+    bool paint_backplane_into(const BackplaneRegion& region, const BackplaneRegion& whole, const PartRasterView& image,
+                              std::uint64_t& skipped, bool& replayed);
+    // Makes again, in the held image of `region` (or a copy while another
+    // holds it), the whole rows under each damaged rectangle of the
+    // backplane plane since it was made (backplane_dirty_), and holds it at
+    // the current generation; false, holding nothing new, when it cannot.
+    bool remake_backplane_bands(const BackplaneRegion& region);
+    // The backplane material's facts as one value: its theme, the context
+    // it is drawn in, and, for a material drawing images, the image
+    // registry's revision. O(1) but for the material's fills; no tree walk.
+    [[nodiscard]] std::uint64_t backplane_facts() const;
+    static void mix_backplane_signature(std::uint64_t& hash, std::uint64_t value) noexcept;
+    // Whether the backplane plane's draw entries differ between `before`
+    // and `after` (refresh_draw_order): a backplane control moved, added,
+    // removed, hidden, reordered or clipped anew.
+    [[nodiscard]] static bool backplane_entries_differ(std::span<const detail::DrawEntry> before,
+                                                       std::span<const detail::DrawEntry> after) noexcept;
+    // Damages, or while the engines describe or the image is made keeps
+    // for present_backplane_readers, every backplane reader within `damage`
+    // (window logical units), or every reader when `damage` is null.
+    void queue_backplane_readers(const Rect* damage);
     // Called by ThemeEngine::paint for a keyed part: whether its paint
     // sampled the backplane (EnginePartTable::note_backplane_reader).
     void note_engine_backplane_reader(PartRecordHandle handle, bool reads) noexcept;
-    // The backplane's damage generation (E9-B): advanced by every damage
-    // to the backplane plane, a theme change and an activation change.
+    // The backplane's generation (E9-B): advanced when the image's pixels
+    // change: its own inputs (theme, activation, transparency, a pattern it
+    // drew), or a backplane-plane chunk or its place
+    // (make_window_backplane).
     [[nodiscard]] std::uint64_t backplane_generation() const noexcept { return backplane_generation_; }
     // The pointer's window position for the engine's pointer inputs, or
     // none while it is outside the window.
@@ -2841,12 +2904,11 @@ private:
     // counts it in the metrics.
     void damage_engine_readers(std::uint64_t inputs, bool hot_only);
     void damage_published_readers(std::string_view name);
-    // Advances the backplane's damage generation and invalidates the extent
-    // of every keyed part that sampled the backplane within `damage`
-    // (window logical units), or every such part when `damage` is null.
-    // While the engines describe, the readers are kept (backplane_readers_owed_)
-    // and presented after the backplane plane's descriptions
-    // (present_backplane_readers).
+    // Damage to the backplane plane within `damage` (window logical
+    // units) is noted for the settle, which makes again the bands whose
+    // pixels changed and damages the readers there (make_window_backplane).
+    // With `damage` null the backplane's own inputs changed: the generation
+    // advances and every reader is damaged (queue_backplane_readers).
     void damage_backplane_readers(const Rect* damage);
     // After the engine made a procedural pattern (E10): invalidates the
     // extent of every keyed part whose raster drew a fill's ground in its
@@ -2867,10 +2929,14 @@ private:
     // the backplane plane's display chunks, clipped to `covered` (window
     // logical units), over `image`, which covers `region` and already
     // holds the base, through a framebuffer of the window's renderer, with
-    // the saves, translations and clips the window paint uses. False,
+    // the saves, translations and clips the window paint uses. The
+    // framebuffer is of `whole`'s extent, kept between replays; `region` is
+    // `whole` or a band of its rows, which alone are written. False,
     // leaving `image` as it was, without a renderer that makes a
-    // framebuffer of the region's exact extent.
-    [[nodiscard]] bool replay_backplane(Rect covered, const BackplaneRegion& region, const PartRasterView& image);
+    // framebuffer of the exact extent, or for a region that is not such a
+    // band.
+    [[nodiscard]] bool replay_backplane(Rect covered, const BackplaneRegion& region, const BackplaneRegion& whole,
+                                        const PartRasterView& image);
     void replay_backplane_subtree(const Control::Ptr& control, Rect clip, Painter& painter) const;
     struct EngineDamage final {
         std::uint64_t parts{};
@@ -4294,9 +4360,11 @@ private:
     static constexpr std::size_t maximum_invalidation_causes = 256U;
     class DamageCauseScope final {
     public:
-        // Puts `cause` and `source` in force until the scope ends, which
+        // Puts `cause`, `source` and `site` (the marking function, named in
+        // the invalidation trace) in force until the scope ends, which
         // restores those it found (surface_root.cpp).
-        DamageCauseScope(SurfaceRoot& root, InvalidationCause cause, const Control* source) noexcept;
+        DamageCauseScope(SurfaceRoot& root, InvalidationCause cause, const Control* source,
+                         const char* site = nullptr) noexcept;
         ~DamageCauseScope();
         DamageCauseScope(const DamageCauseScope&) = delete;
         DamageCauseScope& operator=(const DamageCauseScope&) = delete;
@@ -4305,6 +4373,7 @@ private:
         SurfaceRoot* root_;
         InvalidationCause cause_;
         const Control* source_;
+        const char* site_;
     };
     // Follows a change of the process switch: one relaxed load when there
     // is none.
@@ -4333,6 +4402,15 @@ private:
     InvalidationCause damage_cause_{InvalidationCause::control};
     // Borrowed for the scope that set it; the damage reads only its id.
     const Control* damage_source_{};
+    // The function that put the cause in force (DamageCauseScope), or null.
+    const char* damage_site_{};
+    // The invalidation trace's newest lines, oldest first, kept only while
+    // the trace is on (invalidation_trace).
+    std::vector<std::string> invalidation_trace_{};
+    // While release_tree detaches the tree for the window's destruction:
+    // nothing will be presented again, so the detach places no damage
+    // (whose bounds would resolve the controls' looks outside any settle).
+    bool releasing_tree_{};
     const Control* scroll_translating_{};
     Point scroll_translation_{};
     // The control the layout pass is arranging (its arrange and on_layout),
@@ -4547,6 +4625,29 @@ private:
     // Engine-part slots of backplane readers damaged while the engines
     // described: presented again once those descriptions are done.
     std::vector<std::size_t> backplane_readers_owed_{};
+    // Damage to the backplane plane since the image was made: the bands
+    // made again when the plane's signature changed (remake_backplane_bands).
+    DamageRegion backplane_dirty_{};
+    // The material's facts (backplane_facts) the held image was made from.
+    std::uint64_t backplane_facts_{};
+    // A backplane-plane chunk was replaced, or the plane's draw entries
+    // changed, since the image was made: noted where it happens
+    // (note_display_chunk_change, refresh_draw_order), never found by a walk.
+    bool backplane_content_changed_{true};
+    // The backplane plane's draw entries before a rebuild, compared after
+    // it (backplane_entries_differ); capacity kept.
+    std::vector<detail::DrawEntry> backplane_entries_before_{};
+    // The backplane's own inputs changed since the image was made: it is
+    // made whole.
+    bool backplane_inputs_changed_{true};
+    // A reader asked for the image and none was lent (engine_backplane):
+    // the settle makes it before the frame ends.
+    bool backplane_wanted_{};
+    // While make_window_backplane runs: readers it damages are kept for
+    // present_backplane_readers.
+    bool making_backplane_{};
+    // The held image, writable for remake_backplane_bands.
+    std::shared_ptr<PartRaster> backplane_image_writable_{};
     using FrameRequestList =
         std::vector<std::shared_ptr<detail::ScheduledFrameRequest>>;
     FrameRequestList frame_requests_;
@@ -4809,6 +4910,23 @@ private:
                                const MouseEventArgs* arguments){};
     // The paint and frame state (detail::FrameState).
     detail::FrameState frame_{};
+    // The live-surface frames the last paint drew from controls' paint
+    // (Painter::take_painted_live_frames) and that paint's revision: reported
+    // shown to their surfaces when a receipt of that revision is presented
+    // (notify_presented), newer than the presented revision or repeating it
+    // (a paint that drew only live frames leaves the revision unchanged). A
+    // newer paint replaces them unreported, as its frames supersede theirs.
+    std::vector<PaintedLiveFrame> painted_live_frames_{};
+    std::uint64_t painted_live_revision_{};
+    // Reports painted_live_frames_ shown when `receipt` is of their paint.
+    void report_painted_live_frames(PaintReceipt receipt);
+    // Live frames drawn into the window's own framebuffers (the backplane
+    // replay, the band strips), which the next paint's receipt carries to
+    // the screen with its own (keep_offscreen_live_frames).
+    std::vector<PaintedLiveFrame> offscreen_live_frames_{};
+    // Takes the live frames `framebuffer`'s painter drew into
+    // offscreen_live_frames_.
+    void keep_offscreen_live_frames(PaintFramebuffer& framebuffer);
 
 protected:
     // The owned_ accessors of the two members whose types are declared

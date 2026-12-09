@@ -99,6 +99,32 @@ The card's lines are bounded in number and length
 has letters (shown upper case), digits and the punctuation
 `. - _ : / ( ) # [ ] , ?`; any other character shows as `?`.
 
+## The invalidation trace
+
+The same marks as text: set `GUI_FORMS_TRACE_INVALIDATION=1` before the
+program starts (the older `GUI_FORMS_TRACE_LAYOUT_INVALIDATION` turns on the
+same trace). Every mark the overlay would draw then writes one line to
+standard error, whether or not the overlay is on:
+
+```text
+gui-forms-invalidation frame=412 kind=control control=capsule.cmd.new rect=96.0,6.0,88.0,30.0 site=settle_touch
+```
+
+| Field | Meaning |
+|---|---|
+| `frame` | The window's display generation when the mark was made. |
+| `kind` | `control`, `layout`, `expose`, `scroll copy`, `live surface` or `external`, as in the table above. |
+| `control` | The stable id of the control the mark is for; empty for an expose. |
+| `rect` | The damaged rectangle, in window coordinates. |
+| `site` | The GUI.Forms function that made the mark (`settle_touch`, `damage_resized`, `note_live_surface_presented`, `host paint`, ...). |
+
+A layout mark also writes its `gui-forms-layout-dirty` line, with the dirty
+flags. The window keeps its newest 256 lines: `Window::invalidation_trace()`
+returns them, and the MCP `inspect` tool shows them in its `invalidation`
+section. The switch is read once per run; with it off, a mark costs one
+cached test. A high-integrity build reads no environment variable and never
+traces.
+
 ## Native exceptions in a binding
 
 An exception inside the library that reaches a C ABI function refuses the

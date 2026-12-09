@@ -44,4 +44,11 @@ void append_within_live_destinations(const std::span<const Rect> requested,
                                      const std::span<const Rect> destinations,
                                      std::vector<Rect>& kept);
 
+// Whether the rectangles a flush draws cover `region` whole, so the frame
+// copied into it reaches the screen in that one flush. `drawn` are AppKit's
+// rectangles for the draw, which do not overlap; a region partly outside
+// them would show two frames side by side (the new one inside, the last
+// one outside) until the next flush.
+[[nodiscard]] bool live_region_flushed(const Rect region, const std::span<const Rect> drawn) noexcept;
+
 } // namespace gui_forms::detail

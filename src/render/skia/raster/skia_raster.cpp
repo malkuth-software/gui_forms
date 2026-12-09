@@ -2095,6 +2095,9 @@ bool SkiaRaster::carried_on_resize() const noexcept {
 }
 
 void SkiaRaster::begin_frame(const DamageRegion& damage) {
+    // A new frame: frames an earlier one drew and nobody took are not this
+    // frame's (a capture's framebuffer is never asked).
+    painted_live_frames_.clear();
     (*impl_).close_groups();
     SkCanvas* canvas = (*impl_).canvas();
     if (canvas == nullptr) {
@@ -2342,6 +2345,7 @@ PreparedTextStatus SkiaRaster::begin_prepared_frame(const Size logical_size,
 }
 PreparedTextStatus SkiaRaster::begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage) {
     if (!(*impl_).prepared_frame.on_executor()) return PreparedTextStatus::wrong_executor;
+    painted_live_frames_.clear();
     const PreparedTextStatus status = (*impl_).prepared_frame.begin(extent, damage);
     return enter_prepared_frame(status, extent.logical().size(), extent.scale().value(), damage);
 }
@@ -4728,7 +4732,19 @@ void SkiaRaster::draw_live_surface(const std::shared_ptr<LiveSurface> surface,
                                    const Rect destination, const double opacity) {
     if (!surface) return;
     const LiveSurfaceFrame frame = (*surface).acquire_latest();
-    static_cast<void>(draw_live_surface_frame(frame, destination, opacity));
+    if (!draw_live_surface_frame(frame, destination, opacity)) return;
+    // Reported shown when this paint is presented (SurfaceRoot::
+    // notify_presented): a frame that reaches the screen only through its
+    // control's paint is a presented frame for its producer's pacer too.
+    for (const PaintedLiveFrame& drawn : painted_live_frames_) {
+        if (drawn.surface == surface && drawn.generation == frame.generation()) return;
+    }
+    painted_live_frames_.push_back(PaintedLiveFrame{surface, frame.generation()});
+}
+
+void SkiaRaster::take_painted_live_frames(std::vector<PaintedLiveFrame>& drawn) {
+    drawn.insert(drawn.end(), painted_live_frames_.begin(), painted_live_frames_.end());
+    painted_live_frames_.clear();
 }
 
 ImageDrawOpacity SkiaRaster::image_draw_opacity(const ImageId image) const noexcept {

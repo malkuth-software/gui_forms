@@ -43,6 +43,15 @@ public:
 
     // The root's paint and frame state.
     [[nodiscard]] static FrameState& frame(SurfaceRoot& root) noexcept { return root.frame_; }
+    [[nodiscard]] static std::vector<PaintedLiveFrame>& painted_live_frames(SurfaceRoot& root) noexcept {
+        return root.painted_live_frames_;
+    }
+    [[nodiscard]] static std::vector<PaintedLiveFrame>& offscreen_live_frames(SurfaceRoot& root) noexcept {
+        return root.offscreen_live_frames_;
+    }
+    [[nodiscard]] static std::uint64_t& painted_live_revision(SurfaceRoot& root) noexcept {
+        return root.painted_live_revision_;
+    }
 
     // The root state the sequence reads and writes beside its frame state,
     // one accessor per member (the member's name without its underscore).
@@ -107,6 +116,11 @@ public:
     // The settle's backplane image at `scale` (SurfaceRoot::make_window_backplane).
     static void make_window_backplane(SurfaceRoot& root, const DeviceScale scale) {
         root.make_window_backplane(scale);
+    }
+    // Whether a reader found no backplane image this frame
+    // (SurfaceRoot::engine_backplane).
+    [[nodiscard]] static bool backplane_wanted(const SurfaceRoot& root) noexcept {
+        return root.backplane_wanted_;
     }
     static void apply_deferred_image_fills(SurfaceRoot& root) noexcept {
         if (root.resources_) (*root.resources_).apply_deferred_image_fills();

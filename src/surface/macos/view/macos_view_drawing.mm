@@ -282,6 +282,17 @@ using gui_forms::host::macos::MacPresentedFrame;
     _liveRegions.reserve(_pendingLivePresentations.size());
     bool regionsTaken{false};
     bool narrowedAny{false};
+    // The rectangles this flush draws: a live frame whose changed region
+    // they do not cover whole is not shown in it (see below).
+    const NSRect* flushedRects = nullptr;
+    NSInteger flushedCount = 0;
+    [self getRectsBeingDrawn:&flushedRects count:&flushedCount];
+    _flushedRects.clear();
+    for (NSInteger index = 0; index < flushedCount; ++index) {
+        const NSRect rect = flushedRects[index];
+        _flushedRects.push_back(GFRect{rect.origin.x, rect.origin.y, rect.size.width, rect.size.height});
+    }
+    if (flushedCount == 0) _flushedRects.push_back(nativeDamage);
     for (std::size_t index = 0; index < _pendingLivePresentations.size(); ++index) {
         const LiveSurfacePresentation& update = _pendingLivePresentations[index];
         // Overlay fragments of one surface share one frame and its one region.
@@ -304,15 +315,35 @@ using gui_forms::host::macos::MacPresentedFrame;
             // Outside the region the frame equals what this raster holds.
             const GFRect changed = gui_forms::detail::live_damage_in_window(
                 drawn.damage(), update.destination, drawn.width(), drawn.height(), scale);
-            region = GFRect::intersection(update.clip, changed);
+            region = update.copy_region(changed);
             narrowedAny = true;
-            // The display link requested the damage it saw; a publication that
-            // landed since can reach outside this flush. The raster receives
-            // the copy now, so request the remainder for the next flush.
-            if (!region.empty() && GFRect::intersection(nativeDamage, region) != region) {
-                const GFRect remainder = gui_forms::detail::align_damage_outward(region, scale);
-                [self setNeedsDisplayInRect:
-                    NSMakeRect(remainder.x, remainder.y, remainder.width, remainder.height)];
+            // The display link requested the folded damage it saw; a
+            // publication that landed since, or a draw AppKit asked for on its
+            // own, can reach outside this flush. Copying the frame there would
+            // show it inside the flush beside the last frame outside it, one
+            // present carrying two frames. The frame this fragment took is
+            // given back instead (decline_presentation) and its whole region
+            // requested for the next flush, which shows it, or a newer one,
+            // whole; the raster keeps the frame it shows.
+            // Judged once, by the fragment that took the frame, over every
+            // fragment of its surface (overlay fragments share one frame).
+            if (source == index) {
+                const std::span<const GFRect> flushRects(_flushedRects.data(), _flushedRects.size());
+                bool flushed = true;
+                for (std::size_t later = index; later < _pendingLivePresentations.size(); ++later) {
+                    const LiveSurfacePresentation& fragment = _pendingLivePresentations[later];
+                    if (fragment.surface != update.surface) continue;
+                    const GFRect share = fragment.copy_region(changed);
+                    flushed = flushed && gui_forms::detail::live_region_flushed(share, flushRects);
+                }
+                if (!flushed) {
+                    (*update.surface).decline_presentation((__bridge const void*)self, frame);
+                    frame = gui_forms::LiveSurfaceFrame{};
+                    const GFRect whole = gui_forms::detail::align_damage_outward(
+                        GFRect::intersection(update.destination, changed), scale);
+                    [self setNeedsDisplayInRect:NSMakeRect(whole.x, whole.y, whole.width, whole.height)];
+                    region = GFRect{};
+                }
             }
         }
         if (drawn && drawn.opaque()) {
@@ -371,6 +402,7 @@ using gui_forms::host::macos::MacPresentedFrame;
         for (const GFRect area : _overlayFadeAreas) (*_model).note_overlay_redraw(area);
     }
     // Once the ticks have stopped, the last tick's areas have been drawn.
+    _overlayFadeAnswered = YES;
     if (_overlayTimer == nil) _overlayFadeAreas.clear();
     if (copyOnly) _uncoveredDamage.clear();
     if (reusableRaster && !copyOnly) {
@@ -1116,11 +1148,37 @@ using gui_forms::host::macos::MacPresentedFrame;
         _overlayFadeAreas.push_back(GFRect{area.origin.x, area.origin.y, area.size.width, area.size.height});
         [self setNeedsDisplayInRect:area];
     }
-    _overlayDrawn.swap(_overlayRegions);
-    // With no outline left nothing fades: the areas drawn at the last tick
-    // were asked for above, and the counters card (the diagnostic overlay)
-    // is presented again with the next paint, so the ticks stop.
-    if (_overlayDrawn.empty() || (overlay != nullptr && (*overlay).empty())) [self stopInvalidationOverlayTimer];
+    // Areas asked for and not yet drawn stay owed with the new ones (a
+    // window not yet shown draws nothing), bounded by one rectangle round
+    // them all.
+    const BOOL answered = _overlayFadeAnswered;
+    _overlayFadeAnswered = NO;
+    if (answered == YES) {
+        _overlayDrawn.swap(_overlayRegions);
+    } else {
+        _overlayDrawn.insert(_overlayDrawn.end(), _overlayRegions.begin(), _overlayRegions.end());
+        if (_overlayDrawn.size() > 256U) {
+            gui_forms::DevicePixelRect all = _overlayDrawn.front();
+            for (const gui_forms::DevicePixelRect& region : _overlayDrawn) {
+                all.left = std::min(all.left, region.left);
+                all.top = std::min(all.top, region.top);
+                all.right = std::max(all.right, region.right);
+                all.bottom = std::max(all.bottom, region.bottom);
+            }
+            _overlayDrawn.assign(1U, all);
+        }
+    }
+    // With no outline left nothing fades once the tick that asked for the
+    // last outlines' areas was answered by a draw (the counters card is
+    // presented again with the next paint), so the ticks stop. A hidden
+    // view stops at once: shown again, it is drawn whole (refreshOcclusion).
+    const bool nothing_shows = overlay == nullptr || (*overlay).empty();
+    const BOOL showed = _overlayShowedLastTick;
+    _overlayShowedLastTick = nothing_shows ? NO : YES;
+    const bool settled = answered == YES && showed == NO;
+    if (nothing_shows && (settled || _hostOccluded == YES)) {
+        [self stopInvalidationOverlayTimer];
+    }
 }
 
 @end

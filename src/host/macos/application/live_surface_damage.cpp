@@ -91,4 +91,16 @@ void append_within_live_destinations(const std::span<const Rect> requested,
     }
 }
 
+bool live_region_flushed(const Rect region, const std::span<const Rect> drawn) noexcept {
+    if (region.empty()) return true;
+    if (!region.finite()) return false;
+    // Non-overlapping rectangles cover the region exactly when their shares
+    // of it add up to its area; a part of a device pixel's area is allowed
+    // for rounding.
+    double covered = 0.0;
+    for (const Rect rectangle : drawn) covered += Rect::intersection(region, rectangle).area();
+    const bool result = covered + 1e-6 * std::max(1.0, region.area()) >= region.area();
+    return result;
+}
+
 } // namespace gui_forms::detail

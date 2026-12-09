@@ -25,7 +25,7 @@
 //
 // Inspect sections are the second extension point: `inspect` answers a
 // section by name from the sections registered here (the core's own:
-// state, layout, paint, metrics, dispatcher, interaction, session, schema;
+// state, layout, paint, metrics, dispatcher, interaction, invalidation, session, schema;
 // later stages add event propagation, layout reasons, resources and state
 // summaries).
 //

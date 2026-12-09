@@ -2553,6 +2553,12 @@ Related types
 
       Whether the producer declared itself idle (``idle()``) and nothing has armed it since: :cpp:func:`plan <gui_forms::LiveSurfacePacer::plan>` then answers pending with no wake time and :cpp:func:`wait_for_frame <gui_forms::LiveSurfacePacer::wait_for_frame>` waits only for ``arm()`` or the stop. Any thread.
 
+   .. cpp:function:: FrameInterval frame_interval() const noexcept
+
+   .. cpp:function:: void set_frame_interval(FrameInterval interval) noexcept
+
+      The producer's own cadence: frames at least ``interval`` apart in display time, however fast the display refreshes (a scene drawn at 15 frames a second on a 60 or 120 Hz display), as a timer's deadlines were: the first refresh shown at or after each due time. Until then plan answers pending with the time to look again and wait_for_frame waits; nothing is committed meanwhile. Zero (the default) follows the display. A producer's motion still steps by the display time it is given.
+
 
    .. rubric:: Methods
 
@@ -2575,6 +2581,10 @@ Related types
    .. cpp:function:: void arm() noexcept
 
       Ends the idle state and wakes a producer blocked in :cpp:func:`wait_for_frame <gui_forms::LiveSurfacePacer::wait_for_frame>`. The one member any thread may call.
+
+   .. cpp:function:: void connect_ready(WindowDispatcher dispatcher, std::function<void()> ready)
+
+      For a producer on its window's UI thread, which must not block in wait_for_frame: posts ``ready`` to ``dispatcher`` after each report of a frame shown (LiveSurface::notify_presented, on every route a frame takes to the screen) and after each arm(), one post at a time, so the producer asks plan() again with no timer and no paint or show event. A producer that publishes at every frame plan allows, and idles when nothing moves, is woken once per frame shown. Replaces an earlier connection; ends with the pacer, after which no posted call runs. Empty pacers and empty callbacks connect nothing.
 
 .. cpp:namespace:: gui_forms
 
