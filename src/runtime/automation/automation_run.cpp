@@ -681,8 +681,9 @@ void AutomationRun::close_all() noexcept {
 
 void AutomationRun::serve_when_ready() {
     if (launch_.print_mcp_help) {
-        // --mcp-help: the first window's ready callback has registered the
-        // program's tools and note; the help is printed and the program ends.
+        // --mcp-help (from answer_help, before any native host): the
+        // windows have joined and the program's tools and note are
+        // registered; the help is printed and the program ends.
         std::vector<ToolSpec> specs{};
         core_.fill_tool_specs(specs);
         HelpContext context{};
@@ -714,9 +715,20 @@ void AutomationRun::serve_when_ready() {
     }
 }
 
+void AutomationRun::answer_help(const std::vector<HelpWindow>& windows) {
+    for (const HelpWindow& entry : windows) {
+        if (entry.model == nullptr) continue;
+        static_cast<void>(core_.attach_window(*entry.model, entry.stable_id));
+    }
+    serve_when_ready();
+    // serve_when_ready ends the process for --mcp-help; this is not reached.
+    std::_Exit(0);
+}
+
 bool AutomationRun::serving_started() const noexcept {
-    // --mcp-help waits for the first window's turn as serving does.
-    const bool started = !launch_.print_mcp_help && (!transport_ || (*transport_).serving());
+    // --mcp-help serves nothing: the entry answers it before any native host
+    // starts (answer_help), once the windows' ready callbacks have run.
+    const bool started = launch_.print_mcp_help || !transport_ || (*transport_).serving();
     return started;
 }
 
@@ -1354,6 +1366,16 @@ AutomationRunScope::~AutomationRunScope() {
 
 bool AutomationRunScope::outermost() const noexcept {
     return outermost_;
+}
+
+bool AutomationRunScope::help_requested() const noexcept {
+    const bool requested = run_ && (*run_).help_only();
+    return requested;
+}
+
+void AutomationRunScope::answer_help_before_host(const std::vector<HelpWindow>& windows) {
+    if (!run_ || !(*run_).help_only()) return;
+    (*run_).answer_help(windows);
 }
 
 } // namespace gui_forms::automation

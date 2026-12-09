@@ -196,6 +196,12 @@ public:
     // program's tools are known).
     void announce_door();
 
+    // --mcp-help with no host (AutomationRunScope::answer_help_before_host):
+    // joins `windows` to the core, prints the help and ends the process.
+    // Only when the launch asks for help.
+    [[noreturn]] void answer_help(const std::vector<HelpWindow>& windows);
+    [[nodiscard]] bool help_only() const noexcept { return launch_.print_mcp_help; }
+
 private:
     // The tools the program serves now, read on the UI thread; `error` says
     // why none could be read.

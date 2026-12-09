@@ -5623,6 +5623,18 @@ HostCapabilities windows_capabilities() {
 int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
     run_scale_override() = options.scale_override > 0.0 ? options.scale_override : 0.0;
     if (!model || !options.initially_visible || options.hide_on_close) return 2;
+#if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
+    // The automation (--mcp-shared, --mcp-fcfs, --mcp-script) as Application::run starts it; it
+    // ends after the window's model and the window's state below. Help flags
+    // are answered here, before COM, DPI awareness and the window class.
+    gui_forms::automation::AutomationRunScope automation{};
+    {
+        // Help flags never start the native host.
+        std::vector<gui_forms::automation::HelpWindow> named{};
+        named.push_back(gui_forms::automation::HelpWindow{model.get(), "main"});
+        automation.answer_help_before_host(named);
+    }
+#endif
     const HRESULT com_status = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     enable_best_dpi_awareness();
     HINSTANCE instance = GetModuleHandleW(nullptr);
@@ -5643,11 +5655,6 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
         return 3;
     }
 
-#if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
-    // The automation (--mcp-shared, --mcp-fcfs, --mcp-script) as Application::run starts it; it
-    // ends after the window's model and the window's state below.
-    const gui_forms::automation::AutomationRunScope automation{};
-#endif
     // The window joins the automation once the host is ready
     // (gui_forms::detail::DirectRunWindow); nothing happens without one.
     gui_forms::detail::DirectRunWindow direct_window{};
@@ -5779,7 +5786,15 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     // Application::run starts it, each window joining under its stable id once
     // its host is ready. Under Application::run or the single-window entry the
     // outer scope has already started it, and this one does nothing.
-    const gui_forms::automation::AutomationRunScope automation{};
+    gui_forms::automation::AutomationRunScope automation{};
+    {
+        // Help flags never start the native host.
+        std::vector<gui_forms::automation::HelpWindow> named{};
+        for (const WindowsApplicationWindow& entry : windows) {
+            named.push_back(gui_forms::automation::HelpWindow{entry.model.get(), entry.stable_id});
+        }
+        automation.answer_help_before_host(named);
+    }
     std::deque<gui_forms::detail::DirectRunWindow> direct_windows;
     if (automation.outermost()) {
         for (WindowsApplicationWindow &entry : windows) {

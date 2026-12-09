@@ -133,3 +133,14 @@ using gui_forms::TextInputEvent;
 using gui_forms::Window;
 using gui_forms::CursorKind;
 using gui_forms::render::SkiaRaster;
+
+namespace gui_forms::host {
+
+// Whether this process has a window server to open windows on (with none,
+// as in a sandbox or an SSH session, NSApplication aborts the process).
+// CGSessionCopyCurrentDictionary returns null outside a graphical login
+// session. With none, says so on standard error in one line and returns
+// false; the entry then returns status 4 instead of aborting.
+[[nodiscard]] bool window_server_reachable() noexcept;
+
+} // namespace gui_forms::host

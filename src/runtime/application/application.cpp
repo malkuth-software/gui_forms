@@ -8,6 +8,7 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #if defined(GUI_FORMS_MCP_BUILT)
 #include "../automation/automation_run.hpp"
+#include "../../host/headless/application/headless_application.hpp"
 #endif
 
 #include <atomic>
@@ -479,7 +480,16 @@ SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
     std::unique_ptr<detail::SplashscreenSurface> surface{};
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
     defined(GUI_FORMS_APPLICATION_LINUX)
-    if (size.has_value()) surface = host::open_platform_splashscreen(*size);
+    // A help launch (--mcp-help, --mcp, --help) never starts the native host:
+    // no panel, so on macOS no sharedApplication before the help is
+    // answered. The splashscreen is refused as unsupported.
+#if defined(GUI_FORMS_MCP_BUILT)
+    const automation::AutomationLaunch launch = automation::read_automation_launch();
+    const bool help = launch.print_mcp_help || launch.print_help;
+#else
+    const bool help = false;
+#endif
+    if (size.has_value() && !help) surface = host::open_platform_splashscreen(*size);
 #endif
     SplashscreenResult result = Splashscreen::show_on(std::move(options), std::move(surface));
     return result;
@@ -529,7 +539,21 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
 #if defined(GUI_FORMS_MCP_BUILT)
     // The automation (src/runtime/automation): with --mcp-shared, --mcp-fcfs
     // or --mcp-script it joins every window as it becomes ready, and ends after the windowing.
-    const automation::AutomationRunScope automation_scope{};
+    automation::AutomationRunScope automation_scope{};
+    if (automation_scope.help_requested()) {
+        // Help flags never start the native host. The windows run on the
+        // headless host instead, whose ready callbacks register the
+        // program's tools as a native run's would; the help is printed and
+        // the process ends, before NSApplication, X11, Wayland or Win32 is
+        // touched. Windows the headless host refuses leave the built-in
+        // tools to describe.
+        try {
+            const host::HeadlessApplication headless(std::move(windows));
+            automation_scope.answer_help_before_host({});
+        } catch (const std::invalid_argument&) {
+            automation_scope.answer_help_before_host({});
+        }
+    }
 #endif
     // The core fonts' decode, published at create, ends here, before the
     // host's windows: the run's first layout finds the faces decoded, and
