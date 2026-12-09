@@ -58,6 +58,8 @@ struct FrameImageScratch final {
     std::vector<std::uint32_t> row_first{};
     std::vector<std::uint32_t> row_second{};
     std::vector<std::uint32_t> row_weight{};
+    // One axis's unwrapped lower taps, between axis_taps' two passes.
+    std::vector<std::int64_t> tap_lower{};
     // Antialiased edges: per device column its coverage in a whole row
     // (0..255) and its fraction in an edge row (0..256); per device row its
     // alpha (0..255, 256 for a whole row).
