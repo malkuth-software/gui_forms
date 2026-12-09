@@ -71,6 +71,10 @@ enum class SurfaceInputKind : std::uint8_t {
     fonts,
     // The host is going away: every window closes.
     close,
+    // The user's locale or language preferences changed (the browser's
+    // languagechange): the manager reads the host's locale again
+    // (SurfaceHost::capabilities) and each window's services publish it.
+    locale,
 };
 
 enum class SurfacePointerAction : std::uint8_t {

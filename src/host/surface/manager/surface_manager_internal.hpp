@@ -138,6 +138,10 @@ class Services final : public HostServices {
 public:
     explicit Services(NativeWindow& window);
     ~Services() override;
+    // The host's locale read again after it reported a change
+    // (Runtime::handle_locale): published (host_locale_changed) unless equal
+    // to the last. Returns whether it was taken.
+    bool report_host_locale(const HostLocale& locale) { return publish_host_locale(locale); }
 
 protected:
     HostMonitorResult query_monitors_impl() override;
@@ -496,6 +500,7 @@ private:
     void handle_text(const SurfaceInputRecord& record, bool composition);
     void handle_resize(const SurfaceInputRecord& record);
     void handle_safe_insets(const SurfaceInputRecord& record);
+    void handle_locale();
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     void handle_drop(const SurfaceInputRecord& record);

@@ -1306,6 +1306,21 @@ bool HostServices::publish_dialog_help(const HostDialogHelpEvent& event) {
     return true;
 }
 
+// A host reads the locale again when its platform says the user changed it;
+// a platform may say so more than once for one change (Windows broadcasts
+// WM_SETTINGCHANGE to every top-level window), so only a different record is
+// raised. The host's services outlive its windows and their handlers: held.
+bool HostServices::publish_host_locale(const HostLocale& locale) {
+    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !valid_host_locale(locale)) return false;
+    const bool reported = supports(HostCapability::locale);
+    if (reported && snapshot_.capabilities.locale == locale) return false;
+    snapshot_.capabilities.locale = locale;
+    snapshot_.capabilities.available = snapshot_.capabilities.available | HostCapability::locale;
+    const HostLocale current = snapshot_.capabilities.locale;
+    gui_forms::detail::call_out_held(host_locale_changed_, current);
+    return true;
+}
+
 void HostServices::publish_tray_icon_event(const HostTrayIconEvent& event) {
     if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !tray_icon_live(event.icon_id)) return;
     ++snapshot_.tray_events;

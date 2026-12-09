@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <vector>
 
 namespace gui_forms::host {
 namespace {
@@ -98,6 +99,39 @@ std::string bcp47_name(const std::string& identifier) {
     return name;
 }
 
+// The user's preferred languages (System Settings > General > Language &
+// Region), most preferred first, as CoreFoundation spells them ("en-GB",
+// "zh-Hant-TW").
+std::vector<std::string> preferred_languages() {
+    std::vector<std::string> languages;
+    const OwnedCfObject owned(CFLocaleCopyPreferredLanguages());
+    if (owned.get() == nullptr || CFGetTypeID(owned.get()) != CFArrayGetTypeID()) return languages;
+    const CFArrayRef list = static_cast<CFArrayRef>(owned.get());
+    const CFIndex count = CFArrayGetCount(list);
+    for (CFIndex index = 0; index < count && languages.size() < maximum_host_languages; ++index) {
+        const void* value = CFArrayGetValueAtIndex(list, index);
+        if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) continue;
+        std::string language = utf8_text(static_cast<CFStringRef>(value));
+        if (!language.empty()) languages.push_back(std::move(language));
+    }
+    return languages;
+}
+
+// The direction CoreFoundation gives `language`'s characters
+// (CFLocaleGetLanguageCharacterDirection); `fallback` when it does not know.
+HostTextDirection character_direction(const std::string& language, HostTextDirection fallback) {
+    const OwnedCfObject owned(CFStringCreateWithBytes(kCFAllocatorDefault,
+                                                      reinterpret_cast<const UInt8*>(language.data()),
+                                                      static_cast<CFIndex>(language.size()), kCFStringEncodingUTF8,
+                                                      false));
+    if (owned.get() == nullptr) return fallback;
+    const CFLocaleLanguageDirection direction =
+        CFLocaleGetLanguageCharacterDirection(static_cast<CFStringRef>(owned.get()));
+    if (direction == kCFLocaleLanguageDirectionRightToLeft) return HostTextDirection::right_to_left;
+    if (direction == kCFLocaleLanguageDirectionLeftToRight) return HostTextDirection::left_to_right;
+    return fallback;
+}
+
 } // namespace
 
 std::optional<HostLocale> read_macos_locale() {
@@ -136,6 +170,15 @@ std::optional<HostLocale> read_macos_locale() {
         const CFIndex weekday =
             CFCalendarGetFirstWeekday(static_cast<CFCalendarRef>(const_cast<void*>(owned_calendar.get())));
         if (weekday >= 1 && weekday <= 7) record.first_day_of_week = static_cast<HostWeekday>(weekday - 1);
+    }
+
+    // The region chosen in System Settings (the locale's country code, which
+    // follows "Region" even where the formats were customized).
+    record.region = language_tag_region("und-" + locale_text(locale, kCFLocaleCountryCode, std::string{}));
+    const std::vector<std::string> languages = preferred_languages();
+    set_host_languages(record, languages);
+    if (!record.languages.empty()) {
+        record.direction = character_direction(record.languages[0], record.direction);
     }
 
     if (!valid_host_locale(record)) return std::nullopt;

@@ -40,10 +40,12 @@ namespace gui_forms {
 // What this header covers: the record and its fields, the file's reader and
 // writer, the four layers of a program's text (built in, program values, the
 // shipped translation, the user's overrides), the template export and the
-// way back to the built-in language. Not yet read: `<terms>` (messages),
-// `<variant>` and `<item>` (runtime literals and authored list items),
-// `<info>` and `<conventions>`; they are skipped without a diagnostic so
-// files that carry them load.
+// way back to the built-in language. `<terms>` (a program's messages) is
+// read by MessageCatalog (gui_forms/text/messages/messages.hpp) from the same
+// file. Not yet read: `<variant>` and `<item>` (runtime literals and
+// authored list items), `<info>` and `<conventions>`. Every section this
+// reader does not read is skipped without a diagnostic so files that carry
+// it load.
 
 // The fields of a text record, as the locale XML names them. The values are
 // stable: they index LocaleRecord::fields and LocaleLimits.

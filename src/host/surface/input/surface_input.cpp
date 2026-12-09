@@ -29,6 +29,7 @@ bool SurfaceInputQueue::carries_level(SurfaceInputKind kind) noexcept {
     case SurfaceInputKind::resize:
     case SurfaceInputKind::safe_insets:
     case SurfaceInputKind::close:
+    case SurfaceInputKind::locale:
         return true;
     default: // Pointer, wheel, key and the other events are edges, not levels.
         return false;

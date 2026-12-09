@@ -52,6 +52,12 @@ void gf_web_js_save_file(double request, const char* path, const char* name, con
 // sync: the browser's colour chooser for request `request`, starting at
 // 0xRRGGBB. The answer arrives as a dialog record ("#rrggbb").
 void gf_web_js_choose_color(double request, unsigned int rgb);
+// sync: the user's locale as the browser gives it, as lines written to
+// `buffer` (at most `capacity` bytes, terminated): the languages joined by
+// ',', the decimal and group separators, the region, the first day of the
+// week (1 Monday .. 7 Sunday) or empty. Returns the bytes written, 0 when
+// nothing was read.
+int gf_web_js_locale(char* buffer, int capacity);
 }
 
 namespace gui_forms::host::web_detail {

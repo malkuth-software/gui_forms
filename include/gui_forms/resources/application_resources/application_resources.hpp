@@ -268,11 +268,38 @@ public:
     // portable default never changed), for a control's cache.
     [[nodiscard]] const HostLocale& locale() const noexcept { return locale_; }
     [[nodiscard]] std::uint64_t locale_generation() const noexcept { return locale_generation_; }
-    // Sets the locale (a program's own choice, or a test's fixture).
-    // Throws std::invalid_argument, changing nothing, for a locale
+    // Sets the locale (a program's own choice, or a test's fixture), and
+    // stops following the host's (follow_host_locale). Throws
+    // std::invalid_argument, changing nothing, for a locale
     // valid_host_locale refuses. On the UI thread (std::logic_error
     // elsewhere).
     void set_locale(HostLocale locale);
+
+    // The user's locale and preferences as the host last reported them
+    // (HostCapabilities::locale at the first window's attach, then each
+    // change the host reports), whatever locale() the program set: the
+    // preferred languages a program picks its messages' language from
+    // (choose_language), the region and the text direction. The portable
+    // default before any host reported one. Application::host_locale reads
+    // the host directly, before any window exists.
+    [[nodiscard]] const HostLocale& host_locale() const noexcept { return host_locale_; }
+    // Raised on the UI thread once per change the host reports after the
+    // first (the user changed their region, formats or languages in the
+    // platform's settings while the program runs), after host_locale()
+    // holds the new record, with it; and, when following, after locale()
+    // took it and the windows were laid out again. A program that shows
+    // its messages in the user's language reloads them here (lay out on
+    // the change, never per event).
+    [[nodiscard]] Event<const HostLocale&>& host_locale_changed() noexcept { return host_locale_changed_; }
+    // Whether locale() takes each change of the host's locale as it is
+    // reported (the translation design: tracking the system's locale is
+    // opted into only by an explicit call). Off by default: the host's
+    // locale seeds locale() once, at the first window's attach, and later
+    // changes are only reported (host_locale_changed). Turning it on takes
+    // the host's current locale now; set_locale turns it off. On the UI
+    // thread (std::logic_error elsewhere).
+    void follow_host_locale(bool follow);
+    [[nodiscard]] bool follows_host_locale() const noexcept { return follow_host_locale_; }
 
     // The windows currently sharing these resources.
     [[nodiscard]] std::size_t window_count() const noexcept { return windows_.size(); }
@@ -318,6 +345,11 @@ private:
     // install_host_locale): adopted unless the program set one or an
     // earlier session seeded it; an invalid report is ignored.
     void seed_host_locale(const HostLocale& locale);
+    // A HostSession's host reported a changed locale (Window::
+    // note_host_locale): recorded, adopted while following, and raised once
+    // per change however many windows report it; an invalid report is
+    // ignored.
+    void note_host_locale(const HostLocale& locale);
     void adopt_locale(HostLocale locale);
     // A window's host reported `hints` (Window::set_compositor_state).
     void note_system_colour_hints(const SystemColourHints& hints);
@@ -379,6 +411,11 @@ private:
     std::uint64_t locale_generation_{};
     bool locale_set_by_program_{};
     bool host_locale_seeded_{};
+    // The host's locale as last reported (host_locale()), and whether
+    // locale() follows it (follow_host_locale).
+    HostLocale host_locale_{};
+    Event<const HostLocale&> host_locale_changed_{};
+    bool follow_host_locale_{};
     // The light-plane bakes, null while no directory is set. Owned.
     std::unique_ptr<engine_light::LightPlaneCache> light_planes_{};
 };

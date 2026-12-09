@@ -173,6 +173,20 @@ class AppKitHostServices;
 // through the fail-fast boundary (call_failing_fast).
 - (void)answerDraggingSessionEndedAtPoint:(NSPoint)screenPoint operation:(NSDragOperation)operation;
 @end
+
+// The observer of the user's locale (NSCurrentLocaleDidChangeNotification:
+// System Settings' language, region or formats changed while the program
+// runs). It tells the services that made it, which read the locale again and
+// publish it (HostServices::host_locale_changed); the services detach it at
+// shutdown, after which a notification reports nothing. Not compiled in a
+// high-integrity build, which reads no user setting.
+@interface GuiFormsLocaleObserver : NSObject
+@property(nonatomic, assign) AppKitHostServices* services;
+- (void)currentLocaleDidChange:(NSNotification*)notification;
+// The body of this class's native entry: the entry calls its answer through
+// the fail-fast boundary (call_failing_fast).
+- (void)answerCurrentLocaleDidChange:(NSNotification*)notification;
+@end
 #endif
 
 namespace {
@@ -700,6 +714,14 @@ public:
                      encoding:NSUTF8StringEncoding];
             pasteboard_ = name == nil ? nil : [NSPasteboard pasteboardWithName:name];
         }
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+        locale_observer_ = [[GuiFormsLocaleObserver alloc] init];
+        locale_observer_.services = this;
+        [[NSNotificationCenter defaultCenter] addObserver:locale_observer_
+                                                 selector:@selector(currentLocaleDidChange:)
+                                                     name:NSCurrentLocaleDidChangeNotification
+                                                   object:nil];
+#endif
     }
     ~AppKitHostServices() override {
         shutdown();
@@ -1428,6 +1450,10 @@ protected:
         // A drag still running ends without a report (HostServices::shutdown).
         drag_source_.services = nullptr;
         drag_source_ = nil;
+        // A locale change after shutdown reports nothing.
+        if (locale_observer_ != nil) [[NSNotificationCenter defaultCenter] removeObserver:locale_observer_];
+        locale_observer_.services = nullptr;
+        locale_observer_ = nil;
 #endif
         status_items_.reset();
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1442,6 +1468,13 @@ protected:
 
 public:
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
+    // GuiFormsLocaleObserver's report, on the main thread: the user's locale
+    // read again (macos_capabilities, so a host that reads none reports
+    // none) and published; an unchanged record is not raised.
+    void report_host_locale() {
+        const gui_forms::HostCapabilities current = gui_forms::host::macos_capabilities();
+        if (current.supports(HostCapability::locale)) static_cast<void>(publish_host_locale(current.locale));
+    }
     // The window closed (macos_drag_source_window_closed): a running drag
     // ends now, reported cancelled, and is detached, so AppKit's later end
     // reports nothing and sends no release to the closed window's view.
@@ -1608,6 +1641,8 @@ private:
     // The running drag's source, held for the drag's length (nil when no
     // drag runs).
     __strong GuiFormsDragSource* drag_source_{};
+    // The locale observer, held from construction to shutdown.
+    __strong GuiFormsLocaleObserver* locale_observer_{};
     // The next start_drag makes its source without an AppKit session
     // (macos_start_drag_for_testing).
     bool drag_without_session_{};
@@ -1665,6 +1700,32 @@ gui_forms::DragEffect performed_drag_effect(NSDragOperation operation) noexcept 
     return gui_forms::DragEffect::none;
 }
 } // namespace
+
+namespace {
+// The named target the fail-fast boundary (call_failing_fast) calls for
+// GuiFormsLocaleObserver's native entry.
+void run_locale_observer_changed(GuiFormsLocaleObserver* object, NSNotification* notification) {
+    [object answerCurrentLocaleDidChange:notification];
+}
+} // namespace
+
+@implementation GuiFormsLocaleObserver
+- (void)currentLocaleDidChange:(NSNotification*)notification {
+    gui_forms::detail::call_failing_fast("macos.locale_observer.currentLocaleDidChange:",
+                                         &run_locale_observer_changed, self, notification);
+}
+
+- (void)answerCurrentLocaleDidChange:(NSNotification*)notification {
+    // The notification may be posted on another thread; the services
+    // publish on the main thread only, and are detached there at shutdown.
+    if (![NSThread isMainThread]) {
+        [self performSelectorOnMainThread:@selector(currentLocaleDidChange:) withObject:notification waitUntilDone:NO];
+        return;
+    }
+    AppKitHostServices* const services = self.services;
+    if (services != nullptr) (*services).report_host_locale();
+}
+@end
 
 @implementation GuiFormsDragSource
 - (NSDragOperation)draggingSession:(NSDraggingSession*)session

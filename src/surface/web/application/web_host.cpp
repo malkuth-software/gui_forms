@@ -7,12 +7,16 @@
 #include "../../../platform/library_files.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
+#include <vector>
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/threading.h>
@@ -171,6 +175,72 @@ std::filesystem::path offscreen_bundled_font_directory() {
     return directory;
 }
 
+namespace {
+
+#if defined(__EMSCRIPTEN__)
+// The lines of the page's locale answer (gf_web_js_locale), split at '\n'.
+std::vector<std::string> answer_lines(std::string_view answer) {
+    std::vector<std::string> lines;
+    std::size_t start = 0U;
+    while (start <= answer.size()) {
+        const std::size_t end = std::min(answer.find('\n', start), answer.size());
+        lines.emplace_back(answer.substr(start, end - start));
+        if (end == answer.size()) break;
+        start = end + 1U;
+    }
+    return lines;
+}
+
+// The comma-separated languages of the answer's first line.
+std::vector<std::string> answer_languages(std::string_view line) {
+    std::vector<std::string> languages;
+    std::size_t start = 0U;
+    while (start < line.size()) {
+        const std::size_t end = std::min(line.find(',', start), line.size());
+        if (end > start) languages.emplace_back(line.substr(start, end - start));
+        start = end + 1U;
+    }
+    return languages;
+}
+
+#endif
+
+// The browser's locale (navigator.languages and Intl): the languages, the
+// number separators, the region and the first day of the week. The browser
+// gives no date and time patterns or names a page can read whole, so those
+// keep the portable default. Empty when the page answers nothing or the
+// record is not valid_host_locale.
+std::optional<HostLocale> read_web_locale() {
+#if defined(__EMSCRIPTEN__)
+    std::array<char, 4096> buffer{};
+    const int written = gf_web_js_locale(buffer.data(), static_cast<int>(buffer.size()));
+    if (written <= 0 || static_cast<std::size_t>(written) >= buffer.size()) return std::nullopt;
+    const std::vector<std::string> lines =
+        answer_lines(std::string_view(buffer.data(), static_cast<std::size_t>(written)));
+    if (lines.empty()) return std::nullopt;
+    HostLocale record = portable_host_locale();
+    const std::vector<std::string> languages = answer_languages(lines[0]);
+    if (languages.empty()) return std::nullopt;
+    record.name = languages[0];
+    if (lines.size() > 2U && !lines[1].empty() && lines[1] != lines[2]) {
+        record.decimal_separator = lines[1];
+        record.group_separator = lines[2];
+    }
+    if (lines.size() > 3U) record.region = language_tag_region("und-" + lines[3]);
+    if (lines.size() > 4U && lines[4].size() == 1U && lines[4][0] >= '1' && lines[4][0] <= '7') {
+        // Intl counts Monday as 1 and Sunday as 7; HostWeekday counts Sunday as 0.
+        record.first_day_of_week = static_cast<HostWeekday>((lines[4][0] - '0') % 7);
+    }
+    set_host_languages(record, languages);
+    if (!valid_host_locale(record)) return std::nullopt;
+    return record;
+#else
+    return std::nullopt;
+#endif
+}
+
+} // namespace
+
 // What a page offers, and what it does not: no accessibility publication
 // yet, no frame capture, no sound cues, no clipboard images, no tray, no
 // window backdrops beyond the layer's alpha, and no window state reports.
@@ -194,6 +264,15 @@ HostCapabilities web_capabilities() {
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     capabilities.available = without_capability(capabilities.available,
                                                 high_integrity_compiled_out_capabilities);
+#else
+    // locale: the browser's languages and number conventions
+    // (read_web_locale); a high-integrity build reads none of the user's
+    // settings.
+    const std::optional<HostLocale> locale = read_web_locale();
+    if (locale.has_value()) {
+        capabilities.locale = *locale;
+        capabilities.available = capabilities.available | HostCapability::locale;
+    }
 #endif
     return capabilities;
 }

@@ -633,6 +633,12 @@ private:
     // seeds the window's application resources with the host's locale
     // unless the program set one or an earlier session seeded it.
     void install_host_locale(const HostLocale& locale);
+    // Called by HostSession when the host reports that the user changed
+    // their locale (HostServices::host_locale_changed): passes it to the
+    // window's application resources (ApplicationResources::
+    // note_host_locale), which take one change once whatever the number of
+    // windows reporting it.
+    void note_host_locale(const HostLocale& locale);
     void initialize_cursor_identity() noexcept;
     void invalidate_cursor_interaction(CursorError cause) noexcept;
     std::uint64_t cursor_window_id_{};

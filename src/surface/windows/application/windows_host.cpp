@@ -2507,16 +2507,22 @@ public:
             // and the compositor state when the setting is one it reads.
             // A regional settings change ("intl") refreshes the process's
             // capabilities, so windows opened later report the new locale.
+            // The windows already open hear of it through their services
+            // (report_host_locale), so a program following the host's
+            // locale lays out once in the new one.
             if (lparam != 0 && std::wcscmp(reinterpret_cast<const wchar_t*>(lparam), L"intl") == 0) {
                 refresh_windows_capabilities();
+                services_.report_host_locale();
             }
             report_input_settings();
             if (detail::windows_compositor_message(message, wparam, lparam)) report_compositor_state();
             break;
         case WM_INPUTLANGCHANGE:
             // The input language changed: the capabilities are read again
-            // for windows opened later; DefWindowProc passes it on.
+            // for windows opened later, and the open windows hear of a
+            // changed locale; DefWindowProc passes it on.
             refresh_windows_capabilities();
+            services_.report_host_locale();
             break;
         case WM_THEMECHANGED:
         case WM_DWMCOMPOSITIONCHANGED:

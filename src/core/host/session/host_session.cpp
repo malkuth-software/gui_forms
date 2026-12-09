@@ -297,6 +297,10 @@ HostSession::HostSession(Window& window,
         modal_observation_ = (*services_).modal_changed().subscribe(
             Delegate<const HostModalTransition&>::bind<
                 HostSession, &HostSession::observe_modal_transition>(*this));
+        // The user's locale as the host reports it later (a change in the
+        // platform's settings while the program runs).
+        locale_observation_ = (*services_).host_locale_changed().subscribe(
+            Delegate<const HostLocale&>::bind<HostSession, &HostSession::observe_host_locale>(*this));
     }
     // The host's keyboard-command defaults (owner decisions DK-30, G5-1, and
     // DK-44): they seed the window's bindings, shared with the application's
@@ -335,6 +339,14 @@ void HostSession::observe_modal_transition(
         // A modal window or dialog gives the pointer back (relative_pointer.hpp).
         static_cast<void>((*window).end_relative_pointer(RelativePointerEnd::modal));
     }
+}
+
+void HostSession::observe_host_locale(const HostLocale& locale) {
+    if (snapshot_.phase == HostLifecyclePhase::shutdown) return;
+    snapshot_.capabilities.locale = locale;
+    snapshot_.capabilities.available = snapshot_.capabilities.available | HostCapability::locale;
+    Window* const window = window_.get();
+    if (window != nullptr) (*window).note_host_locale(locale);
 }
 
 template <typename PayloadValue>
@@ -844,9 +856,11 @@ void HostSession::shutdown() noexcept {
         detail::call_failing_fast("host_session.cancel_frame_requests", &SurfaceRoot::cancel_frame_requests, root);
         (*window).shutdown_dispatcher();
         detail::SurfaceHostAccess::release_host_services(*window, services_);
+        locale_observation_.disconnect();
     } else {
         capture_observation_.disconnect();
         modal_observation_.disconnect();
+        locale_observation_.disconnect();
     }
     detail::forget_window_session(*this);
     set_phase(HostLifecyclePhase::shutdown);
@@ -858,6 +872,7 @@ void HostSession::end_without_window() noexcept {
     snapshot_.occluded = false;
     capture_observation_.disconnect();
     modal_observation_.disconnect();
+    locale_observation_.disconnect();
     snapshot_.phase = HostLifecyclePhase::shutdown;
 }
 
