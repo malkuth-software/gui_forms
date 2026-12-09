@@ -13,7 +13,7 @@
 #       compiler, the theme check, the stock icon generator, and the stx
 #       package's stx_fontpack and stx_svg_pack), which a cross build takes
 #       through GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake). Built with
-#       cmake/llvm22.cmake, without Skia, a host or the Gallery model.
+#       cmake/llvm.cmake, without Skia, a host or the Gallery model.
 #   sh gui_forms/tools/web_ci.sh web <emsdk-dir> <host-tools-dir> <build-dir>
 #       GUI.Forms' browser host: the Emscripten configure and the
 #       gui_forms_application target.
@@ -94,7 +94,7 @@ host-tools)
     # platform host, no Gallery model, no MCP; the toolchain and its
     # runtime as every native GUI.Forms build takes them.
     cmake -S "$source_dir" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_TOOLCHAIN_FILE="$source_dir/cmake/llvm22.cmake" \
+        -DCMAKE_TOOLCHAIN_FILE="$source_dir/cmake/llvm.cmake" \
         -DGUI_FORMS_ENABLE_SKIA=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF \
         -DGUI_FORMS_ENABLE_LINUX_HOST=OFF -DGUI_FORMS_BUILD_GALLERY_MODEL=OFF -DGUI_FORMS_MCP=OFF \
         -DGUI_FORMS_BUILD_FORM_COMPILER=ON

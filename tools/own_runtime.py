@@ -175,7 +175,7 @@ def lld_link_candidates(clang: Path) -> list[Path]:
     followed, Homebrew's lld@23 keg beside llvm@23 (<prefix>/opt/llvm@23/bin
     -> <prefix>/opt/lld@23/bin, and <prefix>/Cellar/llvm@23/<version>/bin ->
     <prefix>/opt/lld@23/bin; Homebrew ships lld as its own formula since
-    LLVM 22). PATH comes after these."""
+    LLVM 23). PATH comes after these."""
     bin_directory: Path = clang.parent
     real_bin: Path = clang.resolve().parent
     candidates: list[Path] = [bin_directory / 'lld-link', real_bin / 'lld-link',

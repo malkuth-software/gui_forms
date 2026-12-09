@@ -111,7 +111,7 @@ get_filename_component(_gf_llvm_bin "${_gf_clang}" DIRECTORY)
 # cross build); the GUI_FORMS_LLD_LINK environment variable; clang's own bin
 # directory (LLVM's own release archive on Windows CI, LLVM's own packages); Homebrew's
 # lld@23 keg beside llvm@23, where Homebrew keeps lld since it split it out of
-# llvm (LLVM 22); then PATH.
+# llvm (LLVM 23); then PATH.
 if(NOT _gf_lld_link AND DEFINED ENV{GUI_FORMS_LLD_LINK})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLD_LINK}" _gf_lld_link_given)
     if(NOT EXISTS "${_gf_lld_link_given}")
