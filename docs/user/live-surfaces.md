@@ -126,7 +126,9 @@ Per present tick, for each registered surface:
 4. **Copy.** A promised-opaque frame is drawn straight into the raster at
    its destination, limited to the rows and columns its damage covers. A
    frame not promised opaque adds its region to the window's damage and is
-   blended by retained paint.
+   blended by retained paint. So is a surface under a content effect
+   (`Control::set_content_effect` on its control or an ancestor), never
+   copied raw: retained paint draws it inside the effect's paint group.
 5. **Repaint what is above.** Where the new frame changed pixels beneath
    something drawn above it, that area is painted over it in the same tick.
 6. **Report.** The generation shown and the display timing go back to the
