@@ -16,9 +16,12 @@ target_include_directories(gui_forms_house_policy_check SYSTEM PRIVATE
 target_compile_definitions(gui_forms_house_policy_check PRIVATE
     ${LLVM_DEFINITIONS}
 )
+# LLVM's own Linux release archive (the pinned LLVM on Linux, template_harness
+# harness/linux_llvm.py) has no shared libLLVM: its libclang-cpp carries the
+# LLVM it uses, so the tool links libclang-cpp alone there.
 target_link_libraries(gui_forms_house_policy_check PRIVATE
     clang-cpp
-    LLVM
+    $<TARGET_NAME_IF_EXISTS:LLVM>
 )
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")

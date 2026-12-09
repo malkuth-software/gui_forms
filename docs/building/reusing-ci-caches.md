@@ -146,7 +146,7 @@ if it would upload identical bytes; a published asset is never replaced. A
 platform missing from a release has not been published; it has not passed.
 
 An archive holds `.ccache/` and `cache-manifest.json`; the macOS archive
-also holds `.build/toolchain/llvm-22.1.8-macos14/`. The manifest records the
+also holds `.build/toolchain/llvm-23.1.7-macos14/`. The manifest records the
 revision, compiler version text and binary SHA-256, launchers, runner and
 image version, layout, `ccache` settings and version, minimum OS, build
 options, SDK and runtime manifest on macOS, the toolchain record on
@@ -193,7 +193,7 @@ anything else compiles normally. Everything under the workspace
 (`CCACHE_BASEDIR`) hashes by its relative path, so the workspace may be
 anywhere; paths outside it (a Homebrew compiler's resource headers, the
 macOS SDK) must be the same on both machines. On macOS that makes CI's cache
-miss on any machine whose Homebrew `llvm@22` bottle or Xcode SDK differs
+miss on any machine whose Homebrew `llvm@23` bottle or Xcode SDK differs
 from the runner's (another macOS version builds another bottle); the
 restore step says so. Never loosen `ccache` checks to force hits,
 and run the tests (gui_forms_tests, against the test cache
@@ -201,7 +201,7 @@ and run the tests (gui_forms_tests, against the test cache
 
 ## Matching the toolchain
 
-**macOS.** Set `GUI_FORMS_LLVM_RUNTIME="$PWD/.build/toolchain/llvm-22.1.8-macos14"`
+**macOS.** Set `GUI_FORMS_LLVM_RUNTIME="$PWD/.build/toolchain/llvm-23.1.7-macos14"`
 and run `python3 gui_forms/tools/macos_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"`.
 It compares the three dylibs, their symlinks, the configured libc++ headers,
 the SDK version and the `clang++` binary with `runtime-manifest.json`, and
@@ -229,7 +229,7 @@ Copy all of it. The code depends on every row.
 
 | Must match | Why |
 |---|---|
-| LLVM 22.1.8 from the same package source; `CC=clang`, `CXX=clang++`, `OBJCXX=clang++`; `cmake/llvm22.cmake` on both sides | the content check hashes the binary; Windows `cc.exe` is another identity; a CMake cache keeps its old compiler, so use a fresh build tree |
+| LLVM 23.1.7 from the same package source; `CC=clang`, `CXX=clang++`, `OBJCXX=clang++`; `cmake/llvm.cmake` on both sides | the content check hashes the binary; Windows `cc.exe` is another identity; a CMake cache keeps its old compiler, so use a fresh build tree |
 | `gui_forms/` and `.build/native-<platform>/gui-forms/` under one root | hits rely on equal paths relative to `CCACHE_BASEDIR` |
 | `CCACHE_BASEDIR`, `CCACHE_DIR`, `CCACHE_COMPILERCHECK=content`, no sloppiness beyond `pch_defines,time_macros` | anything weaker reuses objects it should not |
 | all three launchers as environment variables | CMake takes each launcher from the environment variable of the same name for every language, and `cmake/Stx.cmake` passes the C and C++ launchers to the stx package's build |

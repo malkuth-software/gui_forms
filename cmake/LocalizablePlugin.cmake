@@ -7,14 +7,14 @@
 # its own programs with it (gui_forms_compile_with_localizable_plugin), and
 # installs it for the package's consumers (cmake/GUIFormsConfig.cmake.in).
 # On Linux that keeps the plugin on the distribution's libstdc++, which the
-# compiler it loads into links (apt.llvm.org's clang-22), while the toolkit
-# itself builds against libc++ 22 (cmake/llvm22.cmake).
+# compiler it loads into links (the pinned LLVM release archive's clang), while the toolkit
+# itself builds against libc++ 23 (cmake/llvm.cmake).
 #
-# The plugin needs only LLVM 22's and Clang 22's headers under
+# The plugin needs only LLVM 23's and Clang 23's headers under
 # GUI_FORMS_LLVM_ROOT (about 400 files, listed by tools/localizable_plugin/
 # header_closure.py) and, on Windows, the import libraries of the
-# libclang-cpp and libLLVM-22 DLLs the compiler loads; no CMake package
-# (Homebrew llvm@22; on Linux llvm-22-dev and libclang-22-dev). On Windows
+# libclang-cpp and libLLVM-23 DLLs the compiler loads; no CMake package
+# (Homebrew llvm@23; on Linux llvm-23-dev and libclang-23-dev). On Windows
 # the pinned LLVM release (template_harness harness/windows_toolchain.json)
 # keeps no LLVM headers and its clang.exe loads no shared LLVM, so the plugin
 # is skipped there. The
@@ -61,7 +61,7 @@ if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set(GUI_FORMS_CLANG_DRIVER_PREFIX "/clang:")
 endif()
 set(GUI_FORMS_LLVM_ROOT "" CACHE PATH
-    "The LLVM 22 prefix holding include/llvm and include/clang for the plugin (default: the compiler's ..)")
+    "The LLVM 23 prefix holding include/llvm and include/clang for the plugin (default: the compiler's ..)")
 
 # Configures and builds the plugin project in plugin_dir/build, then compiles
 # a probe unit with the result. Sets `result` in the caller to TRUE when the
@@ -274,9 +274,9 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
     string(JOIN "|" _gf_probe_key "${CMAKE_GENERATOR}" ${_gf_plugin_arguments})
     set(_gf_usable FALSE)
     set(_gf_reason "")
-    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 22
-       OR NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS 23)
-        set(_gf_reason "the compiler is not Clang 22")
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 23
+       OR NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS 24)
+        set(_gf_reason "the compiler is not Clang 23")
     elseif(NOT EXISTS "${_gf_llvm_root}/include/llvm/Config/llvm-config.h")
         set(_gf_reason "there is no llvm/Config/llvm-config.h in ${_gf_llvm_root}/include")
     elseif(GUI_FORMS_LOCALIZABLE_PLUGIN_PROBED STREQUAL _gf_probe_key AND EXISTS "${_gf_plugin_path}")
@@ -413,7 +413,7 @@ function(gui_forms_verify_effects target)
     string(JOIN ", " _gf_files ${_gf_SOURCES})
     if(MSVC AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         message(FATAL_ERROR "GUI.Forms effects in ${target} (${_gf_files}) must be compiled with clang-cl "
-                            "(LLVM 22), not cl.exe: only Clang can load the effect pass that bounds them. "
+                            "(LLVM 23), not cl.exe: only Clang can load the effect pass that bounds them. "
                             "Use the Visual Studio generator's ClangCL toolset (-T ClangCL) or set "
                             "CMAKE_CXX_COMPILER to clang-cl (docs/user/effect-verification.md).")
     endif()
@@ -430,7 +430,7 @@ function(gui_forms_verify_effects target)
     if(GUI_FORMS_EFFECT_VERIFY_REQUIRED)
         message(FATAL_ERROR "GUI.Forms effects in ${target} (${_gf_files}) cannot be verified: ${_gf_reason}, "
                             "and GUI_FORMS_EFFECT_VERIFY_REQUIRED is on (see localizable_plugin/probe.log in "
-                            "the build tree; on Debian and Ubuntu install llvm-22-dev and libclang-22-dev).")
+                            "the build tree; on Debian and Ubuntu install llvm-23-dev and libclang-23-dev).")
     endif()
     message(WARNING "GUI.Forms effects in ${target} (${_gf_files}) are unverified: ${_gf_reason}, so their "
                     "bounds are not checked. They run, labelled unverified and counted by the effect registry.")

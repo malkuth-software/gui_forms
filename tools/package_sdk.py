@@ -202,21 +202,23 @@ def network_inputs(root: Path) -> list[dict[str, Any]]:
          "sha256": SOURCE_SHA256,
          "note": "only to build the macOS 14 libc++ runtime once (GUI_FORMS_LLVM_RUNTIME)"},
         {"name": "patched-ld64-lld", "platforms": ["macos-arm64"],
-         "fetched_by": "template_harness harness/pinned_lld.py, from cmake/llvm22.cmake (the commit harness.lock pins)",
+         "fetched_by": "template_harness harness/pinned_lld.py, from cmake/llvm.cmake (the commit harness.lock pins)",
          "upstream": "the release harness/toolchain.lock [lld] names (malkuth-software/toolchain-cache, public)",
          "sha256": "harness/toolchain.lock [lld] sha256",
-         "note": "LLVM 22.1.8's ld64.lld with llvm/llvm-project PR #225055; downloaded once and cached"},
+         "note": "LLVM 23.1.7's ld64.lld with llvm/llvm-project PR #225055; downloaded once and cached"},
     ]
 
 
 PREBUILT_INPUTS: tuple[dict[str, Any], ...] = (
-    {"name": "llvm-22.1-toolchain",
+    {"name": "llvm-23.1-toolchain",
      "platforms": ["macos-arm64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64"],
-     "source": "macOS: Homebrew llvm@22; Linux: apt.llvm.org clang-22; Windows: LLVM's own "
-               "<x86_64|aarch64>-pc-windows-msvc 22.1.8 archive with CMake's, Ninja's and ccache's own "
+     "source": "macOS: our llvm-23.1.7-gf1-macos-arm64 package (template_harness harness/pinned_toolchain.py); "
+               "Linux: LLVM's own 23.1.7 release archive (template_harness harness/linux_llvm.py, sha256-pinned in "
+               "harness/toolchain.lock); Windows: LLVM's own "
+               "<x86_64|aarch64>-pc-windows-msvc 23.1.7 archive with CMake's, Ninja's and ccache's own "
                "releases, sha256-pinned in template_harness harness/windows_toolchain.json (the commit "
                "harness.lock pins)",
-     "note": "cmake/llvm22.cmake requires LLVM 22.1; CMake 3.25 or newer, Ninja, Git and Python 3.12 or "
+     "note": "cmake/llvm.cmake requires LLVM 23.1; CMake 3.25 or newer, Ninja, Git and Python 3.12 or "
              "newer are installed beside it"},
 )
 
@@ -367,7 +369,7 @@ def check_members(members: dict[str, Entry], version: str) -> dict[str, Any]:
         if is_build_output(inner):
             raise ValueError(f"{name} is a Git directory or build output")
     required: str
-    for required in ("CMakeLists.txt", BUILD_ENTRY, "cmake/llvm22.cmake", MANIFEST_NAME):
+    for required in ("CMakeLists.txt", BUILD_ENTRY, "cmake/llvm.cmake", MANIFEST_NAME):
         if top + required not in members:
             raise ValueError("the source SDK lacks " + required)
     record: dict[str, Any] = json.loads((members[top + MANIFEST_NAME].data or b"").decode("utf-8"))

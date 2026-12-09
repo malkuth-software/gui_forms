@@ -41,8 +41,8 @@ same rules and state checks, bounded against the declared
 Every rejection is a compiler error at the construct, followed by a note
 naming the effect.
 
-On CI, the Linux builds have Clang 22's development headers (`llvm-22-dev`
-and `libclang-22-dev`), build the plugin and verify every effect;
+On CI, the Linux builds have Clang 23's development headers (`llvm-23-dev`
+and `libclang-23-dev`), build the plugin and verify every effect;
 {src}`tools/ci_build.py` configures them with
 `GUI_FORMS_EFFECT_VERIFY_REQUIRED=ON`, so a plugin that cannot be built or
 loaded fails the configure instead of leaving the effects unverified. The
@@ -52,7 +52,7 @@ whether the pass must reject, accept or warn) run in `malkuth-software/gui_forms
 ## Visual Studio projects: clang-cl
 
 Only Clang can load the plugin, so an MSVC project compiles its effect
-sources with clang-cl (LLVM 22): the Visual Studio generator's ClangCL
+sources with clang-cl (LLVM 23): the Visual Studio generator's ClangCL
 toolset (`-T ClangCL`), or `CMAKE_CXX_COMPILER` set to `clang-cl`. The
 plugin's options then go behind `/clang:`, which
 {src}`cmake/LocalizablePlugin.cmake` adds.

@@ -25,7 +25,7 @@
 #     --gc-sections elsewhere, and ThinLTO: GUI_FORMS_LTO is off by default
 #     since 2026-11-29, so that the SDK carries plain machine code, and this
 #     configuration turns it on. Every platform links with lld of the pinned
-#     LLVM (cmake/llvm22.cmake, cmake/llvm22-windows-msvc.cmake), which reads
+#     LLVM (cmake/llvm.cmake, cmake/llvm-windows-msvc.cmake), which reads
 #     its bitcode, so it applies on macOS and Linux as well as Windows).
 #     A high-integrity program holds exactly what it reaches (owner,
 #     2026-11-16), and its symbols are the proof
@@ -154,14 +154,14 @@ foreach(_gf_high_integrity_record IN LISTS _gf_high_integrity_settings)
     endif()
 endforeach()
 # A pruned, one-module program needs a Release build (the pruning flags are
-# Release's) and a static C++ runtime (cmake/llvm22.cmake decides it).
+# Release's) and a static C++ runtime (cmake/llvm.cmake decides it).
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
     string(APPEND _gf_high_integrity_conflicts
            "\n  CMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}: needs Release (the linker pruning is Release's)")
 endif()
 if(DEFINED GUI_FORMS_STATIC_CXX_RUNTIME AND NOT GUI_FORMS_STATIC_CXX_RUNTIME)
     string(APPEND _gf_high_integrity_conflicts
-           "\n  GUI_FORMS_STATIC_CXX_RUNTIME=OFF: needs the C++ runtime linked statically (cmake/llvm22.cmake)")
+           "\n  GUI_FORMS_STATIC_CXX_RUNTIME=OFF: needs the C++ runtime linked statically (cmake/llvm.cmake)")
 endif()
 if(NOT _gf_high_integrity_conflicts STREQUAL "")
     message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY=ON contradicts these settings:"

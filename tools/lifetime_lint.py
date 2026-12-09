@@ -4,7 +4,7 @@
 Stage 1 of the borrow sanitizer plan (notes planning/borrow_sanitizer/,
 owner ruling 2026-11-11: report-only first, then gating). Configures a
 build tree of its own, as tools/ci_build.py configures the plain tree
-(Release, cmake/llvm22.cmake, the Gallery model and tests on), with CXXFLAGS and
+(Release, cmake/llvm.cmake, the Gallery model and tests on), with CXXFLAGS and
 OBJCXXFLAGS set to the lint flags (CMake folds them into the toolchain
 file's flags at the first configure), builds everything with `ninja -k 0`,
 and reports the lifetime findings, deduplicated by file, line, column and
@@ -22,7 +22,7 @@ is .build/native-<host>-<arch>/gui-forms-lifetime-lint beside the plain
 tree. The full build output stays in <tree>/lifetime-lint-build.log and the
 table in <tree>/lifetime-lint-findings.json (or --json).
 
-The analysis in LLVM 22 is intra-procedural and covers stack lifetimes
+The analysis in LLVM 23 is intra-procedural and covers stack lifetimes
 (returned addresses of locals, use after scope). It does not model a member
 call as invalidating a view (a span used after the vector's push_back is
 not reported); the checked borrow types (gui_forms/borrow/borrowed_view/borrowed_view.hpp,
@@ -50,7 +50,7 @@ WARNING: re.Pattern[str] = re.compile(r'^([^:\s][^:]*):(\d+):(\d+): warning: (.*
 
 # The findings of the cp28 run (2026-11-11) that are not defects, by file,
 # message and the shape of the flagged line. All six are one false positive
-# of the LLVM 22 analysis: a pointer or reference taken through a local
+# of the LLVM 23 analysis: a pointer or reference taken through a local
 # std::unique_ptr (get() or *), after which the unique_ptr moves into a
 # container that owns the pointee from then on. The analysis treats the
 # result as a borrow of the local unique_ptr object, not of its heap

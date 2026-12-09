@@ -39,7 +39,7 @@ repositories=${OPTIONAL_REWRITE_REPOS:-"gui_forms gui_forms_tests gui_forms_devk
 out=${OPTIONAL_REWRITE_OUT:-$workspace/.optional-rewrite}
 mkdir -p "$out"
 
-llvm_prefix=${GUI_FORMS_D15_LLVM:-/opt/homebrew/opt/llvm@22}
+llvm_prefix=${GUI_FORMS_D15_LLVM:-/opt/homebrew/opt/llvm@23}
 tool=${GUI_FORMS_D15_TOOL:-$workspace/gui_forms/.build/d15-rewrite/gui_forms_d15_rewrite}
 resource_directory=$("$llvm_prefix/bin/clang" -print-resource-dir)
 if [ ! -x "$tool" ]; then

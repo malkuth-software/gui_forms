@@ -323,7 +323,7 @@ elseif(GUI_FORMS_WINDOWS_MSVC_TARGET)
         find_program(GUI_FORMS_LLVM_LIB NAMES llvm-lib HINTS "${_gf_abi_compiler_dir}" REQUIRED)
     endif()
     # The machine: arm64 on windows-arm64 (CMAKE_SYSTEM_PROCESSOR ARM64, which
-    # cmake/llvm22-windows-msvc.cmake sets), else x64.
+    # cmake/llvm-windows-msvc.cmake sets), else x64.
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|aarch64)$")
         set(_gf_abi_lib_machine arm64)
     else()

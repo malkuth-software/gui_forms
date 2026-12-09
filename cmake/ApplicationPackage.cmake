@@ -30,7 +30,7 @@
 # Application library) with Apple's libtool on macOS and llvm-ar's MRI mode
 # elsewhere (cmake/MergeArchives.cmake). A macOS build with link-time
 # optimisation (GUI_FORMS_LTO) merges with llvm-ar too: its archives hold
-# LLVM 22 bitcode, whose symbols Apple's libtool reads through Xcode's
+# LLVM 23 bitcode, whose symbols Apple's libtool reads through Xcode's
 # libLTO, an older LLVM, and ld64.lld needs them in the archive's index.
 if(NOT TARGET gui_forms_application OR EMSCRIPTEN)
     return()
@@ -71,7 +71,7 @@ if(_gf_package_libtool)
     set(_gf_package_merge_kind libtool)
 else()
     get_filename_component(_gf_package_compiler_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
-    find_program(GUI_FORMS_ARCHIVE_MERGER NAMES llvm-ar llvm-ar-22 HINTS "${_gf_package_compiler_dir}")
+    find_program(GUI_FORMS_ARCHIVE_MERGER NAMES llvm-ar llvm-ar-23 HINTS "${_gf_package_compiler_dir}")
     # Without llvm-ar (Alpine's clang package carries none), the toolchain's
     # own archiver: GNU ar reads the same MRI script (-M).
     if(NOT GUI_FORMS_ARCHIVE_MERGER AND CMAKE_AR)

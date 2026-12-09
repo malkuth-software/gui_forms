@@ -15,7 +15,7 @@ build_directory=$1
 stage=$2
 shift 2
 
-llvm_prefix=${GUI_FORMS_D15_LLVM:-/opt/homebrew/opt/llvm@22}
+llvm_prefix=${GUI_FORMS_D15_LLVM:-/opt/homebrew/opt/llvm@23}
 tool=${GUI_FORMS_D15_TOOL:-$gui_forms_root/.build/d15-rewrite/gui_forms_d15_rewrite}
 resource_directory=$("$llvm_prefix/bin/clang" -print-resource-dir)
 

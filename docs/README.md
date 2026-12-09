@@ -237,4 +237,4 @@ The API reference pages use those contracts' remarks and member summaries.
 `python3 tools/api_reference.py --check --build <build tree>` compares the
 committed inventory byte for byte with a fresh dump, compiled with the include
 directories that build tree records; the dump differs between compiler builds, so the
-check runs locally with LLVM 22.1.8, not on CI runners.
+check runs locally with LLVM 23.1.7, not on CI runners.

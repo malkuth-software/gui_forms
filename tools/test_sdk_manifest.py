@@ -18,7 +18,7 @@ REVISION: str = 'a' * 40
 
 def cache_manifest(platform: str, revision: str = REVISION) -> dict[str, object]:
     result: dict[str, object] = {'schema': 2, 'platform': platform, 'revision': revision,
-                                 'compiler_version': '22.1.8', 'compiler_sha256': 'c' * 64}
+                                 'compiler_version': '23.1.7', 'compiler_sha256': 'c' * 64}
     return result
 
 
@@ -29,7 +29,7 @@ ENVIRONMENT: dict[str, str] = {'CCACHE_COMPILERCHECK': 'content', 'CCACHE_SLOPPI
 class RecordTests(unittest.TestCase):
     def test_a_record_carries_the_compiler_environment_and_components(self) -> None:
         record: dict[str, object] = sdk_manifest.platform_record('linux-x64', cache_manifest('linux-x64'), ENVIRONMENT)
-        self.assertEqual(record['compiler_version'], '22.1.8')
+        self.assertEqual(record['compiler_version'], '23.1.7')
         self.assertEqual(record['compiler_sha256'], 'c' * 64)
         self.assertEqual(record['environment'], {'CCACHE_COMPILERCHECK': 'content',
                                                  'CCACHE_SLOPPINESS': 'pch_defines,time_macros', 'LANG': 'C.UTF-8',
@@ -76,7 +76,7 @@ class AssembleTests(unittest.TestCase):
         platforms: object = manifest['platforms']
         assert isinstance(platforms, dict)
         self.assertEqual(sorted(platforms), sorted(sdk_manifest.PLATFORMS))
-        self.assertEqual(platforms['linux-x64']['compiler_version'], '22.1.8')
+        self.assertEqual(platforms['linux-x64']['compiler_version'], '23.1.7')
         self.assertNotIn('revision', platforms['linux-x64'])
 
     def test_a_missing_platform_is_refused(self) -> None:

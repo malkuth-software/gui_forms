@@ -116,20 +116,20 @@ OWN_RUNTIME_SETTINGS: tuple[str, ...] = ('GUI_FORMS_OWN_RUNTIME_SOURCE', 'GUI_FO
 def toolchain_options(source: Path) -> list[str]:
     """The toolchain file and its settings for this host.
 
-    Linux and macOS: cmake/llvm22.cmake. Windows: x86_64-pc-windows-msvc or
-    aarch64-pc-windows-msvc (GUI_FORMS_WINDOWS_ARCH, windows_arch) with STXlib's runtime (cmake/llvm22-windows-msvc.cmake with
+    Linux and macOS: cmake/llvm.cmake. Windows: x86_64-pc-windows-msvc or
+    aarch64-pc-windows-msvc (GUI_FORMS_WINDOWS_ARCH, windows_arch) with STXlib's runtime (cmake/llvm-windows-msvc.cmake with
     GUI_FORMS_MSVC_RUNTIME=OWN; owner, 2026-11-24: no MinGW, Visual C++
     tools or Windows SDK), whose three locations tools/own_runtime.py build
     prints and sets in the environment. CI (GITHUB_ACTIONS) also writes a
     link map beside every image, which own_runtime.py evidence reads.
     """
     if platform.system() != 'Windows':
-        return ['-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm22.cmake')]
+        return ['-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm.cmake')]
     missing: list[str] = [name for name in OWN_RUNTIME_SETTINGS if not os.environ.get(name)]
     if missing:
         raise RuntimeError('the Windows build links STXlib\'s own runtime: run tools/own_runtime.py build and '
                            'set ' + ', '.join(missing))
-    options: list[str] = ['-DCMAKE_TOOLCHAIN_FILE=' + (source / 'cmake/llvm22-windows-msvc.cmake').as_posix(),
+    options: list[str] = ['-DCMAKE_TOOLCHAIN_FILE=' + (source / 'cmake/llvm-windows-msvc.cmake').as_posix(),
                           '-DGUI_FORMS_MSVC_RUNTIME=OWN', '-DGUI_FORMS_WINDOWS_ARCH=' + windows_arch()]
     name: str
     for name in OWN_RUNTIME_SETTINGS:

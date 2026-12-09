@@ -118,7 +118,7 @@ jobs:
         if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
         run: |
           python3 -B -m unittest discover -s tools -p test_harness_shims.py
-          # The pinned, patched macOS linker's wiring (cmake/llvm22.cmake, the SDK, CI).
+          # The pinned, patched macOS linker's wiring (cmake/llvm.cmake, the SDK, CI).
           python3 -B -m unittest discover -s tools -p test_pinned_macos_linker.py
           # The macOS 15 SDK pin's wiring (the harness's rule, the SDK, CI's Xcode).
           python3 -B -m unittest discover -s tools -p test_pinned_macos_sdk.py
@@ -399,7 +399,7 @@ jobs:
   # on. Sanitizer jobs do not run on a checkpoint pull request (owner,
   # 2026-12-06: they run on their own pull request or elsewhere, never on
   # the merge-stacked one).
-  # Clang 22 against libc++ 22, as every Linux job (cmake/llvm22.cmake).
+  # Clang 23 against libc++ 23, as every Linux job (cmake/llvm.cmake).
   thread-sanitizer:
     name: Thread sanitizer (Linux, TSan)
     needs: house-style
@@ -442,9 +442,28 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
+      # The pinned LLVM (harness/linux_llvm.py), trimmed to what builds read, from
+      # actions/cache keyed on the archive's sha256 and the trim recipe: a job
+      # downloads the 1.2 GB archive only on a miss, and install reuses a hit
+      # only when its tree digest checks.
+      - name: Key the pinned LLVM cache
+        id: linux-llvm-key
+        run: |
+          echo "HARNESS_TOOLCHAIN_CACHE=$RUNNER_TEMP/linux-llvm" >> "$GITHUB_ENV"
+          python3 template_harness/harness/linux_llvm.py cache-key --cache "$RUNNER_TEMP/linux-llvm" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-llvm
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - name: Install Linux dependencies
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/cache/save@v4
+        if: steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - name: Configure compiler cache
         run: |
           {
@@ -521,8 +540,8 @@ jobs:
   # run_sanitizers; one planned at 1.0). Pull requests, pushes, merge groups
   # and the schedule skip this job, and it is not a required check. The gate
   # is the local sanitized run of every test at checkpoint fold time.
-  # Like every Linux job it builds with Clang 22 against libc++ 22 and
-  # libc++abi (cmake/llvm22.cmake; tools/install_linux_ci_packages.sh
+  # Like every Linux job it builds with Clang 23 against libc++ 23 and
+  # libc++abi (cmake/llvm.cmake; tools/install_linux_ci_packages.sh
   # installs them).
   sanitizers:
     name: Sanitizers (Linux, ASan + UBSan + LSan)
@@ -578,9 +597,28 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
+      # The pinned LLVM (harness/linux_llvm.py), trimmed to what builds read, from
+      # actions/cache keyed on the archive's sha256 and the trim recipe: a job
+      # downloads the 1.2 GB archive only on a miss, and install reuses a hit
+      # only when its tree digest checks.
+      - name: Key the pinned LLVM cache
+        id: linux-llvm-key
+        run: |
+          echo "HARNESS_TOOLCHAIN_CACHE=$RUNNER_TEMP/linux-llvm" >> "$GITHUB_ENV"
+          python3 template_harness/harness/linux_llvm.py cache-key --cache "$RUNNER_TEMP/linux-llvm" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-llvm
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - name: Install Linux dependencies
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/cache/save@v4
+        if: steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - uses: actions/cache/save@v4
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && steps.linux-packages.outputs.cache-hit != 'true'
         with:
@@ -660,7 +698,7 @@ jobs:
         id: compiler
         run: python template_harness/harness/compiler_identity.py
       # Linux links the harness's static position-independent C++ runtime
-      # (cmake/llvm22.cmake refuses a configure without it), cached under the
+      # (cmake/llvm.cmake refuses a configure without it), cached under the
       # native jobs' key.
       - name: Select the Linux runtime prefix
         id: linux-runtime
@@ -833,9 +871,28 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
+      # The pinned LLVM (harness/linux_llvm.py), trimmed to what builds read, from
+      # actions/cache keyed on the archive's sha256 and the trim recipe: a job
+      # downloads the 1.2 GB archive only on a miss, and install reuses a hit
+      # only when its tree digest checks.
+      - name: Key the pinned LLVM cache
+        id: linux-llvm-key
+        run: |
+          echo "HARNESS_TOOLCHAIN_CACHE=$RUNNER_TEMP/linux-llvm" >> "$GITHUB_ENV"
+          python3 template_harness/harness/linux_llvm.py cache-key --cache "$RUNNER_TEMP/linux-llvm" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-llvm
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - name: Install Linux dependencies
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/cache/save@v4
+        if: steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - name: Identify and verify LLVM release compiler
         id: compiler
         run: python template_harness/harness/compiler_identity.py
@@ -879,7 +936,7 @@ jobs:
         id: stx-package
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-linux-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-linux-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       - name: Compile this shard of the build-time tools' objects
         # A slow shard stops here and still packs what it compiled; a job
         # timeout would cancel the packing too.
@@ -989,7 +1046,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # LLVM 22's clang-tidy and development packages (the STXC passes'
+      # LLVM 23's clang-tidy and development packages (the STXC passes'
       # stxc_rewrite), from the build job's package cache.
       - name: Name the Linux package cache
         id: linux-image
@@ -1003,9 +1060,28 @@ jobs:
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
             linux-debs-v1-toolkit-${{ runner.arch }}-
+      # The pinned LLVM (harness/linux_llvm.py), trimmed to what builds read, from
+      # actions/cache keyed on the archive's sha256 and the trim recipe: a job
+      # downloads the 1.2 GB archive only on a miss, and install reuses a hit
+      # only when its tree digest checks.
+      - name: Key the pinned LLVM cache
+        id: linux-llvm-key
+        run: |
+          echo "HARNESS_TOOLCHAIN_CACHE=$RUNNER_TEMP/linux-llvm" >> "$GITHUB_ENV"
+          python3 template_harness/harness/linux_llvm.py cache-key --cache "$RUNNER_TEMP/linux-llvm" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-llvm
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - name: Install Linux dependencies
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/cache/save@v4
+        if: steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
       - uses: actions/download-artifact@v4
         with:
           name: gui-forms-gates-tree-linux-x64
@@ -1183,7 +1259,7 @@ jobs:
   # The native job (stage (b)): the same native-platform.yml as every other
   # platform, on GitHub's windows-11-arm runner, the test gate. The harness
   # restores the arm64 tools it pins (template_harness harness/
-  # windows_toolchain.json: LLVM's own aarch64-pc-windows-msvc 22.1.8 release
+  # windows_toolchain.json: LLVM's own aarch64-pc-windows-msvc 23.1.7 release
   # and the arm64 CMake, Ninja and ccache, all sha256-pinned), so everything
   # runs natively. Its test cache feeds gui_forms_tests' windows-arm64 rows.
   native-windows-arm64:
@@ -1316,7 +1392,7 @@ jobs:
         id: stx-package
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-windows-arm64-cross-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-windows-arm64-cross-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       - name: Cross-compile the toolkit for aarch64-pc-windows-msvc
         env:
           GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
@@ -1404,13 +1480,34 @@ jobs:
         with:
           python-version: '3.12'
       # The toolchain steps of release.yml's deployment job, macOS only.
+      # Our own LLVM package (harness/pinned_toolchain.py: llvm-23.1.7-gf1-macos-arm64 from
+      # malkuth-software/toolchain-cache, pinned by SHA-256 in harness/toolchain.lock),
+      # from actions/cache keyed on its SHA-256: fetched only on a miss.
+      - name: Key the pinned toolchain cache
+        id: pinned-toolchain-key
+        run: python3 "template_harness/harness/pinned_toolchain.py" cache-key --host macos-arm64 --cache "$RUNNER_TEMP/pinned-toolchain" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: pinned-toolchain
+        if: steps.pinned-toolchain-key.outputs.key != ''
+        with:
+          path: ${{ steps.pinned-toolchain-key.outputs.path }}
+          key: ${{ steps.pinned-toolchain-key.outputs.key }}
       - name: Install macOS dependencies
         env:
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
           HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
-          brew install cmake ninja ccache llvm@22
-          echo "$(brew --prefix llvm@22)/bin" >> "$GITHUB_PATH"
+          brew install cmake ninja ccache zstd
+          prefix=$(python3 "template_harness/harness/pinned_toolchain.py" path --host macos-arm64 --cache "$RUNNER_TEMP/pinned-toolchain")
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+          # Upstream clang finds no SDK by itself (Homebrew's had a config file for it);
+          # CMake builds that name one (llvm.cmake: the newest 15.x) override this.
+          echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
+      - uses: actions/cache/save@v4
+        if: steps.pinned-toolchain-key.outputs.key != '' && steps.pinned-toolchain.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        with:
+          path: ${{ steps.pinned-toolchain-key.outputs.path }}
+          key: ${{ steps.pinned-toolchain-key.outputs.key }}
       - name: Identify and verify LLVM release compiler
         id: compiler
         run: python gui_forms/tools/compiler_identity.py
@@ -1430,7 +1527,7 @@ jobs:
         id: deployment-stx-package
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
           lookup-only: true
       - name: Decide whether the deployment cache is cold
         id: cold
@@ -1464,11 +1561,11 @@ jobs:
         run: python3 template_harness/harness/pinned_lld.py path
       - name: Select macOS 14 runtime prefix
         if: steps.cold.outputs.cold == 'true'
-        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-22.1.8-macos14" >> "$GITHUB_ENV"
+        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-23.1.7-macos14" >> "$GITHUB_ENV"
       - uses: actions/cache/restore@v4
         if: steps.cold.outputs.cold == 'true'
         with:
-          path: .build/toolchain/llvm-22.1.8-macos14
+          path: .build/toolchain/llvm-23.1.7-macos14
           key: gui-runtimes-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
       # The pinned release when template_harness pins one, else a build
       # (tools/install_macos_runtime.sh).
@@ -1501,7 +1598,7 @@ jobs:
         if: steps.cold.outputs.cold == 'true'
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       - name: Configure the deployment tree
         if: steps.cold.outputs.cold == 'true'
         run: bash gui_forms/tools/configure_deployment.sh MACOS
@@ -1611,7 +1708,7 @@ jobs:
         id: deployment-stx-package
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-windows-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-windows-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
           lookup-only: true
       - name: Decide whether the deployment cache is cold
         id: cold
@@ -1659,7 +1756,7 @@ jobs:
         if: steps.cold.outputs.cold == 'true'
         with:
           path: .ci/own-runtime
-          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake') }}
+          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake') }}
       - name: Build STXlib's own runtime and libc++ for the Windows target
         if: steps.cold.outputs.cold == 'true'
         run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
@@ -1668,7 +1765,7 @@ jobs:
         if: steps.cold.outputs.cold == 'true'
         with:
           path: .ci/stx-package
-          key: gui-stx-package-v1-windows-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          key: gui-stx-package-v1-windows-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       - name: Configure the deployment tree
         if: steps.cold.outputs.cold == 'true'
         run: bash gui_forms/tools/configure_deployment.sh WINDOWS

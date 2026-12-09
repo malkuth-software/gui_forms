@@ -593,7 +593,7 @@ public:
         const std::vector<std::string> sources = {source_};
         clang::tooling::ClangTool tool(*database_, sources, std::make_shared<clang::PCHContainerOperations>(),
                                        llvm::vfs::createPhysicalFileSystem());
-        // Clang 22's ClangTool has no setRestoreWorkingDir: it restores nothing to set.
+        // Clang 23's ClangTool has no setRestoreWorkingDir: it restores nothing to set.
         const clang::tooling::ArgumentsAdjuster precompiled_headers_removed(&without_precompiled_headers);
         tool.appendArgumentsAdjuster(precompiled_headers_removed);
         CountingDiagnostics diagnostics;

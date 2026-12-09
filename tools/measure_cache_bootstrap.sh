@@ -42,7 +42,7 @@
 #
 # Environment: JOBS (default 6); GUI_FORMS_URL (default
 # https://github.com/malkuth-software/gui_forms) and POCKET_REFERENCE_URL;
-# on macOS clang 22.1.8 from Homebrew's llvm@22 is put first on PATH. The
+# on macOS clang 23.1.7 from Homebrew's llvm@23 is put first on PATH. The
 # cold, seeded and app scenarios take the macOS runtime from CI's newest
 # published cache archive (downloaded once into ROOT/downloads), so their
 # objects are comparable with each other; the newcomer scenario restores or
@@ -71,7 +71,7 @@ pocket_reference_url=${POCKET_REFERENCE_URL:-https://github.com/malkuth-software
 case "$(uname -s)" in
   Darwin)
     platform=macos-arm64
-    PATH="$(brew --prefix llvm@22)/bin:$PATH"
+    PATH="$(brew --prefix llvm@23)/bin:$PATH"
     SDKROOT=$(xcrun --show-sdk-path)
     export SDKROOT
     ;;
@@ -202,7 +202,7 @@ case "$scenario" in
         cp -R "$2/.ccache" "$workspace/.ccache"
       fi
       measured "$name" "$workspace" sh -c "cmake -S app -B .build/app -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_TOOLCHAIN_FILE=$workspace/gui_forms/cmake/llvm22.cmake \
+        -DCMAKE_TOOLCHAIN_FILE=$workspace/gui_forms/cmake/llvm.cmake \
         -DPOCKET_REFERENCE_TOOLKIT_SOURCE_DIR=$workspace/gui_forms \
         && cmake --build .build/app --target pocket-reference --parallel $jobs"
     else
@@ -211,7 +211,7 @@ case "$scenario" in
       echo "$name sdk-archive bytes=$(wc -c < "$archive")"
       rm -rf "$workspace/sdk" && mkdir "$workspace/sdk" && tar -xzf "$archive" -C "$workspace/sdk"
       measured "$name" "$workspace" sh -c "cmake -S app -B .build/app -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_TOOLCHAIN_FILE=$workspace/gui_forms/cmake/llvm22.cmake \
+        -DCMAKE_TOOLCHAIN_FILE=$workspace/gui_forms/cmake/llvm.cmake \
         -DCMAKE_PREFIX_PATH=$workspace/sdk/gui-forms-sdk -DPOCKET_REFERENCE_DOCS=$workspace/gui_forms \
         && cmake --build .build/app --target pocket-reference --parallel $jobs"
     fi

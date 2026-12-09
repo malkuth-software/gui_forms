@@ -6,7 +6,7 @@ Compiles the plugin's sources with CLANG++ against the headers under
 PREFIX/include (syntax only, with a dependency file) and prints every LLVM
 and Clang header they include, relative to PREFIX/include, then one line of
 counts and bytes per top-level directory. On Windows the plugin also links
-the import libraries PREFIX/lib/libclang-cpp.dll.a and libLLVM-22.dll.a,
+the import libraries PREFIX/lib/libclang-cpp.dll.a and libLLVM-23.dll.a,
 which are listed too. With --copy, those files are copied to DEST at the
 same relative paths, making a minimal LLVM prefix the plugin builds against
 (tools/localizable_plugin/CMakeLists.txt, GUI_FORMS_LLVM_ROOT).
@@ -27,7 +27,7 @@ from pathlib import Path
 HERE: Path = Path(__file__).resolve().parent
 SOURCES: tuple[str, ...] = ('localizable_plugin.cpp', 'effect_pass.cpp', 'cast_pass.cpp')
 TOPS: tuple[str, ...] = ('llvm', 'llvm-c', 'clang', 'clang-c')
-WINDOWS_LIBRARIES: tuple[str, ...] = ('lib/libclang-cpp.dll.a', 'lib/libLLVM-22.dll.a')
+WINDOWS_LIBRARIES: tuple[str, ...] = ('lib/libclang-cpp.dll.a', 'lib/libLLVM-23.dll.a')
 
 
 def dependency_paths(depfile: Path) -> list[str]:
@@ -77,8 +77,8 @@ def closure(clang: str, include: Path) -> list[str]:
 
 def main() -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--clang', required=True, help='the Clang 22 C++ compiler')
-    parser.add_argument('--root', type=Path, required=True, help='the LLVM 22 prefix')
+    parser.add_argument('--clang', required=True, help='the Clang 23 C++ compiler')
+    parser.add_argument('--root', type=Path, required=True, help='the LLVM 23 prefix')
     parser.add_argument('--copy', type=Path, help='copy the files to this new prefix')
     args: argparse.Namespace = parser.parse_args()
     include: Path = args.root / 'include'

@@ -4,17 +4,17 @@
 GUI.Forms ships Windows on x86_64-pc-windows-msvc and, since the owner's
 ruling of 2026-12-05 (the windows-arm64 study), aarch64-pc-windows-msvc,
 with STXlib's runtime
-(cmake/llvm22-windows-msvc-own.cmake; owner, 2026-11-24: no MinGW, no
+(cmake/llvm-windows-msvc-own.cmake; owner, 2026-11-24: no MinGW, no
 Visual C++ tools, no Windows SDK). Only the compiler binaries come from the
-pinned LLVM 22.1.8 toolchain (CI: LLVM's own Windows release archive, which
+pinned LLVM 23.1.7 toolchain (CI: LLVM's own Windows release archive, which
 template_harness harness/windows_toolchain.json pins); every header and library comes from what this tool builds:
 
   build     fetches STXlib at the commit stx pins (stx's stxlib.lock at the
-            commit gui_forms' stx.lock names) and the LLVM 22.1.8 source
+            commit gui_forms' stx.lock names) and the LLVM 23.1.7 source
             (sha256-pinned), builds static libc++ with STXlib's
             tools/windows_libcxx/build_libcxx.sh, and builds STXlib's
             src/hosted/windows/own_runtime project with cmake/
-            llvm22-windows-msvc.cmake into <out>/own-runtime. A stamp of
+            llvm-windows-msvc.cmake into <out>/own-runtime. A stamp of
             the inputs skips a build whose inputs match (CI restores <out>
             from a cache). --arch x64 or arm64 picks the target (default:
             GUI_FORMS_WINDOWS_ARCH, else HARNESS_WINDOWS_ARCH, else x64); the
@@ -39,8 +39,8 @@ template_harness harness/windows_toolchain.json pins); every header and library 
 On a host other than Windows the build is a cross build (CMAKE_SYSTEM_NAME
 Windows through wrapper toolchain files), for checking the target on a Mac.
 The wrappers name clang and clang++ from PATH and lld-link as cache entries
-(GUI_FORMS_LLD_LINK, else beside clang, else Homebrew's lld@22 keg, else
-PATH), so the cross build needs nothing but llvm@22 on PATH.
+(GUI_FORMS_LLD_LINK, else beside clang, else Homebrew's lld@23 keg, else
+PATH), so the cross build needs nothing but llvm@23 on PATH.
 """
 from __future__ import annotations
 
@@ -60,15 +60,15 @@ import tomllib
 import urllib.request
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-LLVM_VERSION: str = '22.1.8'
+LLVM_VERSION: str = '23.1.7'
 LLVM_SOURCE_URL: str = (f'https://github.com/llvm/llvm-project/releases/download/llvmorg-{LLVM_VERSION}/'
                         f'llvm-project-{LLVM_VERSION}.src.tar.xz')
-LLVM_SOURCE_SHA256: str = '922f1817a0df7b1489272d18134ee0087a8b068828f87ac63b9861b1a9965888'
+LLVM_SOURCE_SHA256: str = 'dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c'
 # The parts of the LLVM source a runtimes build of libc++ reads.
 LLVM_SOURCE_PARTS: tuple[str, ...] = ('runtimes/', 'libcxx/', 'libcxxabi/', 'libc/', 'cmake/', 'llvm/cmake/',
                                       'llvm/utils/', 'third-party/')
 # Files whose content decides the result, beside the two pins.
-STAMP_INPUTS: tuple[str, ...] = ('cmake/llvm22-windows-msvc.cmake', 'cmake/llvm22-windows-msvc-own.cmake',
+STAMP_INPUTS: tuple[str, ...] = ('cmake/llvm-windows-msvc.cmake', 'cmake/llvm-windows-msvc-own.cmake',
                                  'tools/own_runtime.py')
 # The Windows targets (owner, 2026-12-05): architecture -> (triple, CMAKE_SYSTEM_PROCESSOR).
 ARCHES: dict[str, tuple[str, str]] = {'x64': ('x86_64-pc-windows-msvc', 'AMD64'),
@@ -170,18 +170,18 @@ def fetch_llvm_source(work: Path) -> Path:
 
 def lld_link_candidates(clang: Path) -> list[Path]:
     """Where lld-link may be, in the toolchain files' order
-    (cmake/llvm22-windows-msvc.cmake, STXlib's tools/windows_libcxx/
+    (cmake/llvm-windows-msvc.cmake, STXlib's tools/windows_libcxx/
     toolchain.cmake): clang's bin directory, the same after its links are
-    followed, Homebrew's lld@22 keg beside llvm@22 (<prefix>/opt/llvm@22/bin
-    -> <prefix>/opt/lld@22/bin, and <prefix>/Cellar/llvm@22/<version>/bin ->
-    <prefix>/opt/lld@22/bin; Homebrew ships lld as its own formula since
+    followed, Homebrew's lld@23 keg beside llvm@23 (<prefix>/opt/llvm@23/bin
+    -> <prefix>/opt/lld@23/bin, and <prefix>/Cellar/llvm@23/<version>/bin ->
+    <prefix>/opt/lld@23/bin; Homebrew ships lld as its own formula since
     LLVM 22). PATH comes after these."""
     bin_directory: Path = clang.parent
     real_bin: Path = clang.resolve().parent
     candidates: list[Path] = [bin_directory / 'lld-link', real_bin / 'lld-link',
-                              bin_directory.parent.parent / 'lld@22/bin/lld-link']
+                              bin_directory.parent.parent / 'lld@23/bin/lld-link']
     if len(real_bin.parents) >= 4:
-        candidates.append(real_bin.parents[3] / 'opt/lld@22/bin/lld-link')
+        candidates.append(real_bin.parents[3] / 'opt/lld@23/bin/lld-link')
     return candidates
 
 
@@ -212,7 +212,7 @@ def windows_tools() -> dict[str, Path]:
 
 
 # The cache names each toolchain file gives its tools: GUI.Forms'
-# cmake/llvm22-windows-msvc.cmake (_gf) and STXlib's tools/windows_libcxx/
+# cmake/llvm-windows-msvc.cmake (_gf) and STXlib's tools/windows_libcxx/
 # toolchain.cmake (_stx).
 TOOL_ENTRIES: dict[str, tuple[str, str]] = {'clang': ('clang', 'LLVM C driver'),
                                             'clang++': ('clangxx', 'LLVM C++ driver'),
@@ -266,7 +266,7 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int, arch: st
 
 def build_own_runtime(stxlib: Path, libcxx: Path, out: Path, arch: str = 'x64') -> Path:
     tree: Path = out / 'own-runtime'
-    toolchain: Path = ROOT / 'cmake/llvm22-windows-msvc.cmake'
+    toolchain: Path = ROOT / 'cmake/llvm-windows-msvc.cmake'
     if platform.system() != 'Windows':
         toolchain = cross_toolchain(out / 'gui-forms-cross.cmake', toolchain, '_gf', arch=arch)
     shutil.rmtree(tree, ignore_errors=True)
@@ -402,7 +402,7 @@ def check_link_maps(tree: Path) -> list[str]:
 def check_link_commands(tree: Path) -> list[str]:
     """Problems in the tree's link commands (ninja -t commands).
 
-    With -nostdlib and /NODEFAULTLIB (cmake/llvm22-windows-msvc-own.cmake) a
+    With -nostdlib and /NODEFAULTLIB (cmake/llvm-windows-msvc-own.cmake) a
     link reads only what its command names, so the commands are the complete
     list of libraries: none may lie in a forbidden folder, and the links must
     name the own runtime's C library (ucrtbase.lib) and libc++ (libc++.lib).

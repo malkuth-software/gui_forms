@@ -49,7 +49,7 @@ template_harness, checked out beside this repository at the commit
   with `clang -ast-dump=json` and validates the reviewed contracts in
   `docs/reference/contracts/`. Without options it rewrites the inventory;
   `--check` fails on a stale inventory or an invalid contract. The dump
-  depends on the compiler build, so run it with LLVM 22.1.8 (`--clang`).
+  depends on the compiler build, so run it with LLVM 23.1.7 (`--clang`).
   The headers compile with the include directories a configured build tree
   records (`--build`): gui_forms_core's and its public dependencies', which
   CMake writes to `api_reference_include_directories.txt` in that tree.
@@ -165,7 +165,7 @@ with the change that needs it.
   ABI rules and the recorded baselines (`--mode blocking` fails on any
   break), `probe` writes or checks the layout probe, `exports` checks a built
   library's exports and `coverage` requires every slot to be called. It
-  parses with clang, so pass `--clang` with LLVM 22.1.8. gui_forms_tests
+  parses with clang, so pass `--clang` with LLVM 23.1.7. gui_forms_tests
   runs the blocking check (`gui_forms_abi_audit`).
   `python3 -B tools/abi_audit.py check --clang /path/to/clang --mode blocking`
 
@@ -441,7 +441,7 @@ removes `const` and writes through the result at once, fails the compile.
 `tools/ci_build.py`
 : Builds the toolkit exactly as the native CI job does: builds or reuses
   the stx package (the CPU renderer, the stx libraries and STXlib),
-  configures with `cmake/llvm22.cmake` for the test cache, builds the whole
+  configures with `cmake/llvm.cmake` for the test cache, builds the whole
   tree, installs into a scratch SDK, checks its notices (and on Windows its
   DLLs' imports), and builds and runs `examples/reference/` against it. It
   runs no test of the library: `--test-cache <dir>` packs the test cache
@@ -573,9 +573,9 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   `python tools/windows_toolchain.py restore`
 
 `tools/own_runtime.py`
-: Builds the Windows own runtime that `cmake/llvm22-windows-msvc.cmake` with
+: Builds the Windows own runtime that `cmake/llvm-windows-msvc.cmake` with
   `GUI_FORMS_MSVC_RUNTIME=OWN` links. It fetches STXlib at the commit stx
-  pins and the LLVM 22.1.8 source (sha256-pinned), then builds static libc++
+  pins and the LLVM 23.1.7 source (sha256-pinned), then builds static libc++
   (`_LIBCPP_NO_VCRUNTIME`) with STXlib's `tools/windows_libcxx/build_libcxx.sh`
   and STXlib's `src/hosted/windows/own_runtime` project. A stamp skips a
   build whose inputs match; on macOS it cross builds. `evidence` proves a
@@ -667,8 +667,8 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   `python3 -B tools/profile_cache.py --tests-checkout ../gui_forms_tests --jobs 4`
 
 `tools/linux_vm/`
-: A Lima definition for an Alpine aarch64 (musl) guest with Clang 22 and
-  libc++ 22 (with LLVM's unwinder and compiler-rt), Xvfb and Weston, for building and graphically testing the Linux host. It covers
+: A Lima definition for an Alpine aarch64 (musl) guest with Clang 23 and
+  libc++ 23 (with LLVM's unwinder and compiler-rt), Xvfb and Weston, for building and graphically testing the Linux host. It covers
   aarch64 musl only; CI's Ubuntu jobs cover glibc and x86-64.
   `limactl create --name=gui-forms-linux tools/linux_vm/gui-forms-linux.yaml`
 

@@ -1,6 +1,6 @@
 # d15_rewrite: the typed D15 rewriter
 
-A Clang 22.1.8 LibTooling tool that carries out the D15 vocabulary stages over
+A Clang 23.1.7 LibTooling tool that carries out the D15 vocabulary stages over
 a `compile_commands.json`, with full type information, instead of hand or
 regex passes:
 
@@ -264,9 +264,9 @@ All commands run from the integration checkout, through `m4ws integration`
 ```sh
 m4ws integration cmake -S tools/d15_rewrite -B .build/d15-rewrite -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm@22/bin/clang++ \
-    -DLLVM_DIR=/opt/homebrew/opt/llvm@22/lib/cmake/llvm \
-    -DClang_DIR=/opt/homebrew/opt/llvm@22/lib/cmake/clang
+    -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm@23/bin/clang++ \
+    -DLLVM_DIR=/opt/homebrew/opt/llvm@23/lib/cmake/llvm \
+    -DClang_DIR=/opt/homebrew/opt/llvm@23/lib/cmake/clang
 m4ws integration cmake --build .build/d15-rewrite
 ```
 
@@ -280,7 +280,7 @@ the build tree's stx package (`find .build -path '*/stx/include/stxlib' -type d`
 m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
     --tool .build/d15-rewrite/gui_forms_d15_rewrite \
     --stxlib-include "$(dirname "$(find .build/native-macos-arm64 -path "*/stx/include/stxlib" -type d | head -n 1)")" \
-    --extra-arg=-resource-dir=$(/opt/homebrew/opt/llvm@22/bin/clang -print-resource-dir) \
+    --extra-arg=-resource-dir=$(/opt/homebrew/opt/llvm@23/bin/clang -print-resource-dir) \
     --extra-arg=-isysroot$(xcrun --show-sdk-path) --compile-results'
 ```
 
@@ -306,12 +306,12 @@ the same checkout mounted in the guest:
 ```sh
 limactl shell gui-forms-linux -- sh -c 'cd <checkout> && python3 -B tools/ci_build.py && \
     cmake -S . -B .build/native-linux-arm64/gui-forms -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && \
-    cmake -S tools/d15_rewrite -B .build/d15-rewrite-linux -G Ninja -DLLVM_DIR=/usr/lib/llvm22/lib/cmake/llvm \
-        -DClang_DIR=/usr/lib/llvm22/lib/cmake/clang && cmake --build .build/d15-rewrite-linux'
+    cmake -S tools/d15_rewrite -B .build/d15-rewrite-linux -G Ninja -DLLVM_DIR=/usr/lib/llvm23/lib/cmake/llvm \
+        -DClang_DIR=/usr/lib/llvm23/lib/cmake/clang && cmake --build .build/d15-rewrite-linux'
 ```
 
 (in the guest, pass `GUI_FORMS_D15_TOOL=.build/d15-rewrite-linux/gui_forms_d15_rewrite`
-and `GUI_FORMS_D15_LLVM=/usr/lib/llvm22` to `run_stage.sh`).
+and `GUI_FORMS_D15_LLVM=/usr/lib/llvm23` to `run_stage.sh`).
 
 Includes the rewrite adds go in the file's leading include block (the
 lines before the first that is neither blank, a comment nor a
@@ -437,5 +437,5 @@ They cover the D15 V1 queue entry's miss list:
 - A rewrite can change overload resolution where a plain and an Optional
   overload both exist; those declarations are refused (`would collide`), but a
   call through a template or a function pointer is not seen.
-- The tool is written against Clang 22 (no `ElaboratedType`); it refuses to
+- The tool is written against Clang 23 (no `ElaboratedType`); it refuses to
   configure with another major version.

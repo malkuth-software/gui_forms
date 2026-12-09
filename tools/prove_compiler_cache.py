@@ -65,7 +65,7 @@ def build(root: Path, cache: Path, name: str, jobs: int,
         command: list[str] = [
             'cmake', '-S', str(source), '-B', str(output), '-G', 'Ninja',
             '-DCMAKE_BUILD_TYPE=Release', '-DGUI_FORMS_ENABLE_SKIA=OFF',
-            '-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm22.cmake'),
+            '-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm.cmake'),
             '-DGUI_FORMS_ENABLE_MACOS_HOST=OFF',
             '-DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF',
             '-DGUI_FORMS_ENABLE_LINUX_HOST=OFF',

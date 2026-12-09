@@ -31,9 +31,9 @@ Make an app with the devkit and build it once, as
 describes. Its build fetches the prebuilt SDK to `<app>/.sdk/gui-forms-sdk`,
 a prefix holding `include/gui_forms/`, the libraries, `lib/cmake/GUIForms/`
 and `share/GUIForms/fonts/` (the font licences), and the toolchain file every
-consumer is configured with is `<app>/.devkit/harness/harness/cmake/llvm22.cmake`
+consumer is configured with is `<app>/.devkit/harness/harness/cmake/llvm.cmake`
 (on Windows, the `CMAKE_TOOLCHAIN_FILE` the build environment names).
-Below, `/path/to/sdk` and `/path/to/llvm22.cmake` stand for those two paths.
+Below, `/path/to/sdk` and `/path/to/llvm.cmake` stand for those two paths.
 Load the app's build environment (`. <app>/.ci/local-build-env.sh`) in the
 shell you build from. Simpler still: put this tutorial's files in that app
 and let its `build.py` build them.
@@ -334,7 +334,7 @@ Configure with the SDK's prefix and the same toolchain file, then build:
 ```sh
 cmake -S notes -B notes/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_PREFIX_PATH=/path/to/sdk \
-    -DCMAKE_TOOLCHAIN_FILE=/path/to/llvm22.cmake
+    -DCMAKE_TOOLCHAIN_FILE=/path/to/llvm.cmake
 cmake --build notes/build
 ```
 

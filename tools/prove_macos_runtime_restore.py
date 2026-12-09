@@ -26,7 +26,7 @@ def main() -> None:
     executable: Path = args.executable.resolve()
     with tempfile.TemporaryDirectory(prefix='gui-forms-runtime-restore-') as directory:
         scratch: Path = Path(directory).resolve()
-        payload: str = '.build/toolchain/llvm-22.1.8-macos14'
+        payload: str = '.build/toolchain/llvm-23.1.7-macos14'
         subprocess.run(['tar', '-xzf', str(archive), '-C', str(scratch), payload], check=True)
         restored: Path = scratch / payload
         verify(restored)
@@ -40,7 +40,7 @@ def main() -> None:
         # loads no library of ours.
         copied: Path = scratch / executable.name
         shutil.copy2(executable, copied)
-        # A program that links the runtime's static archives (cmake/llvm22.cmake,
+        # A program that links the runtime's static archives (cmake/llvm.cmake,
         # GUI_FORMS_STATIC_CXX_RUNTIME) loads none of the dylibs and has no
         # runtime search path to change: then the proof is that it runs without
         # them, and none may be loaded from elsewhere.

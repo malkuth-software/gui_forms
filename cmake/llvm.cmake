@@ -1,4 +1,4 @@
-# Pass to the provider AND consumer: -DCMAKE_TOOLCHAIN_FILE=.../llvm22.cmake.
+# Pass to the provider AND consumer: -DCMAKE_TOOLCHAIN_FILE=.../llvm.cmake.
 # CC/CXX names intentionally match ccache's content-checked compiler identity.
 find_program(_gf_clang NAMES clang REQUIRED)
 find_program(_gf_clangxx NAMES clang++ REQUIRED)
@@ -7,7 +7,7 @@ set(CMAKE_CXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM C++ driver")
 set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ driver")
 
 # The linker is LLVM's lld from the compiler's own release, as on Windows
-# (lld-link, cmake/llvm22-windows-msvc.cmake; owner, 2026-11-29: "lets pin
+# (lld-link, cmake/llvm-windows-msvc.cmake; owner, 2026-11-29: "lets pin
 # lld"): ld64.lld on macOS, ld.lld on Linux. It is named by path, never
 # looked up on PATH: -fuse-ld=lld tells the driver the linker is lld (on
 # macOS the driver then passes -platform_version with the deployment target
@@ -15,29 +15,29 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # over any -fuse-ld a later flag adds. The program keeps its own name
 # (ld64.lld, ld.lld), never its link target, since lld picks its flavour by
 # that name. CMAKE_LINKER_TYPE (CMake 3.29 and later) says LLD too.
-# llvm22-check-linker.cmake, run after project() (CMAKE_PROJECT_INCLUDE,
+# llvm-check-linker.cmake, run after project() (CMAKE_PROJECT_INCLUDE,
 # below, and GUI.Forms' CMakeLists.txt), refuses a configure whose links
 # would run any other linker.
 #
 # On Linux, ld.lld is looked for beside clang, also through clang's symbolic
-# link (apt.llvm.org's lld-22 in /usr/lib/llvm-22/bin, Alpine's lld22 in
-# /usr/lib/llvm22/bin); GUI_FORMS_LLD (cache or environment) names another,
+# link (the pinned release archive's ld.lld in /usr/lib/llvm-23/bin, Alpine's lld23 in
+# /usr/lib/llvm23/bin); GUI_FORMS_LLD (cache or environment) names another,
 # whose release must be clang's, and so does the harness's HARNESS_LLD in the
 # environment when GUI_FORMS_LLD is not given (the harness's toolchain file
 # reads that name).
 #
 # On macOS it is the patched ld64.lld template_harness pins in
-# harness/toolchain.lock (LLVM 22.1.8 with llvm/llvm-project PR #225055,
+# harness/toolchain.lock (LLVM 23.1.7 with llvm/llvm-project PR #225055,
 # against duplicate __unwind_info entries that abort exceptions;
-# template_harness docs/patched-linker.md), never Homebrew's lld@22. The
+# template_harness docs/patched-linker.md), never Homebrew's lld@23. The
 # harness's pinned_lld.py downloads it once from its public release, checks
 # its SHA-256 and caches it; any failure stops the configure. It is found
 # beside this file in an installed SDK (pinned_lld/, copied from the harness
 # at install), else in the template_harness checkout beside this one
 # (<workspace>/template_harness, as tools/harness_link.py finds it).
 # This is the default on every macOS configure and needs no environment
-# variable (the pinned release is lld-22.1.8-gf1, whose --version prints
-# "gf1 LLD 22.1.8": the release check below reads the "LLD <release>" after
+# variable (the pinned release is lld-23.1.7-gf1, whose --version prints
+# "gf1 LLD 23.1.7": the release check below reads the "LLD <release>" after
 # any vendor). GUI_FORMS_LLD and HARNESS_LLD in the environment are refused
 # on macOS, so a stale setting cannot look as if it chose the linker; a
 # GUI_FORMS_LLD in the cache is replaced by the pinned path. A local build
@@ -46,7 +46,7 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # accepts it with a warning.
 #
 # Link maps: lld-link's /lldmap on Windows (GUI_FORMS_LINK_MAP,
-# cmake/llvm22-windows-msvc-own.cmake); here the same evidence is
+# cmake/llvm-windows-msvc-own.cmake); here the same evidence is
 # -Wl,-Map=<file> for ld.lld and -Wl,-map,<file> for ld64.lld.
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     set(_gf_lld_name ld64.lld)
@@ -120,7 +120,7 @@ if(NOT GUI_FORMS_LLD)
                  NO_CACHE)
     if(NOT _gf_lld_found)
         message(FATAL_ERROR "No ${_gf_lld_name} beside ${_gf_clang}: GUI.Forms links with lld from the compiler's "
-                            "LLVM release (Debian and Ubuntu: lld-22 from apt.llvm.org; Alpine: lld22), or set "
+                            "LLVM release (Linux: ld.lld in the release archive template_harness linux_llvm.py installs; Alpine: lld23), or set "
                             "GUI_FORMS_LLD to it")
     endif()
     get_filename_component(GUI_FORMS_LLD "${_gf_lld_found}" ABSOLUTE)
@@ -146,37 +146,37 @@ if(NOT _gf_in_try_compile)
                             "own LLVM release. ${_gf_lld_version_text}${_gf_lld_version_error}")
     endif()
 endif()
-set(GUI_FORMS_LLD "${GUI_FORMS_LLD}" CACHE FILEPATH "lld of the compiler's LLVM release (cmake/llvm22.cmake)" FORCE)
-set(CMAKE_LINKER "${GUI_FORMS_LLD}" CACHE FILEPATH "LLVM linker (cmake/llvm22.cmake)" FORCE)
+set(GUI_FORMS_LLD "${GUI_FORMS_LLD}" CACHE FILEPATH "lld of the compiler's LLVM release (cmake/llvm.cmake)" FORCE)
+set(CMAKE_LINKER "${GUI_FORMS_LLD}" CACHE FILEPATH "LLVM linker (cmake/llvm.cmake)" FORCE)
 if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
     set(CMAKE_LINKER_TYPE LLD)
 endif()
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES GUI_FORMS_LLD)
 set(_gf_use_lld "-fuse-ld=lld \"--ld-path=${GUI_FORMS_LLD}\"")
 if(NOT DEFINED CMAKE_PROJECT_INCLUDE)
-    set(CMAKE_PROJECT_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/llvm22-check-linker.cmake")
+    set(CMAKE_PROJECT_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/llvm-check-linker.cmake")
 endif()
 
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     # The macOS SDK is pinned to 15 (owner ruling, 2026-12-04): the newest SDK
     # (26 on a current Xcode) gives programs the macOS 26 window design. The
     # rule is template_harness's, not a copy of it: its
-    # harness/cmake/llvm22-macos-sdk.cmake takes the newest MacOSX15.x.sdk in
+    # harness/cmake/llvm-macos-sdk.cmake takes the newest MacOSX15.x.sdk in
     # the Command Line Tools' SDKs folder or the selected Xcode's (xcode-select
     # -p, which DEVELOPER_DIR overrides) and stops when there is none, never
     # falling back. HARNESS_MACOS_SDK (cache or environment) names another SDK
     # folder deliberately. The module is found as pinned_lld.py is: beside this
     # file in an installed SDK (harness/, copied at install), else in the
     # template_harness checkout beside this one. The minimum OS stays 14.0.
-    set(_gf_sdk_module "${CMAKE_CURRENT_LIST_DIR}/harness/llvm22-macos-sdk.cmake")
+    set(_gf_sdk_module "${CMAKE_CURRENT_LIST_DIR}/harness/llvm-macos-sdk.cmake")
     if(NOT EXISTS "${_gf_sdk_module}")
         cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _gf_sdk_checkout)
         cmake_path(GET _gf_sdk_checkout PARENT_PATH _gf_sdk_workspace)
-        set(_gf_sdk_module "${_gf_sdk_workspace}/template_harness/harness/cmake/llvm22-macos-sdk.cmake")
+        set(_gf_sdk_module "${_gf_sdk_workspace}/template_harness/harness/cmake/llvm-macos-sdk.cmake")
     endif()
     if(NOT EXISTS "${_gf_sdk_module}")
         message(FATAL_ERROR "GUI.Forms builds macOS against the macOS 15 SDK by template_harness's rule and found no "
-                            "harness/cmake/llvm22-macos-sdk.cmake: put template_harness beside this checkout at a "
+                            "harness/cmake/llvm-macos-sdk.cmake: put template_harness beside this checkout at a "
                             "commit with it (`python3 template_harness/harness/lock.py --lock gui_forms/harness.lock "
                             "checkout template_harness`)")
     endif()
@@ -197,16 +197,16 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     # CoreText, OpenGL, liblzma), so they are looked up again. A harness
     # locked before it had the pin sets the sysroot alone.
     if(COMMAND harness_macos_sdk_pin)
-        harness_macos_sdk_pin("${_gf_sdk}" "macOS SDK (cmake/llvm22.cmake: macOS 15 unless HARNESS_MACOS_SDK)")
+        harness_macos_sdk_pin("${_gf_sdk}" "macOS SDK (cmake/llvm.cmake: macOS 15 unless HARNESS_MACOS_SDK)")
     else()
         set(CMAKE_OSX_SYSROOT "${_gf_sdk}" CACHE PATH
-            "macOS SDK (cmake/llvm22.cmake: macOS 15 unless HARNESS_MACOS_SDK)" FORCE)
+            "macOS SDK (cmake/llvm.cmake: macOS 15 unless HARNESS_MACOS_SDK)" FORCE)
     endif()
     list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES HARNESS_MACOS_SDK)
     set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Supported Apple architecture")
     set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Minimum supported macOS")
     if(NOT DEFINED ENV{GUI_FORMS_LLVM_RUNTIME})
-        message(FATAL_ERROR "Set GUI_FORMS_LLVM_RUNTIME to the LLVM 22.1.8 macOS 14 runtime prefix")
+        message(FATAL_ERROR "Set GUI_FORMS_LLVM_RUNTIME to the LLVM 23.1.7 macOS 14 runtime prefix")
     endif()
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLVM_RUNTIME}" _gf_runtime)
     # No -stdlib=libc++ when compiling: -nostdinc++ and the runtime's -isystem
@@ -232,23 +232,23 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
         set(CMAKE_CXX_STANDARD_LIBRARIES_INIT
             "\"${_gf_runtime}/lib/libc++.a\" \"${_gf_runtime}/lib/libc++abi.a\" \"${_gf_runtime}/lib/libunwind.a\"")
         set(CMAKE_OBJCXX_STANDARD_LIBRARIES_INIT "${CMAKE_CXX_STANDARD_LIBRARIES_INIT}")
-        set(GUI_FORMS_STATIC_CXX_RUNTIME ON CACHE BOOL "The C++ runtime is linked statically (cmake/llvm22.cmake)" FORCE)
+        set(GUI_FORMS_STATIC_CXX_RUNTIME ON CACHE BOOL "The C++ runtime is linked statically (cmake/llvm.cmake)" FORCE)
     else()
         set(_gf_link "${_gf_use_lld} -Wl,-adhoc_codesign -L\"${_gf_runtime}/lib\" -Wl,-rpath,\"${_gf_runtime}/lib\" -lunwind")
-        set(GUI_FORMS_STATIC_CXX_RUNTIME OFF CACHE BOOL "The C++ runtime is linked statically (cmake/llvm22.cmake)" FORCE)
+        set(GUI_FORMS_STATIC_CXX_RUNTIME OFF CACHE BOOL "The C++ runtime is linked statically (cmake/llvm.cmake)" FORCE)
     endif()
     set(CMAKE_EXE_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "${_gf_link}")
 elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-    # Linux builds against LLVM's libc++ 22 and libc++abi, as macOS and
+    # Linux builds against LLVM's libc++ 23 and libc++abi, as macOS and
     # Windows do (owner decision, 2026-11-15), and links them statically,
     # with LLVM's unwinder: a shipped program depends on no C++ runtime
     # library (2026-11-15). The runtime is the harness's own on every Linux,
     # glibc or musl: template_harness's build_linux_runtimes.py builds
-    # libc++, libc++abi and libunwind from the pinned LLVM 22.1.8 as
+    # libc++, libc++abi and libunwind from the pinned LLVM 23.1.7 as
     # position-independent, hermetic static archives into the prefix named by
-    # GUI_FORMS_LLVM_RUNTIME (.build/toolchain/llvm-22.1.8-linux-<arch>-<libc>).
+    # GUI_FORMS_LLVM_RUNTIME (.build/toolchain/llvm-23.1.7-linux-<arch>-<libc>).
     # Position independence lets gui_forms_abi, a shared library, carry it
     # (Alpine's own libc++abi.a is not PIC); hidden visibility keeps it from
     # exporting the runtime's symbols. A distribution's archives are refused:
@@ -262,7 +262,7 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     # the driver from adding a shared libunwind beside the archive; musl is
     # recognised by its dynamic loader.
     if(NOT DEFINED ENV{GUI_FORMS_LLVM_RUNTIME})
-        message(FATAL_ERROR "Set GUI_FORMS_LLVM_RUNTIME to the LLVM 22.1.8 Linux runtime prefix "
+        message(FATAL_ERROR "Set GUI_FORMS_LLVM_RUNTIME to the LLVM 23.1.7 Linux runtime prefix "
                             "(template_harness/harness/build_linux_runtimes.py)")
     endif()
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLVM_RUNTIME}" _gf_runtime)
@@ -289,7 +289,7 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_CXX_STANDARD_LIBRARIES_INIT "${_gf_runtime_archives}")
-    set(GUI_FORMS_STATIC_CXX_RUNTIME ON CACHE BOOL "The C++ runtime is linked statically (cmake/llvm22.cmake)" FORCE)
+    set(GUI_FORMS_STATIC_CXX_RUNTIME ON CACHE BOOL "The C++ runtime is linked statically (cmake/llvm.cmake)" FORCE)
     # A -DCMAKE_<...>_FLAGS on the command line replaces the _INIT value
     # (template_harness sanitizer_options passes the sanitizer flags that way
     # on Linux), which would silently select libstdc++ or the distribution's
@@ -298,7 +298,7 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     # configure that first sees it: compile flags until they name -nostdinc++,
     # link flags until they name -nostdlib++, and the standard libraries
     # until they name libc++abi.a. CMakeLists.txt then refuses any tree whose
-    # C++ library is not libc++ 22.
+    # C++ library is not libc++ 23.
     foreach(_gf_variable CMAKE_CXX_FLAGS CMAKE_EXE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS
             CMAKE_MODULE_LINKER_FLAGS CMAKE_CXX_STANDARD_LIBRARIES)
         if(_gf_variable STREQUAL "CMAKE_CXX_FLAGS")
@@ -310,7 +310,7 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
                 string(REPLACE "-stdlib=libc++" "" _gf_stripped "$CACHE{CMAKE_CXX_FLAGS}")
                 string(STRIP "${_gf_stripped}" _gf_stripped)
                 set(CMAKE_CXX_FLAGS "${_gf_stripped}" CACHE STRING
-                    "Flags with the Linux C++ library (cmake/llvm22.cmake)" FORCE)
+                    "Flags with the Linux C++ library (cmake/llvm.cmake)" FORCE)
             endif()
         elseif(_gf_variable STREQUAL "CMAKE_CXX_STANDARD_LIBRARIES")
             set(_gf_added "${_gf_runtime_archives}")
@@ -321,20 +321,20 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         endif()
         if(DEFINED CACHE{${_gf_variable}} AND NOT "$CACHE{${_gf_variable}}" MATCHES "${_gf_marker}")
             set(${_gf_variable} "$CACHE{${_gf_variable}} ${_gf_added}" CACHE STRING
-                "Flags with the Linux C++ library (cmake/llvm22.cmake)" FORCE)
+                "Flags with the Linux C++ library (cmake/llvm.cmake)" FORCE)
         endif()
     endforeach()
 endif()
 # The same for lld: a link variable given on the command line (or cached
 # by a tree configured before lld was pinned) gets the lld flags appended
-# once, until it names --ld-path. llvm22-check-linker.cmake refuses a tree
+# once, until it names --ld-path. llvm-check-linker.cmake refuses a tree
 # whose --ld-path names another program.
 #
 # A --ld-path naming a program that is not on this machine is another
 # machine's path for the pinned linker (settings carried from a CI workspace,
 # gui_forms_tests#12: /Users/runner/work/gui_forms/... on gui_forms_tests'
 # runner): it is replaced by the linker found here, by identity, above. An
-# existing program stays, for llvm22-check-linker.cmake to accept (same
+# existing program stays, for llvm-check-linker.cmake to accept (same
 # program) or refuse.
 foreach(_gf_variable CMAKE_EXE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS CMAKE_MODULE_LINKER_FLAGS)
     if(NOT DEFINED CACHE{${_gf_variable}})
@@ -343,7 +343,7 @@ foreach(_gf_variable CMAKE_EXE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS CMAKE_MODU
     set(_gf_lld_flags "$CACHE{${_gf_variable}}")
     if(NOT _gf_lld_flags MATCHES "--ld-path=")
         set(${_gf_variable} "${_gf_lld_flags} ${_gf_use_lld}" CACHE STRING
-            "Flags with the pinned lld (cmake/llvm22.cmake)" FORCE)
+            "Flags with the pinned lld (cmake/llvm.cmake)" FORCE)
         continue()
     endif()
     string(REGEX MATCHALL "--ld-path=[^\" ]+" _gf_lld_named "${_gf_lld_flags}")
@@ -360,6 +360,6 @@ foreach(_gf_variable CMAKE_EXE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS CMAKE_MODU
         endif()
     endforeach()
     if(_gf_lld_stale)
-        set(${_gf_variable} "${_gf_lld_flags}" CACHE STRING "Flags with the pinned lld (cmake/llvm22.cmake)" FORCE)
+        set(${_gf_variable} "${_gf_lld_flags}" CACHE STRING "Flags with the pinned lld (cmake/llvm.cmake)" FORCE)
     endif()
 endforeach()

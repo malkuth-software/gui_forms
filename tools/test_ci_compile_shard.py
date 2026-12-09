@@ -178,7 +178,7 @@ class DeploymentShardWiringTests(unittest.TestCase):
         setting: str
         for setting in ('CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros,locale',
                         'CCACHE_MAXSIZE=500M', 'run: python gui_forms/tools/compiler_identity.py',
-                        'brew install cmake ninja ccache llvm@22'):
+                        'brew install cmake ninja ccache llvm@23'):
             self.assertIn(setting, self.shards)
             self.assertIn(setting, self.deployment)
 

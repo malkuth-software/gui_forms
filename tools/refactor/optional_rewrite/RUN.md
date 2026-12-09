@@ -88,14 +88,14 @@ exists.
 ```sh
 cd $W/gui_forms
 cmake -S tools/d15_rewrite -B .build/d15-rewrite -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm@22/bin/clang++ \
-    -DLLVM_DIR=/opt/homebrew/opt/llvm@22/lib/cmake/llvm -DClang_DIR=/opt/homebrew/opt/llvm@22/lib/cmake/clang
+    -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm@23/bin/clang++ \
+    -DLLVM_DIR=/opt/homebrew/opt/llvm@23/lib/cmake/llvm -DClang_DIR=/opt/homebrew/opt/llvm@23/lib/cmake/clang
 cmake --build .build/d15-rewrite
 STX=$(dirname "$(find .build/native-macos-arm64 -path '*/stx/include/stxlib' -type d | head -n 1)")
 for fixtures in tools/d15_rewrite/tests/fixtures tools/refactor/optional_rewrite/tests/fixtures; do
     python3 -B tools/d15_rewrite/tests/run_fixtures.py --fixtures $fixtures \
         --tool .build/d15-rewrite/gui_forms_d15_rewrite --stxlib-include "$STX" \
-        --extra-arg=-resource-dir=$(/opt/homebrew/opt/llvm@22/bin/clang -print-resource-dir) \
+        --extra-arg=-resource-dir=$(/opt/homebrew/opt/llvm@23/bin/clang -print-resource-dir) \
         --extra-arg=-isysroot$(xcrun --show-sdk-path) --compile-results
 done
 ```

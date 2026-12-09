@@ -47,7 +47,7 @@ def check_windows_sdk_imports(sdk: Path) -> None:
     """Fail when a DLL or program under `sdk` imports a compiler runtime DLL.
 
     Every Windows binary links libc++ and STXlib's runtime statically
-    (cmake/llvm22-windows-msvc-own.cmake), so a DLL or program imports
+    (cmake/llvm-windows-msvc-own.cmake), so a DLL or program imports
     Windows system DLLs, ucrtbase.dll and GUI.Forms' own DLLs only; the
     forbidden names (Microsoft, GCC and LLVM runtimes, the api-ms-win-crt
     forwarders) are package_notices.py's. CMake's and meson's own probes
@@ -206,7 +206,7 @@ def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     the plain Linux x64 tree in CI, once per run. One host suffices for
     cert-err58-cpp, cert-err33-c and bugprone-exception-escape, which read
     each unit's own text; the
-    tidy is LLVM 22's, beside the compiler (clang-tidy-22 in the Linux
+    tidy is LLVM 23's, beside the compiler (clang-tidy-23 in the Linux
     toolkit packages)."""
     wanted: bool = (host == 'linux' and not sanitize and platform_label == 'linux-x64'
                     and os.environ.get('GITHUB_ACTIONS') == 'true')
@@ -216,7 +216,7 @@ def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
 def stxc_passes_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     """Whether this build runs the STXC sweeping passes' clang gates
     (tools/stxc_passes, audit D1 and D2): the plain Linux x64 tree in CI, once
-    per run. Its LLVM 22 development packages build stxc_rewrite, and the
+    per run. Its LLVM 23 development packages build stxc_rewrite, and the
     clang-tidy beside the compiler reads the compilation database."""
     wanted: bool = (host == 'linux' and not sanitize and platform_label == 'linux-x64'
                     and os.environ.get('GITHUB_ACTIONS') == 'true')
@@ -267,7 +267,7 @@ def check_stxc_passes(toolkit: Path, jobs: int, shard: tuple[str, ...] = ()) -> 
     a finding missing from its pass's baseline, or a stale entry, fails the
     build. A pull request checks only the units its change can affect."""
     script: Path = ROOT / 'gui_forms/tools/stxc_passes/stxc_passes.py'
-    run(sys.executable, '-B', script, 'build-tool', '--llvm-dir', '/usr/lib/llvm-22/lib/cmake/llvm')
+    run(sys.executable, '-B', script, 'build-tool', '--llvm-dir', '/usr/lib/llvm-23/lib/cmake/llvm')
     selection: list[str] = []
     if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
         selection = ['--changed-from', 'HEAD^1']
@@ -406,8 +406,8 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         sanitizer_cmake: list[str]
         sanitizer_environment: dict[str, str]
         # On Linux these are -DCMAKE_<LANG>_FLAGS values, which replace the
-        # toolchain's _INIT flags; cmake/llvm22.cmake appends -stdlib=libc++
-        # to them, so the sanitized tree builds against libc++ 22 too, and
+        # toolchain's _INIT flags; cmake/llvm.cmake appends -stdlib=libc++
+        # to them, so the sanitized tree builds against libc++ 23 too, and
         # the configure refuses a tree that would not.
         sanitizer_cmake, sanitizer_environment = sanitizer_options(
             host, ROOT / 'gui_forms/tools/sanitizer/lsan.supp', debug_info)

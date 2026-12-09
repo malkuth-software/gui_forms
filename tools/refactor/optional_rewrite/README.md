@@ -49,7 +49,7 @@ for text, `"gui_forms/types/string/string.hpp"`.
 ## What it is
 
 It is not a separate program. It is the D15 V1 rewriter
-(`tools/d15_rewrite`, a Clang 22 LibTooling tool with full type information)
+(`tools/d15_rewrite`, a Clang 23 LibTooling tool with full type information)
 run with these options added for this job:
 
 - `--optional-text gui_forms::String`: makes `std::optional<std::string>`
@@ -228,7 +228,7 @@ m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
     --fixtures tools/refactor/optional_rewrite/tests/fixtures \
     --tool .build/d15-rewrite/gui_forms_d15_rewrite \
     --stxlib-include "$(dirname "$(find .build/native-macos-arm64 -path "*/stx/include/stxlib" -type d | head -n 1)")" \
-    --extra-arg=-resource-dir=$(/opt/homebrew/opt/llvm@22/bin/clang -print-resource-dir) \
+    --extra-arg=-resource-dir=$(/opt/homebrew/opt/llvm@23/bin/clang -print-resource-dir) \
     --extra-arg=-isysroot$(xcrun --show-sdk-path) --compile-results'
 ```
 

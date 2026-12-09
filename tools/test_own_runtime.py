@@ -46,29 +46,29 @@ class CrossToolchainTests(unittest.TestCase):
         self.assertNotIn('_gf_lld_link', text)
 
     def homebrew(self) -> tuple[Path, Path]:
-        """A Homebrew prefix with llvm@22 (opt/ links to Cellar/) and lld@22 apart."""
+        """A Homebrew prefix with llvm@23 (opt/ links to Cellar/) and lld@23 apart."""
         prefix: Path = self.root / 'homebrew'
-        cellar_bin: Path = prefix / 'Cellar/llvm@22/22.1.8/bin'
+        cellar_bin: Path = prefix / 'Cellar/llvm@23/23.1.7/bin'
         executable(cellar_bin / 'clang')
         executable(cellar_bin / 'clang++')
         (prefix / 'opt').mkdir(parents=True)
-        (prefix / 'opt/llvm@22').symlink_to(prefix / 'Cellar/llvm@22/22.1.8')
-        lld: Path = executable(prefix / 'Cellar/lld@22/22.1.8/bin/lld-link')
-        (prefix / 'opt/lld@22').symlink_to(prefix / 'Cellar/lld@22/22.1.8')
+        (prefix / 'opt/llvm@23').symlink_to(prefix / 'Cellar/llvm@23/23.1.7')
+        lld: Path = executable(prefix / 'Cellar/lld@23/23.1.7/bin/lld-link')
+        (prefix / 'opt/lld@23').symlink_to(prefix / 'Cellar/lld@23/23.1.7')
         return prefix, lld
 
     def test_lld_link_found_in_the_sibling_homebrew_keg(self) -> None:
         prefix, _ = self.homebrew()
-        with mock.patch.dict(os.environ, {'PATH': (prefix / 'opt/llvm@22/bin').as_posix()}):
+        with mock.patch.dict(os.environ, {'PATH': (prefix / 'opt/llvm@23/bin').as_posix()}):
             os.environ.pop('GUI_FORMS_LLD_LINK', None)
             tools: dict[str, Path] = own_runtime.windows_tools()
-        self.assertEqual(tools['clang'], prefix / 'opt/llvm@22/bin/clang')
-        self.assertEqual(tools['lld-link'], prefix / 'opt/lld@22/bin/lld-link')
+        self.assertEqual(tools['clang'], prefix / 'opt/llvm@23/bin/clang')
+        self.assertEqual(tools['lld-link'], prefix / 'opt/lld@23/bin/lld-link')
 
     def test_lld_link_found_from_the_cellar_path(self) -> None:
         prefix, _ = self.homebrew()
-        candidates: list[Path] = own_runtime.lld_link_candidates(prefix / 'Cellar/llvm@22/22.1.8/bin/clang')
-        self.assertIn(prefix / 'opt/lld@22/bin/lld-link', candidates)
+        candidates: list[Path] = own_runtime.lld_link_candidates(prefix / 'Cellar/llvm@23/23.1.7/bin/clang')
+        self.assertIn(prefix / 'opt/lld@23/bin/lld-link', candidates)
 
     def test_lld_link_beside_clang_comes_first(self) -> None:
         bin_directory: Path = self.root / 'llvm/bin'
@@ -84,7 +84,7 @@ class CrossToolchainTests(unittest.TestCase):
     def test_environment_override_wins_and_path_is_last(self) -> None:
         prefix, _ = self.homebrew()
         given: Path = executable(self.root / 'mine/lld-link')
-        with mock.patch.dict(os.environ, {'PATH': (prefix / 'opt/llvm@22/bin').as_posix(),
+        with mock.patch.dict(os.environ, {'PATH': (prefix / 'opt/llvm@23/bin').as_posix(),
                                           'GUI_FORMS_LLD_LINK': given.as_posix()}):
             self.assertEqual(own_runtime.windows_tools()['lld-link'], given)
         bare: Path = self.root / 'bare/bin'

@@ -173,7 +173,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--tool', required=True, help='the built gui_forms_d15_rewrite')
     parser.add_argument('--stxlib-include', required=True, help="STXlib's include directory")
-    parser.add_argument('--compiler', default='/opt/homebrew/opt/llvm@22/bin/clang++')
+    parser.add_argument('--compiler', default='/opt/homebrew/opt/llvm@23/bin/clang++')
     parser.add_argument('--extra-arg', action='append', default=[],
                         help='compiler argument for the units (repeat), e.g. -resource-dir=..., -isysroot...')
     parser.add_argument('--only', action='append', default=[], help='run only this fixture (repeat)')

@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(GUIFormsLocalizablePlugin LANGUAGES CXX)
 
-# What the plugin needs from LLVM 22 is its headers and Clang's, and on
+# What the plugin needs from LLVM 23 is its headers and Clang's, and on
 # Windows the import libraries of the two DLLs clang.exe loads. No CMake
 # package is loaded: LLVMConfig.cmake's exports demand every static library
 # of the distribution (hundreds of MB) and ClangConfig.cmake
@@ -14,30 +14,30 @@ project(GUIFormsLocalizablePlugin LANGUAGES CXX)
 # 400 headers (tools/localizable_plugin/header_closure.py lists them). Everything is
 # found under GUI_FORMS_LLVM_ROOT, the LLVM prefix (the toolkit passes the
 # compiler's), and nowhere else; each path can also be set directly.
-set(GUI_FORMS_LLVM_ROOT "" CACHE PATH "The LLVM 22 prefix holding include/llvm and include/clang")
+set(GUI_FORMS_LLVM_ROOT "" CACHE PATH "The LLVM 23 prefix holding include/llvm and include/clang")
 if(NOT GUI_FORMS_LLVM_ROOT)
-    message(FATAL_ERROR "The localizable-literal plugin needs GUI_FORMS_LLVM_ROOT, the LLVM 22 prefix")
+    message(FATAL_ERROR "The localizable-literal plugin needs GUI_FORMS_LLVM_ROOT, the LLVM 23 prefix")
 endif()
 find_path(GUI_FORMS_LLVM_INCLUDE_DIR llvm/Config/llvm-config.h
           PATHS "${GUI_FORMS_LLVM_ROOT}/include" NO_DEFAULT_PATH)
 if(NOT GUI_FORMS_LLVM_INCLUDE_DIR)
-    message(FATAL_ERROR "The localizable-literal plugin needs LLVM 22's headers: there is no "
+    message(FATAL_ERROR "The localizable-literal plugin needs LLVM 23's headers: there is no "
                         "llvm/Config/llvm-config.h in ${GUI_FORMS_LLVM_ROOT}/include (Debian and Ubuntu: "
-                        "llvm-22-dev; Homebrew: llvm@22)")
+                        "llvm-23-dev; Homebrew: llvm@23)")
 endif()
 file(STRINGS "${GUI_FORMS_LLVM_INCLUDE_DIR}/llvm/Config/llvm-config.h" _gf_version_line
      REGEX "^#define LLVM_VERSION_MAJOR [0-9]+")
 string(REGEX REPLACE "^#define LLVM_VERSION_MAJOR ([0-9]+).*$" "\\1" _gf_llvm_major "${_gf_version_line}")
-if(NOT _gf_llvm_major STREQUAL "22")
-    message(FATAL_ERROR "The localizable-literal plugin is built for Clang 22; "
+if(NOT _gf_llvm_major STREQUAL "23")
+    message(FATAL_ERROR "The localizable-literal plugin is built for Clang 23; "
                         "${GUI_FORMS_LLVM_INCLUDE_DIR}/llvm/Config/llvm-config.h is LLVM '${_gf_llvm_major}'")
 endif()
 find_path(GUI_FORMS_CLANG_INCLUDE_DIR clang/AST/ASTConsumer.h
           PATHS "${GUI_FORMS_LLVM_ROOT}/include" NO_DEFAULT_PATH)
 if(NOT GUI_FORMS_CLANG_INCLUDE_DIR)
-    message(FATAL_ERROR "The localizable-literal plugin needs Clang 22's headers: there is no "
+    message(FATAL_ERROR "The localizable-literal plugin needs Clang 23's headers: there is no "
                         "clang/AST/ASTConsumer.h in ${GUI_FORMS_LLVM_ROOT}/include (Debian and Ubuntu: "
-                        "libclang-22-dev; Homebrew: llvm@22)")
+                        "libclang-23-dev; Homebrew: llvm@23)")
 endif()
 
 add_library(gui_forms_localizable MODULE localizable_plugin.cpp effect_pass.cpp cast_pass.cpp)
@@ -69,17 +69,17 @@ endif()
 # macOS looks them up when it loads (dynamic_lookup); an ELF module leaves
 # them undefined for the loader. A Windows DLL must resolve them when it is
 # linked: against the import libraries of the shared libraries clang.exe
-# itself loads (libclang-cpp.dll and libLLVM-22.dll, in a distribution that
+# itself loads (libclang-cpp.dll and libLLVM-23.dll, in a distribution that
 # builds clang with shared LLVM libraries), so that the plugin registers into
 # the compiler's own registries.
 if(APPLE)
     target_link_options(gui_forms_localizable PRIVATE -undefined dynamic_lookup)
 elseif(WIN32)
     find_library(GUI_FORMS_CLANG_CPP_LIBRARY NAMES clang-cpp PATHS "${GUI_FORMS_LLVM_ROOT}/lib" NO_DEFAULT_PATH)
-    find_library(GUI_FORMS_LLVM_LIBRARY NAMES LLVM-22 PATHS "${GUI_FORMS_LLVM_ROOT}/lib" NO_DEFAULT_PATH)
+    find_library(GUI_FORMS_LLVM_LIBRARY NAMES LLVM-23 PATHS "${GUI_FORMS_LLVM_ROOT}/lib" NO_DEFAULT_PATH)
     if(NOT GUI_FORMS_CLANG_CPP_LIBRARY OR NOT GUI_FORMS_LLVM_LIBRARY)
         message(FATAL_ERROR "The localizable-literal plugin links against Clang's and LLVM's shared libraries on "
-                            "Windows; found clang-cpp '${GUI_FORMS_CLANG_CPP_LIBRARY}' and LLVM-22 "
+                            "Windows; found clang-cpp '${GUI_FORMS_CLANG_CPP_LIBRARY}' and LLVM-23 "
                             "'${GUI_FORMS_LLVM_LIBRARY}' in ${GUI_FORMS_LLVM_ROOT}/lib (a clang built with "
                             "shared LLVM libraries)")
     endif()

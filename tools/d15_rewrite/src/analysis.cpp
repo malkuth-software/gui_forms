@@ -20,7 +20,7 @@
 #include "clang/Basic/SourceManager.h"
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Frontend/FrontendAction.h"
-#include "clang/Index/USRGeneration.h"
+#include "clang/UnifiedSymbolResolution/USRGeneration.h"
 #include "clang/Lex/Lexer.h"
 #include "llvm/ADT/SmallString.h"
 #include "llvm/ADT/StringRef.h"
@@ -158,7 +158,7 @@ struct Destination final {
 }
 
 // The type location that names the declared type's template or typedef,
-// through cv-qualifiers, references and (before Clang 22) elaboration.
+// through cv-qualifiers, references and (before Clang 23) elaboration.
 // Null for a pointer, an array or anything else.
 [[nodiscard]] clang::TypeLoc core_type_loc(clang::TypeLoc location) {
     for (unsigned guard = 0U; guard < 32U && !location.isNull(); ++guard) {

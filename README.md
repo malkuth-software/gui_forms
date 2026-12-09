@@ -71,7 +71,7 @@ to start:
 | Platform | Host | Notes |
 |---|---|---|
 | macOS 14+ | AppKit | Apple silicon (arm64) |
-| Windows 10+ | Win32 | x64 (x86_64-pc-windows-msvc); LLVM 22 with STXlib's own runtime, no MinGW |
+| Windows 10+ | Win32 | x64 (x86_64-pc-windows-msvc); LLVM 23 with STXlib's own runtime, no MinGW |
 | Linux | X11 | x64 and arm64; also runs under XWayland. Enable with `-DGUI_FORMS_ENABLE_LINUX_HOST=ON` |
 
 Only 64-bit targets are supported. Wayland sessions run the X11 host

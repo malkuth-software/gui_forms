@@ -29,9 +29,9 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 
 ## One pinned toolchain
 
-Every host builds with one LLVM release, 22.1.8: clang, lld and the LLVM
+Every host builds with one LLVM release, 23.1.7: clang, lld and the LLVM
 tools. template_harness pins it, and the configure refuses any compiler
-outside LLVM 22.1 ([One toolchain](fast-builds.md#one-toolchain-pinned-and-checked)
+outside LLVM 23.1 ([One toolchain](fast-builds.md#one-toolchain-pinned-and-checked)
 lists the three checks). The target is a flag: `-target arm64-apple-macos14`,
 `x86_64-pc-windows-msvc`, `aarch64-linux-gnu`.
 
@@ -52,8 +52,8 @@ shipped binaries.
 
 ### The patched macOS linker
 
-On macOS every link runs a patched `ld64.lld`: LLVM 22.1.8's, with six
-upstream changes that LLVM 22.1.8 lacks:
+On macOS every link runs a patched `ld64.lld`: LLVM 23.1.7's, with five
+upstream changes that LLVM 23.1.7 lacks:
 
 - the unwind fix,
   [llvm/llvm-project PR #225055](https://github.com/llvm/llvm-project/pull/225055)
@@ -62,8 +62,6 @@ upstream changes that LLVM 22.1.8 lacks:
   ([#233911](https://github.com/llvm/llvm-project/pull/233911),
   [#234006](https://github.com/llvm/llvm-project/pull/234006) and
   [#233895](https://github.com/llvm/llvm-project/pull/233895));
-- unwind entries for functions without a symbol
-  ([#180009](https://github.com/llvm/llvm-project/pull/180009));
 - alt entries that coincide with the next atom kept with their own atom
   ([#224466](https://github.com/llvm/llvm-project/pull/224466)).
 
@@ -74,7 +72,7 @@ The unwind fix is why the patched linker exists. The unwinder that finds a
 function's unwind information during a C++ exception expects each function
 offset in `__unwind_info` to appear once. Apple's linker meets that
 expectation by never writing an entry for a code section of size zero.
-lld 22.1.8 writes one: a "no unwind info" entry at the same offset as the
+lld 23.1.7 writes one: a "no unwind info" entry at the same offset as the
 next real function. When the empty entry sorts last, an exception thrown
 through that function finds no unwind information, and the program
 terminates. The Mach-O documentation does not forbid the pair; the
@@ -97,27 +95,27 @@ gives the details.
 
 Every platform builds against LLVM's libc++ 22.
 
-- **macOS:** libc++, libc++abi and libunwind of LLVM 22.1.8, built by the
+- **macOS:** libc++, libc++abi and libunwind of LLVM 23.1.7, built by the
   harness for a macOS 14 minimum and named by `GUI_FORMS_LLVM_RUNTIME`.
   When the pinned runtime tree carries `libc++.a` and `libc++abi.a`, the
   C++ runtime is linked statically (`GUI_FORMS_STATIC_CXX_RUNTIME`);
   otherwise a macOS package bundles the LLVM runtime dylibs and nothing
   else.
 - **Linux:** `template_harness/harness/build_linux_runtimes.py` builds
-  libc++, libc++abi and libunwind from LLVM 22.1.8 as position-independent,
+  libc++, libc++abi and libunwind from LLVM 23.1.7 as position-independent,
   hermetic static archives for the host's C library (glibc or musl) into
-  `.build/toolchain/llvm-22.1.8-linux-<arch>-<libc>`. Set
+  `.build/toolchain/llvm-23.1.7-linux-<arch>-<libc>`. Set
   `GUI_FORMS_LLVM_RUNTIME` to that prefix. The runtime is then the same on
   every distribution, and `gui_forms_abi` can carry it (Alpine's own
-  `libc++abi.a` is not position independent). The distribution's clang 22
-  (apt.llvm.org's `clang-22`; Alpine's `clang` and `compiler-rt`) is only
-  the bootstrap compiler. `cmake/llvm22.cmake` refuses to configure without
+  `libc++abi.a` is not position independent). The distribution's clang 23
+  (the pinned release archive, template_harness `harness/linux_llvm.py`; Alpine's `clang` and `compiler-rt`) is only
+  the bootstrap compiler. `cmake/llvm.cmake` refuses to configure without
   the archives, compiles against the runtime's headers, links the archives
   with `-nostdlib++` at the end of every C++ link line, and refuses a tree
-  whose C++ library is not libc++ 22. The Clang plugin
+  whose C++ library is not libc++ 23. The Clang plugin
   (`GUI_FORMS_LOCALIZABLE_PLUGIN`) is the exception: it is built with the
   distribution's libstdc++, which the compiler it loads into links.
-- **Windows:** libc++ 22.1.8, built static against STXlib's own C runtime
+- **Windows:** libc++ 23.1.7, built static against STXlib's own C runtime
   and startup, over `ucrtbase.dll`, the C library every Windows 10 and 11
   installation carries ([Windows builds](windows-builds.md)).
 

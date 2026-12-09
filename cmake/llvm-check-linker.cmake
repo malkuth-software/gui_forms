@@ -1,5 +1,5 @@
 # Refuses a configure whose links would run anything but GUI_FORMS_LLD, the
-# lld of the compiler's release that cmake/llvm22.cmake names (owner,
+# lld of the compiler's release that cmake/llvm.cmake names (owner,
 # 2026-11-29: lld on every platform). Included after project(): the
 # toolchain file makes it the CMAKE_PROJECT_INCLUDE, so a consumer's
 # configure runs it too, and GUI.Forms' CMakeLists.txt includes it as well.
@@ -35,7 +35,7 @@ foreach(_gf_check_language IN ITEMS CXX C OBJCXX)
     if(CMAKE_${_gf_check_language}_COMPILER_LINKER_ID AND
        NOT CMAKE_${_gf_check_language}_COMPILER_LINKER_ID STREQUAL "LLD")
         message(FATAL_ERROR "GUI.Forms links with lld of the compiler's release, ${GUI_FORMS_LLD} "
-                            "(cmake/llvm22.cmake), but CMake found that ${_gf_check_language} links with "
+                            "(cmake/llvm.cmake), but CMake found that ${_gf_check_language} links with "
                             "${CMAKE_${_gf_check_language}_COMPILER_LINKER} "
                             "(${CMAKE_${_gf_check_language}_COMPILER_LINKER_ID} "
                             "${CMAKE_${_gf_check_language}_COMPILER_LINKER_VERSION}). Remove the setting that "
@@ -80,11 +80,11 @@ foreach(_gf_check_program IN LISTS _gf_check_programs)
 endforeach()
 if(NOT _gf_check_result EQUAL 0 OR NOT _gf_check_linker)
     message(FATAL_ERROR "GUI.Forms could not ask ${_gf_check_driver} which linker its links run "
-                        "(cmake/llvm22-check-linker.cmake): ${_gf_check_jobs}")
+                        "(cmake/llvm-check-linker.cmake): ${_gf_check_jobs}")
 endif()
 # The planned linker is GUI_FORMS_LLD when it is the same program, not only
 # the same path: a consumer configured through an installed SDK gets the
-# pinned ld64.lld (checked against the pin's SHA-256 by cmake/llvm22.cmake)
+# pinned ld64.lld (checked against the pin's SHA-256 by cmake/llvm.cmake)
 # in its own build tree's cache, while its toolchain flags may name the copy
 # another cache holds. The same path, the same file through links, or the
 # same SHA-256 is the same linker.
@@ -108,7 +108,7 @@ elseif(EXISTS "${_gf_check_linker}" AND EXISTS "${GUI_FORMS_LLD}")
 endif()
 if(NOT _gf_check_same_linker)
     message(FATAL_ERROR "GUI.Forms links with lld of the compiler's release, ${GUI_FORMS_LLD} "
-                        "(cmake/llvm22.cmake), but this configure's links run ${_gf_check_linker}. Remove the "
+                        "(cmake/llvm.cmake), but this configure's links run ${_gf_check_linker}. Remove the "
                         "setting that chooses it (CMAKE_LINKER_TYPE, -fuse-ld or --ld-path in "
                         "CMAKE_EXE_LINKER_FLAGS) or configure a fresh build tree.")
 endif()

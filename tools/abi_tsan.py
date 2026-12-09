@@ -32,7 +32,7 @@ set (gui_forms_tests tools/abi_tsan.py, LABEL_SETS).
 
 As with tools/ci_build.py --sanitize on macOS, the flags reach the tree
 through CFLAGS, CXXFLAGS, OBJCXXFLAGS and LDFLAGS, which CMake reads at the
-first configure only (harness/cmake/llvm22.cmake puts the pinned libc++ in
+first configure only (harness/cmake/llvm.cmake puts the pinned libc++ in
 the _INIT flags a -DCMAKE_<LANG>_FLAGS would replace): a tree configured
 earlier without them must be deleted first, and the tool refuses one whose
 cache lacks -fsanitize=thread.

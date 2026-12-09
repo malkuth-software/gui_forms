@@ -9,7 +9,7 @@ devkit fetches. See [Get started](get-started.md).
 A GUI.Forms release (a `v*` tag) carries a source SDK; each green build on
 main also publishes prebuilt SDKs in its `build-<commit>` pre-release, which
 the devkit fetches. From source you build GUI.Forms once with the pinned
-LLVM 22 toolchain, install it to a prefix, and consume that prefix from your own CMake
+LLVM 23 toolchain, install it to a prefix, and consume that prefix from your own CMake
 project through `find_package(GUIForms)`. This page gets you from an empty
 machine to an installed SDK. [Building from source](../building/index) covers
 every option, the tests and the demonstration programs.
@@ -28,33 +28,37 @@ independent, but its build requires the pinned LLVM version below.
 
 ## Prerequisites
 
-GUI.Forms requires **LLVM 22.1.x**. The configure step fails with any other
+GUI.Forms requires **LLVM 23.1.x**. The configure step fails with any other
 compiler, including the system Clang, because the compiler identity is part of
 the compiler-cache contract. You also need CMake 3.25 or newer, Ninja, Git,
 Python 3.12 or newer and, optionally, `ccache`.
 
 macOS
-: Install the Xcode command-line tools and `brew install cmake ninja ccache llvm@22 lld@22`.
-  Put `$(brew --prefix llvm@22)/bin` first on `PATH`. GUI.Forms links with
+: Install the Xcode command-line tools and `brew install cmake ninja ccache llvm@23 lld@23`.
+  Put `$(brew --prefix llvm@23)/bin` first on `PATH`. GUI.Forms links with
   `ld64.lld` of the same LLVM release, never Xcode's linker;
-  {src}`cmake/llvm22.cmake` finds it in the `lld@22` keg, so it need not be on
+  {src}`cmake/llvm.cmake` finds it in the `lld@23` keg, so it need not be on
   `PATH`. Homebrew's prebuilt
   libc++ targets a newer OS than GUI.Forms supports, so build the matching
   runtimes once and point the toolchain file at them:
 
   ```sh
   python3 tools/build_macos_runtimes.py --work /tmp/llvm-runtimes \
-      --prefix "$PWD/.build/toolchain/llvm-22.1.8-macos14" --jobs 4
-  export GUI_FORMS_LLVM_RUNTIME="$PWD/.build/toolchain/llvm-22.1.8-macos14"
+      --prefix "$PWD/.build/toolchain/llvm-23.1.7-macos14" --jobs 4
+  export GUI_FORMS_LLVM_RUNTIME="$PWD/.build/toolchain/llvm-23.1.7-macos14"
   ```
 
 Linux (Ubuntu 24.04)
-: Add the `llvm-toolchain-noble-22` repository from apt.llvm.org, then
-  install `clang-22 lld-22 libc++-22-dev libc++abi-22-dev libunwind-22-dev cmake ninja-build ccache
-  generate-ninja pkg-config libx11-dev libxext-dev libxrandr-dev
-  libxcursor-dev libxfixes-dev libatk1.0-dev libatk-bridge2.0-dev`. Put
-  `/usr/lib/llvm-22/bin` first on `PATH`. GUI.Forms builds against LLVM's
-  libc++ 22 and libc++abi on Linux, as on macOS and Windows, never the
+: Install `cmake ninja-build ccache generate-ninja pkg-config libx11-dev
+  libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libatk1.0-dev
+  libatk-bridge2.0-dev zstd`, then LLVM's own 23.1.7 release archive with
+  `python3 template_harness/harness/linux_llvm.py install`: it fetches the
+  archive `harness/toolchain.lock` pins by SHA-256, unpacks what a build
+  reads under `.toolchain/` and names it `/usr/lib/llvm-23` (with `clang-23`,
+  `lld-23`, `clang-tidy-23` in `/usr/local/bin`). apt.llvm.org serves only
+  snapshots of the release branch, so its packages cannot match the pin. Put
+  `/usr/lib/llvm-23/bin` first on `PATH`. GUI.Forms builds against LLVM's
+  libc++ 23 and libc++abi on Linux, as on macOS and Windows, never the
   distribution's libstdc++, and the C++ runtime is the harness's own, not
   the distribution's libc++ packages: that clang only bootstraps it. Build
   it once with that compiler and point `GUI_FORMS_LLVM_RUNTIME` at it. The
@@ -71,24 +75,24 @@ Linux (Ubuntu 24.04)
   ```
 
   It holds position-independent, hermetic static archives of libc++,
-  libc++abi and libunwind from LLVM 22.1.8 for your C library (glibc or
-  musl). `cmake/llvm22.cmake` refuses to configure without them, compiles
+  libc++abi and libunwind from LLVM 23.1.7 for your C library (glibc or
+  musl). `cmake/llvm.cmake` refuses to configure without them, compiles
   against their headers and links them statically, so Linux programs carry
   libc++ and need no C++ runtime library installed, and `gui_forms_abi`
   carries it too. A C++ program that uses the SDK builds with the same
-  toolchain file and runtime. On musl (Alpine 3.24) install `clang22
-  lld22 compiler-rt` as the bootstrap compiler; the toolchain file also links
+  toolchain file and runtime. On musl install Alpine edge's `clang23 lld23
+  compiler-rt` (23.1.7) as the bootstrap compiler; the toolchain file also links
   compiler-rt there. Every Linux build links with `ld.lld` of the
   compiler's release, found beside clang, never the system linker.
 
 Windows
 : GUI.Forms builds for x86_64-pc-windows-msvc on STXlib's own runtime
-  (`cmake/llvm22-windows-msvc.cmake` with `GUI_FORMS_MSVC_RUNTIME=OWN`):
+  (`cmake/llvm-windows-msvc.cmake` with `GUI_FORMS_MSVC_RUNTIME=OWN`):
   every header and library is STXlib's (its C library and Windows API
   headers, its startup and C++ runtime, import libraries made from its
-  export lists) or libc++ 22.1.8 built against them, and the one system C
+  export lists) or libc++ 23.1.7 built against them, and the one system C
   library is `ucrtbase.dll`. No MinGW, Visual C++ tools or Windows SDK
-  folder is searched. Only LLVM 22.1.8's binaries are needed: clang, lld
+  folder is searched. Only LLVM 23.1.7's binaries are needed: clang, lld
   and the LLVM tools, with CMake, Ninja and Python. CI takes LLVM's own
   Windows release archive, CMake, Ninja and ccache, which the template
   harness pins by sha256 (`harness/windows_toolchain.json`).
@@ -122,7 +126,7 @@ macOS (with `GUI_FORMS_LLVM_RUNTIME` set as above):
 ```sh
 cmake -S . -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm22.cmake \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm.cmake \
     -DCMAKE_INSTALL_PREFIX="$PWD/sdk"
 ```
 
@@ -130,7 +134,7 @@ Linux:
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm22.cmake \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm.cmake \
     -DCMAKE_INSTALL_PREFIX="$PWD/sdk" \
     -DGUI_FORMS_ENABLE_LINUX_HOST=ON
 ```
@@ -139,7 +143,7 @@ Windows (`<dir>` is `tools/own_runtime.py build`'s `--out`):
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm22-windows-msvc.cmake \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm-windows-msvc.cmake \
     -DGUI_FORMS_MSVC_RUNTIME=OWN \
     -DGUI_FORMS_OWN_RUNTIME_SOURCE=<dir>/stxlib \
     -DGUI_FORMS_OWN_RUNTIME_PREFIX=<dir>/own-runtime \
@@ -161,7 +165,7 @@ This tree registers no tests: they live in their own repository,
 and run against the test cache a build packs
 ([Building from source](../building/index.md#tests)).
 
-Pass the absolute path to the same `cmake/llvm22.cmake` to every consumer
+Pass the absolute path to the same `cmake/llvm.cmake` to every consumer
 project. On macOS the toolchain also fixes the SDK, the arm64
 architecture, the 14.0 deployment target and the bundled libc++ runtime, and a
 consumer built with different settings is not binary compatible.
@@ -273,10 +277,10 @@ out as well.
 
 | Input | Platforms | From |
 |---|---|---|
-| The LLVM 22.1.8 source tarball, digest pinned in `tools/macos_runtime_manifest.py` | macOS, once | github.com/llvm/llvm-project releases, by `tools/build_macos_runtimes.py`, to build the macOS 14 runtime |
+| The LLVM 23.1.7 source tarball, digest pinned in `tools/macos_runtime_manifest.py` | macOS, once | github.com/llvm/llvm-project releases, by `tools/build_macos_runtimes.py`, to build the macOS 14 runtime |
 
 The CPU renderer, `stx_skia/`, and the text stack are in the archive's
-`stx/` checkout, so nothing is downloaded for them. On every platform the toolchain itself (LLVM 22.1, CMake,
+`stx/` checkout, so nothing is downloaded for them. On every platform the toolchain itself (LLVM 23.1, CMake,
 Ninja, Git and Python) is installed as in [Prerequisites](#prerequisites),
 not shipped.
 
@@ -304,7 +308,7 @@ all four have passed. `SDK_MANIFEST.json` records it:
 
 `release` is `null` when the SDK was packaged outside that push (a tag
 build), which cannot promise the caches. A build from the SDK hits the cache
-only in CI's layout, with the same LLVM 22.1.8 toolchain:
+only in CI's layout, with the same LLVM 23.1.7 toolchain:
 
 - the SDK's top directory unpacked as `<workspace>/gui_forms`;
 - the cache archive extracted into `<workspace>` (it creates `.ccache/`);
@@ -316,8 +320,8 @@ only in CI's layout, with the same LLVM 22.1.8 toolchain:
   `.build/native-<platform>/gui-forms`,
   as CI does;
 - the toolchain's own headers at CI's paths, since they lie outside the
-  workspace and their absolute paths are hashed: Homebrew's `llvm@22` on
-  macOS, `/usr/lib/llvm-22` on Linux; on Windows the pinned LLVM lies inside
+  workspace and their absolute paths are hashed: Homebrew's `llvm@23` on
+  macOS, `/usr/lib/llvm-23` on Linux; on Windows the pinned LLVM lies inside
   the workspace (`.toolchain/windows-<arch>-<digest>/`), where
   `restore_local.py toolchain` puts it as CI does.
 
@@ -335,7 +339,7 @@ The repository ships standalone consumer examples
 cmake -S examples/reference -B build-examples -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_PREFIX_PATH="$PWD/sdk" \
-    -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/llvm22.cmake"
+    -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/llvm.cmake"
 cmake --build build-examples --parallel
 ctest --test-dir build-examples --output-on-failure
 ```

@@ -60,7 +60,7 @@ show_status(status, "Saved");  // recorded
 ## Turning it on and off
 
 The toolkit builds the plugin with the Clang it is compiled with, using that
-Clang's CMake package (Homebrew's `llvm@22` has it; on Linux, LLVM 22's Clang
+Clang's CMake package (Homebrew's `llvm@23` has it; on Linux, LLVM 23's Clang
 development package). The `GUI_FORMS_LOCALIZABLE_PLUGIN` option, on by
 default, builds it, compiles the Gallery with it and installs it with the SDK.
 The configure first proves the plugin usable: it configures and builds the
@@ -70,7 +70,7 @@ example), or the compiler cannot load the plugin, the build goes on without
 the plugin and says so in one status line; the reason's details are in
 `localizable_plugin/probe.log` in the build tree.
 
-A program consuming the installed SDK with Clang 22 is compiled with the
+A program consuming the installed SDK with Clang 23 is compiled with the
 plugin through `GUIForms::Core`. To compile without it, turn the package's
 option off before `find_package`:
 
@@ -133,8 +133,8 @@ computed:
 
 ## Requirements and limits
 
-- The plugin loads only into the Clang 22 it was built against. The package
-  passes it to Clang 22 compilers only; with any other compiler the mark does
+- The plugin loads only into the Clang 23 it was built against. The package
+  passes it to Clang 23 compilers only; with any other compiler the mark does
   nothing.
 - Records are read back on macOS (each loaded image), Linux (each loaded ELF
   object's notes) and Windows (the program's own image only).

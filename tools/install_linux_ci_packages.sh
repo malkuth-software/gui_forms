@@ -6,14 +6,13 @@
 # (docs/building/template-harness.md). Every GUI.Forms Linux job calls this
 # script, as do the commands that name this path (File Manager's among them).
 #
-# Then LLVM's libc++ 22, libc++abi and libunwind, which every Linux build
-# compiles against and links statically (cmake/llvm22.cmake: their .a
-# archives; owner decisions, 2026-11-15), and lld-22, the ld.lld every Linux
-# build links with (cmake/llvm22.cmake, by path; owner, 2026-11-29), from the
-# apt.llvm.org repository the harness script has just added. They are here
-# rather than in the harness's package tables until the next harness.lock
-# bump moves them there. Like the harness's other apt.llvm.org packages
-# they are fetched each run, not kept in the archive cache.
+# The harness script ends by installing LLVM's own release archive of the
+# pinned release (harness/linux_llvm.py, [linux_llvm.*] in its toolchain.lock)
+# as /usr/lib/llvm-23: clang, lld-23 (the ld.lld every Linux build links
+# with, cmake/llvm.cmake, by path; owner, 2026-11-29) and libc++ 23,
+# libc++abi and libunwind, which every Linux build compiles against and links
+# statically (cmake/llvm.cmake: their .a archives; owner decisions,
+# 2026-11-15). The archive is fetched each run, not kept in the archive cache.
 #
 #   sh tools/install_linux_ci_packages.sh <profile> <archive-directory>
 set -eu
@@ -49,9 +48,7 @@ fi
 attempt=1
 while :; do
     status=0
-    $limit sh "$harness/harness/install_linux_ci_packages.sh" "$@" &&
-        $limit sudo apt-get install -y --no-install-recommends libc++-22-dev libc++abi-22-dev libunwind-22-dev lld-22 ||
-        status=$?
+    $limit sh "$harness/harness/install_linux_ci_packages.sh" "$@" || status=$?
     if [ "$status" -eq 0 ]; then
         break
     fi

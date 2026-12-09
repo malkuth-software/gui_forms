@@ -8,8 +8,8 @@
 # integrator installs the release once and supplies its root). It must be the
 # pinned release, with its
 # upstream/emscripten tree. Emscripten's clang is its own snapshot, so the
-# emsdk release, not LLVM 22.1, is the compiler contract on this target
-# (CMakeLists.txt skips the LLVM 22.1 check only under this file).
+# emsdk release, not LLVM 23.1, is the compiler contract on this target
+# (CMakeLists.txt skips the LLVM 23.1 check only under this file).
 #
 # The flags every translation unit takes, the stx package's included (it is
 # built with this file and these flags, cmake/Stx.cmake):

@@ -8,8 +8,8 @@ import check_installed_prefix
 
 CONFIG_PLUGIN: str = (
     'set_property(TARGET GUIForms::Core APPEND PROPERTY INTERFACE_COMPILE_OPTIONS\n'
-    '    "$<${_gui_forms_clang22}:${_gui_forms_driver}-fplugin=${_gui_forms_plugin}>"\n'
-    '    "$<${_gui_forms_clang22}:${_gui_forms_driver}-fplugin-arg-gui_forms_localizable-root=${_gui_forms_root}>")\n')
+    '    "$<${_gui_forms_clang23}:${_gui_forms_driver}-fplugin=${_gui_forms_plugin}>"\n'
+    '    "$<${_gui_forms_clang23}:${_gui_forms_driver}-fplugin-arg-gui_forms_localizable-root=${_gui_forms_root}>")\n')
 
 
 class CheckPrefixTests(unittest.TestCase):
@@ -93,8 +93,8 @@ class CheckPrefixTests(unittest.TestCase):
         self.assertIn('names a linker by path', whats[0])
 
     def test_installed_toolchain_file_names_the_linker_by_variable(self) -> None:
-        # cmake/llvm22.cmake as installed: the linker found on the consumer's machine.
-        self.write('lib/cmake/GUIForms/llvm22.cmake',
+        # cmake/llvm.cmake as installed: the linker found on the consumer's machine.
+        self.write('lib/cmake/GUIForms/llvm.cmake',
                    'set(_gf_use_lld "-fuse-ld=lld \\"--ld-path=${GUI_FORMS_LLD}\\"")\n'
                    '# --ld-path names the program\n'
                    'string(REGEX MATCHALL "--ld-path=[^\\" ]+" _gf_lld_named "${_gf_lld_flags}")\n')
