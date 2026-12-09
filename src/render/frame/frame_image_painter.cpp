@@ -230,9 +230,11 @@ void cover_edge_row(std::uint8_t* const out, const std::uint16_t* const fraction
 // end) positions in the taps; appended to `starts`.
 // Whether each of the 16 taps from `taps` follows the one before it by one: one vector
 // compare, with no decision per tap.
+// `taps` is never the first tap (consecutive_runs starts at index 1), so the tap before it exists.
 [[nodiscard]] bool consecutive_block(const std::uint32_t* const taps) noexcept {
+    const std::uint32_t* const before = taps - 1;
     std::uint32_t breaks = 0U;
-    for (std::size_t offset = 0U; offset < 16U; ++offset) breaks |= taps[offset] ^ (taps[offset - 1U] + 1U);
+    for (std::size_t offset = 0U; offset < 16U; ++offset) breaks |= taps[offset] ^ (before[offset] + 1U);
     return breaks == 0U;
 }
 
