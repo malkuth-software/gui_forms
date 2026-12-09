@@ -76,6 +76,12 @@ inline constexpr std::string_view mcp_help_pointer =
 // The tools `tools` serves as commands, for the unknown command's error:
 // each ungrouped tool by name, each group as "<group>.<name> (n tools)".
 [[nodiscard]] std::string tool_command_summary(const std::vector<ToolSpec>& tools);
+// The example call `help <tool>` gives (a call the tool accepts): `path` (the tool's dotted path; its name when empty)
+// and its required arguments as key=value pairs, each value from the
+// schema's `examples`, `default` or `enum`, else made from its type and
+// bounds (points that differ, array items from minimum to maximum, a
+// color as #RRGGBB), as the folder and the socket console read them.
+[[nodiscard]] std::string tool_example(const ToolSpec& spec, std::string_view path);
 // A dotted path to show as help's example: the first tool of the first
 // group other than the built-in commands (`plan_paint.draw`), else of any
 // group; empty when no tool is in a group.

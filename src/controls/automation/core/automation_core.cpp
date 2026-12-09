@@ -76,6 +76,8 @@ ToolSpec built_in(const char* name, const char* title, const char* description, 
 std::string batch_schema() {
     std::string schema =
         "{\"type\":\"object\",\"properties\":{\"steps\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":512,"
+        // An example for help, a call batch accepts: a step names a tool.
+        "\"examples\":[[{\"tool\":\"windows\"}]],"
         // One step schema, since the MCP server takes no anyOf (STXlib's
         // supported subset): a tool step names tool and carries that tool's
         // arguments beside it; an expect step names expect and takes only
