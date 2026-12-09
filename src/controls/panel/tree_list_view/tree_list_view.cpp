@@ -1527,7 +1527,7 @@ void TreeListView::on_vertical_scroll(double value) {
 }
 
 void TreeListView::on_horizontal_scroll(double value) {
-    if (synchronizing_scroll_ || !is_alive() || horizontal_offset_ == value) return;
+    if (synchronizing_scroll_ || !is_alive() || same_value(horizontal_offset_, value)) return;
     horizontal_offset_ = std::max(0.0, value);
     advance_layout_revision();
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);

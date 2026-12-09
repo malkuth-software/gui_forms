@@ -46,7 +46,7 @@ void DropDownButton::write_view(const decltype(drop_down_width)&, double incomin
         throw std::invalid_argument(
             "drop-down button width must be finite and between 12 and 64");
     }
-    if (drop_down_width_ == incoming) return;
+    if (same_value(drop_down_width_, incoming)) return;
     Insets padding = content_padding.read();
     if (edge_ == DropDownButtonEdge::bottom) padding.bottom = std::max(0.0, padding.bottom - drop_down_width_) + incoming;
     else padding.right = std::max(0.0, padding.right - drop_down_width_) + incoming;

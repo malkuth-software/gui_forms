@@ -897,7 +897,7 @@ void ListView::on_horizontal_scroll(double value) {
         set_top_line(gui_forms::detail::saturating_cast<std::size_t>(line));
         return;
     }
-    if (view.read() != ListViewView::details || horizontal_offset_ == value) return;
+    if (view.read() != ListViewView::details || same_value(horizontal_offset_, value)) return;
     horizontal_offset_ = std::max(0.0, value);
     advance_layout_revision();
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);

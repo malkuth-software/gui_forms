@@ -407,7 +407,7 @@ void VirtualRowsView::set_estimated_row_height(double height) {
     if (!std::isfinite(height) || height < minimum_row_height || height > maximum_row_height) {
         throw std::invalid_argument("VirtualRowsView estimated row height outside its bounds");
     }
-    if ((*heights_).estimated_height() == RowHeightIndex::stored_estimate(height)) return;
+    if (same_value((*heights_).estimated_height(), RowHeightIndex::stored_estimate(height))) return;
     (*heights_).assign(row_count(), height);
     rows_changed();
     report_scroll();

@@ -5,6 +5,7 @@
 
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/type_tag/type_tag.hpp"
+#include "gui_forms/types/same_representation/same_representation.hpp"
 
 #include <stxlib/casts.hpp>
 
@@ -36,7 +37,8 @@ GUI_FORMS_API void advance_property_write_epoch() noexcept;
 // spans: a bare `*` there opens reStructuredText emphasis.)
 //
 // The write calls `Capability::assign`, which compares (an equal value does
-// nothing: decision 3), stores through `replace`, touches its control and
+// nothing: decision 3; equal by representation, same_value, so a floating
+// value's changed bits, -0 over 0, are stored), stores through `replace`, touches its control and
 // raises the property's change event. The cell is the first
 // and only non-static member of a standard-layout capability, so the cell
 // and its capability are pointer-interconvertible: that is the one raw
@@ -95,10 +97,11 @@ public:
 private:
     friend Capability;
 
-    // Stores `value` when it differs from the stored one. Returns whether
-    // it stored. For the capability's assign only.
+    // Stores `value` when its representation differs from the stored one
+    // (same_value). Returns whether it stored. For the capability's assign
+    // only.
     bool replace(Value value) {
-        if (value_ == value) return false;
+        if (same_value(value_, value)) return false;
         value_ = std::move(value);
         detail::advance_property_write_epoch();
         return true;

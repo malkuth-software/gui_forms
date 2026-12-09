@@ -14745,6 +14745,16 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/types/same_representation/same_representation.hpp>`` (:src:`source <include/gui_forms/types/same_representation/same_representation.hpp>`)
+
+.. cpp:function:: template <std::floating_point Value> constexpr bool same_representation(const Value left, const Value right) noexcept
+
+.. cpp:function:: template <typename Value> constexpr bool same_value(const Value& left, const Value& right)
+
+.. cpp:function:: template <typename Value> constexpr bool same_representation(const stxlib::Optional<Value>& left, const stxlib::Optional<Value>& right)
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/types/scale_frame/scale_frame.hpp>`` (:src:`source <include/gui_forms/types/scale_frame/scale_frame.hpp>`)
 
 .. cpp:function:: bool is_identity_frame(const ScaleFrame& frame) noexcept

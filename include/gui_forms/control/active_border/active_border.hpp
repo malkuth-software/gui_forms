@@ -74,6 +74,13 @@ struct GUI_FORMS_API ActiveBorder final {
                left.offset == right.offset && left.corner_radius == right.corner_radius &&
                left.motion == right.motion && left.frequency == right.frequency;
     }
+    // Bit-equal lengths (same_representation.hpp): set_active_border's skip test.
+    friend constexpr bool same_representation(const ActiveBorder& left, const ActiveBorder& right) noexcept {
+        return left.colour == right.colour && left.alternate == right.alternate &&
+               same_representation(left.width, right.width) && same_representation(left.offset, right.offset) &&
+               same_representation(left.corner_radius, right.corner_radius) && left.motion == right.motion &&
+               same_representation(left.frequency, right.frequency);
+    }
 };
 
 // Whether `border` may be set: width finite in (0, maximum_active_border_width],

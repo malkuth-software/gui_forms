@@ -25,6 +25,10 @@ public:
         const LogicalLength& left, const LogicalLength& right) noexcept {
         return left.value_ <=> right.value_;
     }
+    // Bit-equal (same_representation.hpp): a compare-and-skip test.
+    friend constexpr bool same_representation(const LogicalLength& left, const LogicalLength& right) noexcept {
+        return same_representation(left.value_, right.value_);
+    }
 
 private:
     double value_{};

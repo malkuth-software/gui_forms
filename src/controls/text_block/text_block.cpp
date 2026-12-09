@@ -474,7 +474,7 @@ constexpr PropertySpec text_block_line_height_spec{
     .description = "CSS line-height in logical pixels at text scale 1; zero is normal.",
     .default_value = PropertyDefault::number(0.0),
     .effects = invalidation::text_content,
-    .range = PropertyRange::positive(),
+    .range = PropertyRange::at_least(0.0),
     .bindable = false,
 };
 

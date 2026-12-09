@@ -24,7 +24,7 @@ bool RibbonGroupOverlay::ribbon_alive() const noexcept {
 
 void RibbonGroupOverlay::set_anchor_x(double x) {
     require_mutable();
-    if (anchor_x_ == x) return;
+    if (same_value(anchor_x_, x)) return;
     anchor_x_ = x;
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test);
 }

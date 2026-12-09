@@ -87,7 +87,7 @@ void RasterCanvas::set_view(double zoom, gui_drawing::PointF origin) {
     if (!valid_origin(origin)) {
         throw std::invalid_argument("canvas view origin must be finite and bounded");
     }
-    if (zoom_ == zoom && view_origin_ == origin) return;
+    if (same_value(zoom_, zoom) && view_origin_ == origin) return;
     const bool pan = zoom_ == zoom;
     const Point previous = content_offset();
     zoom_ = zoom;

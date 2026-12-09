@@ -203,7 +203,7 @@ constexpr PropertySpec badge_count_spec{
     .description = "The number the badge shows.",
     .default_value = PropertyDefault::unsigned_integer(0U),
     .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
-    .range = PropertyRange::whole_type(),
+    .range = PropertyRange::between(0.0, 4294967295.0),
     .assignable_member = true,
 };
 

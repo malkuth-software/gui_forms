@@ -75,6 +75,11 @@ struct GUI_FORMS_API LineStrut final {
     friend constexpr bool operator==(const LineStrut& left, const LineStrut& right) noexcept {
         return left.ascent == right.ascent && left.descent == right.descent && left.x_height == right.x_height;
     }
+    // Bit-equal fields (same_representation.hpp): a compare-and-skip test.
+    friend constexpr bool same_representation(const LineStrut& left, const LineStrut& right) noexcept {
+        return same_representation(left.ascent, right.ascent) && same_representation(left.descent, right.descent) &&
+               same_representation(left.x_height, right.x_height);
+    }
 };
 
 // One item's inputs.

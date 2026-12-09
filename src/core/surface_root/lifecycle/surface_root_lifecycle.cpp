@@ -242,7 +242,7 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
     if (!finite || !not_negative) {
         throw std::invalid_argument("GUI.Forms chrome insets must be finite and not negative");
     }
-    if (chrome_insets_ == insets) return;
+    if (same_value(chrome_insets_, insets)) return;
     // Pending touches place their damage where the controls were.
     settle_dirty();
     const Rect old_slot = root_slot();

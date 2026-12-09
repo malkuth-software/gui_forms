@@ -31,6 +31,10 @@ struct GUI_FORMS_API LengthPercentage final {
                                      const LengthPercentage& right) noexcept {
         return left.length == right.length && left.percent == right.percent;
     }
+    // Bit-equal fields (same_representation.hpp): a compare-and-skip test.
+    friend constexpr bool same_representation(const LengthPercentage& left, const LengthPercentage& right) noexcept {
+        return same_representation(left.length, right.length) && same_representation(left.percent, right.percent);
+    }
 };
 
 // `width`, `height`, their minimums and maximums, and `flex-basis`.

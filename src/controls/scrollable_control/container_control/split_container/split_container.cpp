@@ -217,7 +217,7 @@ void SplitContainer::write_view(const decltype(splitter_width)&, double incoming
     if (!std::isfinite(incoming) || incoming <= 0.0) {
         throw std::invalid_argument("splitter width must be finite and positive");
     }
-    if (splitter_width_ == incoming) return;
+    if (same_value(splitter_width_, incoming)) return;
     SplitSeamGeometry next = splitter_geometry.read();
     const double target = std::max(splitter_hit_width_, incoming);
     next.visible_thickness = incoming;

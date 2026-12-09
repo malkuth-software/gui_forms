@@ -135,7 +135,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
-        "range": "PropertyRange::positive()",
+        "range": "PropertyRange::at_least(0.0)",
         "category": "Layout",
         "description": "CSS line-height in logical pixels at text scale 1; zero is normal.",
         "default": "BindingValue{0.0}",
