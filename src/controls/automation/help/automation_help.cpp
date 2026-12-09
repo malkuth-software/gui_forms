@@ -231,7 +231,7 @@ bool has_point_members(const detail::JsonValue& property) {
 }
 
 // A value as JSON text, for a schema's `examples` or `default`.
-// recursion-bound: json_depth_ceiling; stack STACK_APPEND bytes per level
+// recursion-bound: json_depth_ceiling; stack 176 bytes per level
 void append_json_value(const detail::JsonValue& value, std::string& text) {
     switch (value.kind) {
     case detail::JsonKind::null:
@@ -314,7 +314,7 @@ bool is_required(const detail::JsonValue* required, std::string_view name) {
 std::string sample_value(const detail::JsonValue& property, std::string_view name, SampleState& state);
 
 // An object's required members, each with its sample, as JSON.
-// recursion-bound: json_depth_ceiling; stack STACK_OBJECT bytes per level
+// recursion-bound: json_depth_ceiling; stack 272 bytes per level
 std::string sample_object(const detail::JsonValue& property, SampleState& state) {
     const detail::JsonValue* const members = property.find("properties");
     const detail::JsonValue* const required = property.find("required");
@@ -337,7 +337,7 @@ std::string sample_object(const detail::JsonValue& property, SampleState& state)
 // first `examples` entry, its `default`, its first `enum` value, else one
 // made from its type and bounds; `name` is the property's name, which says
 // a color.
-// recursion-bound: json_depth_ceiling; stack STACK_SAMPLE bytes per level
+// recursion-bound: json_depth_ceiling; stack 176 bytes per level
 std::string sample_value(const detail::JsonValue& property, std::string_view name, SampleState& state) {
     const detail::JsonValue* const examples = property.find("examples");
     if (examples != nullptr && (*examples).kind == detail::JsonKind::array && !(*examples).items.empty()) {
