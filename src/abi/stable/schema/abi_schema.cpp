@@ -216,7 +216,11 @@ std::unique_ptr<Schema> build_schema() {
         (*built).types.push_back(type_of(entry));
     }
     (*built).types.push_back(window_type());
-    (*built).primitives = builtin_primitive_registry().primitives();
+    // The process's installed primitives where a program installed its own
+    // (they start from the built-ins and live until the process ends).
+    const PrimitiveRegistry* const installed = installed_primitive_registry();
+    const PrimitiveRegistry& primitives = installed != nullptr ? *installed : builtin_primitive_registry();
+    (*built).primitives = primitives.primitives();
     return built;
 }
 

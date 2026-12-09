@@ -11,6 +11,7 @@
 // window the library makes joins it and shares its theme.
 
 #include "abi_tables.hpp"
+#include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "abi_records.hpp"
 #include "abi_theme_packages.hpp"
 
@@ -167,6 +168,9 @@ gf_status create_application(const gf_application_config* config, gf_theme_repor
         options.controls = state.controls();
         options.published_values = state.published_names();
         options.icons = resources.icon_declarations();
+        // The primitives a C++ host installed (install_primitive_registry), else
+        // the built-in ones: a C program registers none of its own.
+        options.primitives = installed_primitive_registry();
         const ThemeCompileResult compiled = resources.compile_theme_packages(read.packages, state.library(), options);
         findings.assign(compiled.diagnostics().begin(), compiled.diagnostics().end());
         if (!compiled.succeeded()) {

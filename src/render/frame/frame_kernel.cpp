@@ -255,6 +255,8 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     switch (status) {
     case stx_skia::kernels::GeneratorStatus::written: return Generated::blend;
     case stx_skia::kernels::GeneratorStatus::nothing: return Generated::nothing;
+    // scratch_too_small and invalid: the generator drew nothing it can stand by,
+    // so the item is refused.
     default: return Generated::refused;
     }
 }
@@ -338,6 +340,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     switch (join) {
     case StrokeJoin::round: return SkPaint::kRound_Join;
     case StrokeJoin::bevel: return SkPaint::kBevel_Join;
+    // miter, and a join outside the enumeration, are Skia's miter join.
     default: return SkPaint::kMiter_Join;
     }
 }
@@ -346,6 +349,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     switch (cap) {
     case StrokeCap::round: return SkPaint::kRound_Cap;
     case StrokeCap::square: return SkPaint::kSquare_Cap;
+    // butt, and a cap outside the enumeration, are Skia's butt cap.
     default: return SkPaint::kButt_Cap;
     }
 }
@@ -373,6 +377,8 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     case FrameRouteKind::shadow:
     case FrameRouteKind::glyphs:
         return input.colour.alpha == 0U || input.text_state == FrameTextState::blank;
+    // Stores, pixels, gradients and the rest draw something whatever a color's
+    // alpha: never skipped as blank.
     default:
         return false;
     }
@@ -710,6 +716,9 @@ std::int32_t hair_cap(const HairlineSink& sink, const HairAxis axis, const std::
         hair_pixel<clipped>(sink, whole - 1, major, covered(255U - alpha, coverage));
         return minor - fixed_half;
     case HairAxis::down: break;
+    default:
+        // down, and an axis outside the enumeration, run below.
+        break;
     }
     hair_pixel<clipped>(sink, whole - 1, major, covered(255U - alpha, coverage));
     hair_pixel<clipped>(sink, whole, major, covered(alpha, coverage));
@@ -752,6 +761,9 @@ std::int32_t hair_run(const HairlineSink& line_sink, const HairAxis axis, const 
         return minor - fixed_half;
     }
     case HairAxis::down: break;
+    default:
+        // down, and an axis outside the enumeration, run below.
+        break;
     }
     for (std::int32_t major = first; major < stop; ++major) {
         const std::uint32_t alpha = fixed_alpha(minor);
@@ -1160,6 +1172,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                !turned_hairline(input, input.stroke.width);
     case FrameRouteKind::path_stroke:
         return valid_stroke_trim(input.stroke.trim) && !turned_hairline(input, input.stroke.width);
+    // The other kinds are not shapes: no turned shape to draw.
     default:
         return false;
     }
@@ -1246,6 +1259,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         stroked = true;
         break;
     }
+    // The other kinds have no outline of their own to turn: not this route.
     default: return false;
     }
     const SkMatrix matrix = whole_matrix(input);
@@ -1307,6 +1321,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     case GradientSpreadMode::pad: field.spread = gradient::Spread::pad; break;
     case GradientSpreadMode::repeat: field.spread = gradient::Spread::repeat; break;
     case GradientSpreadMode::reflect: field.spread = gradient::Spread::reflect; break;
+    default:
+        // A spread outside the enumeration keeps the field's initial spread.
+        break;
     }
     // Own coordinates of device x: (x - e) / a.
     const double own_x0 = -input.map_e / input.map_a;
@@ -1356,6 +1373,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         field.v0 = -s * (own_x0 - start.x) + c * (own_y0 - start.y);
         break;
     }
+    default:
+        // A gradient kind outside the enumeration leaves the field as made above.
+        break;
     }
     return field;
 }
@@ -1642,6 +1662,7 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     case DeviceShadowForm::none: return shadow::ShadowStatus::nothing;
     case DeviceShadowForm::outer: return shadow::draw_outer_shadow(target, clip, clip_bounds, device.outer, scratch);
     case DeviceShadowForm::inset: return shadow::draw_inset_shadow(target, clip, clip_bounds, device.inset, scratch);
+    // A form outside the enumeration (invalid) is refused as an invalid shadow.
     default: return shadow::ShadowStatus::invalid;
     }
 }
@@ -1735,6 +1756,7 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     case detail::PaintItemKind::gradient: return FrameRouteKind::gradient;
     case detail::PaintItemKind::shadow: return FrameRouteKind::shadow;
     case detail::PaintItemKind::glyphs: return FrameRouteKind::glyphs;
+    // Groups and clip shapes are composites the walk draws itself, never a route.
     default: return std::nullopt;
     }
 }
@@ -1987,6 +2009,9 @@ void mapped_rect(const FrameKernelInput& input, const Rect rect, FrameImagePlan&
     case ImagePatternWrap::mirror: return FrameImageWrap::mirror;
     case ImagePatternWrap::clamp: return FrameImageWrap::clamp;
     case ImagePatternWrap::tile: break;
+    default:
+        // tile, and a wrap outside the enumeration, repeat: below.
+        break;
     }
     return FrameImageWrap::tile;
 }
@@ -2216,6 +2241,8 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.text_state = kept_text_coverage(glyphs, input);
         break;
     }
+    // Groups and clip shapes are the painter's own composites, drawn by the walk
+    // around this call, never an item of their own here.
     default:
         break;
     }
@@ -2241,6 +2268,8 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
             input.clip_fill_rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
         return skia_paint_path::built_path(view, fill);
     }
+    // A line clips nothing (no area), nor does an outline outside the enumeration:
+    // the empty path.
     default: return SkPath{};
     }
 }
@@ -2492,6 +2521,7 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
         const std::size_t needed = input.source_row_bytes * static_cast<std::size_t>(input.source_height);
         return input.source.size() >= needed;
     }
+    // count names no route; a kind outside the enumeration has nothing to draw.
     default:
         return false;
     }
@@ -2563,6 +2593,8 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     case FrameRouteKind::fill_store: return draw_fill_store(input, target, *clip);
     case FrameRouteKind::gradient: return draw_gradient(input, frame_target, target, band_top, band_bottom, scratch);
     case FrameRouteKind::shadow: return draw_shadow(input, frame_target, target, band_top, band_bottom, scratch);
+    // The coverage kinds are drawn below, after their area is found; the pixel
+    // kinds and the painter's own do not reach this route.
     default: break;
     }
     const std::optional<SkIRect> area = coverage_area(input, frame_target, band_top, band_bottom);
@@ -2577,6 +2609,8 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     case FrameRouteKind::line: return draw_line(input, target, *clip, *area, scratch);
     case FrameRouteKind::path_fill: return draw_path_fill(input, target, *clip, *area, scratch);
     case FrameRouteKind::path_stroke: return draw_path_stroke(input, target, *clip, *area, scratch);
+    // Every other kind is not a coverage kind (the caller routed it by
+    // frame_route): it is not drawn here.
     default: return false;
     }
 }

@@ -26,6 +26,7 @@
 namespace gui_forms {
 
 class EffectRegistry;
+class PrimitiveRegistry;
 
 // One file of a theme package: its path inside the package, as the
 // manifest lists it, and its bytes.
@@ -143,6 +144,14 @@ struct GUI_FORMS_API ThemeCompileOptions final {
     // the package (E417, at the name). Null, only the name's form is
     // checked, and a control checks its effect when it attaches it.
     const EffectRegistry* effects{};
+    // The primitives a sheet's `primitive:` may name, borrowed for the call
+    // and held by the compiled theme: it must outlive every theme compiled
+    // against it. Null, the built-in ones (builtin_primitive_registry()).
+    // A program's registry starts from the built-ins (a copy of
+    // builtin_primitive_registry()) and registers its own after them, so the
+    // built-in primitives are always available and none of its own takes a
+    // built-in's name (duplicate_name).
+    const PrimitiveRegistry* primitives{};
     // How the compiled theme follows an accent (ThemeAccentSeeding): set on
     // the theme's definition, so a theme that reads the host's accent
     // (`env(system-accent, ...)`) is compiled again when the host's accent

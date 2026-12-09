@@ -393,14 +393,16 @@ endfunction()
 # OUTPUT is relative to the current binary directory (default
 # gui_forms_forms/form_schema.json); the target gains the file as a source,
 # so it is written before the target builds. TYPES, COMPOSITES and COMPILER
-# are gui_forms_add_form's.
+# are gui_forms_add_form's. CONTROLS names control declarations files
+# (write_control_declarations); each TYPES type they declare is listed with
+# its registered style properties (a composite's come from its document).
 
 if(COMMAND gui_forms_add_form_schema)
     return()
 endif()
 
 function(gui_forms_add_form_schema target)
-    cmake_parse_arguments(PARSE_ARGV 1 SCHEMA "" "OUTPUT;COMPILER" "TYPES;COMPOSITES")
+    cmake_parse_arguments(PARSE_ARGV 1 SCHEMA "" "OUTPUT;COMPILER" "TYPES;COMPOSITES;CONTROLS")
     if(SCHEMA_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "gui_forms_add_form_schema: unknown arguments ${SCHEMA_UNPARSED_ARGUMENTS}")
     endif()
@@ -426,6 +428,11 @@ function(gui_forms_add_form_schema target)
     endforeach()
     set(documents "")
     gui_forms_composite_arguments(SCHEMA_COMPOSITES arguments documents)
+    foreach(declarations IN LISTS SCHEMA_CONTROLS)
+        get_filename_component(file "${declarations}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        list(APPEND arguments --controls "${file}")
+        list(APPEND documents "${file}")
+    endforeach()
     add_custom_command(
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${output_directory}"

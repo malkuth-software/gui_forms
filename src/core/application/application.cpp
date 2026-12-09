@@ -431,6 +431,7 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
         options.base = config.theme.base;
         options.controls = theme_anatomies(config.theme.controls, storage);
         options.effects = config.theme.effects;
+        options.primitives = config.theme.primitives;
         const ThemeCompileResult compiled =
             (*resources).compile_theme_packages(config.theme.packages, config.theme.library, options);
         result.findings.assign(compiled.diagnostics().begin(), compiled.diagnostics().end());
@@ -456,6 +457,9 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
     ThemeRequestContext request_context{};
     request_context.library = gui_forms::detail::make_library_shared<const ThemeLibrary>(std::move(config.theme.library));
     request_context.base = config.theme.base;
+    // The program's primitives outlive the application
+    // (ApplicationThemeConfig::primitives), so the request may hold them.
+    request_context.primitives = config.theme.primitives;
     // The stock anatomies and the program's own, which theme_anatomies
     // places in the storage when there are both; none means the stock ones.
     if (!config.theme.controls.empty()) {

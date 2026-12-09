@@ -158,7 +158,9 @@ in {src}`include/gui_forms/control/product/resolved_product.hpp`, namespace
 - `part_plan(*this, part)`: what the {term}`theme engine` would draw for a part;
 - `structure(*this)`, `scroll_arrows(*this)`, `accent_colour(*this, index)`,
   `accent_ramp_size(*this)` and `basic_style(*this)`: the theme-wide values;
-- `declares_clarity`, `content_effect` and `canvas_look`.
+- `declares_clarity`, `content_effect` and `canvas_look`;
+- `part_value(*this, part, name[, states])`: a style property your type
+  registered ([below](#style-properties-of-your-own)).
 
 They answer what `effective_theme()` would, resolved for your control. No
 stock control asks `effective_theme()` for a look.
@@ -187,6 +189,167 @@ Under `GUI_FORMS_PUBLISHED_CHECKING=1` each part entry your specification
 stores is compared with the declaration, and an unkeyed part or a
 difference stops the process. The declaration holds for exactly the type
 named, as `follow_framework_states` does.
+
+## Style properties of your own
+
+A theme reaches your control through the shared properties of its parts.
+For a value only your control understands (a gauge's sweep, a tank's wall
+thickness, a tick count), register a style property on the type. It is a
+CSS custom property, written with its `--`, registered with a kind, as
+CSS's `@property` registers one; the registration is in the anatomy, never
+in a sheet. The `--` keeps your names apart from any property GUI.Forms
+adds later.
+
+```cpp
+constexpr std::array<std::string_view, 3> head_shapes{"flat", "dished", "hemispherical"};
+constexpr std::array<StylePropertyDeclaration, 4> tank_properties{{
+    {.name = "--wall-thickness", .kind = StylePropertyKind::length,
+     .minimum = 1.0, .maximum = 12.0, .initial_number = 2.0, .use = StylePropertyUse::arrangement},
+    {.name = "--level-marks", .kind = StylePropertyKind::integer,
+     .minimum = 0.0, .maximum = 20.0, .initial_number = 4.0},
+    {.name = "--head-shape", .kind = StylePropertyKind::choice,
+     .choices = head_shapes, .initial_choice = 1U},
+    {.name = "--liquid-colour", .part = "liquid", .kind = StylePropertyKind::color,
+     .initial_colour = Color::rgba(0x30, 0x80, 0xc0, 0xff)},
+}};
+// ControlAnatomy{..., .style_properties = tank_properties}
+```
+
+| Kind | Sheet value | `StyleValue` field |
+|---|---|---|
+| `number` | a number in the range | `number` |
+| `length` | `px` or `em` (of the ui text size); held to the range | `number`, logical units |
+| `angle` | `deg`, `rad` or `turn` | `number`, degrees |
+| `integer` | a whole number in the range | `number` |
+| `colour` | any color form, `role()` and application roles included | `colour` |
+| `choice` | one of the keywords | `choice`, a position |
+| `boolean` | `true` or `false` | `boolean` |
+
+`validate_control_anatomy` refuses a name that is not `--` and a kebab-case
+name, an engine input's name, a duplicate for the same part, a part the
+anatomy does not declare, an empty or inverted range, an initial value
+outside it, a choice with no keywords or a repeated one, `animatable` on an
+integer, choice or boolean, and more than 32 properties.
+
+Themes define them as any custom property. A definition in a rule whose
+subject is your type, and the registered part, is checked against the kind
+when the sheet compiles (after `var()`): a wrong kind is `E402`, out of
+range `E403`, a unit the kind does not take `E404`, an unknown keyword
+`E406`. The same name in a rule that does not name your type stays an
+untyped custom property. Inline styles (`set_inline_style("--level-marks:
+3")`), a composite's `<look>`, user themes and `!important` follow the
+cascade every property follows.
+
+```css
+process-tank { --wall-thickness: 3px; --level-marks: 5; --head-shape: dished; }
+process-tank::part(liquid) { --liquid-color: role(plant-liquid); }
+process-tank::part(liquid):state(high-level) { --liquid-color: role(plant-warning); }
+```
+
+Read the winner from your routine:
+
+```cpp
+const StyleValue marks = product::part_value(*this, "", "--level-marks");
+const StyleValue liquid = product::part_value(*this, "liquid", "--liquid-colour");
+```
+
+`part_value` answers for your published states, or for `states` when you
+pass them; `authored` is false where no rule defines the name and the
+registered initial value stands. The answer is kept with your other
+resolutions and is current under the same marks: a theme change, a class
+or inline-style change, a state change. A name your type did not register
+for that part is your bug and fails fast. Under
+`GUI_FORMS_PUBLISHED_CHECKING=1` a kept answer is compared with a fresh one.
+
+`use` says what a change owes. `paint`, the default, repaints. `arrangement`
+measures and arranges again, as a change of your resolved font does; such
+a property may be defined only by a rule naming no state, since a state
+changes without a layout (a definition in a state rule is dropped with
+`W107`). Read an arrangement property in `measure` and `arrange` and keep
+the layout keyed by it, as you key it by the font.
+
+A property registered `animatable` (number, length, angle, color) may be
+moved by a transition, written as any transition is:
+
+```css
+process-tank::part(liquid) { transition: --liquid-color 200ms ease-out; }
+```
+
+When the value `part_value` answers for your published states changes
+(a state, a class, a theme), it moves from the value last answered to the
+new one on the window's motion clock, on the curve of the rule that
+matches the new states. Each step marks your control's paint (a layout
+too for an `arrangement` property); you are described again and read the
+moving value. The move lands exactly on the new value, and its last step
+is the last mark: a control at rest has nothing on the clock. Numbers move
+along the curve; colors cross-fade in premultiplied sRGB, as
+`transition: face` composites. Reduced motion and an occluded window make
+it land at once; the application's ambient-motion switch does not stop it,
+as it stops no transition. The form taking `states` answers the resolved
+value, never a moving one. A transition naming a property the rule's type
+does not register for the part, or registers without `animatable`, is
+refused (`E405`).
+
+Under forced high contrast a color is the palette's, as a primitive's
+color parameter is: a `role()` color (an application role through its
+fallback) takes the color of its role's side, and a literal or the
+initial value takes the state's plate. `StyleValue::origin` holds the
+role it was written with, so a routine drawing the color as an edge or
+text can map it itself with `high_contrast_colour(origin, position,
+state, selected)`.
+
+## Primitives of your own
+
+A program draws a part its own way by deriving `EnginePrimitive` and
+registering it. Start the registry from the built-in one, so every
+built-in primitive stays available and none of yours takes a built-in's
+name (`duplicate_name`):
+
+```cpp
+PrimitiveRegistry primitives = builtin_primitive_registry();
+static_cast<void>(primitives.register_primitive(scale_arc));
+install_primitive_registry(&primitives);       // user themes, own sheets, looks
+ApplicationConfig config{};
+config.theme.primitives = &primitives;          // the program's packages
+```
+
+The registry outlives every theme compiled against it. A registry that
+does not start from the built-ins fails fast. Sheets select the primitive
+with `primitive:` and set its parameters by name, as the built-in ones.
+Descriptor checks, cost bounds and limits are unchanged. A control's own
+sheet (`set_theme_sheet`) compiles with the program theme's control types
+and your own, the installed effects and these primitives.
+
+## Declarations tools can read
+
+Tools that do not run your program read a control declarations file:
+`write_control_declarations(source)`
+(`gui_forms/engine/control_declarations/control_declarations.hpp`) writes
+your types (parts, states, item systems, style properties), your
+primitives' descriptors, your effects (beside the built-in ones) and the
+values you publish as text; `read_control_declarations` reads it back. Write it from a small build step and commit or generate it, then:
+
+```cmake
+gui_forms_add_theme_check(my_app themes/plant CONTROLS my_app.controls)
+gui_forms_add_form_schema(my_app TYPES ... CONTROLS my_app.controls)
+```
+
+The theme check then compiles packages naming your types, properties,
+primitives, effects and published values as your program will (a declared
+primitive is checked by name and parameter, and draws nothing there; an
+effect is checked by name, `E417`, as the compile checks it, and is
+registered as a stand-in the check cannot verify: verification is a
+record in your binary, so the registry counts it unverified and writes its
+one line about that to standard error, which is not a finding); the form schema lists each type's
+style properties. A composite declares its own with
+`<style-property name="--thumb-travel" part="thumb" kind="length"
+minimum="0" maximum="64" initial="16"/>` beside `<part>` and `<state>`;
+its lock gains `style thumb.--thumb-travel length`, and the kind may not
+change within a major version.
+
+Not yet built: a registered value that reads an engine input or a
+published value (refused, `E405`); see
+[the theme language](theme-language.md#not-yet-built).
 
 ## Following the framework's states
 

@@ -319,6 +319,13 @@ public:
     std::vector<PartDeclaration> part_declarations{};
     std::vector<AnatomyState> anatomy_states{};
     std::vector<CustomStateDeclaration> custom_states{};
+    // The registered style properties (`<style-property>`) as written, and
+    // the declarations whose views refer to them: each part's registered
+    // name, each property's keywords.
+    std::vector<control_language::ControlStyleProperty> style_properties{};
+    std::vector<std::string> style_parts{};
+    std::vector<std::vector<std::string_view>> style_choices{};
+    std::vector<StylePropertyDeclaration> style_declarations{};
     ControlAnatomy anatomy{};
     // The schema's interactions: the declared events, by name.
     std::vector<std::string> interaction_names{};

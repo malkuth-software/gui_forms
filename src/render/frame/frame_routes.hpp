@@ -137,6 +137,7 @@ static_assert(frame_routes_written(), "a kind is routed to a kernel Generate doe
     case FrameRouteKind::gradient: return "gradient";
     case FrameRouteKind::shadow: return "shadow";
     case FrameRouteKind::glyphs: return "glyphs";
+    // count names no kind, nor does a value outside the enumeration.
     default: return "unknown";
     }
 }

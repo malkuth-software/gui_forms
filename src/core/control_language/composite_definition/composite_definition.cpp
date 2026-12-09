@@ -10,6 +10,7 @@
 #include "../../form_language/form_xml/form_xml.hpp"
 #include "../../engine/theme_compiler/composite_look_compile.hpp"
 #include "../../theme_language/compiler/theme_compiler.hpp"
+#include "../../engine/primitive_registry/primitive_registry_choice.hpp"
 
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -920,6 +921,38 @@ void DefinitionCompiler::build_anatomy() {
     definition_.anatomy.parts = definition_.part_declarations;
     definition_.anatomy.states = definition_.anatomy_states;
     definition_.anatomy.custom_states = definition_.custom_states;
+    // The style properties, over text the definition owns and no longer
+    // changes once these views are taken.
+    definition_.style_properties = model_.style_properties;
+    definition_.style_parts.clear();
+    definition_.style_choices.assign(definition_.style_properties.size(), {});
+    for (const control_language::ControlStyleProperty& property : definition_.style_properties) {
+        definition_.style_parts.push_back(property.part.empty() ? std::string{} : composite_registered_name(property.part));
+    }
+    for (std::size_t index = 0U; index < definition_.style_properties.size(); ++index) {
+        for (const std::string& choice : definition_.style_properties[index].choices) {
+            definition_.style_choices[index].push_back(choice);
+        }
+    }
+    definition_.style_declarations.clear();
+    for (std::size_t index = 0U; index < definition_.style_properties.size(); ++index) {
+        const control_language::ControlStyleProperty& property = definition_.style_properties[index];
+        StylePropertyDeclaration declaration{};
+        declaration.name = property.name;
+        declaration.part = definition_.style_parts[index];
+        declaration.kind = property.kind;
+        declaration.minimum = property.minimum;
+        declaration.maximum = property.maximum;
+        declaration.initial_number = property.initial_number;
+        declaration.initial_colour = property.initial_colour;
+        declaration.choices = definition_.style_choices[index];
+        declaration.initial_choice = property.initial_choice;
+        declaration.initial_boolean = property.initial_boolean;
+        declaration.use = property.use;
+        declaration.animatable = property.animatable;
+        definition_.style_declarations.push_back(declaration);
+    }
+    definition_.anatomy.style_properties = definition_.style_declarations;
 }
 
 // The <look>, compiled alone once for the definition against the stock
@@ -943,7 +976,9 @@ void DefinitionCompiler::compile_look() {
     controls.push_back(definition_.anatomy);
     std::string file = std::string(source_.file) + " <look>";
     const theme_language::ThemeSource look_source{.file = file, .text = definition_.look};
-    const PrimitiveRegistry& registry = builtin_primitive_registry();
+    // The process's installed primitives (a program's, which start from the
+    // built-ins), else the built-in ones.
+    const PrimitiveRegistry& registry = gui_forms::detail::chosen_primitive_registry(installed_primitive_registry());
     const theme_language::ThemeCompileInput input{.source = look_source,
                                                   .registry = registry,
                                                   .vocabulary = theme_language::SelectorVocabulary{controls},

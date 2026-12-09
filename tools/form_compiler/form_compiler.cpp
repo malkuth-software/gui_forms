@@ -8,7 +8,8 @@
 //   gui_forms_form_compiler <document.control> --control --class <Name> --output <header>
 //                           [--namespace <a::b>] [--type <description>]... [--check]
 //   gui_forms_form_compiler --schema --output <schema.json>
-//                           [--type <description>]... [--composite <description>]... [--check]
+//                           [--type <description>]... [--composite <description>]...
+//                           [--controls <declarations file>]... [--check]
 //
 // With --schema there is no document: the output is the form schema as a
 // designer reads it (form_schema_export.hpp), every type a document
@@ -29,6 +30,10 @@
 // form names it by the document's name and fills its slot with its
 // children; a composite document may name the composites before it.
 //
+// Each --controls (schema mode) reads a control declarations file
+// (gui_forms/engine/control_declarations) and lists, for each --type it
+// declares, the type's registered style properties.
+//
 // Writes the header only when its bytes change, so a build that runs the
 // compiler on every configure rebuilds nothing. With --check it writes
 // nothing and fails when the header differs from what it would write.
@@ -37,6 +42,7 @@
 
 #include "form_catalog.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/engine/control_declarations/control_declarations.hpp"
 
 #include "../../src/core/control_language/composite_definition/composite_definition.hpp"
 #include "../../src/core/control_language/control_generator/control_generator.hpp"
@@ -94,6 +100,9 @@ struct Arguments final {
     bool control{};
     // The form schema as JSON instead of a document's header.
     bool schema{};
+    // Control declarations files whose types' style properties the schema
+    // lists (--controls, schema mode).
+    std::vector<std::string> controls{};
 };
 
 void print_usage() {
@@ -107,7 +116,8 @@ void print_usage() {
                  "                               [--composite <document>,<class>,<header>]... [--check]\n"
                  "       gui_forms_form_compiler --schema --output <schema.json>\n"
                  "                               [--type <name>,<class>,<base>,<header>]...\n"
-                 "                               [--composite <document>,<class>,<header>]... [--check]\n";
+                 "                               [--composite <document>,<class>,<header>]...\n"
+                 "                               [--controls <declarations file>]... [--check]\n";
 }
 
 // Reads the command line; none when it is malformed.
@@ -134,6 +144,9 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         } else if (word == "--composite" && has_value) {
             ++index;
             arguments.composites.emplace_back(words[index]);
+        } else if (word == "--controls" && has_value) {
+            ++index;
+            arguments.controls.emplace_back(words[index]);
         } else if (word == "--derived") {
             arguments.options.derived = true;
         } else if (word == "--export-document") {
@@ -162,6 +175,8 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         if (!alone || arguments.output.empty()) return std::nullopt;
         return arguments;
     }
+    // --controls is the schema mode's.
+    if (!arguments.controls.empty()) return std::nullopt;
     if (arguments.input.empty() || arguments.output.empty() || arguments.options.class_name.empty()) {
         return std::nullopt;
     }
@@ -284,6 +299,27 @@ std::int32_t compile(const Arguments& arguments) {
         }
         source.file = arguments.input;
         source.text = *text;
+    }
+    // The declarations outlive the schema, whose types borrow their style
+    // properties.
+    std::vector<std::unique_ptr<const gui_forms::ControlDeclarations>> declared{};
+    for (const std::string& path : arguments.controls) {
+        const std::optional<std::string> declarations_text = read_file(path);
+        if (!declarations_text) {
+            std::cerr << path << ": cannot be read\n";
+            return exit_usage;
+        }
+        gui_forms::ControlDeclarationsRead read = gui_forms::read_control_declarations(*declarations_text);
+        if (read.declarations == nullptr) {
+            std::cerr << path << ":" << read.line << ": " << read.error << '\n';
+            return exit_refused;
+        }
+        for (const gui_forms::ControlAnatomy& anatomy : (*read.declarations).controls()) {
+            for (gui_forms::form_language::FormSchemaType& type : schema.types) {
+                if (type.name == anatomy.control_id) type.style_properties = anatomy.style_properties;
+            }
+        }
+        declared.push_back(std::move(read.declarations));
     }
     std::string generated{};
     bool made = false;

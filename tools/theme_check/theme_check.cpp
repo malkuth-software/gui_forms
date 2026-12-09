@@ -7,10 +7,26 @@
 //   gui_forms_theme_check [--base gui-forms|windows-professional]
 //                         [--warnings-as-errors] [--stamp <file>]
 //                         [--library <package directory>]...
+//                         [--controls <declarations file>]...
 //                         <package directory>...
 //   gui_forms_theme_check --depth [--base ...] [--library <directory>]...
 //                         [<package directory>...]
 //   gui_forms_theme_check --depth --familiar <id>
+//
+// --controls <file> (repeatable) reads a control declarations file
+// (gui_forms/engine/control_declarations: a program's own control types,
+// their parts, states and registered style properties, and its own
+// primitives with their parameters, as write_control_declarations writes
+// them), so a package naming the program's types, properties and
+// primitives is checked as the program would compile it: its types beside
+// the stock ones, its primitives (stand-ins of the declared descriptors)
+// beside the built-in ones, its effects (stand-ins registered after the
+// built-in ones: the compile checks an effect by name, E417; a stand-in is
+// unverified, as verification is a record in the program's binary the
+// check cannot see, so the first one writes the registry's one line about
+// an unverified effect to standard error, which is not a finding) and its
+// published values (E606 refuses a package listing a value it does not
+// name). --depth takes --controls too.
 //
 // With --depth (perceptual depth, owner 2026-11-29) it compiles the
 // packages (the base alone when none is named), or builds the familiar
@@ -38,11 +54,13 @@
 // status: 0 valid, 1 refused (or warned, with --warnings-as-errors), 2
 // usage or I/O.
 
+#include "gui_forms/engine/control_declarations/control_declarations.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/theme.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/theme/perception/theme_depth.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -81,12 +99,37 @@ struct Arguments final {
     std::string stamp{};
     bool depth{};
     std::string familiar{};
+    // Control declarations files (--controls).
+    std::vector<std::string> controls{};
+};
+
+// The program's declarations the check compiles with (--controls): each
+// file read, the control types (stock, then each file's), and one
+// registry of the built-in primitives and every file's declared ones.
+// Owns what the options borrow.
+struct DeclaredVocabulary final {
+    std::vector<std::unique_ptr<const gui_forms::ControlDeclarations>> files{};
+    std::vector<gui_forms::ControlAnatomy> controls{};
+    gui_forms::PrimitiveRegistry primitives{};
+    gui_forms::EffectRegistry effects{};
+    std::vector<std::string> published_values{};
+
+    // The options the check compiles with, borrowing this vocabulary.
+    [[nodiscard]] ThemeCompileOptions options(ThemeBase base) const {
+        ThemeCompileOptions made{};
+        made.controls = controls;
+        made.base = base;
+        made.effects = &effects;
+        made.primitives = &primitives;
+        made.published_values = published_values;
+        return made;
+    }
 };
 
 void print_usage() {
     std::cerr << "usage: gui_forms_theme_check [--base gui-forms|windows-professional] [--warnings-as-errors]\n"
                  "                             [--stamp <file>] [--library <package directory>]...\n"
-                 "                             <package directory>...\n"
+                 "                             [--controls <declarations file>]... <package directory>...\n"
                  "       gui_forms_theme_check --depth [--base ...] [--library <package directory>]...\n"
                  "                             [<package directory>...]\n"
                  "       gui_forms_theme_check --depth --familiar <id>\n";
@@ -121,6 +164,9 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         } else if (word == "--library" && has_value) {
             ++index;
             arguments.library.emplace_back(words[index]);
+        } else if (word == "--controls" && has_value) {
+            ++index;
+            arguments.controls.emplace_back(words[index]);
         } else if (!word.starts_with("--")) {
             arguments.packages.emplace_back(word);
         } else {
@@ -128,7 +174,8 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         }
     }
     if (arguments.packages.empty() && !arguments.depth) return std::nullopt;
-    if (!arguments.familiar.empty() && (!arguments.depth || !arguments.packages.empty() || !arguments.library.empty())) {
+    if (!arguments.familiar.empty() &&
+        (!arguments.depth || !arguments.packages.empty() || !arguments.library.empty() || !arguments.controls.empty())) {
         return std::nullopt;
     }
     return arguments;
@@ -216,6 +263,59 @@ bool install_library(const Arguments& arguments, ThemeLibrary& library, std::int
     return true;
 }
 
+// Reads each --controls file into `vocabulary`; false after naming a file
+// that cannot be read or is refused (`status` then says which).
+bool read_declarations(const Arguments& arguments, DeclaredVocabulary& vocabulary, std::int32_t& status) {
+    const std::span<const gui_forms::ControlAnatomy> stock = gui_forms::stock_control_anatomies();
+    vocabulary.controls.assign(stock.begin(), stock.end());
+    vocabulary.primitives = gui_forms::builtin_primitive_registry();
+    vocabulary.effects = gui_forms::built_in_effect_registry();
+    const std::size_t built_in = vocabulary.primitives.primitives().size();
+    for (const std::string& path : arguments.controls) {
+        const std::optional<std::string> text = read_file(path);
+        if (!text) {
+            std::cerr << path << ": cannot be read\n";
+            status = exit_usage;
+            return false;
+        }
+        gui_forms::ControlDeclarationsRead read = gui_forms::read_control_declarations(*text);
+        if (read.declarations == nullptr) {
+            std::cerr << path << ":" << read.line << ": " << read.error << '\n';
+            status = exit_refused;
+            return false;
+        }
+        const gui_forms::ControlDeclarations& declarations = *read.declarations;
+        for (const gui_forms::ControlAnatomy& anatomy : declarations.controls()) vocabulary.controls.push_back(anatomy);
+        const std::span<const gui_forms::EnginePrimitive* const> declared = declarations.primitives().primitives();
+        for (std::size_t index = built_in; index < declared.size(); ++index) {
+            const gui_forms::RegistrationOutcome outcome = vocabulary.primitives.register_primitive(*declared[index]);
+            if (outcome != gui_forms::RegistrationOutcome::registered) {
+                std::cerr << path << ": primitive " << (*declared[index]).descriptor().name << ": "
+                          << gui_forms::registration_outcome_name(outcome) << '\n';
+                status = exit_refused;
+                return false;
+            }
+        }
+        const gui_forms::EffectRegistry& effects = declarations.effects();
+        for (std::size_t index = 0U; index < effects.count(); ++index) {
+            const gui_forms::EffectRegistrationOutcome outcome = vocabulary.effects.add(effects.at(index));
+            if (outcome != gui_forms::EffectRegistrationOutcome::registered) {
+                std::cerr << path << ": effect " << (*effects.at(index).declaration).name
+                          << " is not registered beside the built-in effects (a duplicate, or the registry full)\n";
+                status = exit_refused;
+                return false;
+            }
+        }
+        for (const std::string& value : declarations.published_values()) {
+            const bool held = std::find(vocabulary.published_values.begin(), vocabulary.published_values.end(), value) !=
+                              vocabulary.published_values.end();
+            if (!held) vocabulary.published_values.push_back(value);
+        }
+        vocabulary.files.push_back(std::move(read.declarations));
+    }
+    return true;
+}
+
 // Prints `diagnostics`, one per line, then how to supply an import nothing
 // installs when one is among them; whether any is a warning.
 bool print_diagnostics(std::span<const ThemeCompileDiagnostic> diagnostics) {
@@ -244,10 +344,9 @@ std::int32_t check(const Arguments& arguments) {
     ThemeLibrary library{};
     std::int32_t status = exit_valid;
     if (!install_library(arguments, library, status)) return status;
-    ThemeCompileOptions options{};
-    options.controls = gui_forms::stock_control_anatomies();
-    options.base = arguments.base;
-    options.effects = &gui_forms::built_in_effect_registry();
+    DeclaredVocabulary vocabulary{};
+    if (!read_declarations(arguments, vocabulary, status)) return status;
+    const ThemeCompileOptions options = vocabulary.options(arguments.base);
     const ThemeValidation validation = gui_forms::validate_theme_packages(packages, library, options);
     const bool warned = print_diagnostics(validation.diagnostics);
     const bool passed = validation.valid && !(arguments.warnings_as_errors && warned);
@@ -266,7 +365,9 @@ std::int32_t check(const Arguments& arguments) {
 // Prints the depth report of the packages compiled onto the base, or of the
 // familiar theme named.
 std::int32_t report_depth(const Arguments& arguments) {
-    // The registry outlives the theme, whose images it holds.
+    // The registry outlives the theme, whose images it holds, and the
+    // declarations the theme whose primitives it borrows.
+    DeclaredVocabulary vocabulary{};
     gui_forms::ImageRegistry images{};
     std::shared_ptr<const gui_forms::Theme> theme{};
     if (!arguments.familiar.empty()) {
@@ -286,10 +387,8 @@ std::int32_t report_depth(const Arguments& arguments) {
         ThemeLibrary library{};
         std::int32_t status = exit_valid;
         if (!install_library(arguments, library, status)) return status;
-        ThemeCompileOptions options{};
-        options.controls = gui_forms::stock_control_anatomies();
-        options.base = arguments.base;
-        options.effects = &gui_forms::built_in_effect_registry();
+        if (!read_declarations(arguments, vocabulary, status)) return status;
+        const ThemeCompileOptions options = vocabulary.options(arguments.base);
         const gui_forms::ThemeCompileResult result = gui_forms::compile_theme_packages(packages, library, images, options);
         static_cast<void>(print_diagnostics(result.diagnostics()));
         if (!result.succeeded()) return exit_refused;

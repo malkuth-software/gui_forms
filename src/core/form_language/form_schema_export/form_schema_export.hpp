@@ -15,6 +15,9 @@
 //                      "writable": true, "bindable": true, "choices": []}, ...],
 //      "child_properties": [...],
 //      "interactions": ["action_invoked", ...],
+//      "style_properties": [{"name": "--thumb-travel", "part": "thumb", "kind": "length",
+//                            "use": "paint", "animatable": true, "minimum": 0, "maximum": 64,
+//                            "initial": 16}, ...],
 //      "composite": {"name": "card-with-action", "version": "1.0", "slot": "content",
 //                    "events": [{"name": "action-invoked", "payload": null}],
 //                    "commands": ["..."]}},
@@ -22,7 +25,13 @@
 //
 // "composite" is present only for a composite type whose definition the
 // schema holds (FormSchemaType::composite): the run-time loader's, and the
-// form compiler's --composite types. Names are snake_case except the
+// form compiler's --composite types. "style_properties" lists the typed
+// custom properties the type registers (StylePropertyDeclaration): a
+// composite's from its document, an application type's from the form
+// compiler's --controls declarations; "part" is null for the control's
+// own, "initial" a number, a `#rrggbbaa` color, a keyword (with
+// "choices") or a boolean by kind, "minimum" and "maximum" only for the
+// kinds with a range. Names are snake_case except the
 // composite's own (as its document writes them) and "element", the
 // kebab-case element a document writes. Types are in schema order.
 

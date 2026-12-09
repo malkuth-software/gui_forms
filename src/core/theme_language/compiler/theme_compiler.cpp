@@ -649,6 +649,28 @@ private:
     // empty when there is none.
     [[nodiscard]] std::string_view rule_unthemed_part(bool text_colour) const noexcept;
     [[nodiscard]] bool rule_has_states() const noexcept;
+    // Registered style properties (theme extension): the control type a
+    // selector's subject is (its named type, or an inline style's element),
+    // or null where it names none.
+    [[nodiscard]] const ControlAnatomy* selector_subject(const RuleSelector& selector) const noexcept;
+    // Whether some control type of the vocabulary registers `name` (with its
+    // `--`): a definition of it may be typed, so the var()s it reads vary
+    // the rule.
+    [[nodiscard]] bool registered_anywhere(std::string_view name) const noexcept;
+    // The style declarations of the level being lowered (style_nodes_) that
+    // `selector`'s subject type registers for its part, each checked against
+    // its kind, into `output` (cleared first). False after an error.
+    [[nodiscard]] bool lower_style_values(const RuleSelector& selector, std::vector<StyleDeclaration>& output);
+    // The level's style transitions (style_declared_) for `selector`'s
+    // subject, into `output` (cleared first): each must name a property the
+    // subject registers for its part as animatable, else the theme is
+    // refused (E405). False after an error.
+    [[nodiscard]] bool lower_style_transitions(const RuleSelector& selector, std::vector<StyleTransition>& output);
+    // One definition `node` of `registered` as a typed declaration: false
+    // after an error; `declared` false where the value reads a name no
+    // definition of which holds (the declaration is then not declared).
+    [[nodiscard]] bool lower_style_value(const SyntaxNode& node, const StylePropertyDeclaration& registered,
+                                         StyleDeclaration& declaration, bool& declared);
     // Whether a selector of the rule names a family, its own or a `:not()`
     // argument's (a control's fonts are resolved for no family).
     [[nodiscard]] bool rule_has_family() const noexcept;
@@ -765,6 +787,15 @@ private:
     std::vector<RecipeDeclaration> em_recipe_fields_{};
     std::vector<double> em_pixels_{};
     std::vector<double> em_at_one_{};
+    // The custom property definitions of the level being lowered whose name
+    // some type registers (registered_anywhere), by node; and one
+    // selector's typed declarations of them.
+    std::vector<std::uint32_t> style_nodes_{};
+    std::vector<StyleDeclaration> style_values_{};
+    // The level's transitions of `--` names (StyleTransition), from
+    // apply_transitions, and one selector's checked ones.
+    std::vector<DeclaredTransition> style_declared_{};
+    std::vector<StyleTransition> style_transitions_{};
     std::vector<Color> base_colours_{};
     std::vector<Color> other_colours_{};
     // The rule and the property being lowered, as diagnostics name them.
@@ -1481,7 +1512,10 @@ void CompilePass::read_variations(std::size_t rule_index) {
     for (std::size_t child = rule_index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
         const SyntaxNode& node = tree_.nodes[child];
         fold_ascii(token_text(node.tokens.first.value), folded_);
-        if (classify(folded_) == PropertyClass::custom) continue;
+        // A registered style property's definition is read as a value of
+        // the rule (lower_style_values), so the names it reads vary it.
+        const bool custom = classify(folded_) == PropertyClass::custom;
+        if (custom && !registered_anywhere(token_text(node.tokens.first.value))) continue;
         append_variable_names(input_.source, tokens_.tokens, node.content, custom_properties_, variations.direct);
     }
     std::sort(variations.direct.begin(), variations.direct.end());
@@ -2411,6 +2445,7 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
     materials_.clear();
     content_effect_.clear();
     recipe_fields_.clear();
+    style_nodes_.clear();
     backdrop_.reset();
     band_.reset();
     clear_written_transitions(motion_.written);
@@ -2428,6 +2463,9 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
             continue;
         }
         PropertyClass kind = classify(folded_);
+        if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
+            style_nodes_.push_back(static_cast<std::uint32_t>(child));
+        }
         if (kind == PropertyClass::custom || kind == PropertyClass::primitive) continue;
         // A parameter the selected primitive declares is its own, even when
         // its name falls in a CSS family the language refuses (lcd-ink's
@@ -3585,6 +3623,20 @@ bool CompilePass::apply_transitions(const PrimitiveSelection& selection, ThemeRu
         report(problem.code, problem.token, std::move(problem.detail));
         return false;
     }
+    // A registered style property's transition is checked per selector
+    // (lower_style_transitions), never a machine of the part.
+    style_declared_.clear();
+    std::vector<DeclaredTransition>::iterator kept = motion_.declared.begin();
+    for (std::vector<DeclaredTransition>::iterator at = motion_.declared.begin(); at != motion_.declared.end(); ++at) {
+        const bool style = (*at).property.size() > 2U && (*at).property[0] == '-' && (*at).property[1] == '-';
+        if (style) {
+            style_declared_.push_back(*at);
+            continue;
+        }
+        if (kept != at) *kept = std::move(*at);
+        ++kept;
+    }
+    motion_.declared.erase(kept, motion_.declared.end());
     // A static value's machine takes its property's declared curve and
     // becomes the transition's resting state; a declared curve with no
     // static value is a machine of its own, whose states the grouping adds.
@@ -4697,6 +4749,229 @@ bool CompilePass::rule_has_states() const noexcept {
     return false;
 }
 
+const ControlAnatomy* CompilePass::selector_subject(const RuleSelector& selector) const noexcept {
+    // A role, family, item or surface rule addresses no registered part.
+    const bool other_subject = selector.role.present() || !selector.family.empty() || !selector.item_id.empty() ||
+                               !selector.item_classes.empty() || selector.surface != SurfaceKind::none;
+    if (other_subject) return nullptr;
+    if (selector.control_type.empty()) {
+        const ControlAnatomy* const element = input_.vocabulary.element;
+        return element;
+    }
+    for (const ControlAnatomy& anatomy : input_.vocabulary.controls) {
+        if (anatomy.control_id == selector.control_type) return &anatomy;
+    }
+    return nullptr;
+}
+
+bool CompilePass::registered_anywhere(const std::string_view name) const noexcept {
+    const ControlAnatomy* const element = input_.vocabulary.element;
+    if (element != nullptr) {
+        for (const StylePropertyDeclaration& property : (*element).style_properties) {
+            if (property.name == name) return true;
+        }
+    }
+    for (const ControlAnatomy& anatomy : input_.vocabulary.controls) {
+        for (const StylePropertyDeclaration& property : anatomy.style_properties) {
+            if (property.name == name) return true;
+        }
+    }
+    return false;
+}
+
+bool CompilePass::lower_style_values(const RuleSelector& selector, std::vector<StyleDeclaration>& output) {
+    output.clear();
+    if (style_nodes_.empty()) return true;
+    const ControlAnatomy* const subject = selector_subject(selector);
+    if (subject == nullptr) return true;
+    // A state changes without a layout: an arrangement property is the
+    // control's at rest, as its font is.
+    bool states = !selector.states.empty() || !selector.custom_states.empty();
+    for (const RuleExclusion& exclusion : selector.excluded) {
+        if (!exclusion.states.empty() || !exclusion.custom_states.empty()) states = true;
+    }
+    for (const std::uint32_t child : style_nodes_) {
+        const SyntaxNode& node = tree_.nodes[child];
+        const std::uint32_t written = node.tokens.first.value;
+        const std::string_view name = token_text(written);
+        const stxlib::Optional<std::size_t> found = find_style_property(*subject, selector.part, name);
+        // Not registered for this type and part: an ordinary custom
+        // property here, as today.
+        if (found.absent()) continue;
+        const StylePropertyDeclaration& registered = (*subject).style_properties[*found.value()];
+        property_ = clipped_theme_detail(name);
+        if (registered.use == StylePropertyUse::arrangement && states) {
+            report(DiagnosticCode::property_not_admitted, written, property_ + " in a state rule");
+            continue;
+        }
+        StyleDeclaration declaration{};
+        bool declared = true;
+        if (!lower_style_value(node, registered, declaration, declared)) return false;
+        if (!declared) continue;
+        // A later definition of the name in the rule replaces an earlier one.
+        bool replaced = false;
+        for (StyleDeclaration& earlier : output) {
+            if (earlier.name != declaration.name) continue;
+            earlier = declaration;
+            replaced = true;
+        }
+        if (!replaced) output.push_back(declaration);
+    }
+    property_.clear();
+    return true;
+}
+
+bool CompilePass::lower_style_transitions(const RuleSelector& selector, std::vector<StyleTransition>& output) {
+    output.clear();
+    if (style_declared_.empty()) return true;
+    const ControlAnatomy* const subject = selector_subject(selector);
+    for (const DeclaredTransition& declared : style_declared_) {
+        const stxlib::Optional<std::size_t> found = subject == nullptr
+                                                        ? stxlib::Optional<std::size_t>::none()
+                                                        : find_style_property(*subject, selector.part, declared.property);
+        if (found.absent()) {
+            report(DiagnosticCode::value_form_not_admitted, declared.token,
+                   clipped_theme_detail(declared.property) +
+                       ": a transition of a custom property names one the rule's type registers for its part");
+            return false;
+        }
+        const StylePropertyDeclaration& registered = (*subject).style_properties[*found.value()];
+        if (!registered.animatable) {
+            report(DiagnosticCode::value_form_not_admitted, declared.token,
+                   clipped_theme_detail(declared.property) + ": not registered as animatable");
+            return false;
+        }
+        output.push_back(StyleTransition{declared.property, declared.curve});
+    }
+    return true;
+}
+
+bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyDeclaration& registered,
+                                    StyleDeclaration& declaration, bool& declared) {
+    declared = true;
+    declaration.name = std::string(registered.name);
+    declaration.kind = registered.kind;
+    parameter_names_.clear();
+    if (!read_value(node)) {
+        // A var() no definition of which holds for this copy: not declared.
+        if (!undefined_read_) return false;
+        undefined_read_ = false;
+        declared = false;
+        return true;
+    }
+    const std::uint32_t at = node.content.first.value;
+    const WideKeyword wide = wide_keyword();
+    if (wide == WideKeyword::initial) {
+        // The registered initial value, as a definition that wins.
+        declaration.number = registered.initial_number;
+        declaration.colour = registered.initial_colour;
+        declaration.choice = registered.initial_choice;
+        declaration.boolean = registered.initial_boolean;
+        return true;
+    }
+    if (wide != WideKeyword::none) {
+        report(DiagnosticCode::value_form_not_admitted, at, "inherit, unset or revert in a registered property");
+        return false;
+    }
+    if (value_.components.size() != 1U) {
+        report(DiagnosticCode::value_syntax, at, "one value for a registered property");
+        return false;
+    }
+    const ValueComponent& value = value_.components[0];
+    if (value.kind == ValueComponentKind::expression) {
+        // Not yet built: a registered property is resolved with the
+        // control's other resolutions, not per frame.
+        report(DiagnosticCode::value_form_not_admitted, value.token,
+               "an engine input or published value in a registered property");
+        return false;
+    }
+    switch (registered.kind) {
+    case StylePropertyKind::number:
+    case StylePropertyKind::length:
+    case StylePropertyKind::angle:
+    case StylePropertyKind::integer: {
+        if (value.kind != ValueComponentKind::number) {
+            report(DiagnosticCode::value_wrong_kind, value.token, std::string(style_property_kind_name(registered.kind)));
+            return false;
+        }
+        const bool zero = value.number == 0.0;
+        bool admitted = value.unit == ValueUnit::none;
+        if (registered.kind == StylePropertyKind::length) {
+            admitted = value.unit == ValueUnit::px || value.unit == ValueUnit::em || (zero && admitted);
+        }
+        if (registered.kind == StylePropertyKind::angle) {
+            admitted = value.unit == ValueUnit::degrees || (zero && admitted);
+        }
+        if (!admitted) {
+            report(DiagnosticCode::unit_not_admitted, value.token, std::string(value_unit_name(value.unit)));
+            return false;
+        }
+        if (registered.kind == StylePropertyKind::integer && std::floor(value.number) != value.number) {
+            report(DiagnosticCode::value_wrong_kind, value.token, "integer");
+            return false;
+        }
+        // An em length's range is checked where the font is known
+        // (product::part_value clamps it).
+        if (value.unit == ValueUnit::em) {
+            declaration.em = value.number;
+            return true;
+        }
+        if (value.number < registered.minimum || value.number > registered.maximum) {
+            report(DiagnosticCode::value_out_of_range, value.token, clipped_theme_detail(registered.name));
+            return false;
+        }
+        declaration.number = value.number;
+        return true;
+    }
+    case StylePropertyKind::colour: {
+        if (value.kind == ValueComponentKind::colour) {
+            declaration.colour = value.colour;
+            declaration.origin = value.origin;
+            return true;
+        }
+        const std::optional<Color> named =
+            value.kind == ValueComponentKind::keyword ? named_colour(value.text) : std::optional<Color>{};
+        if (!named) {
+            report(DiagnosticCode::value_wrong_kind, value.token, "colour");
+            return false;
+        }
+        declaration.colour = *named;
+        return true;
+    }
+    case StylePropertyKind::choice: {
+        if (value.kind != ValueComponentKind::keyword) {
+            report(DiagnosticCode::value_wrong_kind, value.token, "choice");
+            return false;
+        }
+        for (std::size_t index = 0U; index < registered.choices.size(); ++index) {
+            if (!equals_ascii_folded(value.text, registered.choices[index])) continue;
+            declaration.choice = static_cast<std::uint32_t>(index);
+            return true;
+        }
+        report(DiagnosticCode::keyword_unknown, value.token, clipped_theme_detail(value.text));
+        return false;
+    }
+    case StylePropertyKind::boolean: {
+        if (value.kind != ValueComponentKind::keyword) {
+            report(DiagnosticCode::value_wrong_kind, value.token, "boolean");
+            return false;
+        }
+        if (equals_ascii_folded(value.text, "true")) {
+            declaration.boolean = true;
+            return true;
+        }
+        if (equals_ascii_folded(value.text, "false")) {
+            declaration.boolean = false;
+            return true;
+        }
+        report(DiagnosticCode::keyword_unknown, value.token, clipped_theme_detail(value.text));
+        return false;
+    }
+    }
+    report(DiagnosticCode::value_wrong_kind, value.token, "registered property");
+    return false;
+}
+
 bool CompilePass::rule_has_family() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
         if (!lowered.selector.family.empty()) return true;
@@ -4859,11 +5134,13 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
     lowered.provenance = rule_provenance(at);
     // A borrowed selection alone declares nothing of the rule's own.
     const std::size_t owned = emitted.borrowed ? selections : 0U;
-    if (lowered.declarations.size() == owned && lowered.transitions.empty() && lowered.materials.empty() &&
-        lowered.recipe_fields.empty() && lowered.ambient.absent() && lowered.backdrop.absent() &&
-        lowered.band.absent() && lowered.content_effect.empty()) {
-        return true;
-    }
+    // Style declarations are per selector (each subject type registers its
+    // own), so a rule of them alone is written for the selectors they hold
+    // for.
+    const bool nothing = lowered.declarations.size() == owned && lowered.transitions.empty() &&
+                         lowered.materials.empty() && lowered.recipe_fields.empty() && lowered.ambient.absent() &&
+                         lowered.backdrop.absent() && lowered.band.absent() && lowered.content_effect.empty();
+    if (nothing && style_nodes_.empty() && style_declared_.empty()) return true;
     std::size_t bytes = lowered_record_bytes + lowered.label.size();
     for (const RuleDeclaration& declaration : lowered.declarations) bytes += declaration_bytes(declaration);
     for (const MaterialDeclaration& declaration : lowered.materials) bytes += material_bytes(declaration);
@@ -4876,16 +5153,28 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         bytes += lowered_record_bytes + condition.name.size();
     }
     for (const LoweredSelector& selector : lowered_selectors_) {
-        if (bytes > budget_.bytes) {
+        if (!lower_style_values(selector.selector, style_values_)) return false;
+        if (!lower_style_transitions(selector.selector, style_transitions_)) return false;
+        if (nothing && style_values_.empty() && style_transitions_.empty()) continue;
+        std::size_t rule_bytes = bytes;
+        for (const StyleDeclaration& declaration : style_values_) {
+            rule_bytes += lowered_record_bytes + declaration.name.size();
+        }
+        if (rule_bytes > budget_.bytes) {
             report(DiagnosticCode::lowered_sheet_too_large, at, std::to_string(maximum_lowered_bytes));
             return false;
         }
-        budget_.bytes -= bytes;
+        budget_.bytes -= rule_bytes;
         work_.rules_emitted += 1U;
-        work_.emitted_bytes += bytes;
+        work_.emitted_bytes += rule_bytes;
         sheet_.rules.push_back(lowered);
         ThemeRule& rule = sheet_.rules.back();
         rule.selector = selector.selector;
+        rule.style_values = style_values_;
+        rule.style_transitions = style_transitions_;
+        // A rule of style declarations alone keeps no borrowed selection:
+        // it selects nothing of its own.
+        if (nothing) rule.declarations.clear();
         rule.level = emitted.important ? CascadeLevel::important_theme_sheet : selector.level;
         if (style_rule) {
             rule.level = emitted.important ? CascadeLevel::important_inline_style : CascadeLevel::inline_style;

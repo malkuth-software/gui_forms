@@ -65,6 +65,8 @@
 // on different threads share it.
 
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/engine/motion_value/motion_value.hpp"
 #include "../control/control/style_epoch.hpp"
 #include "style_place.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -72,6 +74,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -156,10 +160,56 @@ struct KeptPlan final {
     bool reads_activity{};
 };
 
+// A registered style property's resolved value (product::part_value) for
+// one part, name and state set. Its cascade reads only the control's own
+// facts and where it stands (no ancestor's live states: a style property
+// is not inherited), so the placement and the call's arguments are its
+// whole key.
+struct KeptStyleValue final {
+    const Theme* resolver{};
+    KeptPlacement placement{};
+    std::string part;
+    std::string name;
+    AnatomyStateSet states{};
+    StyleValue value{};
+    // The value differs with the window's activity (the header).
+    bool reads_activity{};
+};
+
+// An arrangement property's value as product::part_value last answered it
+// for the control's published states, kept apart from the entries above:
+// they are cleared by a style mark, while these are what the settle of a
+// style change of the control (Control::settle_style_layout) compares a
+// fresh answer with, to owe a layout when one moved, as a resolved font's
+// change does.
+struct AnsweredArrangement final {
+    std::string part;
+    std::string name;
+    StyleValue value{};
+};
+
+// An animatable registered style property's motion (StyleTransition): the
+// value product::part_value last answered for the control's published
+// states moves from `from` to `to` on `progress`, a timed 0-to-1 motion
+// value on the window's motion clock, owned by the control, which marks the
+// control's paint on each step (a mark recorded and settled as any other,
+// so the control is described again and reads the moving value). Without
+// `progress` the property stands at `to`: settled, nothing on the clock.
+// Held by pointer, as a motion value never moves; never cleared by a mark;
+// released with the control.
+struct StyleMotion final {
+    std::string part;
+    std::string name;
+    StyleValue from{};
+    StyleValue to{};
+    std::optional<MotionValue> progress{};
+};
+
 // At most this many entries of each kind; a full table is cleared, not
 // evicted, before the next insertion.
 inline constexpr std::size_t maximum_kept_recipes = 32U;
 inline constexpr std::size_t maximum_kept_plans = 32U;
+inline constexpr std::size_t maximum_kept_style_values = 32U;
 
 struct KeptResolutions final {
 public:
@@ -173,6 +223,17 @@ public:
     StylePlace place{};
     std::vector<KeptRecipe> recipes;
     std::vector<KeptPlan> plans;
+    std::vector<KeptStyleValue> style_values;
+    // At most one per registered arrangement property (a type registers at
+    // most maximum_style_properties); never cleared by a mark.
+    std::vector<AnsweredArrangement> arrangement_answers;
+    // A style write of the control waits for the settle's decision
+    // (record_arrangement_write): until it, the answers above stay as they
+    // were before the write.
+    bool arrangement_write_recorded{};
+    // At most one per animatable registered property read for the published
+    // states.
+    std::vector<std::unique_ptr<StyleMotion>> style_motions;
     // A full table was cleared under these facts while an entry read the
     // window's activity (publish_activity_reading): what was painted from
     // it may still show.
@@ -195,6 +256,12 @@ void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
 // `control`'s table as it is, made empty on first use (in the record's
 // resolver slot), without the check kept_resolutions_of makes.
 [[nodiscard]] KeptResolutions& kept_storage_of(const Control& control);
+// `control`'s table if its slot holds one, else null; makes nothing and
+// clears nothing (an inspection's read).
+[[nodiscard]] const KeptResolutions* existing_kept_storage(const Control& control) noexcept;
+// The same table, writable: for the arrangement answers' record and
+// decision, which change only what the table already holds.
+[[nodiscard]] KeptResolutions* writable_existing_kept_storage(const Control& control) noexcept;
 
 // `control`'s table if it holds one made under the facts that stand now,
 // else null; it neither makes nor clears a table (a read outside the
@@ -215,6 +282,10 @@ void note_fresh_resolution(const Control& control, std::string_view kind, std::s
 // the facts now and kept, with its clarity and, once asked, its primary
 // text font.
 void write_settled_resolutions(const Control& control);
+
+// Under published checking: fails fast, naming `control` and the entry,
+// when a kept style value differs from the one resolved fresh.
+void check_kept_style_value(const Control& control, const KeptStyleValue& entry, const StyleValue& fresh);
 
 // Under published checking: fails fast, naming `control` and the entry,
 // when a kept recipe or plan differs from the one resolved fresh in the

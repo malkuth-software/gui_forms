@@ -117,6 +117,10 @@ public:
     // built-in rules and is consulted beside a program theme's
     // (CompiledThemeRules::compile_user).
     ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set);
+    // As above against `primitives`, a program's registry that starts from
+    // the built-ins (holds_builtin_primitives) and outlives the engine;
+    // null, the built-in registry.
+    ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set, const PrimitiveRegistry* primitives);
 
     // The primitives the engine's rules may select.
     [[nodiscard]] const PrimitiveRegistry& registry() const noexcept { return *registry_; }

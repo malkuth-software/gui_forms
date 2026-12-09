@@ -3518,8 +3518,8 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
         // anything resolves them.
         for (const Control::Ptr& current : controls) detail::ControlTreeAccess::prepare_composite_look(*current);
         // Rules with ancestor compounds read the new ancestors (selector
-        // step 4): a cached font is resolved again; the subtree's paint and
-        // layout are marked below.
+        // step 4): a style write is recorded; the subtree's paint and
+        // layout are marked below, whose settle lays it out.
         for (const Control::Ptr& current : controls) {
             if (detail::ControlTreeAccess::reads_ancestors(*current)) detail::ControlTreeAccess::refresh_text_font(*current);
         }
@@ -4005,35 +4005,7 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty, const bool
     // The mark is counted now; its damage area when it settles.
     metrics_.record_dirty_mark(0.0);
 
-    if (layout_requested) {
-        static std::atomic<std::uint64_t> traced_layout_invalidations{};
-        if (layout_invalidation_traced()) {
-            const std::uint64_t sequence =
-                traced_layout_invalidations.fetch_add(1U,
-                    std::memory_order_relaxed) + 1U;
-            if (sequence <= 2048U) {
-                // Nowhere to report a failed write to standard error.
-                static_cast<void>(std::fprintf(stderr,
-                                      "gui-forms-layout-dirty=%llu|control:%.*s|flags:%u\n",
-                                      static_cast<unsigned long long>(sequence),
-                                      static_cast<std::int32_t>(control.stable_id().value().size()),
-                                      control.stable_id().value().data(),
-                                      static_cast<std::uint32_t>(requested_dirty)));
-            }
-        }
-        layout_dirty_ = true;
-        if (laying_out()) {
-            second_layout_pass_requested_ = true;
-            // Layout liveness: a control asking for its own layout again
-            // from the layout callback that is computing it.
-            if (layout_arranging_ == &control) arranging_dirtied_itself_ = true;
-            if (layout_measuring_ == &control) {
-                report_layout_liveness(control, LayoutDiagnosticCode::layout_invalidated_in_measure);
-            }
-        }
-        // Paint reads the kept layout; it never changes it.
-        if (routines_running()) report_layout_liveness(control, LayoutDiagnosticCode::layout_invalidated_in_paint);
-    }
+    if (layout_requested) note_layout_request(control, requested_dirty);
     if (has_dirty(requested_dirty, Dirty::hit_test)) {
         hit_test_dirty_ = true;
     }
@@ -4046,6 +4018,51 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty, const bool
         touch_paint();
     }
     if (laying_out() || routines_running()) settle_dirty();
+}
+
+void SurfaceRoot::note_layout_request(Control& control, const Dirty requested_dirty) {
+    static std::atomic<std::uint64_t> traced_layout_invalidations{};
+    if (layout_invalidation_traced()) {
+        const std::uint64_t sequence =
+            traced_layout_invalidations.fetch_add(1U,
+                std::memory_order_relaxed) + 1U;
+        if (sequence <= 2048U) {
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr,
+                                  "gui-forms-layout-dirty=%llu|control:%.*s|flags:%u\n",
+                                  static_cast<unsigned long long>(sequence),
+                                  static_cast<std::int32_t>(control.stable_id().value().size()),
+                                  control.stable_id().value().data(),
+                                  static_cast<std::uint32_t>(requested_dirty)));
+        }
+    }
+    layout_dirty_ = true;
+    if (laying_out()) {
+        second_layout_pass_requested_ = true;
+        // Layout liveness: a control asking for its own layout again
+        // from the layout callback that is computing it.
+        if (layout_arranging_ == &control) arranging_dirtied_itself_ = true;
+        if (layout_measuring_ == &control) {
+            report_layout_liveness(control, LayoutDiagnosticCode::layout_invalidated_in_measure);
+        }
+    }
+    // Paint reads the kept layout; it never changes it.
+    if (routines_running()) report_layout_liveness(control, LayoutDiagnosticCode::layout_invalidated_in_paint);
+}
+
+void SurfaceRoot::settle_style_layout(Control& control, detail::tracker::PendingTouch& owed) {
+    // The style writes' decision (Control::settle_style_layout), made once
+    // from the control's final state and always taken, so the record ends
+    // here; a layout owed is marked as a write marks it (mark_dirty).
+    const Dirty decided = detail::ControlTreeAccess::settle_style_layout(control);
+    if (decided == Dirty::none || (owed.requested & Dirty::layout) == Dirty::layout) return;
+    detail::ControlTreeAccess::add_dirty(control, Dirty::layout);
+    detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::layout;
+    ++mutation_sequence_;
+    layout_dirty_ = true;
+    if (laying_out()) second_layout_pass_requested_ = true;
+    owed.requested |= Dirty::layout;
+    owed.marks_layout_ancestors = true;
 }
 
 void SurfaceRoot::note_content_gather(Control& control) {
@@ -4389,7 +4406,18 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
     // redone by this walk; its own settle would only repeat it.
     const detail::tracker::PendingTouch pending =
         segment_.pending_touch(detail::ControlTreeAccess::link_slot(control));
-    const Dirty pending_kinds = pending.requested | pending.subtree;
+    Dirty pending_kinds = pending.requested | pending.subtree;
+    // A style write waiting for its decision (settle_style_layout): a mark
+    // that lays the control out answers it, so it is decided here and its
+    // answer dropped; a mark that does not leaves the control's own touch
+    // for its settle, which may owe a layout.
+    if (detail::ControlTreeAccess::style_layout_owed(control)) {
+        if ((requested_dirty & Dirty::layout) == Dirty::layout && has_dirty(requested_dirty, Dirty::style)) {
+            static_cast<void>(detail::ControlTreeAccess::settle_style_layout(control));
+        } else if (has_dirty(pending.requested, Dirty::style)) {
+            pending_kinds |= Dirty::layout;
+        }
+    }
     // A paint mark of the control's own, pending or set, wins over a
     // states-only mark (stage C, 2.6).
     const bool own_paint = has_dirty(pending.requested, Dirty::paint) || has_dirty(pending.subtree, Dirty::paint) ||
@@ -5273,20 +5301,12 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
             }
         }
     }
-    // A style mark owes the font (write, record, settle): the write only
-    // advanced the style generation (Control::refresh_text_font). A font is
-    // a layout input, so a primary font that resolves differently now marks
-    // the control's layout here, as mark_dirty marks it at a write.
-    if (has_dirty(owed.requested, Dirty::style) && (owed.requested & Dirty::layout) != Dirty::layout &&
-        detail::ControlTreeAccess::text_font_changed(control)) {
-        detail::ControlTreeAccess::add_dirty(control, Dirty::layout);
-        detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::layout;
-        ++mutation_sequence_;
-        layout_dirty_ = true;
-        if (laying_out()) second_layout_pass_requested_ = true;
-        owed.requested |= Dirty::layout;
-        owed.marks_layout_ancestors = true;
-    }
+    // A style mark owes its layout decision (write, record, settle): the
+    // write only recorded (Control::refresh_text_font). A primary font, or a
+    // registered arrangement property, that resolves differently now is a
+    // layout input and marks the control's layout here, before the
+    // escalation reads the kinds (settle_style_layout).
+    if (has_dirty(owed.requested, Dirty::style)) settle_style_layout(control, owed);
     // A container escalating some of the touch's kinds takes them as its
     // own subtree mark (decision 9); the control keeps its own flags, set
     // at the write, and the escalated walk covers its ancestors' flags.

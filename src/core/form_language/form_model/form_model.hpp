@@ -126,6 +126,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -250,6 +251,11 @@ struct FormSchemaType final {
     // because their measure, arrange and the solver state those keep for
     // inspection are one contract a subclass override would break.
     bool final_type{};
+    // An application type's registered style properties (the theme
+    // extension), as a control declarations file gave them to the form
+    // compiler (--controls); borrowed from those declarations, which
+    // outlive the schema. A composite's are its definition's anatomy's.
+    std::span<const StylePropertyDeclaration> style_properties{};
 };
 
 // The types a document may name. Built by the caller, borrowed by

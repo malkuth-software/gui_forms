@@ -34,7 +34,8 @@
 #   gui_forms_add_theme_check(my_app themes/base themes/my_app
 #                             [BASE gui-forms|windows-professional]
 #                             [WARNINGS_AS_ERRORS]
-#                             [LIBRARY themes/palette ...])
+#                             [LIBRARY themes/palette ...]
+#                             [CONTROLS my_app.controls ...])
 #
 # runs GUIForms::theme_check (built or installed with
 # GUI_FORMS_BUILD_FORM_COMPILER) on the package directories, one cascade in
@@ -46,7 +47,12 @@
 # ApplicationThemeConfig::library holds them at run time: installed for the
 # check, and compiled only where imported, never as part of the cascade
 # (theme_check --library). An import that no LIBRARY package supplies is
-# refused (E603 import_not_installed). A test checks a package with
+# refused (E603 import_not_installed). CONTROLS names control declarations
+# files (write_control_declarations: the program's own control types, their
+# registered style properties and its own primitives), read with the stock
+# types and the built-in primitives (theme_check --controls), so a package
+# naming them is checked as the program compiles it; the check reruns when
+# one changes. A test checks a package with
 # gui_forms::validate_theme_packages instead.
 
 if(COMMAND gui_forms_add_theme)
@@ -54,7 +60,7 @@ if(COMMAND gui_forms_add_theme)
 endif()
 
 function(gui_forms_add_theme_check target)
-    cmake_parse_arguments(PARSE_ARGV 1 CHECK "WARNINGS_AS_ERRORS" "BASE" "LIBRARY")
+    cmake_parse_arguments(PARSE_ARGV 1 CHECK "WARNINGS_AS_ERRORS" "BASE" "LIBRARY;CONTROLS")
     set(directories ${CHECK_UNPARSED_ARGUMENTS})
     if(NOT directories)
         message(FATAL_ERROR "gui_forms_add_theme_check: name at least one package directory")
@@ -87,6 +93,11 @@ function(gui_forms_add_theme_check target)
         file(GLOB_RECURSE files CONFIGURE_DEPENDS "${package}/*")
         list(APPEND arguments --library "${package}")
         list(APPEND depends ${files})
+    endforeach()
+    foreach(declarations IN LISTS CHECK_CONTROLS)
+        get_filename_component(file "${declarations}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        list(APPEND arguments --controls "${file}")
+        list(APPEND depends "${file}")
     endforeach()
     foreach(directory IN LISTS directories)
         get_filename_component(package "${directory}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")

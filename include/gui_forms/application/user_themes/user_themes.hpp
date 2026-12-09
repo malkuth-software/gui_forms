@@ -228,6 +228,12 @@ struct GUI_FORMS_API ThemeRequestContext final {
     // (installed_effect_registry); with none installed either, only the
     // names' form is checked and the report says so.
     const EffectRegistry* effects{};
+    // The primitives a theme's `primitive:` may name (ThemeCompileOptions::
+    // primitives); it must outlive every theme compiled from the request.
+    // Null: the process's installed registry when the request is settled
+    // (installed_primitive_registry); with none installed either, the
+    // built-in ones.
+    const PrimitiveRegistry* primitives{};
 };
 
 enum class ThemeRequestOutcome : std::uint8_t {

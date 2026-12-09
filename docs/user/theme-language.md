@@ -144,11 +144,40 @@ The GUI.Forms theme engine's inputs (`--pointer-x`, `--pointer-y`, `--time-in-st
 holds at most 1,024 custom properties; a substitution is at most 4,096 tokens, and a
 rule makes at most 128 copies of itself for the combinations of definitions it reads.
 
+### Registered custom properties
+
+A control type may register custom properties with a kind
+(`StylePropertyDeclaration` in its anatomy; [Custom
+controls](custom-controls.md#style-properties-of-your-own)), as CSS's
+`@property` registers a syntax; no sheet registers one. A definition of a
+registered name in a rule whose subject is that type (and the registered
+part) is checked against the kind after `var()` substitution: `number`,
+`integer` (whole) and `length` (`px`, `em`) and `angle` (`deg`, `rad`,
+`turn`) within the registered range, `colour` in any color form, `choice`
+one of its keywords, `boolean` `true` or `false`. A wrong kind is `E402`,
+out of range `E403`, a unit the kind does not take `E404`, an unknown
+keyword `E406`, more than one value `E401`, and `inherit`, `unset` or
+`revert` `E405`; `initial` defines the registered initial value. A
+registered color keeps the role it was written with, and under forced
+colors is the palette's, as a primitive's color parameter is (a literal
+takes the state's plate). `transition: --name <time> <easing>` moves a
+property registered `animatable` when its value changes, on the rule of
+the state entered; a transition naming one the rule's type does not
+register for the part, or not as animatable, is `E405`. A property
+registered for `arrangement` in a rule naming a state is dropped (`W107`),
+as a font is. A registered value that reads an engine input or a published
+value (an expression evaluated per frame) is refused (`E405`). The same
+name in a rule naming no type, or another type, is an untyped custom
+property; `var()` reads a registered name as any custom property. The
+control reads the per-part winner, which cascades as every property does
+(levels, `!important`, specificity, `@media`, user themes, inline styles
+and looks).
+
 ## Motion
 
 `transition`, as the shorthand and the longhands, animates `opacity`, `scale`,
-`translate`, `face` and a primitive's animated parameters between the states its rules
-name. The timing functions are `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`,
+`translate`, `face`, a primitive's animated parameters and a control type's registered
+`animatable` custom properties between the states its rules name. The timing functions are `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`,
 `cubic-bezier()`, `steps(n, jump-start | jump-end)`, and the GUI.Forms additions
 `follow(<time>)`, `spring(<time>, <damping>)` and `decay(<time>)`. Every duration is
 clamped to 400 ms. Reduced motion is applied by the GUI.Forms theme engine, and a theme

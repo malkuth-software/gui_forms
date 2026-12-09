@@ -276,6 +276,8 @@ Related types
      - MnemonicText separates rendered UTF-8 from the optional activation scalar parsed from Forms-compatible ampersand notation.
    * - :cpp:class:`NameCapability <gui_forms::NameCapability>`
      - The stable authoring name (Control::Name).
+   * - :cpp:class:`ObservedStyleValue <gui_forms::ObservedStyleValue>`
+     - What an inspection shows of a registered style property, read without effect: for the control's published states, the value ``part_value`` would answer and where it came from (FieldProvenance, for those same states).
    * - :cpp:class:`OverflowRecord <gui_forms::OverflowRecord>`
      - One overflow a window knows of now (SurfaceRoot::overflow_records).
    * - :cpp:class:`OwnerDecorationRecipe <gui_forms::OwnerDecorationRecipe>`
@@ -312,6 +314,10 @@ Related types
      - One member of a states record and the standard state it reports.
    * - :cpp:class:`StaticNode <gui_forms::StaticNode>`
      - StaticNode is an inert declarative node containing a registered type name, stable ID, and owned child descriptions.
+   * - :cpp:class:`StylePropertyDeclaration <gui_forms::StylePropertyDeclaration>`
+     - One registered style property.
+   * - :cpp:class:`StyleValue <gui_forms::StyleValue>`
+     - The resolved value of a style property a control type registered (StylePropertyDeclaration; product::part_value).
    * - :cpp:class:`TabIndexCapability <gui_forms::TabIndexCapability>`
      - The control's place in its parent's tab order (TabIndex).
    * - :cpp:class:`TabStopCapability <gui_forms::TabStopCapability>`
@@ -637,7 +643,7 @@ Related types
 
    .. cpp:member:: std::size_t item_system
 
-      The item system an item defect concerns; zero otherwise.
+      The item system an item defect concerns; zero otherwise. A style property defect's ``index`` is the property's position among ControlAnatomy::style_properties.
 
 .. cpp:namespace:: gui_forms
 
@@ -1215,6 +1221,10 @@ Related types
    .. cpp:member:: std::span<const ItemSystemDeclaration> item_systems
 
       The kinds of repeated item the control paints, empty for a control without items. Most controls with items have one system; the details view adds its column headers as a second.
+
+   .. cpp:member:: std::span<const StylePropertyDeclaration> style_properties
+
+      The typed custom properties the type registers, at most maximum_style_properties; empty for every stock control.
 
 .. cpp:namespace:: gui_forms
 
@@ -3133,6 +3143,24 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: ObservedStyleValue final
+
+   ``#include <gui_forms/control/product/resolved_product.hpp>`` (:src:`source <include/gui_forms/control/product/resolved_product.hpp>`)
+
+   What an inspection shows of a registered style property, read without effect: for the control's published states, the value ``part_value`` would answer and where it came from (FieldProvenance, for those same states). ``moving``: a transition is under way and ``value`` is the value it has reached. ``pending``: the resolved value has changed and the control has not read it since, so a transition that the control's next read would start has not started; ``value`` is then the value last answered and ``destination`` the resolved one (otherwise the two are equal). Nothing is resolved into the control's kept answers, no arrangement answer is recorded, and no motion is started or advanced. A name its type did not register for that part answers an unauthored default.
+
+   .. cpp:member:: StyleValue value
+
+   .. cpp:member:: StyleValue destination
+
+   .. cpp:member:: bool moving
+
+   .. cpp:member:: bool pending
+
+   .. cpp:member:: CompiledThemeRules::FieldProvenance provenance
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: OverflowRecord final
 
    ``#include <gui_forms/layout/viewport_fit/viewport_fit.hpp>`` (:src:`source <include/gui_forms/layout/viewport_fit/viewport_fit.hpp>`)
@@ -3521,6 +3549,82 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: StylePropertyDeclaration final
+
+   ``#include <gui_forms/anatomy/types/anatomy_types.hpp>`` (:src:`source <include/gui_forms/anatomy/types/anatomy_types.hpp>`)
+
+   One registered style property. The views refer to static storage, as the anatomy's do.
+
+   .. cpp:member:: std::string_view name
+
+      As written, with its ``--``: "--wall-thickness". Kebab case: ``--``, then lowercase ASCII letters, digits and single hyphens, starting with a letter.
+
+   .. cpp:member:: std::string_view part
+
+      A part the anatomy declares, by its registered (snake_case) name as PartDeclaration::name holds it (its own parts, not an item system's); empty, the control itself.
+
+   .. cpp:member:: StylePropertyKind kind
+
+      Default: ``{StylePropertyKind::number}``.
+
+   .. cpp:member:: double minimum
+
+      number, length (logical units), angle (degrees), integer: the range, both ends admitted, and the value where no rule defines the name. An integer's are whole numbers.
+
+   .. cpp:member:: double maximum
+
+   .. cpp:member:: double initial_number
+
+   .. cpp:member:: Color initial_colour
+
+      colour: the value where no rule defines the name.
+
+   .. cpp:member:: std::span<const std::string_view> choices
+
+      choice: the keywords, kebab case, each once; the initial one by position.
+
+   .. cpp:member:: std::uint32_t initial_choice
+
+   .. cpp:member:: bool initial_boolean
+
+      boolean: the value where no rule defines the name.
+
+   .. cpp:member:: StylePropertyUse use
+
+      Default: ``{StylePropertyUse::paint}``.
+
+   .. cpp:member:: bool animatable
+
+      A transition may drive it (number, length, angle, colour only).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: StyleValue final
+
+   ``#include <gui_forms/control/product/resolved_product.hpp>`` (:src:`source <include/gui_forms/control/product/resolved_product.hpp>`)
+
+   The resolved value of a style property a control type registered (StylePropertyDeclaration; product::part_value). ``kind`` is the declaration's; the field it names holds the value: ``number`` for number, length (logical units), angle (degrees) and integer (a whole number), ``colour`` for colour, ``choice`` (a position among the declaration's keywords) for choice, ``boolean`` for boolean. The other fields are zero. A colour's ``origin`` is the colour role it was written with (``role()``, an application role's fallback), or none for a literal or the initial value, as a recipe colour carries it: under forced high contrast part_value has already answered ``high_contrast_colour(origin, ColourPosition::fill, state, selected)``, and a control drawing the colour in another position maps the unforced value itself.
+
+   .. cpp:member:: StylePropertyKind kind
+
+      Default: ``{StylePropertyKind::number}``.
+
+   .. cpp:member:: double number
+
+   .. cpp:member:: Color colour
+
+   .. cpp:member:: ColourOrigin origin
+
+   .. cpp:member:: std::uint32_t choice
+
+   .. cpp:member:: bool boolean
+
+   .. cpp:member:: bool authored
+
+      false: no rule defines it, this is the declaration's initial value.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: template <typename Declaring> TabIndexCapability
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
@@ -3822,6 +3926,28 @@ Enumerations
    .. cpp:enumerator:: part_state_out_of_range
 
    .. cpp:enumerator:: duplicate_part_state
+
+   .. cpp:enumerator:: too_many_style_properties
+
+   .. cpp:enumerator:: style_property_name_invalid
+
+   .. cpp:enumerator:: duplicate_style_property
+
+   .. cpp:enumerator:: style_property_part_undeclared
+
+   .. cpp:enumerator:: style_property_name_reserved
+
+   .. cpp:enumerator:: style_property_kind_out_of_range
+
+   .. cpp:enumerator:: style_property_use_out_of_range
+
+   .. cpp:enumerator:: style_property_range_invalid
+
+   .. cpp:enumerator:: style_property_initial_out_of_range
+
+   .. cpp:enumerator:: style_property_choices_invalid
+
+   .. cpp:enumerator:: style_property_not_animatable
 
 .. cpp:namespace:: gui_forms
 
@@ -4685,6 +4811,36 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: StylePropertyKind
+
+   ``#include <gui_forms/anatomy/types/anatomy_types.hpp>`` (:src:`source <include/gui_forms/anatomy/types/anatomy_types.hpp>`)
+
+   .. cpp:enumerator:: number
+
+   .. cpp:enumerator:: length
+
+   .. cpp:enumerator:: angle
+
+   .. cpp:enumerator:: integer
+
+   .. cpp:enumerator:: colour
+
+   .. cpp:enumerator:: choice
+
+   .. cpp:enumerator:: boolean
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: StylePropertyUse
+
+   ``#include <gui_forms/anatomy/types/anatomy_types.hpp>`` (:src:`source <include/gui_forms/anatomy/types/anatomy_types.hpp>`)
+
+   .. cpp:enumerator:: paint
+
+   .. cpp:enumerator:: arrangement
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: TextAlignment
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
@@ -4800,6 +4956,24 @@ Functions, constants and aliases
 
 .. cpp:function:: bool declares_part_state(const PartDeclaration& part, AnatomyState state) noexcept
 
+.. cpp:function:: std::string_view style_property_kind_name(StylePropertyKind kind) noexcept
+
+   The registered (snake_case) names of a style property's kind and use, as diagnostics and the declarations text write them in kebab case (registered_name): "number", "length", "angle", "integer", "colour", "choice", "boolean"; "paint", "arrangement".
+
+.. cpp:function:: std::string_view style_property_use_name(StylePropertyUse use) noexcept
+
+.. cpp:function:: stxlib::Optional<StylePropertyKind> style_property_kind_from_name(std::string_view name) noexcept
+
+.. cpp:function:: stxlib::Optional<StylePropertyUse> style_property_use_from_name(std::string_view name) noexcept
+
+.. cpp:function:: stxlib::Optional<std::size_t> find_style_property(const ControlAnatomy& anatomy, std::string_view part, std::string_view name) noexcept
+
+   The position among ``anatomy``'s style properties of the one registered as ``name`` (with its ``--``) for ``part`` (empty, the control itself), or none.
+
+.. cpp:function:: bool style_property_kind_animatable(StylePropertyKind kind) noexcept
+
+   Whether ``kind`` admits ``animatable`` (number, length, angle, colour).
+
 .. cpp:function:: template <typename Record, std::size_t Count> constexpr std::array<PartDeclaration, Count> part_declarations(const std::array<PartField<Record>, Count>& fields)
 
 .. cpp:function:: template <std::size_t First, std::size_t Second> constexpr std::array<PartDeclaration, First + Second> joined_declarations(const std::array<PartDeclaration, First>& first, const std::array<PartDeclaration, Second>& second)
@@ -4869,6 +5043,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::array<CustomStateDeclaration, 2> admitted_custom_states
 
    Value: ``{{modified_custom_state, pinned_custom_state}}``.
+
+.. cpp:var:: constexpr std::size_t maximum_style_properties
+
+   The most style properties one control type registers. Value: ``32U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5027,6 +5205,16 @@ Functions, constants and aliases
    The control's primary font with its rules' font fields (Theme:: resolve_font), or a named part's in ``states``.
 
 .. cpp:function:: ResolvedFont part_font(const Control& control, FontSpec own, std::string_view part, AnatomyStateSet states) noexcept
+
+.. cpp:function:: StyleValue part_value(const Control& control, std::string_view part, std::string_view name)
+
+   The control's resolved value of a style property its type registered (ControlAnatomy::style_properties), for the control itself (``part`` empty) or one of its parts, in the control's published states, or in ``states``: the winning definition among the rules that match the control and part in those states (theme, user theme, inline style and look, as for a recipe), or the declaration's initial value where none defines it. The first form, for an ``animatable`` property a transition of which the rules give (StyleTransition): when the answer for the published states changes, the value moves from the one last answered to the new one on the window's motion clock, which marks the control's paint on each step until it lands exactly on the new value; it answers the value reached. Reduced motion, or an occluded window, makes it land at once. The second form answers the resolved value in ``states``, never a moving one. Under forced high contrast a colour is the palette's (StyleValue::origin). Kept with the control's other resolutions and current under the same marks. A name the control's type did not register for that part is the caller's bug and fails fast ("product.part_value").
+
+.. cpp:function:: StyleValue part_value(const Control& control, std::string_view part, std::string_view name, AnatomyStateSet states)
+
+.. cpp:function:: ObservedStyleValue observe_value(const Control& control, std::string_view part, std::string_view name)
+
+   observe_value: see ObservedStyleValue.
 
 .. cpp:function:: CanvasLook canvas_look(const Control& control, ControlVisualContext context)
 

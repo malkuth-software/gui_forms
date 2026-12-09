@@ -347,6 +347,66 @@ struct GUI_FORMS_API ItemSystemDeclaration final {
     std::span<const CustomStateDeclaration> custom_states;
 };
 
+// Style properties: typed custom properties a control type registers (the
+// theme extension). An application's property is a CSS custom property,
+// written with its `--` (`--wall-thickness`), registered here with a kind,
+// as CSS's `@property` registers one with a syntax; no sheet registers one.
+// A sheet defines it as any custom property; a definition in a rule whose
+// subject is the registering type (and part) is checked against the kind
+// when the sheet compiles, and the control reads the per-part winner's
+// typed value with product::part_value. A registered name is part of the
+// control's public look: added, never renamed or removed, and its kind
+// never changed, within a major version.
+//
+// The kinds. number, length (logical units, written `px` or `em`), angle
+// (degrees, written `deg`, `rad` or `turn`) and integer (a whole number)
+// carry a range; color takes every color form a property takes, role()
+// and application color roles included; choice is one of the declaration's
+// keywords; boolean is `true` or `false`.
+enum class StylePropertyKind : std::uint8_t { number, length, angle, integer, colour, choice, boolean };
+
+// What a change of the resolved value owes.
+// paint: the control is painted again.
+// arrangement: the control measures and arranges its parts again, as a
+//   change of its resolved font does. Such a property may be defined only
+//   by a rule that names no state, as the font properties are (a state
+//   changes without a layout).
+enum class StylePropertyUse : std::uint8_t { paint, arrangement };
+
+// One registered style property. The views refer to static storage, as the
+// anatomy's do.
+struct GUI_FORMS_API StylePropertyDeclaration final {
+    // As written, with its `--`: "--wall-thickness". Kebab case: `--`, then
+    // lowercase ASCII letters, digits and single hyphens, starting with a
+    // letter.
+    std::string_view name{};
+    // A part the anatomy declares, by its registered (snake_case) name as
+    // PartDeclaration::name holds it (its own parts, not an item system's);
+    // empty, the control itself.
+    std::string_view part{};
+    StylePropertyKind kind{StylePropertyKind::number};
+    // number, length (logical units), angle (degrees), integer: the range,
+    // both ends admitted, and the value where no rule defines the name.
+    // An integer's are whole numbers.
+    double minimum{};
+    double maximum{};
+    double initial_number{};
+    // color: the value where no rule defines the name.
+    Color initial_colour{};
+    // choice: the keywords, kebab case, each once; the initial one by
+    // position.
+    std::span<const std::string_view> choices{};
+    std::uint32_t initial_choice{};
+    // boolean: the value where no rule defines the name.
+    bool initial_boolean{};
+    StylePropertyUse use{StylePropertyUse::paint};
+    // A transition may drive it (number, length, angle, color only).
+    bool animatable{};
+};
+
+// The most style properties one control type registers.
+inline constexpr std::size_t maximum_style_properties = 32U;
+
 // The anatomy of one control type. Every span refers to static storage
 // owned by the control type's translation unit, so a ControlAnatomy may be
 // copied and retained for the life of the program.
@@ -361,6 +421,9 @@ struct GUI_FORMS_API ControlAnatomy final {
     // without items. Most controls with items have one system; the details
     // view adds its column headers as a second.
     std::span<const ItemSystemDeclaration> item_systems;
+    // The typed custom properties the type registers, at most
+    // maximum_style_properties; empty for every stock control.
+    std::span<const StylePropertyDeclaration> style_properties{};
 };
 
 // One declared part as published: its geometry in the control's local
@@ -469,6 +532,24 @@ struct GUI_FORMS_API PartGeometryBuffer final {
                                        AnatomyState state) noexcept;
 [[nodiscard]] GUI_FORMS_API bool declares_part_state(const PartDeclaration& part,
                                        AnatomyState state) noexcept;
+
+// The registered (snake_case) names of a style property's kind and use, as
+// diagnostics and the declarations text write them in kebab case
+// (registered_name): "number", "length", "angle", "integer", "colour",
+// "choice", "boolean"; "paint", "arrangement".
+[[nodiscard]] GUI_FORMS_API std::string_view style_property_kind_name(StylePropertyKind kind) noexcept;
+[[nodiscard]] GUI_FORMS_API std::string_view style_property_use_name(StylePropertyUse use) noexcept;
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<StylePropertyKind> style_property_kind_from_name(
+    std::string_view name) noexcept;
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<StylePropertyUse> style_property_use_from_name(
+    std::string_view name) noexcept;
+// The position among `anatomy`'s style properties of the one registered
+// as `name` (with its `--`) for `part` (empty, the control itself), or none.
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<std::size_t> find_style_property(const ControlAnatomy& anatomy,
+                                                                              std::string_view part,
+                                                                              std::string_view name) noexcept;
+// Whether `kind` admits `animatable` (number, length, angle, color).
+[[nodiscard]] GUI_FORMS_API bool style_property_kind_animatable(StylePropertyKind kind) noexcept;
 
 // Typed records. C++ reads a control's parts and states as dot
 // members of a record (`parts.thumb.bounds`, `states.pressed`); registered
@@ -630,6 +711,33 @@ enum class AnatomyDefect : std::uint8_t {
     item_system_without_parts,
     part_state_out_of_range,
     duplicate_part_state,
+    // Style properties (StylePropertyDeclaration), appended.
+    too_many_style_properties,
+    // Not `--` followed by a kebab-case name.
+    style_property_name_invalid,
+    // The same name registered twice for the same part.
+    duplicate_style_property,
+    // A part the anatomy's own parts do not declare.
+    style_property_part_undeclared,
+    // An engine input's name (`--pointer-x` and the rest). The form a
+    // published value takes (`--<name>`) is every registered name's form, so
+    // a published value of the same name is refused where the theme that
+    // lists it compiles (E701), not here, where published values are not
+    // known.
+    style_property_name_reserved,
+    style_property_kind_out_of_range,
+    style_property_use_out_of_range,
+    // number, length, angle, integer: a range not finite, empty or
+    // inverted, or an integer's ends not whole numbers.
+    style_property_range_invalid,
+    // The initial value outside the range, not a whole number for an
+    // integer, or a choice position past the keywords.
+    style_property_initial_out_of_range,
+    // A choice with no keywords, a keyword not kebab case, or a keyword
+    // repeated.
+    style_property_choices_invalid,
+    // `animatable` on an integer, choice or boolean.
+    style_property_not_animatable,
 };
 
 // The result of validate_control_anatomy: the first defect found, or none.
@@ -639,7 +747,9 @@ struct GUI_FORMS_API AnatomyValidation final {
     // item systems, or one item system's parts or states); zero when the
     // defect concerns the anatomy as a whole.
     std::size_t index{};
-    // The item system an item defect concerns; zero otherwise.
+    // The item system an item defect concerns; zero otherwise. A style
+    // property defect's `index` is the property's position among
+    // ControlAnatomy::style_properties.
     std::size_t item_system{};
 };
 

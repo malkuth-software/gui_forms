@@ -5,6 +5,8 @@
 #include "../../control_language/composite_definition/composite_definition.hpp"
 #include "../../control_language/control_model/control_model.hpp"
 
+#include <array>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -115,6 +117,83 @@ void append_properties(std::string& out, const std::span<const PropertyDescripto
     out += properties.empty() ? "]" : "\n      ]";
 }
 
+// A number as JSON: the shortest text that reads back the same double.
+void append_number(std::string& out, const double value) {
+    std::array<char, 64> buffer{};
+    const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
+    out.append(buffer.data(), written.ptr);
+}
+
+void append_colour(std::string& out, const Color colour) {
+    char text[16] = {};
+    static_cast<void>(std::snprintf(text, sizeof(text), "#%02x%02x%02x%02x", static_cast<std::uint32_t>(colour.red),
+                                    static_cast<std::uint32_t>(colour.green), static_cast<std::uint32_t>(colour.blue),
+                                    static_cast<std::uint32_t>(colour.alpha)));
+    append_string(out, text);
+}
+
+void append_style_properties(std::string& out, const std::span<const StylePropertyDeclaration> properties) {
+    out += '[';
+    for (std::size_t index = 0U; index < properties.size(); ++index) {
+        const StylePropertyDeclaration& property = properties[index];
+        out += index == 0U ? "\n        " : ",\n        ";
+        out += "{\"name\": ";
+        append_string(out, property.name);
+        out += ", \"part\": ";
+        if (property.part.empty()) {
+            out += "null";
+        } else {
+            append_string(out, property.part);
+        }
+        out += ", \"kind\": ";
+        append_string(out, style_property_kind_name(property.kind));
+        out += ", \"use\": ";
+        append_string(out, style_property_use_name(property.use));
+        out += ", \"animatable\": ";
+        append_bool(out, property.animatable);
+        switch (property.kind) {
+        case StylePropertyKind::number:
+        case StylePropertyKind::length:
+        case StylePropertyKind::angle:
+        case StylePropertyKind::integer:
+            out += ", \"minimum\": ";
+            append_number(out, property.minimum);
+            out += ", \"maximum\": ";
+            append_number(out, property.maximum);
+            out += ", \"initial\": ";
+            append_number(out, property.initial_number);
+            break;
+        case StylePropertyKind::colour:
+            out += ", \"initial\": ";
+            append_colour(out, property.initial_colour);
+            break;
+        case StylePropertyKind::choice:
+            out += ", \"choices\": [";
+            for (std::size_t choice = 0U; choice < property.choices.size(); ++choice) {
+                if (choice > 0U) out += ", ";
+                append_string(out, property.choices[choice]);
+            }
+            out += "], \"initial\": ";
+            if (property.initial_choice < property.choices.size()) {
+                append_string(out, property.choices[property.initial_choice]);
+            } else {
+                out += "null";
+            }
+            break;
+        case StylePropertyKind::boolean:
+            out += ", \"initial\": ";
+            append_bool(out, property.initial_boolean);
+            break;
+        default:
+            // A kind outside the enumeration: the model's check admits none; no range or
+            // initial value is written.
+            break;
+        }
+        out += '}';
+    }
+    out += properties.empty() ? "]" : "\n      ]";
+}
+
 void append_composite(std::string& out, const CompositeDefinition& definition) {
     out += "{\"name\": ";
     append_string(out, definition.name);
@@ -171,6 +250,10 @@ void append_type(std::string& out, const FormSchemaType& type) {
         append_string(out, type.interactions[index]);
     }
     out += ']';
+    const std::span<const StylePropertyDeclaration> style_properties =
+        type.composite != nullptr ? (*type.composite).anatomy.style_properties : type.style_properties;
+    out += ",\n      \"style_properties\": ";
+    append_style_properties(out, style_properties);
     if (type.composite != nullptr) {
         out += ",\n      \"composite\": ";
         append_composite(out, *type.composite);

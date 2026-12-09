@@ -132,6 +132,12 @@ Related types
      - The resolved recipe owns no renderer object.
    * - :cpp:class:`ControlCanvasPaint <gui_forms::ControlCanvasPaint>`
      - A node canvas part's paint as a theme sets it (RecipeField::fill_colour to flow_spacing, and RecipeField::stroke_width as ``stroke_width``; cp31), each unset where no rule sets it: resolve_canvas_look (gui_forms/theme/canvas_look) then takes the stock value it states for the part.
+   * - :cpp:class:`ControlDeclarations <gui_forms::ControlDeclarations>`
+     - Read declarations: the control types, each an anatomy whose views refer to this object's storage (valid while it lives), and a primitive registry holding the built-in primitives and, after them, one stand-in for each declared primitive.
+   * - :cpp:class:`ControlDeclarationsRead <gui_forms::ControlDeclarationsRead>`
+     - What reading gave: the declarations, or none with the first defect's line (from 1) and what it is: an entry that is not of the grammar above, a name of no vocabulary (role, state, kind, input), an anatomy validate_control_anatomy refuses (its defect's name), a primitive the registry refuses (its outcome's name), an effect EffectRegistry::add refuses, or a published value named twice.
+   * - :cpp:class:`ControlDeclarationsSource <gui_forms::ControlDeclarationsSource>`
+     - Everything a theme compile needs of a program, for the fuller writer below: its control types, its primitive registry (null: none of its own), its effect registry with the entries of ``built_in_effects`` left out (pass built_in_effect_registry(), which gui_forms_core cannot name; null for either: no effects, or every entry of ``effects``), and the values it publishes.
    * - :cpp:class:`ControlPartMetrics <gui_forms::ControlPartMetrics>`
      - A part's metrics and shape where a theme rule naming the part sets them, read by the control that lays out and paints the part (the Ribbon's tab row, tabs and command plane): CSS ``height``, ``min-width``, ``padding-inline``, ``gap`` (negative overlaps neighbors) and the block margins (a negative bottom margin runs the part into what lies below); ``taper``, the trailing edge leaning in at the top, with its color; ``flare``, the bottom corners flaring outward in a concave lip, with its color; an edge shadow beyond the trailing edge; and stripes.
    * - :cpp:class:`ControlRoleRecipes <gui_forms::ControlRoleRecipes>`
@@ -584,6 +590,10 @@ Related types
      - The part of a path a stroke keeps (Lottie's and ThorVG's trim path): ``start`` and ``end`` are fractions of the path's whole length (every contour end to end, paint_path_length), each in [0, 1], and either may be the larger: the kept part runs from the smaller to the larger.
    * - :cpp:class:`stxlib <stxlib>`
      - String's reported copy is its clone(), so stxlib::Optional<String>::clone() reports exhaustion as a value (stxlib/fallible_copy.hpp).
+   * - :cpp:class:`StyleDeclaration <gui_forms::StyleDeclaration>`
+     - A registered style property's definition (theme extension; StylePropertyDeclaration): a custom property definition the theme compiler found in a rule whose subject is the registering control type and part, checked against the registered kind after var() substitution.
+   * - :cpp:class:`StyleTransition <gui_forms::StyleTransition>`
+     - A transition of a registered style property (``transition: --name <time> <easing>``; StylePropertyDeclaration::animatable): the curve its value moves on when the control's resolved value changes, the destination's rule's, as CSS takes the transition of the state entered.
    * - :cpp:class:`SurfaceMaterial <gui_forms::SurfaceMaterial>`
      - SurfaceMaterial is a bounded ordered fill stack plus optional border, bounded shadow stack, and shared corner radius.
    * - :cpp:class:`TextLanguage <gui_forms::TextLanguage>`
@@ -1451,6 +1461,10 @@ Related types
 
       How many inputs the sheet's expressions are evaluated with: the engine inputs and the sheet's published values.
 
+   .. cpp:function:: bool has_style_values() const noexcept
+
+      Whether any rule holds a style declaration.
+
    .. cpp:function:: bool has_content_effects() const noexcept
 
       Whether any rule, or the user theme's, has a content effect.
@@ -1497,6 +1511,12 @@ Related types
    .. cpp:function:: RecipeResolution resolve_recipe_fields(const PartFacts& facts) const noexcept
 
       The recipe fields' cascade for a control: ``facts`` name no part and the region role. Linear in the number of rules, and at once when no rule sets a recipe field.
+
+   .. cpp:function:: StyleResolution resolve_style_value(const PartFacts& facts, std::string_view name) const noexcept
+
+   .. cpp:function:: stxlib::Optional<MotionCurve> resolve_style_transition(const PartFacts& facts, std::string_view name) const noexcept
+
+      The transition of the registered style property ``name`` among the rules matching ``facts`` (StyleTransition): the last matching rule's curve in ascending precedence, or none where no matching rule declares one.
 
    .. cpp:function:: void resolve_provenance(const PartFacts& facts, PartProvenance& result) const noexcept
 
@@ -1816,6 +1836,18 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: CompiledThemeRules::StyleResolution final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   A registered style property's cascade (StyleDeclaration): the winning declaration of ``name`` among the rules matching ``facts``, the last in ascending precedence, and where it came from (FieldProvenance: its rule's level, layer, provenance and selector, belonging to the compiled rules or to the facts' user theme, look or inline style), or a null declaration, unauthored, where no matching rule defines it. Forced high contrast passes over nothing: a style property is the control's own, as its font is. Linear in the number of rules, and at once when no rule set holds a style declaration.
+
+   .. cpp:member:: const StyleDeclaration* declaration
+
+   .. cpp:member:: FieldProvenance provenance
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: CompiledThemeRules::TestedStates final
 
    ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
@@ -1915,6 +1947,62 @@ Related types
    .. cpp:member:: stxlib::Optional<double> flow_speed
 
    .. cpp:member:: stxlib::Optional<double> flow_spacing
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: ControlDeclarations final
+
+   ``#include <gui_forms/engine/control_declarations/control_declarations.hpp>`` (:src:`source <include/gui_forms/engine/control_declarations/control_declarations.hpp>`)
+
+   Read declarations: the control types, each an anatomy whose views refer to this object's storage (valid while it lives), and a primitive registry holding the built-in primitives and, after them, one stand-in for each declared primitive. A stand-in has the declared descriptor, so a sheet naming the primitive checks by name and parameter as the program's own would, and draws nothing (blank); a registry of stand-ins for the declared effects alone (EffectRegistry::add checked each; none is verified, since verification is a record in the program's binary, so each counts as unverified and the first writes its one line to standard error, as any unverified registration does); and the published values. Immutable once read; not copied.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: ControlDeclarations()
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::span<const ControlAnatomy> controls() const& noexcept
+
+   .. cpp:function:: const PrimitiveRegistry& primitives() const& noexcept
+
+   .. cpp:function:: const EffectRegistry& effects() const& noexcept
+
+   .. cpp:function:: std::span<const std::string> published_values() const& noexcept
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: ControlDeclarationsRead final
+
+   ``#include <gui_forms/engine/control_declarations/control_declarations.hpp>`` (:src:`source <include/gui_forms/engine/control_declarations/control_declarations.hpp>`)
+
+   What reading gave: the declarations, or none with the first defect's line (from 1) and what it is: an entry that is not of the grammar above, a name of no vocabulary (role, state, kind, input), an anatomy validate_control_anatomy refuses (its defect's name), a primitive the registry refuses (its outcome's name), an effect EffectRegistry::add refuses, or a published value named twice.
+
+   .. cpp:member:: std::unique_ptr<const ControlDeclarations> declarations
+
+   .. cpp:member:: std::size_t line
+
+   .. cpp:member:: std::string error
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: ControlDeclarationsSource final
+
+   ``#include <gui_forms/engine/control_declarations/control_declarations.hpp>`` (:src:`source <include/gui_forms/engine/control_declarations/control_declarations.hpp>`)
+
+   Everything a theme compile needs of a program, for the fuller writer below: its control types, its primitive registry (null: none of its own), its effect registry with the entries of ``built_in_effects`` left out (pass built_in_effect_registry(), which gui_forms_core cannot name; null for either: no effects, or every entry of ``effects``), and the values it publishes. All borrowed for the call.
+
+   .. cpp:member:: std::span<const ControlAnatomy> controls
+
+   .. cpp:member:: const PrimitiveRegistry* primitives
+
+   .. cpp:member:: const EffectRegistry* effects
+
+   .. cpp:member:: const EffectRegistry* built_in_effects
+
+   .. cpp:member:: std::span<const std::string> published_values
 
 .. cpp:namespace:: gui_forms
 
@@ -8659,6 +8747,44 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: StyleDeclaration final
+
+   ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
+
+   A registered style property's definition (theme extension; StylePropertyDeclaration): a custom property definition the theme compiler found in a rule whose subject is the registering control type and part, checked against the registered kind after var() substitution. It cascades as a recipe field does, by name: a part's winner is the last matching rule's declaration of the name in ascending precedence (resolve_style_value). ``kind`` names the field that holds the value: ``number`` for number, length (logical units, with ``em`` the coefficient of the control's font size added to it), angle (degrees) and integer; ``colour`` (and ``origin``, where role() gave it) for colour; ``choice`` (its position among the registered keywords) for choice; ``boolean`` for boolean. Names are written with their ``--``.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: StylePropertyKind kind
+
+      Default: ``{StylePropertyKind::number}``.
+
+   .. cpp:member:: double number
+
+   .. cpp:member:: double em
+
+   .. cpp:member:: Color colour
+
+   .. cpp:member:: ColourOrigin origin
+
+   .. cpp:member:: std::uint32_t choice
+
+   .. cpp:member:: bool boolean
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: StyleTransition final
+
+   ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
+
+   A transition of a registered style property (``transition: --name <time> <easing>``; StylePropertyDeclaration::animatable): the curve its value moves on when the control's resolved value changes, the destination's rule's, as CSS takes the transition of the state entered. The theme compiler admits one only in a rule whose subject registers the name, for its part, as animatable. Names are written with their ``--``.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: MotionCurve curve
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: SurfaceMaterial final
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
@@ -9058,6 +9184,10 @@ Related types
 
       The effects a sheet's ``effect`` may name (EP-3), borrowed for the call; usually built_in_effect_registry(). A name it does not hold refuses the package (E417, at the name). Null, only the name's form is checked, and a control checks its effect when it attaches it.
 
+   .. cpp:member:: const PrimitiveRegistry* primitives
+
+      The primitives a sheet's ``primitive:`` may name, borrowed for the call and held by the compiled theme: it must outlive every theme compiled against it. Null, the built-in ones (builtin_primitive_registry()). A program's registry starts from the built-ins (a copy of builtin_primitive_registry()) and registers its own after them, so the built-in primitives are always available and none of its own takes a built-in's name (duplicate_name).
+
    .. cpp:member:: ThemeAccentSeeding accent_seeding
 
       How the compiled theme follows an accent (ThemeAccentSeeding): set on the theme's definition, so a theme that reads the host's accent (``env(system-accent, ...)``) is compiled again when the host's accent changes (ApplicationResources). None by default.
@@ -9133,6 +9263,10 @@ Related types
    .. cpp:member:: ThemeRuleSet rule_set
 
       Whether the rules are a program's theme or a user theme's (T3 user themes): a user theme's rules are at the user levels only, and its other fields are unused while it is layered under a program's. Default: ``{ThemeRuleSet::program}``.
+
+   .. cpp:member:: const PrimitiveRegistry* primitives
+
+      The primitives the rules may select (ThemeCompileOptions::primitives): borrowed for the theme's life; null, the built-in ones.
 
    .. cpp:member:: ThemeWindowBackdrop window_backdrop
 
@@ -9234,6 +9368,10 @@ Related types
    .. cpp:function:: ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set)
 
       An engine with ``sheet`` compiled as ``set``: a user theme's has no built-in rules and is consulted beside a program theme's (CompiledThemeRules::compile_user).
+
+   .. cpp:function:: ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set, const PrimitiveRegistry* primitives)
+
+      As above against ``primitives``, a program's registry that starts from the built-ins (holds_builtin_primitives) and outlives the engine; null, the built-in registry.
 
 
    .. rubric:: Properties
@@ -9601,6 +9739,12 @@ Related types
    .. cpp:member:: std::vector<MaterialDeclaration> materials
 
    .. cpp:member:: std::vector<RecipeDeclaration> recipe_fields
+
+   .. cpp:member:: std::vector<StyleDeclaration> style_values
+
+      Registered style properties' definitions (StyleDeclaration), at most one per name, and their transitions (StyleTransition), at most one per name.
+
+   .. cpp:member:: std::vector<StyleTransition> style_transitions
 
    .. cpp:member:: MediaCondition media
 
@@ -12088,6 +12232,8 @@ Enumerations
 
    .. cpp:enumerator:: user_opacity_raised
 
+   .. cpp:enumerator:: style_value_invalid
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: RuleValueKind
@@ -12518,6 +12664,20 @@ Functions, constants and aliases
 .. cpp:var:: constexpr double canvas_focus_gap
 
    Value: ``2.0``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/engine/control_declarations/control_declarations.hpp>`` (:src:`source <include/gui_forms/engine/control_declarations/control_declarations.hpp>`)
+
+.. cpp:function:: std::string write_control_declarations(std::span<const ControlAnatomy> controls, const PrimitiveRegistry* primitives)
+
+   The text of ``controls`` and of the primitives ``primitives`` holds beyond the built-in ones (null: none), ending in a line feed. Each anatomy should be valid (validate_control_anatomy); the text of an invalid one is refused when it is read. Allocates.
+
+.. cpp:function:: std::string write_control_declarations(const ControlDeclarationsSource& source)
+
+   The text of ``source``, ending in a line feed; the two-argument form is this with no effects and no published values.
+
+.. cpp:function:: ControlDeclarationsRead read_control_declarations(std::string_view text)
 
 .. cpp:namespace:: gui_forms
 
@@ -13224,6 +13384,16 @@ Functions, constants and aliases
 .. cpp:function:: const PrimitiveRegistry& builtin_primitive_registry()
 
    The first-party primitives, registered once in a fixed order on first use. The registry and its primitives live for the rest of the program.
+
+.. cpp:function:: bool holds_builtin_primitives(const PrimitiveRegistry& registry) noexcept
+
+   Application primitives (the theme extension). A program writes a primitive by deriving EnginePrimitive and registers it in a registry of its own that starts as a copy of builtin_primitive_registry(), so every built-in primitive stays available and none of the program's takes a built-in's name (duplicate_name): PrimitiveRegistry primitives = builtin_primitive_registry(); static_cast<void>(primitives.register_primitive(scale_arc)); The registry reaches the theme compile through ThemeCompileOptions:: primitives and ApplicationThemeConfig::primitives; installed, it serves the user themes the process compiles and a control's own sheets, as the installed effect registry does. Whether ``registry`` holds every built-in primitive, at its built-in position. A registry passed to a compile that does not is the program's bug and fails fast ("theme.primitives").
+
+.. cpp:function:: void install_primitive_registry(const PrimitiveRegistry* registry) noexcept
+
+   The process's installed primitive registry: the one a theme compiled without a registry of its own (a user theme, a control's own sheet, a composite control's look) compiles against. gui_forms_core holds only the address: the installer owns the registry, which must stay alive until the process ends, as every theme compiled against it holds it. None is installed until a program installs one; with none, the built-in registry serves. Installing one that does not hold the built-ins fails fast. Replacing it does not reach a compile already done. Any thread; the compiles read it on the UI thread.
+
+.. cpp:function:: const PrimitiveRegistry* installed_primitive_registry() noexcept
 
 .. cpp:var:: constexpr std::uint64_t maximum_bake_operations
 
@@ -14284,6 +14454,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t inline_definition_base
 
    A definition made in a control's inline style (P12b) is numbered at or above this, a theme's below it, so the two never share a number and the engine tells an inline definition's win apart. Value: ``0x8000'0000U``.
+
+.. cpp:var:: constexpr std::size_t maximum_rule_style_declarations
+
+   The most style declarations one rule holds: a type registers at most maximum_style_properties names. Value: ``maximum_style_properties``.
 
 .. cpp:var:: constexpr std::uint32_t maximum_operations_per_device_pixel
 

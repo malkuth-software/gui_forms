@@ -138,6 +138,7 @@
     _ZGVZN9gui_forms10SheetDepth*;
     _ZGVZN9gui_forms10StaticNode*;
     _ZGVZN9gui_forms10StrokeTrim*;
+    _ZGVZN9gui_forms10StyleValue*;
     _ZGVZN9gui_forms10SubSurface*;
     _ZGVZN9gui_forms10SweepScope*;
     _ZGVZN9gui_forms10TabControl*;
@@ -702,6 +703,7 @@
     _ZGVZN9gui_forms15SharedPaintPath*;
     _ZGVZN9gui_forms15SourceByteRange*;
     _ZGVZN9gui_forms15StableIdLiteral*;
+    _ZGVZN9gui_forms15StyleTransition*;
     _ZGVZN9gui_forms15SubSurfaceInput*;
     _ZGVZN9gui_forms15SurfaceMaterial*;
     _ZGVZN9gui_forms15TabControlEvent*;
@@ -841,6 +843,7 @@
     _ZGVZN9gui_forms16SourceByteOffset*;
     _ZGVZN9gui_forms16SplitChangeEvent*;
     _ZGVZN9gui_forms16StockIconVectors*;
+    _ZGVZN9gui_forms16StyleDeclaration*;
     _ZGVZN9gui_forms16SubSurfaceThread*;
     _ZGVZN9gui_forms16TableLayoutStyle*;
     _ZGVZN9gui_forms16TaskDialogButton*;
@@ -1061,6 +1064,7 @@
     _ZGVZN9gui_forms18MotionRecordHandle*;
     _ZGVZN9gui_forms18NativePopupOptions*;
     _ZGVZN9gui_forms18NodePaletteRequest*;
+    _ZGVZN9gui_forms18ObservedStyleValue*;
     _ZGVZN9gui_forms18PageContentRequest*;
     _ZGVZN9gui_forms18PageControlContent*;
     _ZGVZN9gui_forms18PageSelectingEvent*;
@@ -1128,6 +1132,7 @@
     _ZGVZN9gui_forms19CanvasTextureLayers*;
     _ZGVZN9gui_forms19CompositeLoadResult*;
     _ZGVZN9gui_forms19CompositeStatistics*;
+    _ZGVZN9gui_forms19ControlDeclarations*;
     _ZGVZN9gui_forms19ControlStateRecipes*;
     _ZGVZN9gui_forms19ControlVisualRecipe*;
     _ZGVZN9gui_forms19CursorLeaseSnapshot*;
@@ -1451,6 +1456,7 @@
     _ZGVZN9gui_forms23BackdropChainResolution*;
     _ZGVZN9gui_forms23BlockFlowContainerInput*;
     _ZGVZN9gui_forms23CommandOverflowSnapshot*;
+    _ZGVZN9gui_forms23ControlDeclarationsRead*;
     _ZGVZN9gui_forms23DataGridViewCellAddress*;
     _ZGVZN9gui_forms23DataGridViewCellsUpdate*;
     _ZGVZN9gui_forms23DataGridViewHitTestInfo*;
@@ -1513,6 +1519,7 @@
     _ZGVZN9gui_forms24ResponsiveLayoutSnapshot*;
     _ZGVZN9gui_forms24RibbonDropDownInvocation*;
     _ZGVZN9gui_forms24RibbonToolTipHelpRequest*;
+    _ZGVZN9gui_forms24StylePropertyDeclaration*;
     _ZGVZN9gui_forms24SubSurfaceSemanticAction*;
     _ZGVZN9gui_forms24VisualInspectionSnapshot*;
     _ZGVZN9gui_forms24WindowBackdropConditions*;
@@ -1520,6 +1527,7 @@
     _ZGVZN9gui_forms25BackgroundWorkerCompleted*;
     _ZGVZN9gui_forms25ControlAvailabilityChange*;
     _ZGVZN9gui_forms25ControlBindingsCollection*;
+    _ZGVZN9gui_forms25ControlDeclarationsSource*;
     _ZGVZN9gui_forms25DataGridViewCellsProvided*;
     _ZGVZN9gui_forms25DataGridViewCellsSnapshot*;
     _ZGVZN9gui_forms25DataGridViewRowPaintParts*;
@@ -2013,6 +2021,7 @@
     _ZGVZNK9gui_forms10SheetDepth*;
     _ZGVZNK9gui_forms10StaticNode*;
     _ZGVZNK9gui_forms10StrokeTrim*;
+    _ZGVZNK9gui_forms10StyleValue*;
     _ZGVZNK9gui_forms10SubSurface*;
     _ZGVZNK9gui_forms10SweepScope*;
     _ZGVZNK9gui_forms10TabControl*;
@@ -2577,6 +2586,7 @@
     _ZGVZNK9gui_forms15SharedPaintPath*;
     _ZGVZNK9gui_forms15SourceByteRange*;
     _ZGVZNK9gui_forms15StableIdLiteral*;
+    _ZGVZNK9gui_forms15StyleTransition*;
     _ZGVZNK9gui_forms15SubSurfaceInput*;
     _ZGVZNK9gui_forms15SurfaceMaterial*;
     _ZGVZNK9gui_forms15TabControlEvent*;
@@ -2716,6 +2726,7 @@
     _ZGVZNK9gui_forms16SourceByteOffset*;
     _ZGVZNK9gui_forms16SplitChangeEvent*;
     _ZGVZNK9gui_forms16StockIconVectors*;
+    _ZGVZNK9gui_forms16StyleDeclaration*;
     _ZGVZNK9gui_forms16SubSurfaceThread*;
     _ZGVZNK9gui_forms16TableLayoutStyle*;
     _ZGVZNK9gui_forms16TaskDialogButton*;
@@ -2936,6 +2947,7 @@
     _ZGVZNK9gui_forms18MotionRecordHandle*;
     _ZGVZNK9gui_forms18NativePopupOptions*;
     _ZGVZNK9gui_forms18NodePaletteRequest*;
+    _ZGVZNK9gui_forms18ObservedStyleValue*;
     _ZGVZNK9gui_forms18PageContentRequest*;
     _ZGVZNK9gui_forms18PageControlContent*;
     _ZGVZNK9gui_forms18PageSelectingEvent*;
@@ -3003,6 +3015,7 @@
     _ZGVZNK9gui_forms19CanvasTextureLayers*;
     _ZGVZNK9gui_forms19CompositeLoadResult*;
     _ZGVZNK9gui_forms19CompositeStatistics*;
+    _ZGVZNK9gui_forms19ControlDeclarations*;
     _ZGVZNK9gui_forms19ControlStateRecipes*;
     _ZGVZNK9gui_forms19ControlVisualRecipe*;
     _ZGVZNK9gui_forms19CursorLeaseSnapshot*;
@@ -3326,6 +3339,7 @@
     _ZGVZNK9gui_forms23BackdropChainResolution*;
     _ZGVZNK9gui_forms23BlockFlowContainerInput*;
     _ZGVZNK9gui_forms23CommandOverflowSnapshot*;
+    _ZGVZNK9gui_forms23ControlDeclarationsRead*;
     _ZGVZNK9gui_forms23DataGridViewCellAddress*;
     _ZGVZNK9gui_forms23DataGridViewCellsUpdate*;
     _ZGVZNK9gui_forms23DataGridViewHitTestInfo*;
@@ -3388,6 +3402,7 @@
     _ZGVZNK9gui_forms24ResponsiveLayoutSnapshot*;
     _ZGVZNK9gui_forms24RibbonDropDownInvocation*;
     _ZGVZNK9gui_forms24RibbonToolTipHelpRequest*;
+    _ZGVZNK9gui_forms24StylePropertyDeclaration*;
     _ZGVZNK9gui_forms24SubSurfaceSemanticAction*;
     _ZGVZNK9gui_forms24VisualInspectionSnapshot*;
     _ZGVZNK9gui_forms24WindowBackdropConditions*;
@@ -3395,6 +3410,7 @@
     _ZGVZNK9gui_forms25BackgroundWorkerCompleted*;
     _ZGVZNK9gui_forms25ControlAvailabilityChange*;
     _ZGVZNK9gui_forms25ControlBindingsCollection*;
+    _ZGVZNK9gui_forms25ControlDeclarationsSource*;
     _ZGVZNK9gui_forms25DataGridViewCellsProvided*;
     _ZGVZNK9gui_forms25DataGridViewCellsSnapshot*;
     _ZGVZNK9gui_forms25DataGridViewRowPaintParts*;
@@ -3942,6 +3958,7 @@
     _ZN9gui_forms10SheetDepth*;
     _ZN9gui_forms10StaticNode*;
     _ZN9gui_forms10StrokeTrim*;
+    _ZN9gui_forms10StyleValue*;
     _ZN9gui_forms10SubSurface*;
     _ZN9gui_forms10SweepScope*;
     _ZN9gui_forms10TabControl*;
@@ -4774,6 +4791,7 @@
     _ZN9gui_forms15SharedPaintPath*;
     _ZN9gui_forms15SourceByteRange*;
     _ZN9gui_forms15StableIdLiteral*;
+    _ZN9gui_forms15StyleTransition*;
     _ZN9gui_forms15SubSurfaceInput*;
     _ZN9gui_forms15SurfaceMaterial*;
     _ZN9gui_forms15TabControlEvent*;
@@ -4967,6 +4985,7 @@
     _ZN9gui_forms16SourceByteOffset*;
     _ZN9gui_forms16SplitChangeEvent*;
     _ZN9gui_forms16StockIconVectors*;
+    _ZN9gui_forms16StyleDeclaration*;
     _ZN9gui_forms16SubSurfaceThread*;
     _ZN9gui_forms16TableLayoutStyle*;
     _ZN9gui_forms16TaskDialogButton*;
@@ -5377,6 +5396,7 @@
     _ZN9gui_forms18MotionRecordHandle*;
     _ZN9gui_forms18NativePopupOptions*;
     _ZN9gui_forms18NodePaletteRequest*;
+    _ZN9gui_forms18ObservedStyleValue*;
     _ZN9gui_forms18PageContentRequest*;
     _ZN9gui_forms18PageControlContent*;
     _ZN9gui_forms18PageSelectingEvent*;
@@ -5558,6 +5578,7 @@
     _ZN9gui_forms19CanvasTextureLayers*;
     _ZN9gui_forms19CompositeLoadResult*;
     _ZN9gui_forms19CompositeStatistics*;
+    _ZN9gui_forms19ControlDeclarations*;
     _ZN9gui_forms19ControlStateRecipes*;
     _ZN9gui_forms19ControlVisualRecipe*;
     _ZN9gui_forms19CursorLeaseSnapshot*;
@@ -5716,6 +5737,8 @@
     _ZN9gui_forms19find_property_entryE*;
     _ZN9gui_forms19find_stock_specimenB*;
     _ZN9gui_forms19find_stock_specimenE*;
+    _ZN9gui_forms19find_style_propertyB*;
+    _ZN9gui_forms19find_style_propertyE*;
     _ZN9gui_forms19flatten_scene_cubicB*;
     _ZN9gui_forms19flatten_scene_cubicE*;
     _ZN9gui_forms19hatch_square_markedB*;
@@ -6351,6 +6374,7 @@
     _ZN9gui_forms23BackdropChainResolution*;
     _ZN9gui_forms23BlockFlowContainerInput*;
     _ZN9gui_forms23CommandOverflowSnapshot*;
+    _ZN9gui_forms23ControlDeclarationsRead*;
     _ZN9gui_forms23DataGridViewCellAddress*;
     _ZN9gui_forms23DataGridViewCellsUpdate*;
     _ZN9gui_forms23DataGridViewHitTestInfo*;
@@ -6499,6 +6523,8 @@
     _ZN9gui_forms23stock_control_anatomiesE*;
     _ZN9gui_forms23stroke_trim_keeps_wholeB*;
     _ZN9gui_forms23stroke_trim_keeps_wholeE*;
+    _ZN9gui_forms23style_property_use_nameB*;
+    _ZN9gui_forms23style_property_use_nameE*;
     _ZN9gui_forms23surface_material_opaqueB*;
     _ZN9gui_forms23surface_material_opaqueE*;
     _ZN9gui_forms23surface_material_shapedB*;
@@ -6539,6 +6565,7 @@
     _ZN9gui_forms24ResponsiveLayoutSnapshot*;
     _ZN9gui_forms24RibbonDropDownInvocation*;
     _ZN9gui_forms24RibbonToolTipHelpRequest*;
+    _ZN9gui_forms24StylePropertyDeclaration*;
     _ZN9gui_forms24SubSurfaceSemanticAction*;
     _ZN9gui_forms24VisualInspectionSnapshot*;
     _ZN9gui_forms24WindowBackdropConditions*;
@@ -6568,6 +6595,8 @@
     _ZN9gui_forms24grapheme_unicode_versionE*;
     _ZN9gui_forms24helpbook_read_error_nameB*;
     _ZN9gui_forms24helpbook_read_error_nameE*;
+    _ZN9gui_forms24holds_builtin_primitivesB*;
+    _ZN9gui_forms24holds_builtin_primitivesE*;
     _ZN9gui_forms24host_accent_gui_materialB*;
     _ZN9gui_forms24host_accent_gui_materialE*;
     _ZN9gui_forms24host_dialog_outcome_nameB*;
@@ -6602,6 +6631,8 @@
     _ZN9gui_forms24resolve_anchored_overlayE*;
     _ZN9gui_forms24rule_condition_kind_nameB*;
     _ZN9gui_forms24rule_condition_kind_nameE*;
+    _ZN9gui_forms24style_property_kind_nameB*;
+    _ZN9gui_forms24style_property_kind_nameE*;
     _ZN9gui_forms24transformed_paint_boundsB*;
     _ZN9gui_forms24transformed_paint_boundsE*;
     _ZN9gui_forms24valid_live_pacing_policyB*;
@@ -6620,6 +6651,7 @@
     _ZN9gui_forms25BackgroundWorkerCompleted*;
     _ZN9gui_forms25ControlAvailabilityChange*;
     _ZN9gui_forms25ControlBindingsCollection*;
+    _ZN9gui_forms25ControlDeclarationsSource*;
     _ZN9gui_forms25DataGridViewCellsProvided*;
     _ZN9gui_forms25DataGridViewCellsSnapshot*;
     _ZN9gui_forms25DataGridViewRowPaintParts*;
@@ -6697,6 +6729,8 @@
     _ZN9gui_forms25property_table_descriptorE*;
     _ZN9gui_forms25read_child_property_entryB*;
     _ZN9gui_forms25read_child_property_entryE*;
+    _ZN9gui_forms25read_control_declarationsB*;
+    _ZN9gui_forms25read_control_declarationsE*;
     _ZN9gui_forms25registration_outcome_nameB*;
     _ZN9gui_forms25registration_outcome_nameE*;
     _ZN9gui_forms25resolve_authored_gradientB*;
@@ -6770,6 +6804,8 @@
     _ZN9gui_forms26hold_process_theme_requestE*;
     _ZN9gui_forms26host_tray_icon_action_nameB*;
     _ZN9gui_forms26host_tray_icon_action_nameE*;
+    _ZN9gui_forms26install_primitive_registryB*;
+    _ZN9gui_forms26install_primitive_registryE*;
     _ZN9gui_forms26invalidation_outline_styleB*;
     _ZN9gui_forms26invalidation_outline_styleE*;
     _ZN9gui_forms26key_code_from_physical_keyB*;
@@ -6802,6 +6838,8 @@
     _ZN9gui_forms26validate_content_semanticsE*;
     _ZN9gui_forms26write_child_property_entryB*;
     _ZN9gui_forms26write_child_property_entryE*;
+    _ZN9gui_forms26write_control_declarationsB*;
+    _ZN9gui_forms26write_control_declarationsE*;
     _ZN9gui_forms27ApplicationWindowOpenResult*;
     _ZN9gui_forms27BindingProviderCapabilities*;
     _ZN9gui_forms27DataGridViewCellCancelEvent*;
@@ -6881,6 +6919,8 @@
     _ZN9gui_forms28effect_verification_recordedE*;
     _ZN9gui_forms28form_border_style_is_sizableB*;
     _ZN9gui_forms28form_border_style_is_sizableE*;
+    _ZN9gui_forms28installed_primitive_registryB*;
+    _ZN9gui_forms28installed_primitive_registryE*;
     _ZN9gui_forms28invalidation_overlay_defaultB*;
     _ZN9gui_forms28invalidation_overlay_defaultE*;
     _ZN9gui_forms28material_declaration_coloursB*;
@@ -6891,6 +6931,8 @@
     _ZN9gui_forms28recipe_field_colour_positionE*;
     _ZN9gui_forms28register_sweep_scope_effectsB*;
     _ZN9gui_forms28register_sweep_scope_effectsE*;
+    _ZN9gui_forms28style_property_use_from_nameB*;
+    _ZN9gui_forms28style_property_use_from_nameE*;
     _ZN9gui_forms28surface_material_resize_bandB*;
     _ZN9gui_forms28surface_material_resize_bandE*;
     _ZN9gui_forms28thread_allocation_statisticsB*;
@@ -6926,6 +6968,8 @@
     _ZN9gui_forms29register_progress_bar_effectsE*;
     _ZN9gui_forms29stock_specimen_dominant_shareB*;
     _ZN9gui_forms29stock_specimen_dominant_shareE*;
+    _ZN9gui_forms29style_property_kind_from_nameB*;
+    _ZN9gui_forms29style_property_kind_from_nameE*;
     _ZN9gui_forms29surface_material_paint_boundsB*;
     _ZN9gui_forms29surface_material_paint_boundsE*;
     _ZN9gui_forms29valid_scene_detail_thresholdsB*;
@@ -6958,6 +7002,8 @@
     _ZN9gui_forms30scene_polyline_crosses_segmentE*;
     _ZN9gui_forms30set_recipe_declaration_lengthsB*;
     _ZN9gui_forms30set_recipe_declaration_lengthsE*;
+    _ZN9gui_forms30style_property_kind_animatableB*;
+    _ZN9gui_forms30style_property_kind_animatableE*;
     _ZN9gui_forms30valid_property_enum_descriptorB*;
     _ZN9gui_forms30valid_property_enum_descriptorE*;
     _ZN9gui_forms30validate_presentation_settingsB*;
@@ -7441,6 +7487,8 @@
     _ZN9gui_forms7builtin6invokeE*;
     _ZN9gui_forms7builtin6toggleB*;
     _ZN9gui_forms7builtin6toggleE*;
+    _ZN9gui_forms7product10part_valueB*;
+    _ZN9gui_forms7product10part_valueE*;
     _ZN9gui_forms7product10typographyB*;
     _ZN9gui_forms7product10typographyE*;
     _ZN9gui_forms7product11basic_styleB*;
@@ -7455,6 +7503,8 @@
     _ZN9gui_forms7product12make_currentE*;
     _ZN9gui_forms7product13accent_colourB*;
     _ZN9gui_forms7product13accent_colourE*;
+    _ZN9gui_forms7product13observe_valueB*;
+    _ZN9gui_forms7product13observe_valueE*;
     _ZN9gui_forms7product13scroll_arrowsB*;
     _ZN9gui_forms7product13scroll_arrowsE*;
     _ZN9gui_forms7product14content_effectB*;
@@ -7801,6 +7851,7 @@
     _ZNK[RO]9gui_forms10SheetDepth*;
     _ZNK[RO]9gui_forms10StaticNode*;
     _ZNK[RO]9gui_forms10StrokeTrim*;
+    _ZNK[RO]9gui_forms10StyleValue*;
     _ZNK[RO]9gui_forms10SubSurface*;
     _ZNK[RO]9gui_forms10SweepScope*;
     _ZNK[RO]9gui_forms10TabControl*;
@@ -8365,6 +8416,7 @@
     _ZNK[RO]9gui_forms15SharedPaintPath*;
     _ZNK[RO]9gui_forms15SourceByteRange*;
     _ZNK[RO]9gui_forms15StableIdLiteral*;
+    _ZNK[RO]9gui_forms15StyleTransition*;
     _ZNK[RO]9gui_forms15SubSurfaceInput*;
     _ZNK[RO]9gui_forms15SurfaceMaterial*;
     _ZNK[RO]9gui_forms15TabControlEvent*;
@@ -8504,6 +8556,7 @@
     _ZNK[RO]9gui_forms16SourceByteOffset*;
     _ZNK[RO]9gui_forms16SplitChangeEvent*;
     _ZNK[RO]9gui_forms16StockIconVectors*;
+    _ZNK[RO]9gui_forms16StyleDeclaration*;
     _ZNK[RO]9gui_forms16SubSurfaceThread*;
     _ZNK[RO]9gui_forms16TableLayoutStyle*;
     _ZNK[RO]9gui_forms16TaskDialogButton*;
@@ -8724,6 +8777,7 @@
     _ZNK[RO]9gui_forms18MotionRecordHandle*;
     _ZNK[RO]9gui_forms18NativePopupOptions*;
     _ZNK[RO]9gui_forms18NodePaletteRequest*;
+    _ZNK[RO]9gui_forms18ObservedStyleValue*;
     _ZNK[RO]9gui_forms18PageContentRequest*;
     _ZNK[RO]9gui_forms18PageControlContent*;
     _ZNK[RO]9gui_forms18PageSelectingEvent*;
@@ -8791,6 +8845,7 @@
     _ZNK[RO]9gui_forms19CanvasTextureLayers*;
     _ZNK[RO]9gui_forms19CompositeLoadResult*;
     _ZNK[RO]9gui_forms19CompositeStatistics*;
+    _ZNK[RO]9gui_forms19ControlDeclarations*;
     _ZNK[RO]9gui_forms19ControlStateRecipes*;
     _ZNK[RO]9gui_forms19ControlVisualRecipe*;
     _ZNK[RO]9gui_forms19CursorLeaseSnapshot*;
@@ -9114,6 +9169,7 @@
     _ZNK[RO]9gui_forms23BackdropChainResolution*;
     _ZNK[RO]9gui_forms23BlockFlowContainerInput*;
     _ZNK[RO]9gui_forms23CommandOverflowSnapshot*;
+    _ZNK[RO]9gui_forms23ControlDeclarationsRead*;
     _ZNK[RO]9gui_forms23DataGridViewCellAddress*;
     _ZNK[RO]9gui_forms23DataGridViewCellsUpdate*;
     _ZNK[RO]9gui_forms23DataGridViewHitTestInfo*;
@@ -9176,6 +9232,7 @@
     _ZNK[RO]9gui_forms24ResponsiveLayoutSnapshot*;
     _ZNK[RO]9gui_forms24RibbonDropDownInvocation*;
     _ZNK[RO]9gui_forms24RibbonToolTipHelpRequest*;
+    _ZNK[RO]9gui_forms24StylePropertyDeclaration*;
     _ZNK[RO]9gui_forms24SubSurfaceSemanticAction*;
     _ZNK[RO]9gui_forms24VisualInspectionSnapshot*;
     _ZNK[RO]9gui_forms24WindowBackdropConditions*;
@@ -9183,6 +9240,7 @@
     _ZNK[RO]9gui_forms25BackgroundWorkerCompleted*;
     _ZNK[RO]9gui_forms25ControlAvailabilityChange*;
     _ZNK[RO]9gui_forms25ControlBindingsCollection*;
+    _ZNK[RO]9gui_forms25ControlDeclarationsSource*;
     _ZNK[RO]9gui_forms25DataGridViewCellsProvided*;
     _ZNK[RO]9gui_forms25DataGridViewCellsSnapshot*;
     _ZNK[RO]9gui_forms25DataGridViewRowPaintParts*;
@@ -9676,6 +9734,7 @@
     _ZN[KRO]9gui_forms10SheetDepth*;
     _ZN[KRO]9gui_forms10StaticNode*;
     _ZN[KRO]9gui_forms10StrokeTrim*;
+    _ZN[KRO]9gui_forms10StyleValue*;
     _ZN[KRO]9gui_forms10SubSurface*;
     _ZN[KRO]9gui_forms10SweepScope*;
     _ZN[KRO]9gui_forms10TabControl*;
@@ -10240,6 +10299,7 @@
     _ZN[KRO]9gui_forms15SharedPaintPath*;
     _ZN[KRO]9gui_forms15SourceByteRange*;
     _ZN[KRO]9gui_forms15StableIdLiteral*;
+    _ZN[KRO]9gui_forms15StyleTransition*;
     _ZN[KRO]9gui_forms15SubSurfaceInput*;
     _ZN[KRO]9gui_forms15SurfaceMaterial*;
     _ZN[KRO]9gui_forms15TabControlEvent*;
@@ -10379,6 +10439,7 @@
     _ZN[KRO]9gui_forms16SourceByteOffset*;
     _ZN[KRO]9gui_forms16SplitChangeEvent*;
     _ZN[KRO]9gui_forms16StockIconVectors*;
+    _ZN[KRO]9gui_forms16StyleDeclaration*;
     _ZN[KRO]9gui_forms16SubSurfaceThread*;
     _ZN[KRO]9gui_forms16TableLayoutStyle*;
     _ZN[KRO]9gui_forms16TaskDialogButton*;
@@ -10599,6 +10660,7 @@
     _ZN[KRO]9gui_forms18MotionRecordHandle*;
     _ZN[KRO]9gui_forms18NativePopupOptions*;
     _ZN[KRO]9gui_forms18NodePaletteRequest*;
+    _ZN[KRO]9gui_forms18ObservedStyleValue*;
     _ZN[KRO]9gui_forms18PageContentRequest*;
     _ZN[KRO]9gui_forms18PageControlContent*;
     _ZN[KRO]9gui_forms18PageSelectingEvent*;
@@ -10666,6 +10728,7 @@
     _ZN[KRO]9gui_forms19CanvasTextureLayers*;
     _ZN[KRO]9gui_forms19CompositeLoadResult*;
     _ZN[KRO]9gui_forms19CompositeStatistics*;
+    _ZN[KRO]9gui_forms19ControlDeclarations*;
     _ZN[KRO]9gui_forms19ControlStateRecipes*;
     _ZN[KRO]9gui_forms19ControlVisualRecipe*;
     _ZN[KRO]9gui_forms19CursorLeaseSnapshot*;
@@ -10989,6 +11052,7 @@
     _ZN[KRO]9gui_forms23BackdropChainResolution*;
     _ZN[KRO]9gui_forms23BlockFlowContainerInput*;
     _ZN[KRO]9gui_forms23CommandOverflowSnapshot*;
+    _ZN[KRO]9gui_forms23ControlDeclarationsRead*;
     _ZN[KRO]9gui_forms23DataGridViewCellAddress*;
     _ZN[KRO]9gui_forms23DataGridViewCellsUpdate*;
     _ZN[KRO]9gui_forms23DataGridViewHitTestInfo*;
@@ -11051,6 +11115,7 @@
     _ZN[KRO]9gui_forms24ResponsiveLayoutSnapshot*;
     _ZN[KRO]9gui_forms24RibbonDropDownInvocation*;
     _ZN[KRO]9gui_forms24RibbonToolTipHelpRequest*;
+    _ZN[KRO]9gui_forms24StylePropertyDeclaration*;
     _ZN[KRO]9gui_forms24SubSurfaceSemanticAction*;
     _ZN[KRO]9gui_forms24VisualInspectionSnapshot*;
     _ZN[KRO]9gui_forms24WindowBackdropConditions*;
@@ -11058,6 +11123,7 @@
     _ZN[KRO]9gui_forms25BackgroundWorkerCompleted*;
     _ZN[KRO]9gui_forms25ControlAvailabilityChange*;
     _ZN[KRO]9gui_forms25ControlBindingsCollection*;
+    _ZN[KRO]9gui_forms25ControlDeclarationsSource*;
     _ZN[KRO]9gui_forms25DataGridViewCellsProvided*;
     _ZN[KRO]9gui_forms25DataGridViewCellsSnapshot*;
     _ZN[KRO]9gui_forms25DataGridViewRowPaintParts*;
@@ -11551,6 +11617,7 @@
     _ZT[VIST]N9gui_forms10SheetDepth*E;
     _ZT[VIST]N9gui_forms10StaticNode*E;
     _ZT[VIST]N9gui_forms10StrokeTrim*E;
+    _ZT[VIST]N9gui_forms10StyleValue*E;
     _ZT[VIST]N9gui_forms10SubSurface*E;
     _ZT[VIST]N9gui_forms10SweepScope*E;
     _ZT[VIST]N9gui_forms10TabControl*E;
@@ -12115,6 +12182,7 @@
     _ZT[VIST]N9gui_forms15SharedPaintPath*E;
     _ZT[VIST]N9gui_forms15SourceByteRange*E;
     _ZT[VIST]N9gui_forms15StableIdLiteral*E;
+    _ZT[VIST]N9gui_forms15StyleTransition*E;
     _ZT[VIST]N9gui_forms15SubSurfaceInput*E;
     _ZT[VIST]N9gui_forms15SurfaceMaterial*E;
     _ZT[VIST]N9gui_forms15TabControlEvent*E;
@@ -12254,6 +12322,7 @@
     _ZT[VIST]N9gui_forms16SourceByteOffset*E;
     _ZT[VIST]N9gui_forms16SplitChangeEvent*E;
     _ZT[VIST]N9gui_forms16StockIconVectors*E;
+    _ZT[VIST]N9gui_forms16StyleDeclaration*E;
     _ZT[VIST]N9gui_forms16SubSurfaceThread*E;
     _ZT[VIST]N9gui_forms16TableLayoutStyle*E;
     _ZT[VIST]N9gui_forms16TaskDialogButton*E;
@@ -12474,6 +12543,7 @@
     _ZT[VIST]N9gui_forms18MotionRecordHandle*E;
     _ZT[VIST]N9gui_forms18NativePopupOptions*E;
     _ZT[VIST]N9gui_forms18NodePaletteRequest*E;
+    _ZT[VIST]N9gui_forms18ObservedStyleValue*E;
     _ZT[VIST]N9gui_forms18PageContentRequest*E;
     _ZT[VIST]N9gui_forms18PageControlContent*E;
     _ZT[VIST]N9gui_forms18PageSelectingEvent*E;
@@ -12541,6 +12611,7 @@
     _ZT[VIST]N9gui_forms19CanvasTextureLayers*E;
     _ZT[VIST]N9gui_forms19CompositeLoadResult*E;
     _ZT[VIST]N9gui_forms19CompositeStatistics*E;
+    _ZT[VIST]N9gui_forms19ControlDeclarations*E;
     _ZT[VIST]N9gui_forms19ControlStateRecipes*E;
     _ZT[VIST]N9gui_forms19ControlVisualRecipe*E;
     _ZT[VIST]N9gui_forms19CursorLeaseSnapshot*E;
@@ -12864,6 +12935,7 @@
     _ZT[VIST]N9gui_forms23BackdropChainResolution*E;
     _ZT[VIST]N9gui_forms23BlockFlowContainerInput*E;
     _ZT[VIST]N9gui_forms23CommandOverflowSnapshot*E;
+    _ZT[VIST]N9gui_forms23ControlDeclarationsRead*E;
     _ZT[VIST]N9gui_forms23DataGridViewCellAddress*E;
     _ZT[VIST]N9gui_forms23DataGridViewCellsUpdate*E;
     _ZT[VIST]N9gui_forms23DataGridViewHitTestInfo*E;
@@ -12926,6 +12998,7 @@
     _ZT[VIST]N9gui_forms24ResponsiveLayoutSnapshot*E;
     _ZT[VIST]N9gui_forms24RibbonDropDownInvocation*E;
     _ZT[VIST]N9gui_forms24RibbonToolTipHelpRequest*E;
+    _ZT[VIST]N9gui_forms24StylePropertyDeclaration*E;
     _ZT[VIST]N9gui_forms24SubSurfaceSemanticAction*E;
     _ZT[VIST]N9gui_forms24VisualInspectionSnapshot*E;
     _ZT[VIST]N9gui_forms24WindowBackdropConditions*E;
@@ -12933,6 +13006,7 @@
     _ZT[VIST]N9gui_forms25BackgroundWorkerCompleted*E;
     _ZT[VIST]N9gui_forms25ControlAvailabilityChange*E;
     _ZT[VIST]N9gui_forms25ControlBindingsCollection*E;
+    _ZT[VIST]N9gui_forms25ControlDeclarationsSource*E;
     _ZT[VIST]N9gui_forms25DataGridViewCellsProvided*E;
     _ZT[VIST]N9gui_forms25DataGridViewCellsSnapshot*E;
     _ZT[VIST]N9gui_forms25DataGridViewRowPaintParts*E;
@@ -13426,6 +13500,7 @@
     _ZT[hvc]*9gui_forms10SheetDepth*;
     _ZT[hvc]*9gui_forms10StaticNode*;
     _ZT[hvc]*9gui_forms10StrokeTrim*;
+    _ZT[hvc]*9gui_forms10StyleValue*;
     _ZT[hvc]*9gui_forms10SubSurface*;
     _ZT[hvc]*9gui_forms10SweepScope*;
     _ZT[hvc]*9gui_forms10TabControl*;
@@ -13990,6 +14065,7 @@
     _ZT[hvc]*9gui_forms15SharedPaintPath*;
     _ZT[hvc]*9gui_forms15SourceByteRange*;
     _ZT[hvc]*9gui_forms15StableIdLiteral*;
+    _ZT[hvc]*9gui_forms15StyleTransition*;
     _ZT[hvc]*9gui_forms15SubSurfaceInput*;
     _ZT[hvc]*9gui_forms15SurfaceMaterial*;
     _ZT[hvc]*9gui_forms15TabControlEvent*;
@@ -14129,6 +14205,7 @@
     _ZT[hvc]*9gui_forms16SourceByteOffset*;
     _ZT[hvc]*9gui_forms16SplitChangeEvent*;
     _ZT[hvc]*9gui_forms16StockIconVectors*;
+    _ZT[hvc]*9gui_forms16StyleDeclaration*;
     _ZT[hvc]*9gui_forms16SubSurfaceThread*;
     _ZT[hvc]*9gui_forms16TableLayoutStyle*;
     _ZT[hvc]*9gui_forms16TaskDialogButton*;
@@ -14349,6 +14426,7 @@
     _ZT[hvc]*9gui_forms18MotionRecordHandle*;
     _ZT[hvc]*9gui_forms18NativePopupOptions*;
     _ZT[hvc]*9gui_forms18NodePaletteRequest*;
+    _ZT[hvc]*9gui_forms18ObservedStyleValue*;
     _ZT[hvc]*9gui_forms18PageContentRequest*;
     _ZT[hvc]*9gui_forms18PageControlContent*;
     _ZT[hvc]*9gui_forms18PageSelectingEvent*;
@@ -14416,6 +14494,7 @@
     _ZT[hvc]*9gui_forms19CanvasTextureLayers*;
     _ZT[hvc]*9gui_forms19CompositeLoadResult*;
     _ZT[hvc]*9gui_forms19CompositeStatistics*;
+    _ZT[hvc]*9gui_forms19ControlDeclarations*;
     _ZT[hvc]*9gui_forms19ControlStateRecipes*;
     _ZT[hvc]*9gui_forms19ControlVisualRecipe*;
     _ZT[hvc]*9gui_forms19CursorLeaseSnapshot*;
@@ -14739,6 +14818,7 @@
     _ZT[hvc]*9gui_forms23BackdropChainResolution*;
     _ZT[hvc]*9gui_forms23BlockFlowContainerInput*;
     _ZT[hvc]*9gui_forms23CommandOverflowSnapshot*;
+    _ZT[hvc]*9gui_forms23ControlDeclarationsRead*;
     _ZT[hvc]*9gui_forms23DataGridViewCellAddress*;
     _ZT[hvc]*9gui_forms23DataGridViewCellsUpdate*;
     _ZT[hvc]*9gui_forms23DataGridViewHitTestInfo*;
@@ -14801,6 +14881,7 @@
     _ZT[hvc]*9gui_forms24ResponsiveLayoutSnapshot*;
     _ZT[hvc]*9gui_forms24RibbonDropDownInvocation*;
     _ZT[hvc]*9gui_forms24RibbonToolTipHelpRequest*;
+    _ZT[hvc]*9gui_forms24StylePropertyDeclaration*;
     _ZT[hvc]*9gui_forms24SubSurfaceSemanticAction*;
     _ZT[hvc]*9gui_forms24VisualInspectionSnapshot*;
     _ZT[hvc]*9gui_forms24WindowBackdropConditions*;
@@ -14808,6 +14889,7 @@
     _ZT[hvc]*9gui_forms25BackgroundWorkerCompleted*;
     _ZT[hvc]*9gui_forms25ControlAvailabilityChange*;
     _ZT[hvc]*9gui_forms25ControlBindingsCollection*;
+    _ZT[hvc]*9gui_forms25ControlDeclarationsSource*;
     _ZT[hvc]*9gui_forms25DataGridViewCellsProvided*;
     _ZT[hvc]*9gui_forms25DataGridViewCellsSnapshot*;
     _ZT[hvc]*9gui_forms25DataGridViewRowPaintParts*;
@@ -15301,6 +15383,7 @@
     _ZZN9gui_forms10SheetDepth*;
     _ZZN9gui_forms10StaticNode*;
     _ZZN9gui_forms10StrokeTrim*;
+    _ZZN9gui_forms10StyleValue*;
     _ZZN9gui_forms10SubSurface*;
     _ZZN9gui_forms10SweepScope*;
     _ZZN9gui_forms10TabControl*;
@@ -15865,6 +15948,7 @@
     _ZZN9gui_forms15SharedPaintPath*;
     _ZZN9gui_forms15SourceByteRange*;
     _ZZN9gui_forms15StableIdLiteral*;
+    _ZZN9gui_forms15StyleTransition*;
     _ZZN9gui_forms15SubSurfaceInput*;
     _ZZN9gui_forms15SurfaceMaterial*;
     _ZZN9gui_forms15TabControlEvent*;
@@ -16004,6 +16088,7 @@
     _ZZN9gui_forms16SourceByteOffset*;
     _ZZN9gui_forms16SplitChangeEvent*;
     _ZZN9gui_forms16StockIconVectors*;
+    _ZZN9gui_forms16StyleDeclaration*;
     _ZZN9gui_forms16SubSurfaceThread*;
     _ZZN9gui_forms16TableLayoutStyle*;
     _ZZN9gui_forms16TaskDialogButton*;
@@ -16224,6 +16309,7 @@
     _ZZN9gui_forms18MotionRecordHandle*;
     _ZZN9gui_forms18NativePopupOptions*;
     _ZZN9gui_forms18NodePaletteRequest*;
+    _ZZN9gui_forms18ObservedStyleValue*;
     _ZZN9gui_forms18PageContentRequest*;
     _ZZN9gui_forms18PageControlContent*;
     _ZZN9gui_forms18PageSelectingEvent*;
@@ -16291,6 +16377,7 @@
     _ZZN9gui_forms19CanvasTextureLayers*;
     _ZZN9gui_forms19CompositeLoadResult*;
     _ZZN9gui_forms19CompositeStatistics*;
+    _ZZN9gui_forms19ControlDeclarations*;
     _ZZN9gui_forms19ControlStateRecipes*;
     _ZZN9gui_forms19ControlVisualRecipe*;
     _ZZN9gui_forms19CursorLeaseSnapshot*;
@@ -16614,6 +16701,7 @@
     _ZZN9gui_forms23BackdropChainResolution*;
     _ZZN9gui_forms23BlockFlowContainerInput*;
     _ZZN9gui_forms23CommandOverflowSnapshot*;
+    _ZZN9gui_forms23ControlDeclarationsRead*;
     _ZZN9gui_forms23DataGridViewCellAddress*;
     _ZZN9gui_forms23DataGridViewCellsUpdate*;
     _ZZN9gui_forms23DataGridViewHitTestInfo*;
@@ -16676,6 +16764,7 @@
     _ZZN9gui_forms24ResponsiveLayoutSnapshot*;
     _ZZN9gui_forms24RibbonDropDownInvocation*;
     _ZZN9gui_forms24RibbonToolTipHelpRequest*;
+    _ZZN9gui_forms24StylePropertyDeclaration*;
     _ZZN9gui_forms24SubSurfaceSemanticAction*;
     _ZZN9gui_forms24VisualInspectionSnapshot*;
     _ZZN9gui_forms24WindowBackdropConditions*;
@@ -16683,6 +16772,7 @@
     _ZZN9gui_forms25BackgroundWorkerCompleted*;
     _ZZN9gui_forms25ControlAvailabilityChange*;
     _ZZN9gui_forms25ControlBindingsCollection*;
+    _ZZN9gui_forms25ControlDeclarationsSource*;
     _ZZN9gui_forms25DataGridViewCellsProvided*;
     _ZZN9gui_forms25DataGridViewCellsSnapshot*;
     _ZZN9gui_forms25DataGridViewRowPaintParts*;
@@ -17176,6 +17266,7 @@
     _ZZNK9gui_forms10SheetDepth*;
     _ZZNK9gui_forms10StaticNode*;
     _ZZNK9gui_forms10StrokeTrim*;
+    _ZZNK9gui_forms10StyleValue*;
     _ZZNK9gui_forms10SubSurface*;
     _ZZNK9gui_forms10SweepScope*;
     _ZZNK9gui_forms10TabControl*;
@@ -17740,6 +17831,7 @@
     _ZZNK9gui_forms15SharedPaintPath*;
     _ZZNK9gui_forms15SourceByteRange*;
     _ZZNK9gui_forms15StableIdLiteral*;
+    _ZZNK9gui_forms15StyleTransition*;
     _ZZNK9gui_forms15SubSurfaceInput*;
     _ZZNK9gui_forms15SurfaceMaterial*;
     _ZZNK9gui_forms15TabControlEvent*;
@@ -17879,6 +17971,7 @@
     _ZZNK9gui_forms16SourceByteOffset*;
     _ZZNK9gui_forms16SplitChangeEvent*;
     _ZZNK9gui_forms16StockIconVectors*;
+    _ZZNK9gui_forms16StyleDeclaration*;
     _ZZNK9gui_forms16SubSurfaceThread*;
     _ZZNK9gui_forms16TableLayoutStyle*;
     _ZZNK9gui_forms16TaskDialogButton*;
@@ -18099,6 +18192,7 @@
     _ZZNK9gui_forms18MotionRecordHandle*;
     _ZZNK9gui_forms18NativePopupOptions*;
     _ZZNK9gui_forms18NodePaletteRequest*;
+    _ZZNK9gui_forms18ObservedStyleValue*;
     _ZZNK9gui_forms18PageContentRequest*;
     _ZZNK9gui_forms18PageControlContent*;
     _ZZNK9gui_forms18PageSelectingEvent*;
@@ -18166,6 +18260,7 @@
     _ZZNK9gui_forms19CanvasTextureLayers*;
     _ZZNK9gui_forms19CompositeLoadResult*;
     _ZZNK9gui_forms19CompositeStatistics*;
+    _ZZNK9gui_forms19ControlDeclarations*;
     _ZZNK9gui_forms19ControlStateRecipes*;
     _ZZNK9gui_forms19ControlVisualRecipe*;
     _ZZNK9gui_forms19CursorLeaseSnapshot*;
@@ -18489,6 +18584,7 @@
     _ZZNK9gui_forms23BackdropChainResolution*;
     _ZZNK9gui_forms23BlockFlowContainerInput*;
     _ZZNK9gui_forms23CommandOverflowSnapshot*;
+    _ZZNK9gui_forms23ControlDeclarationsRead*;
     _ZZNK9gui_forms23DataGridViewCellAddress*;
     _ZZNK9gui_forms23DataGridViewCellsUpdate*;
     _ZZNK9gui_forms23DataGridViewHitTestInfo*;
@@ -18551,6 +18647,7 @@
     _ZZNK9gui_forms24ResponsiveLayoutSnapshot*;
     _ZZNK9gui_forms24RibbonDropDownInvocation*;
     _ZZNK9gui_forms24RibbonToolTipHelpRequest*;
+    _ZZNK9gui_forms24StylePropertyDeclaration*;
     _ZZNK9gui_forms24SubSurfaceSemanticAction*;
     _ZZNK9gui_forms24VisualInspectionSnapshot*;
     _ZZNK9gui_forms24WindowBackdropConditions*;
@@ -18558,6 +18655,7 @@
     _ZZNK9gui_forms25BackgroundWorkerCompleted*;
     _ZZNK9gui_forms25ControlAvailabilityChange*;
     _ZZNK9gui_forms25ControlBindingsCollection*;
+    _ZZNK9gui_forms25ControlDeclarationsSource*;
     _ZZNK9gui_forms25DataGridViewCellsProvided*;
     _ZZNK9gui_forms25DataGridViewCellsSnapshot*;
     _ZZNK9gui_forms25DataGridViewRowPaintParts*;

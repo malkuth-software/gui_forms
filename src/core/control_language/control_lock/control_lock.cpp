@@ -56,6 +56,10 @@ void model_entries(const ControlModel& model, std::vector<LockEntry>& entries) {
     for (const ControlPart& part : model.parts) {
         entries.push_back(LockEntry{"part", part.name, kebab_of(part_role_name(part.role))});
     }
+    for (const ControlStyleProperty& property : model.style_properties) {
+        const std::string identity = property.part.empty() ? property.name : property.part + "." + property.name;
+        entries.push_back(LockEntry{"style", identity, std::string(style_property_kind_name(property.kind))});
+    }
 }
 
 // The whitespace-separated words of one line, borrowed from it.
@@ -88,7 +92,7 @@ bool read_version(const std::string_view text, std::uint32_t& major, std::uint32
 
 // Whether a category takes a kind word.
 bool kinded(const std::string_view category) noexcept {
-    const bool result = category == "property" || category == "event" || category == "part";
+    const bool result = category == "property" || category == "event" || category == "part" || category == "style";
     return result;
 }
 
@@ -186,7 +190,8 @@ ControlLockOutcome check_control_lock(const ControlModel& model, const std::stri
         }
         const std::string_view category = words[0];
         const bool known_category = category == "property" || category == "event" || category == "command" ||
-                                    category == "publish" || category == "state" || category == "part";
+                                    category == "publish" || category == "state" || category == "part" ||
+                                    category == "style";
         const std::size_t expected_words = kinded(category) ? 3U : 2U;
         if (!known_category || words.size() != expected_words) {
             checker.report(offset, line_number, category, "malformed lock entry");

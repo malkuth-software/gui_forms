@@ -1975,12 +1975,21 @@ private:
     // painted a full-face fill of its own. Once per control: the presenter
     // keeps whether it was written, in its slot of the record.
     void write_clear_face_warning() const noexcept;
-    // After the control's classes or inline style change: advances the
-    // control's style revision and generation. The caller's style mark
-    // owes the font: its settle resolves the primary font again and marks
-    // the layout where it differs from the last answer (a font is a layout
-    // input; SurfaceRoot::settle_touch). Nothing resolves at the write.
+    // Records a change of the control's own style facts (classes, inline
+    // style, look, theme): advances its style revision and generation, and
+    // leaves whether the change owes a layout to the settle
+    // (settle_style_layout, from SurfaceRoot::settle_touch), which decides
+    // once from the final state. Nothing resolves at the write.
     void refresh_text_font() noexcept;
+    // The settle's decision for the style writes recorded since the last
+    // one (refresh_text_font): Dirty::layout where the primary font, or a
+    // registered arrangement property (StylePropertyUse::arrangement),
+    // resolves differently from the answer that stood before the first of
+    // them (each is a layout input), else Dirty::none. Nothing recorded,
+    // or no answer given before the writes: Dirty::none.
+    [[nodiscard]] Dirty settle_style_layout() noexcept;
+    // Whether a style write waits for the settle's decision.
+    [[nodiscard]] bool style_layout_owed() const noexcept { return last_text_font_.settle_owed; }
     // Resolves the theme's content effect for the control again
     // (Theme::control_content_effect) into theme_content_effect_, keeping
     // the shared effect where the new one is equal. Called by the window
@@ -2508,12 +2517,15 @@ private:
     bool fore_color_warned_{};
     // The last answer resolved_text_font gave from the theme, and the font
     // it was asked with. It is not consulted to answer: every ask resolves.
-    // A style mark's settle compares a new answer with it to report a
-    // change (ControlTreeAccess::text_font_changed).
+    // settle_style_layout compares a new answer with it to report a change.
     // `answered` is false until the theme answers, and after code takes
-    // the font (set_font_from_code).
+    // the font (set_font_from_code). `settle_owed` is the mark a style
+    // write records (refresh_text_font); while it stands the record keeps
+    // the answer from before the write, so a read between the write and
+    // the settle does not hide the change from the settle's decision.
     struct LastTextFont final {
         bool answered{};
+        bool settle_owed{};
         FontSpec own{};
         ResolvedFont resolved{};
     };

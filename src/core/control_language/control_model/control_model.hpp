@@ -26,6 +26,8 @@
 //     <key gesture="space" phase="key-up"><run command="toggle"/></key>
 //     <on trigger="activated(@action)"><raise event="action-invoked"/></on>
 //     <semantics role="toggle-switch" name="property(text)" .../>
+//     <style-property name="--thumb-travel" part="thumb" kind="length" minimum="0"
+//                     maximum="64" initial="16" use="paint" animatable="yes"/>
 //     <look> theme-language rules for this type </look>
 //   </control>
 //
@@ -399,6 +401,30 @@ struct ControlSemantics final {
     ControlSource source{};
 };
 
+// A typed custom property the type registers (`<style-property>`; the
+// theme extension, StylePropertyDeclaration): `name` with its `--`, `part`
+// as written (kebab case; empty for the control itself). number, length,
+// angle and integer write `minimum`, `maximum` and `initial` as numbers;
+// color writes `initial` as `#rrggbb` or `#rrggbbaa`; choice writes
+// `choices` (keywords separated by spaces) and `initial` as one of them;
+// boolean writes `initial` as `true` or `false`. `use` is `paint` (the
+// default) or `arrangement`, `animatable` yes or no.
+struct ControlStyleProperty final {
+    std::string name{};
+    std::string part{};
+    StylePropertyKind kind{StylePropertyKind::number};
+    double minimum{};
+    double maximum{};
+    double initial_number{};
+    Color initial_colour{};
+    std::vector<std::string> choices{};
+    std::uint32_t initial_choice{};
+    bool initial_boolean{};
+    StylePropertyUse use{StylePropertyUse::paint};
+    bool animatable{};
+    ControlSource source{};
+};
+
 // Caller-owned: replaced whole by a build that succeeds, left as it was by
 // one that refuses. Each list is in document order.
 struct ControlModel final {
@@ -412,6 +438,7 @@ struct ControlModel final {
     std::vector<ControlCommand> commands{};
     std::vector<ControlState> states{};
     std::vector<ControlPart> parts{};
+    std::vector<ControlStyleProperty> style_properties{};
     std::vector<ControlDrag> drags{};
     std::vector<ControlChild> children{};
     std::vector<ControlRule> rules{};

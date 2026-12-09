@@ -1584,6 +1584,54 @@ struct GUI_FORMS_API ScopedDefinition final {
     }
 };
 
+// A registered style property's definition (theme extension;
+// StylePropertyDeclaration): a custom property definition the theme
+// compiler found in a rule whose subject is the registering control type
+// and part, checked against the registered kind after var() substitution.
+// It cascades as a recipe field does, by name: a part's winner is the last
+// matching rule's declaration of the name in ascending precedence
+// (resolve_style_value). `kind` names the field that holds the value:
+// `number` for number, length (logical units, with `em` the coefficient of
+// the control's font size added to it), angle (degrees) and integer;
+// `colour` (and `origin`, where role() gave it) for color; `choice` (its
+// position among the registered keywords) for choice; `boolean` for
+// boolean. Names are written with their `--`.
+struct GUI_FORMS_API StyleDeclaration final {
+    std::string name{};
+    StylePropertyKind kind{StylePropertyKind::number};
+    double number{};
+    double em{};
+    Color colour{};
+    ColourOrigin origin{};
+    std::uint32_t choice{};
+    bool boolean{};
+
+    friend bool operator==(const StyleDeclaration& left, const StyleDeclaration& right) noexcept {
+        return left.name == right.name && left.kind == right.kind && left.number == right.number &&
+               left.em == right.em && left.colour == right.colour && left.origin == right.origin &&
+               left.choice == right.choice && left.boolean == right.boolean;
+    }
+};
+
+// A transition of a registered style property (`transition: --name <time>
+// <easing>`; StylePropertyDeclaration::animatable): the curve its value
+// moves on when the control's resolved value changes, the destination's
+// rule's, as CSS takes the transition of the state entered. The theme
+// compiler admits one only in a rule whose subject registers the name, for
+// its part, as animatable. Names are written with their `--`.
+struct GUI_FORMS_API StyleTransition final {
+    std::string name{};
+    MotionCurve curve{};
+
+    friend bool operator==(const StyleTransition& left, const StyleTransition& right) noexcept {
+        return left.name == right.name && left.curve == right.curve;
+    }
+};
+
+// The most style declarations one rule holds: a type registers at most
+// maximum_style_properties names.
+inline constexpr std::size_t maximum_rule_style_declarations = maximum_style_properties;
+
 // A copy's condition: the part's winning definition of `name` is
 // `definition`, or, for custom_property_undefined, no definition matches.
 struct GUI_FORMS_API ScopedCondition final {
@@ -1651,6 +1699,11 @@ struct GUI_FORMS_API ThemeRule final {
     stxlib::Optional<AmbientEffect> ambient{};
     std::vector<MaterialDeclaration> materials{};
     std::vector<RecipeDeclaration> recipe_fields{};
+    // Registered style properties' definitions (StyleDeclaration), at most
+    // one per name, and their transitions (StyleTransition), at most one
+    // per name.
+    std::vector<StyleDeclaration> style_values{};
+    std::vector<StyleTransition> style_transitions{};
     // The windows the rule holds in (EC3); by default, all.
     MediaCondition media{};
     // Scoped custom properties (P12): the definitions the rule declares,
@@ -1686,8 +1739,9 @@ struct GUI_FORMS_API ThemeRule final {
                left.specificity == right.specificity && left.declarations == right.declarations &&
                left.requires_engine == right.requires_engine && left.transitions == right.transitions &&
                left.ambient == right.ambient && left.materials == right.materials &&
-               left.recipe_fields == right.recipe_fields && left.media == right.media &&
-               left.scoped_definitions == right.scoped_definitions &&
+               left.recipe_fields == right.recipe_fields && left.style_values == right.style_values &&
+               left.style_transitions == right.style_transitions &&
+               left.media == right.media && left.scoped_definitions == right.scoped_definitions &&
                left.scoped_conditions == right.scoped_conditions && left.reads == right.reads &&
                left.source_position == right.source_position && left.backdrop == right.backdrop &&
                left.band == right.band && left.content_effect == right.content_effect;
@@ -2016,6 +2070,11 @@ enum class RuleDiagnosticKind : std::uint8_t {
     // A user theme's opacity below user_theme_minimum_opacity, in a state's
     // target, entry value or stop, is raised to it; the declaration stays.
     user_opacity_raised,
+    // A style declaration (ThemeRule::style_values) whose name is not `--`
+    // and a kebab-case name, whose kind is out of range, whose number is not
+    // finite, or which repeats a name of its rule, or past
+    // maximum_rule_style_declarations; the declaration is dropped.
+    style_value_invalid,
 };
 
 [[nodiscard]] GUI_FORMS_API std::string_view rule_diagnostic_name(RuleDiagnosticKind kind) noexcept;

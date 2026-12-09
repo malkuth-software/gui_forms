@@ -28,6 +28,7 @@
 #include "control_inline_style.hpp"
 #include "../../theme/theme_compiler/theme_image_lease.hpp"
 #include "../../theme/theme_compiler/theme_source_record.hpp"
+#include "../primitive_registry/primitive_registry_choice.hpp"
 
 #include "stx_svg/reader.hpp"
 
@@ -668,7 +669,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     std::optional<std::uint32_t> colour_authority_end{};
     if (segments.size() > 1U) colour_authority_end = static_cast<std::uint32_t>(segments[1].start);
     const theme_language::ThemeSource source{.file = closure_file, .text = text};
-    const PrimitiveRegistry& registry = builtin_primitive_registry();
+    // The program's primitives where it gave a registry (one that starts
+    // from the built-ins); the theme holds it (ThemeDefinition::primitives).
+    const PrimitiveRegistry& registry = detail::chosen_primitive_registry(options.primitives);
     std::vector<ControlAnatomy> vocabulary_storage{};
     const std::span<const ControlAnatomy> vocabulary = closure_vocabulary(options, vocabulary_storage);
     const theme_language::ThemeCompileInput input{.source = source,
@@ -714,6 +717,7 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
             ? *seeded_definition
             : (onto_gui_forms ? gui_forms_theme_definition() : detail::windows_professional_floor_definition())));
     (*definition).rule_set = set;
+    (*definition).primitives = options.primitives;
     theme_language::ThemeCompiler compiler{};
     theme_language::ThemeDiagnosticList diagnostics{};
     const theme_language::CompileOutcome outcome = compiler.compile(input, (*definition).rules, diagnostics);
@@ -1502,6 +1506,9 @@ bool reported(const ThemeCompileDiagnostic& diagnostic, std::span<const ThemeCom
 struct ThemeRecompile final {
     std::string_view text;
     const theme_language::ThemeCompiler& compiler;
+    // The primitives the theme's rules were compiled against, which its
+    // rules lowered again read.
+    const PrimitiveRegistry& registry;
     std::span<const std::string> defined;
     bool declarations{};
     std::size_t own_first{};
@@ -1552,7 +1559,7 @@ bool append_theme_readers(const ThemeRecompile& recompile, const ControlAnatomy&
     }
     const theme_language::ThemeSource source{.file = record.file, .text = combined};
     const theme_language::ThemeCompileInput input{.source = source,
-                                                  .registry = builtin_primitive_registry(),
+                                                  .registry = recompile.registry,
                                                   .vocabulary = theme_language::SelectorVocabulary{controls},
                                                   .published_values = record.published_values,
                                                   .resources = names,
@@ -1647,7 +1654,8 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
     std::string_view text, const ControlAnatomy& anatomy, std::string_view stable_id, std::string_view file,
     const Theme& theme, std::vector<ThemeCompileDiagnostic>& diagnostics) {
     const theme_language::ThemeSource source{.file = file, .text = text};
-    const PrimitiveRegistry& registry = builtin_primitive_registry();
+    // The theme's program primitives, else the process's installed ones.
+    const PrimitiveRegistry& registry = detail::sheet_primitive_registry(theme.engine().registry());
     const detail::ThemeSourceRecord& record = ThemeAccess::source(theme);
     const theme_language::ThemeCompileInput input{
         .source = source,
@@ -1681,6 +1689,7 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
     if (bound) {
         const ThemeRecompile recompile{.text = text,
                                        .compiler = compiler,
+                                       .registry = registry,
                                        .defined = defined,
                                        .declarations = reads_theme,
                                        .own_first = own_first};
@@ -1747,7 +1756,7 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
         resource.pixel_size = image.pixel_size;
         images.push_back(resource);
     }
-    const PrimitiveRegistry& registry = builtin_primitive_registry();
+    const PrimitiveRegistry& registry = detail::sheet_primitive_registry(theme.engine().registry());
     const theme_language::ThemeSource source{.file = record.file, .text = combined};
     const theme_language::ThemeCompileInput input{.source = source,
                                                   .registry = registry,

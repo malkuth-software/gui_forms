@@ -216,6 +216,17 @@ gui_forms_theme_check --library themes/gost_paints themes/industrial
 Without it the import is refused with `E603 import_not_installed`, and the
 check says which option supplies it.
 
+A package that names your own control types, their registered style
+properties or your own primitives needs their declarations: name a control
+declarations file with `CONTROLS` (`--controls <file>` on the command
+line). The check compiles with your types beside the stock ones and your
+primitives beside the built-in ones
+([Custom controls](custom-controls.md#declarations-tools-can-read)):
+
+```cmake
+gui_forms_add_theme_check(my_app themes/plant CONTROLS my_app.controls)
+```
+
 A test checks a package with the same compiler, without a window or an
 application:
 
