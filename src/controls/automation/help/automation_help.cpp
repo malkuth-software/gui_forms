@@ -502,6 +502,23 @@ std::string help_example_path(const std::vector<ToolSpec>& tools) {
     return fallback;
 }
 
+std::string tool_command_summary(const std::vector<ToolSpec>& tools) {
+    std::string text{};
+    for (const ToolSpec& spec : tools) {
+        if (!tool_group(spec.name, tools).empty()) continue;
+        if (!text.empty()) text += ", ";
+        text += spec.name;
+        if (spec.name == "release_control") text += " (or release)";
+    }
+    for (const std::string& group : tool_groups(tools)) {
+        std::size_t count = 0U;
+        for (const ToolSpec& spec : tools) count += tool_group(spec.name, tools) == group ? 1U : 0U;
+        if (!text.empty()) text += ", ";
+        text += group + ".<name> (" + std::to_string(count) + " tools: help " + group + ")";
+    }
+    return text;
+}
+
 std::string tool_for_path(std::string_view path, const std::vector<ToolSpec>& tools) {
     const std::string wanted = lowered(trimmed(path));
     if (wanted.empty()) return std::string{};

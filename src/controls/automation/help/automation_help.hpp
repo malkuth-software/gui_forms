@@ -73,6 +73,9 @@ inline constexpr std::string_view mcp_help_pointer =
 // The tool a console word names: its name, its dotted path (both in any
 // case), or `release` for release_control; empty when none.
 [[nodiscard]] std::string tool_for_path(std::string_view path, const std::vector<ToolSpec>& tools);
+// The tools `tools` serves as commands, for the unknown command's error:
+// each ungrouped tool by name, each group as "<group>.<name> (n tools)".
+[[nodiscard]] std::string tool_command_summary(const std::vector<ToolSpec>& tools);
 // A dotted path to show as help's example: the first tool of the first
 // group other than the built-in commands (`plan_paint.draw`), else of any
 // group; empty when no tool is in a group.

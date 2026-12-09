@@ -1027,6 +1027,10 @@ std::string AutomationRun::console_line(std::string_view line, const CallStop* s
         if (!tool.empty()) {
             const std::string rest = end == std::string_view::npos ? std::string{} : std::string(text.substr(end));
             command = parse_console_command("call " + tool + rest);
+        } else {
+            // What is accepted, from the console's table and the tools the
+            // program serves now, never a list kept by hand.
+            command.error += "; and a tool's name or dotted path as the command: " + tool_command_summary(specs);
         }
     }
     std::string answer{};
