@@ -772,8 +772,8 @@ struct CoreRouteAccess final {
         core.route_next_ = (core.route_next_ + 1U) % AutomationCore::route_trace_capacity;
     }
 
-    // Tells the presenter where the pointer is in an attached window (the
-    // tag line on hover); the presenter's own windows are never attached.
+    // Tells the presenter where the pointer is in an attached window; the
+    // presenter's own windows are never attached.
     static void pointer_seen(AutomationCore& core, const SurfaceRoot& window, PointerAction action,
                              Point position) noexcept {
         if (action != PointerAction::move && action != PointerAction::leave) return;
