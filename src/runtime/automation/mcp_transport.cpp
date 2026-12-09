@@ -74,7 +74,7 @@ void client_seen(void* context, const stxlib::mcp::ClientIdentity& client) noexc
         if (!events.attached) (*events.run).stdio_client_seen();
         (*events.run).post_client(identity);
     } catch (...) {
-        // Out of memory: the tag line keeps the last name.
+        // Out of memory: the title note keeps the last name.
     }
 }
 

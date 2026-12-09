@@ -388,6 +388,9 @@ struct ConsoleCommand final {
 // when it reads as a number, true, false, null, an object, an array or a
 // quoted string, and a string otherwise.
 [[nodiscard]] ConsoleCommand parse_console_command(std::string_view line);
+// The console's own commands as the unknown command's error lists them,
+// from the table parse_console_command reads.
+[[nodiscard]] std::string console_verb_summary();
 
 // A JSON-RPC error response line (newline included) for request `id_json`.
 [[nodiscard]] std::string json_rpc_error_line(std::string_view id_json, std::int32_t code, std::string_view message);

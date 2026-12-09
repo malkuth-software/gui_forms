@@ -270,7 +270,7 @@ public:
     // not ended is left as it is.
     void begin_session(FrameTime now);
 
-    // Records who is calling (the tag line, the replies).
+    // Records who is calling (the title note, the replies).
     void set_client(const ClientIdentity& client);
 
     // The step machine. `now` is the window clock's time (FrameClock in a

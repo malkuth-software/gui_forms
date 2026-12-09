@@ -59,7 +59,7 @@ struct ClientIdentity final {
     std::string model_name{};
 };
 
-// The tag line's text (study 11.2): "Claude Opus 5.5 via Claude Code" when
+// The model as the title note names it: "Claude Opus 5.5 via Claude Code" when
 // the client names its model, the client's name otherwise, "a model" with
 // neither.
 [[nodiscard]] std::string client_label(const ClientIdentity& client);
@@ -126,16 +126,15 @@ public:
     // A window joined the automation, or left it.
     virtual void window_attached(Window& window) = 0;
     virtual void window_detached(Window& window) noexcept = 0;
-    // A client named itself, or changed its name: the tag line shows it
-    // briefly and the border takes its quiet tint.
+    // A client named itself, or changed its name: the title note names it
+    // and the border takes its quiet tint.
     virtual void client_changed(const ClientIdentity& client) = 0;
     // A model read the program's state or acted on it in `window`.
     virtual void activity(Window& window, AutomationActivity activity) = 0;
     // No call is running any more: the border goes back to its quiet tint.
     virtual void calls_finished() noexcept = 0;
     // The pointer moved in `window` to `position` (window coordinates), or
-    // left it: the tag line shows while it hovers the top border (study
-    // 11.2).
+    // left it. The stock presenter shows nothing for it; a presenter may.
     virtual void pointer_moved(Window& window, Point position, bool left) noexcept = 0;
     // The control state changed: model_control shows AI mode (the stripes,
     // the title note, the X cursor); user_control removes it and closes the

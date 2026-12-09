@@ -76,6 +76,8 @@ ToolSpec built_in(const char* name, const char* title, const char* description, 
 std::string batch_schema() {
     std::string schema =
         "{\"type\":\"object\",\"properties\":{\"steps\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":512,"
+        // An example for help, a call batch accepts: a step names a tool.
+        "\"examples\":[[{\"tool\":\"windows\"}]],"
         // One step schema, since the MCP server takes no anyOf (STXlib's
         // supported subset): a tool step names tool and carries that tool's
         // arguments beside it; an expect step names expect and takes only
@@ -772,8 +774,8 @@ struct CoreRouteAccess final {
         core.route_next_ = (core.route_next_ + 1U) % AutomationCore::route_trace_capacity;
     }
 
-    // Tells the presenter where the pointer is in an attached window (the
-    // tag line on hover); the presenter's own windows are never attached.
+    // Tells the presenter where the pointer is in an attached window; the
+    // presenter's own windows are never attached.
     static void pointer_seen(AutomationCore& core, const SurfaceRoot& window, PointerAction action,
                              Point position) noexcept {
         if (action != PointerAction::move && action != PointerAction::leave) return;
