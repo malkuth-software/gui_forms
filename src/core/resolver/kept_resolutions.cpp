@@ -105,7 +105,13 @@ void note_fresh_resolution(const Control& control, const std::string_view kind, 
                            const std::string_view control_type, const AnatomyStateSet states) noexcept {
     const SurfaceRoot* const root = control.attached_surface_root();
     if (root == nullptr) return;
-    if (!SurfaceTreeAccess::note_fresh_resolution(*root)) return;
+    // Counted wherever it is read. Named only when the window's own paint
+    // read it (SurfaceTreeAccess::painting): there the settle should have
+    // written it. A routine an application or a test calls itself between
+    // frames (on_paint on a painter of its own) is no frame of the window,
+    // and no settle was asked for what it reads.
+    const bool report = SurfaceTreeAccess::note_fresh_resolution(*root);
+    if (!report || !SurfaceTreeAccess::painting(*root)) return;
     // The key as the diagnostic line gives it; a fixed buffer, since the
     // report must not allocate or throw. Each name is cut at 96 bytes.
     const std::int32_t part_shown = static_cast<std::int32_t>(std::min<std::size_t>(part.size(), 96U));
