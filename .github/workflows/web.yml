@@ -1,0 +1,182 @@
+name: GUI.Forms web build
+# The browser host (src/host/web/README.md) built as a pull request to main
+# changes it: emsdk at the release cmake/emscripten.cmake pins, the native
+# build-time tools a cross build runs (cmake/HostTools.cmake), GUI.Forms'
+# gui_forms_application for Emscripten, and STXlib's Emscripten family with
+# its tests under Node. Every step is tools/web_ci.sh, which Plan Paint's
+# web job runs from its pinned checkout too. Three jobs, each well inside
+# 30 minutes: the native tools (cached by the sources they are built from),
+# then the web build that takes them; STXlib's tests run beside both.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gui-forms-web-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  BUILD_JOBS: '4'
+jobs:
+  host-tools:
+    name: Native build-time tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      # The tools built from these sources are reused while they are
+      # unchanged: the form compiler follows the control set and schema,
+      # the stock icon generator the icons, the stx tools stx.lock.
+      - uses: actions/cache/restore@v4
+        id: tools
+        with:
+          path: host-tools.tar
+          key: web-host-tools-v1-${{ hashFiles('gui_forms/CMakeLists.txt', 'gui_forms/cmake/**', 'gui_forms/stx.lock', 'gui_forms/harness.lock', 'gui_forms/src/**', 'gui_forms/include/**', 'gui_forms/schema/**', 'gui_forms/assets/icons/**', 'gui_forms/tools/form_compiler/**', 'gui_forms/tools/theme_check/**', 'gui_forms/tools/stock_icon_generator/**', 'gui_forms/tools/web_ci.sh') }}
+      - uses: ./gui_forms/.github/actions/harness-checkout
+        if: steps.tools.outputs.cache-hit != 'true'
+      - uses: actions/setup-python@v5
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.12'
+      - name: Name the Linux package cache
+        id: linux-image
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-packages
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-
+      - name: Install Linux dependencies
+        if: steps.tools.outputs.cache-hit != 'true'
+        timeout-minutes: 15
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: python template_harness/harness/compiler_identity.py
+      - name: Select the Linux runtime prefix
+        id: linux-runtime
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
+          echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      # The key native-platform.yml uses, so either workflow fills it.
+      - uses: actions/cache@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
+          key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build the static Linux runtimes
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      - uses: actions/cache/restore@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: .ccache
+          key: web-host-tools-ccache-v1-${{ steps.compiler.outputs.identity }}-${{ github.sha }}
+          restore-keys: |
+            web-host-tools-ccache-v1-${{ steps.compiler.outputs.identity }}-
+      - name: Build the native tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: sh gui_forms/tools/web_ci.sh host-tools "$GITHUB_WORKSPACE/.build/web-host-tools"
+      # The tools, their record (gui_forms_host_tools.cmake, absolute paths
+      # under the workspace, which the web job keeps) and the stx package's
+      # tools; the web job unpacks them at the same paths.
+      - name: Pack the tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          tar -cf host-tools.tar .build/web-host-tools/gui_forms_host_tools.cmake \
+            .build/web-host-tools/gui_forms_form_compiler .build/web-host-tools/gui_forms_theme_check \
+            .build/web-host-tools/gui_forms_stock_icon_generator .build/web-host-tools/stx-package/stx/bin
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        with:
+          path: .ccache
+          key: web-host-tools-ccache-v1-${{ steps.compiler.outputs.identity }}-${{ github.sha }}
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: host-tools.tar
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-host-tools
+          path: host-tools.tar
+          retention-days: 3
+          compression-level: 6
+  web:
+    name: Browser host (Emscripten)
+    needs: host-tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EMSDK_PYTHON: python3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-host-tools
+      - name: Unpack the native tools
+        run: tar -xf host-tools.tar
+      - name: Read the pinned emsdk release
+        id: emsdk
+        run: echo "version=$(sed -n 's/^set(GUI_FORMS_EMSDK_VERSION "\([0-9.]*\)".*$/\1/p' gui_forms/cmake/emscripten.cmake)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: emsdk
+          key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}
+      - name: Install Ninja
+        run: sudo apt-get install -y --no-install-recommends ninja-build
+      - name: Install emsdk
+        run: sh gui_forms/tools/web_ci.sh emsdk "$GITHUB_WORKSPACE/emsdk"
+      - name: Build the browser host
+        run: sh gui_forms/tools/web_ci.sh web "$GITHUB_WORKSPACE/emsdk" "$GITHUB_WORKSPACE/.build/web-host-tools" "$GITHUB_WORKSPACE/.build/web"
+  stxlib-web:
+    name: STXlib web tests (Node)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EMSDK_PYTHON: python3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - name: Read the pinned emsdk release
+        id: emsdk
+        run: echo "version=$(sed -n 's/^set(GUI_FORMS_EMSDK_VERSION "\([0-9.]*\)".*$/\1/p' gui_forms/cmake/emscripten.cmake)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: emsdk
+          key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}
+      - name: Install Ninja
+        run: sudo apt-get install -y --no-install-recommends ninja-build
+      - name: Install emsdk
+        run: sh gui_forms/tools/web_ci.sh emsdk "$GITHUB_WORKSPACE/emsdk"
+      - name: Build and test STXlib for the web
+        run: sh gui_forms/tools/web_ci.sh stxlib "$GITHUB_WORKSPACE/emsdk" "$GITHUB_WORKSPACE/.build/stxlib-web"
