@@ -5,6 +5,7 @@
 #include "../surface_root/access/surface_application_access.hpp"
 #include "../host/session/session_directory.hpp"
 #include "../resources/fonts/core_font_start.hpp"
+#include "host_start.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 
@@ -419,6 +420,11 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
     // the theme compiles and the program builds its windows. A refusal
     // below cancels it and waits for the group being decoded.
     std::unique_ptr<detail::CoreFontStart> core_fonts = detail::CoreFontStart::start();
+    // Then the host (owner, 2026-12-06, the start order): its start-up
+    // waits on other processes, and those waits overlap the core fonts'
+    // decode, the program's data load on its worker and, after this, the
+    // theme compile's own work. A refusal below releases what it made.
+    const bool host_connected = config.connect_host && detail::connect_host();
     std::shared_ptr<ApplicationResources> resources = gui_forms::detail::make_library_shared<ApplicationResources>(config.image_limits);
     // The theme compiles here, once (APP_WINDOW_RULES_DESIGN K.1): the base,
     // then the program's packages. The process default's base alone is
@@ -436,6 +442,7 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
             (*resources).compile_theme_packages(config.theme.packages, config.theme.library, options);
         result.findings.assign(compiled.diagnostics().begin(), compiled.diagnostics().end());
         if (!compiled.succeeded()) {
+            if (host_connected) detail::release_host();
             result.error = ApplicationCreateError::theme_refused;
             return result;
         }
@@ -472,9 +479,13 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
     const PresentationSettings presentation = config.presentation.value_or(PresentationSettings{});
     std::unique_ptr<Application> application(new Application(std::move(resources), presentation));
     (*application).core_fonts_ = std::move(core_fonts);
+    (*application).host_connected_ = host_connected;
     Application* expected = nullptr;
     if (!current_application.compare_exchange_strong(expected, application.get(), std::memory_order_acq_rel)) {
         // Another create won since the check: this one was never current.
+        // The winner's host start is the process's; this one releases
+        // nothing of it.
+        (*application).host_connected_ = false;
         (*application).closed_ = true;
         result.error = ApplicationCreateError::already_exists;
         result.findings.clear();
@@ -517,6 +528,7 @@ Application::~Application() {
         Application* expected = this;
         static_cast<void>(current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
     }
+    if (host_connected_) detail::release_host();
 }
 
 ApplicationResult Application::close() {
@@ -524,6 +536,10 @@ ApplicationResult Application::close() {
     if (window_count_ > 0U) return {ApplicationError::windows_alive};
     closed_ = true;
     core_fonts_.reset();
+    if (host_connected_) {
+        host_connected_ = false;
+        detail::release_host();
+    }
     Application* expected = this;
     static_cast<void>(current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
     return {};

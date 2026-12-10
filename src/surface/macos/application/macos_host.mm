@@ -8,6 +8,7 @@
 #include "../../../runtime/automation/automation_run.hpp"
 #endif
 #include "macos_host_private.hpp"
+#include "macos_host_start.hpp"
 #include "macos_main_work.hpp"
 #include "macos_window_delegates.hpp"
 #include "macos_window_requests.hpp"
@@ -223,7 +224,9 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
     @autoreleasepool {
         NSApplication* application = [NSApplication sharedApplication];
         [application setActivationPolicy:NSApplicationActivationPolicyRegular];
-        detail::install_application_menu();
+        // The menu bar Application::create installed is left as it is
+        // (macos_host_start.hpp).
+        if (!macos_connected_menu_current()) detail::install_application_menu();
 
         const Size initialSize = options.capture_size.present()
             ? (*options.capture_size.value()) : options.initial_size;

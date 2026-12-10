@@ -19,6 +19,7 @@
 #include "../../../runtime/automation/automation_run.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "macos_bundled_fonts.hpp"
+#include "macos_host_start.hpp"
 #include "macos_main_work.hpp"
 #include "macos_values.hpp"
 #include "macos_window_delegates.hpp"
@@ -296,8 +297,16 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         }
         nativeWindow = panelWindow;
     } else {
-        nativeWindow = [[NSWindow alloc] initWithContentRect:frame styleMask:style
-                                                     backing:NSBackingStoreBuffered defer:NO];
+        // The window Application::create made ahead (macos_host_start.hpp),
+        // given this window's style and content frame; it was never shown.
+        nativeWindow = take_macos_standby_window();
+        if (nativeWindow != nil) {
+            [nativeWindow setStyleMask:style];
+            [nativeWindow setFrame:[nativeWindow frameRectForContentRect:frame] display:NO];
+        } else {
+            nativeWindow = [[NSWindow alloc] initWithContentRect:frame styleMask:style
+                                                         backing:NSBackingStoreBuffered defer:NO];
+        }
     }
     [nativeWindow setReleasedWhenClosed:NO];
     if (floating) {
@@ -320,11 +329,10 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
                                   transparentFullSizeContent:transparentFullSizeContent
                                          windowDragRegionIds:std::move(windowDragRegionIds)];
     [view installCloseRequestHandler:std::move(entry.options.close_request)];
-    // A popup is never gated: it is a transient the program places and
-    // shows itself (first_frame_show.hpp gates top-level windows).
-    const gui_forms::FrameInterval firstShowCeiling = popup.present()
-        ? gui_forms::FrameInterval::zero()
-        : std::chrono::duration_cast<gui_forms::FrameInterval>(entry.options.first_frame_show_ceiling);
+    // Every window is gated, popups included (paint first, then display;
+    // first_frame_show.hpp).
+    const gui_forms::FrameInterval firstShowCeiling =
+        std::chrono::duration_cast<gui_forms::FrameInterval>(entry.options.first_frame_show_ceiling);
     [view setFirstFrameShowCeiling:firstShowCeiling];
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
@@ -373,8 +381,11 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     slots_.push_back(std::move(created));
 
     if (popup.present()) {
+        // Hidden until the first-frame gate shows it once its first frame
+        // is presented (requestFirstShowTakingKey: attaches it again).
+        // first-frame-show: ordered out again on the next line.
         if (ownerWindow != nil) [ownerWindow addChildWindow:nativeWindow ordered:NSWindowAbove];
-        if (!entry.options.initially_visible) [nativeWindow orderOut:nil];
+        [nativeWindow orderOut:nil];
         // Placed where the program put it, before it is shown.
         const gui_forms::Rect content{((*popup.value())).origin.x, ((*popup.value())).origin.y, initialSize.width,
                                       initialSize.height};
@@ -388,6 +399,8 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     } else if (ownerWindow == nil) {
         [nativeWindow center];
     } else {
+        // first-frame-show: ordered out again below in the same turn,
+        // before any commit; the first-frame gate shows it.
         [ownerWindow addChildWindow:nativeWindow ordered:NSWindowAbove];
         // addChildWindow:ordered: may order a previously hidden child
         // onscreen. Every owned window is ordered out again here, after
@@ -443,9 +456,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         const bool takesKey = primary == YES ||
             (popup.present() && ((*popup.value())).focus == gui_forms::HostPopupFocus::takes_focus);
         // Shown once its first frame is presented off screen, or at the
-        // ceiling (first_frame_show.hpp); a popup, never gated, at once.
-        NSWindow* const showParent = popup.present() ? nil : ownerWindow;
-        [view requestFirstShowTakingKey:(takesKey ? YES : NO) activating:NO parent:showParent];
+        // ceiling (first_frame_show.hpp), popups included; an owned window
+        // or popup is attached to its owner at that show.
+        [view requestFirstShowTakingKey:(takesKey ? YES : NO) activating:NO parent:ownerWindow];
     }
     if (entry.options.close_after_launch_for_testing) {
         post_perform_close(nativeWindow);
@@ -528,6 +541,7 @@ HostServiceStatus MacApplicationRun::run_modal_impl(gui_forms::HostWindowId wind
     // (SurfaceRoot::restore_focus).
     MacRunSlot* const owner_slot = owner_id != nullptr ? slot(*owner_id) : nullptr;
     if (owner_slot != nullptr && (*owner_slot).window.visible) {
+        // first-frame-show: the owner is visible already.
         [(*owner_slot).window makeKeyAndOrderFront:nil];
         [(*owner_slot).window makeFirstResponder:(*owner_slot).view];
     }
@@ -666,6 +680,7 @@ HostServiceStatus MacApplicationRun::bring_to_front_impl(gui_forms::HostWindowId
     if (topmost == nil || topmost == target) return {};
     // Relative ordering keeps the window below other applications' windows;
     // AppKit keeps child windows above their parents.
+    // first-frame-show: an ordering among windows shown already.
     [target orderWindow:NSWindowAbove relativeTo:topmost.windowNumber];
     return {};
 }
@@ -916,9 +931,12 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
     if (!window_server_reachable()) return 4;
 
     @autoreleasepool {
+        // Application::create has usually made these already
+        // (macos_host_start.hpp); each is idempotent, and the menu bar it
+        // installed is left as it is.
         NSApplication* nativeApplication = [NSApplication sharedApplication];
         [nativeApplication setActivationPolicy:NSApplicationActivationPolicyRegular];
-        detail::install_application_menu();
+        if (!macos_connected_menu_current()) detail::install_application_menu();
 
         MacApplicationRun run;
         GUIFormsActivationObserver* activation = [[GUIFormsActivationObserver alloc] initWithRun:&run];

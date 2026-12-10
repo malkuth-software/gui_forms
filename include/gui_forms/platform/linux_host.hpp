@@ -44,7 +44,7 @@ struct GUI_FORMS_API LinuxHostOptions final {
   // How long a newly shown window stays unmapped waiting for its first
   // frame, painted into the raster and copied on the first Expose
   // (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate).
-  // Zero maps at once. A popup is never gated.
+  // Clamped as that option is; popups are gated too.
   std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling};
   bool hide_on_close{};
   bool minimizable{true};

@@ -325,7 +325,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)answerDisplayLinkTick;
 - (void)answerDrainPostedWork;
 // The first-frame show (macos_view_scheduling.mm; first_frame_show.hpp).
-// Sets the gate's ceiling; zero turns it off (a popup).
+// Sets the gate's ceiling; zero turns it off (no window asks for that).
 - (void)setFirstFrameShowCeiling:(gui_forms::FrameInterval)ceiling;
 // Asks for the window to be shown: at once when the gate says so (a frame
 // already presented, a window shown before, a zero ceiling), else after
@@ -349,6 +349,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)displayAwaitingFirstShow;
 // Marks the show due and posts its performance (performDueFirstShow).
 - (void)postFirstShow;
+// The gate's force_paint (first_frame_show.hpp): the ceiling passed without
+// a first frame. Posts performForcedFirstPaint.
+- (void)postForcedFirstPaint;
+// Paints one complete frame of the hidden window at once, then shows the
+// window with it, or without a frame when the paint presents nothing
+// (logged: first_frame_show_log.hpp).
+- (void)performForcedFirstPaint;
 @end
 
 // The retained draw and its presentation, the invalidation overlay and frame

@@ -65,7 +65,7 @@ struct GUI_FORMS_API MacHostOptions {
     bool initially_visible{true};
     // How long a newly shown window stays off screen waiting for its first
     // presented frame (ApplicationWindowOptions::first_frame_show_ceiling;
-    // FirstFrameShowGate). Zero shows at once. A popup is never gated.
+    // FirstFrameShowGate). Clamped as that option is; popups are gated too.
     std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling};
     bool hide_on_close{};
     bool minimizable{true};

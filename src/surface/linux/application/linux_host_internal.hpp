@@ -440,6 +440,9 @@ public:
   // window is unmapped, or the deadline at `now`, maps it. Nothing unless
   // the gate waits.
   void advance_first_show(FrameTime now);
+  // The gate's force_paint (first_frame_show.hpp): paints and stages one
+  // complete frame, then reports it to the gate; returns the gate's step.
+  FirstFrameShowStep force_first_frame();
   // Maps the window for a show the gate returned with `cause`. Shown by a
   // painted frame, the first Expose copies the raster; otherwise the whole
   // window is damaged and painted, as before the gate.
@@ -619,14 +622,14 @@ public:
   // The first-frame show gate (first_frame_show.hpp). While it waits the
   // window stays unmapped and update() paints the model into the raster
   // without presenting (first_show_staging, read by
-  // present_raster_rectangles); first_show_staged records that such a
-  // present was asked for, so a complete staged frame (damage acknowledged)
-  // can release the show. first_show_copy_pending: the window was mapped
+  // present_raster_rectangles); first_show_frame_complete records that a
+  // complete frame was staged (whatever damage is pending after it), which
+  // releases the show. first_show_copy_pending: the window was mapped
   // with that frame in the raster, so the Expose burst that follows copies
   // the raster instead of repainting; cleared at the burst's last event.
   FirstFrameShowGate first_show{};
   bool first_show_staging{};
-  bool first_show_staged{};
+  bool first_show_frame_complete{};
   bool first_show_copy_pending{};
   // The raster holds the last frame presented whole at the window's size:
   // set when a present's damage is done, cleared by a resize. An Expose

@@ -5,6 +5,7 @@
 #include "../../core/application/splashscreen_surface.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "../../core/resources/fonts/core_font_start.hpp"
+#include "../../core/application/host_start.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #if defined(GUI_FORMS_MCP_BUILT)
 #include "../automation/automation_run.hpp"
@@ -19,12 +20,15 @@
 
 #if defined(GUI_FORMS_APPLICATION_MACOS)
 #include "gui_forms/platform/macos_host.hpp"
+#include "../../surface/macos/application/macos_host_start.hpp"
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
 #elif defined(GUI_FORMS_APPLICATION_WINDOWS)
 #include "gui_forms/platform/windows_host.hpp"
+#include "../../surface/windows/application/windows_host_start.hpp"
 #elif defined(GUI_FORMS_APPLICATION_LINUX)
 #include "gui_forms/platform/linux_host.hpp"
+#include "../../surface/linux/application/linux_host_start.hpp"
 #elif defined(GUI_FORMS_APPLICATION_WEB)
 #include "gui_forms/platform/web_host.hpp"
 #endif
@@ -73,6 +77,19 @@ std::shared_ptr<detail::BundledFontSet> application_font_set() {
 // it: this unit is linked wherever the program calls Application::run.
 // Const, written once at static initialisation.
 [[maybe_unused]] const bool core_font_source_installed = (detail::install_core_font_source(&application_font_set), true);
+#endif
+// Installs the host's start before main, so Application::create connects
+// to the host (host_start.hpp): this unit is linked wherever the program
+// calls Application::run. Const, written once at static initialisation.
+#if defined(GUI_FORMS_APPLICATION_MACOS)
+[[maybe_unused]] const bool host_start_installed =
+    (detail::install_host_start(detail::HostStart{&host::connect_macos_host, &host::release_macos_host}), true);
+#elif defined(GUI_FORMS_APPLICATION_WINDOWS)
+[[maybe_unused]] const bool host_start_installed =
+    (detail::install_host_start(detail::HostStart{&host::connect_windows_host, &host::release_windows_host}), true);
+#elif defined(GUI_FORMS_APPLICATION_LINUX)
+[[maybe_unused]] const bool host_start_installed =
+    (detail::install_host_start(detail::HostStart{&host::connect_linux_host, &host::release_linux_host}), true);
 #endif
 std::atomic_flag running = ATOMIC_FLAG_INIT;
 // Set once by Application::shutdown. Read and written only while `running`

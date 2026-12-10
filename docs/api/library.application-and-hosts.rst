@@ -335,6 +335,10 @@ Related types
 
       The quotas of the application's shared image registry.
 
+   .. cpp:member:: bool connect_host
+
+      Whether create connects to the host at once (the start order: the host's start-up overlaps the program's data load, which the program runs on a worker meanwhile). False for a program that never runs a window (an offscreen capture, a tool): the host then starts only if ``run`` is called. Without a host library linked, nothing connects. Default: ``{true}``.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ApplicationCreateResult final
@@ -731,10 +735,14 @@ Related types
 
    .. cpp:function:: explicit FirstFrameShowGate(FrameInterval ceiling = first_frame_show_ceiling) noexcept
 
-      ``ceiling`` is clamped to [0, maximum_first_frame_show_ceiling]; zero turns the gate off (every request shows at once).
+      ``ceiling`` is clamped to [first_frame_show_ceiling, maximum_first_frame_show_ceiling]: no ceiling turns the gate off.
 
 
    .. rubric:: Properties
+
+   .. cpp:function:: bool forcing() const noexcept
+
+      Whether a force_paint was returned and not yet answered.
 
    .. cpp:function:: FirstFrameShowState state() const noexcept
 
@@ -757,15 +765,19 @@ Related types
 
    .. cpp:function:: FirstFrameShowStep request_show(FrameTime now) noexcept
 
-      The show is asked for at ``now``. Shows at once when a frame was already presented (frame_presented), the window was shown before or the ceiling is zero (immediate); otherwise starts the wait with the deadline ``now + ceiling`` and shows nothing. A request while waiting keeps the first deadline and shows nothing.
+      The show is asked for at ``now``. Shows at once when a frame was already presented (frame_presented) or the window was shown before (immediate); otherwise starts the wait with the deadline ``now + ceiling`` and shows nothing. A request while waiting keeps the first deadline and shows nothing.
 
    .. cpp:function:: FirstFrameShowStep report_frame_presented(FrameTime now) noexcept
 
-      A frame was presented into the window's storage at ``now``. Shows (frame_presented) when waiting; records the frame in any state, so a later request shows at once.
+      A complete frame was presented into the window's storage at ``now``. Shows when waiting (frame_presented, or forced_frame after a force_paint); records the frame in any state, so a later request shows at once.
 
    .. cpp:function:: FirstFrameShowStep poll(FrameTime now) noexcept
 
-      The host's wake at ``now``. Shows (deadline) when waiting and ``now`` is at or after the deadline; otherwise nothing.
+      The host's wake at ``now``. When waiting and ``now`` is at or after the deadline, returns force_paint once (no show); otherwise nothing.
+
+   .. cpp:function:: FirstFrameShowStep report_forced_paint_failed(FrameTime now) noexcept
+
+      The paint a force_paint asked for presented no frame. Shows (deadline) when that paint was asked for; otherwise nothing.
 
    .. cpp:function:: bool cancel() noexcept
 
@@ -805,6 +817,14 @@ Related types
 
    .. cpp:member:: std::uint64_t deadline_shows
 
+   .. cpp:member:: std::uint64_t forced_frame_shows
+
+      Shows released by a frame forced at the ceiling (forced_frame).
+
+   .. cpp:member:: std::uint64_t slow_first_frames
+
+      Ceilings that passed without a first frame (each asked a forced paint).
+
    .. cpp:member:: std::uint64_t immediate_shows
 
    .. cpp:member:: std::uint64_t cancelled_waits
@@ -824,6 +844,10 @@ Related types
    What the host does after a gate call: perform the native show when ``show`` is true. A gate returns show at most once per wait, and the gate is already in its shown state when it does, so a reentrant call (the show itself causing a present or an activation) returns no show.
 
    .. cpp:member:: bool show
+
+   .. cpp:member:: bool force_paint
+
+      The ceiling passed without a frame: paint one complete frame now and report it (report_frame_presented or report_forced_paint_failed).
 
    .. cpp:member:: FirstFrameShowCause cause
 
@@ -2471,7 +2495,7 @@ Related types
 
    .. cpp:member:: std::chrono::milliseconds first_frame_show_ceiling
 
-      How long a newly shown window stays unmapped waiting for its first frame, painted into the raster and copied on the first Expose (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Zero maps at once. A popup is never gated. Default: ``{gui_forms::first_frame_show_ceiling}``.
+      How long a newly shown window stays unmapped waiting for its first frame, painted into the raster and copied on the first Expose (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Clamped as that option is; popups are gated too. Default: ``{gui_forms::first_frame_show_ceiling}``.
 
    .. cpp:member:: bool hide_on_close
 
@@ -2595,7 +2619,7 @@ Related types
 
    .. cpp:member:: std::chrono::milliseconds first_frame_show_ceiling
 
-      How long a newly shown window stays off screen waiting for its first presented frame (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Zero shows at once. A popup is never gated. Default: ``{gui_forms::first_frame_show_ceiling}``.
+      How long a newly shown window stays off screen waiting for its first presented frame (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Clamped as that option is; popups are gated too. Default: ``{gui_forms::first_frame_show_ceiling}``.
 
    .. cpp:member:: bool hide_on_close
 
@@ -3583,6 +3607,8 @@ Enumerations
 
    .. cpp:enumerator:: frame_presented
 
+   .. cpp:enumerator:: forced_frame
+
    .. cpp:enumerator:: deadline
 
    .. cpp:enumerator:: immediate
@@ -4504,7 +4530,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::chrono::milliseconds first_frame_show_ceiling
 
-   The ceiling the owner chose: a window waits at most this long, from its show request, for its first frame (ApplicationWindowOptions:: first_frame_show_ceiling's default). Value: ``{300}``.
+   The ceiling the owner chose: a window waits at most this long, from its show request, for its first frame (ApplicationWindowOptions:: first_frame_show_ceiling's default). It is also the shortest ceiling: a shorter one (zero included) is raised to it, so no value shows at once. Value: ``{300}``.
 
 .. cpp:var:: constexpr std::chrono::milliseconds maximum_first_frame_show_ceiling
 

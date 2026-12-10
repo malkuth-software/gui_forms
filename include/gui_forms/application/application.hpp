@@ -176,11 +176,14 @@ struct GUI_FORMS_API ApplicationWindowOptions final {
     // How long a newly shown window stays off screen waiting for its first
     // presented frame, from the show request, so that it appears already
     // drawn (FirstFrameShowGate, gui_forms/host/windowing/
-    // first_frame_show.hpp). After it the window is shown with whatever
-    // frame exists. Zero shows at once; longer than
-    // maximum_first_frame_show_ceiling is clamped to it. Honored by the
-    // macOS and Linux X11 hosts; the Windows host shows at once until it
-    // reports presented frames to the gate.
+    // first_frame_show.hpp). After it the host paints one complete frame at
+    // once and shows the window with it (logged as a slow first frame), or
+    // without a frame only when that paint fails (logged as an error).
+    // Clamped to [first_frame_show_ceiling,
+    // maximum_first_frame_show_ceiling]: a program can lengthen the wait
+    // but not shorten it or turn it off. Honored by the macOS and Linux
+    // X11 hosts; the Windows host paints the first frame before its show
+    // and keeps the window cloaked until that frame is on it.
     std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling};
     // Runs after this model has an attached host and services. Other windows
     // may not be ready yet. Keep a weak handle for native window requests.
@@ -349,6 +352,12 @@ struct GUI_FORMS_API ApplicationConfig final {
     stxlib::Optional<PresentationSettings> presentation{};
     // The quotas of the application's shared image registry.
     ImageRegistryLimits image_limits{};
+    // Whether create connects to the host at once (the start order: the
+    // host's start-up overlaps the program's data load, which the program
+    // runs on a worker meanwhile). False for a program that never runs a
+    // window (an offscreen capture, a tool): the host then starts only if
+    // `run` is called. Without a host library linked, nothing connects.
+    bool connect_host{true};
 };
 
 enum class ApplicationCreateError : std::uint8_t {
@@ -396,9 +405,14 @@ public:
     // Makes the application and registers it as current: publishes the
     // core fonts' decode to the shared pool (the bundled font pack's eager
     // groups, where the application library knows the host's fonts; run
-    // waits for it before the host's windows), then compiles
-    // its theme (the base, then the packages) into fresh resources, so the
-    // decode overlaps the compile and the windows' construction. Refused,
+    // waits for it before the host's windows), connects to the host
+    // (config.connect_host: macOS's NSApplication, its menu and a first
+    // window made ahead and hidden; Windows' COM, DPI awareness and window
+    // class; Linux's X display), then compiles its theme (the base, then
+    // the packages) into fresh resources, so the decode and the host's
+    // waits overlap the compile, the windows' construction and the data a
+    // program loads on a worker started before create. Nothing is shown
+    // before `run` paints a window's first frame. Refused,
     // making nothing, while another application is current
     // (already_exists) or when the compile refuses the theme
     // (theme_refused: also for duplicate names or too many packages).
@@ -539,6 +553,9 @@ private:
     // faces decoding on the shared pool, held until the first run has taken
     // the set (released when run returns, at close, and at shutdown).
     std::unique_ptr<detail::CoreFontStart> core_fonts_{};
+    // create connected the host (config.connect_host): close and the
+    // destructor release what no run took.
+    bool host_connected_{};
     // Paths request_open_files kept and take_open_files has not taken.
     std::vector<std::string> pending_open_files_{};
     Event<> open_files_requested_{};

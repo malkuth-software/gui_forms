@@ -6,6 +6,19 @@
      series; the generated header carries version, commit and platforms. Earlier
      series' notes are kept in docs/release/ (0.1.md to 0.5.md). -->
 
+## 1.0.9: start order and the first frame
+
+- **The host connects at `Application::create`** (macOS `NSApplication`,
+  its menu and a hidden first window; Windows COM, DPI awareness and the
+  window class; Linux the X display), so those waits overlap the program's
+  own start. A program that loads data at start does it on a worker started
+  before `create`. A program that never shows a window sets
+  `ApplicationConfig::connect_host` to false.
+- **No window appears before its first frame**, popups and splash screens
+  included. `first_frame_show_ceiling` is clamped to 300 to 1000 ms; when
+  it passes, the host paints one complete frame and shows the window with
+  it. Windows keeps a window cloaked until that frame is on it.
+
 ## 1.0.7: XML reading and writing in STXlib
 
 - **The XML reader and writer moved to STXlib** as `stxlib::xml`

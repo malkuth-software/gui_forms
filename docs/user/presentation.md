@@ -55,28 +55,34 @@ back the area of any scroll it refuses.
 
 ## The first frame and the show
 
-Every host paints a newly shown top-level window's first frame before the window
-appears, so that it appears with its interface drawn. The order for one window is:
+Every host paints a newly shown window's first frame before the window appears, popups
+and Splash windows included, so that it appears with its interface drawn
+(`FirstFrameShowGate`, `include/gui_forms/host/windowing/first_frame_show.hpp`). The
+order for one window is:
 
 1. the init turn: attach, services, the first posted work;
-2. the first frame, painted while the window is off screen and the model has no
-   activation;
+2. the first frame, painted and presented while the window is off screen and the model
+   has no activation;
 3. the show;
 4. activation and keyboard focus as the platform reports them, and the window's
    accessibility publication once it is on screen.
 
 A window hidden or closed before its show never appears. Only the first show waits: a
-window shown before is shown again at once. Popups and Splash windows are never held.
+window shown before is shown again at once. The first frame is the first complete frame
+presented, whatever damage is pending after it, so a window that animates is shown with
+its first frame.
 
-The hosts carry this out in two ways:
+`ApplicationWindowOptions::first_frame_show_ceiling` bounds the wait, from 300 ms (the
+default) to 1000 ms: a shorter value, zero included, is raised to 300 ms, so no window is
+shown before its first frame. When the ceiling passes first, the host paints one complete
+frame at once and shows the window with it, logging `gui-forms-host=first-frame-slow` on
+standard error; only when that paint presents nothing is the window shown without a
+frame, logged as `gui-forms-host=first-frame-failed`.
 
 | Host | First show |
 |---|---|
-| macOS, Linux X11 | `FirstFrameShowGate` holds the window off screen until its first frame is presented, at most `first_frame_show_ceiling` after the show was asked for. The X11 window stays unmapped while its first frame is painted into the raster, and the first `Expose` copies it. When the ceiling passes first, the window is shown with whatever its storage holds, and painting continues as for any visible window. |
-| Windows | The first show paints the first frame into the raster synchronously, before `ShowWindow`, and the first `WM_PAINT` copies it. The ceiling has no effect, because nothing waits. If the frame does not begin or the model declines it, the first `WM_PAINT` paints. |
-
-The default ceiling is 300 ms. `ApplicationWindowOptions::first_frame_show_ceiling` sets
-it per window: zero shows at once, and a value above 1000 ms is clamped to 1000 ms.
+| macOS, Linux X11 | `FirstFrameShowGate` holds the window off screen until its first frame is presented. The X11 window stays unmapped while its first frame is painted into the raster, and the first `Expose` copies it. |
+| Windows | The first show paints the whole client area into the raster before `ShowWindow` and keeps the window cloaked (`DWMWA_CLOAK`) until the first `WM_PAINT` has put that frame on it. |
 
 ## Capabilities
 

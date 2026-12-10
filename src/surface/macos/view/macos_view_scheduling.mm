@@ -5,6 +5,7 @@
 #include "macos_view.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
+#include "../../../core/host/windowing/first_frame_show_log.hpp"
 
 #include <optional>
 
@@ -42,6 +43,17 @@ void perform_first_show_on_main(void* context) {
     GUIFormsView* const view = (*work).view;
     if (view == nil) return;
     gui_forms::detail::call_failing_fast("macos.first_show", &run_perform_due_first_show, view);
+}
+
+void run_perform_forced_first_paint(GUIFormsView* view) {
+    [view performForcedFirstPaint];
+}
+
+void perform_forced_first_paint_on_main(void* context) {
+    const std::unique_ptr<FirstShowWork> work(static_cast<FirstShowWork*>(context));
+    GUIFormsView* const view = (*work).view;
+    if (view == nil) return;
+    gui_forms::detail::call_failing_fast("macos.forced_first_paint", &run_perform_forced_first_paint, view);
 }
 } // namespace
 
@@ -95,10 +107,11 @@ void perform_first_show_on_main(void* context) {
     }
     const gui_forms::FrameTime pollTime = std::chrono::steady_clock::now();
     // The first-frame show's deadline rides on this view's wake
-    // (armWakeTimer). Its show is posted, never performed here.
+    // (armWakeTimer). Past it, one complete frame is forced; that paint and
+    // the show are posted, never performed here.
     if (_firstShow.waiting()) {
         const gui_forms::FirstFrameShowStep firstShowStep = _firstShow.poll(pollTime);
-        if (firstShowStep.show) [self postFirstShow];
+        if (firstShowStep.force_paint) [self postForcedFirstPaint];
     }
     const gui_forms::FramePollResult pollResult = (*_model).poll_frame_schedule(pollTime);
     if (_causalTrace && (*_causalTrace).enabled) {
@@ -430,6 +443,8 @@ void perform_first_show_on_main(void* context) {
     const gui_forms::FirstFrameShowStep step =
         _firstShow.report_frame_presented(gui_forms::FrameClock::now());
     if (!step.show) return;
+    // A slow first frame (forced at the ceiling) is logged as a diagnostic.
+    gui_forms::detail::log_first_frame_show("macos", step, _firstShow.snapshot());
     _firstShowPhase = MacFirstShowPhase::due;
     // Inside the view's own display of the hidden window, its caller
     // performs the show once the draw returns; inside AppKit's display
@@ -455,8 +470,11 @@ void perform_first_show_on_main(void* context) {
     // is made only now (the open path detached it to keep the window off
     // screen), and again in case ordering out detached it.
     if (parent != nil && window.parentWindow == nil) {
+        // first-frame-show: the first-frame gate's show (below).
         [parent addChildWindow:window ordered:NSWindowAbove];
     }
+    // first-frame-show: the first-frame gate releases this show after the
+    // painted frame's commit (noteFramePresentedForFirstShow).
     if (_firstShowTakesKey == YES) [window makeKeyAndOrderFront:nil];
     else [window orderFront:nil];
     if (_firstShowActivates == YES) [NSApp activateIgnoringOtherApps:YES];
@@ -478,6 +496,27 @@ void perform_first_show_on_main(void* context) {
     _firstShowPhase = MacFirstShowPhase::due;
     FirstShowWork* const work = new FirstShowWork{self};
     post_main_work(work, &perform_first_show_on_main);
+}
+
+- (void)postForcedFirstPaint {
+    FirstShowWork* const work = new FirstShowWork{self};
+    post_main_work(work, &perform_forced_first_paint_on_main);
+}
+
+- (void)performForcedFirstPaint {
+    // A hide or close since the ceiling cancelled the wait.
+    if (!_firstShow.forcing() || self.window == nil) return;
+    // The whole hidden window is drawn now; a presented frame releases the
+    // show (noteFramePresentedForFirstShow marks it due inside the draw).
+    [self setNeedsDisplay:YES];
+    [self displayAwaitingFirstShow];
+    if (_firstShowPhase != MacFirstShowPhase::due) {
+        const gui_forms::FirstFrameShowStep step =
+            _firstShow.report_forced_paint_failed(gui_forms::FrameClock::now());
+        if (step.show) _firstShowPhase = MacFirstShowPhase::due;
+        gui_forms::detail::log_first_frame_show("macos", step, _firstShow.snapshot());
+    }
+    [self performDueFirstShow];
 }
 
 @end

@@ -2,6 +2,8 @@
 // STXlib's Status (now OperationStatus, which no X11 macro names); kept.
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
+#include "linux_host_start.hpp"
+#include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../../../runtime/automation/automation_run.hpp"
@@ -40,6 +42,7 @@
 #endif
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cerrno>
 #include <chrono>
@@ -638,10 +641,7 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   // unmapped and its contents would be discarded, so the frame stays in the
   // raster for the first Expose to copy. Nothing is copied; the frame counts
   // as presented, so the model's paint is acknowledged as on screen.
-  if (window.first_show_staging) {
-    window.first_show_staged = true;
-    return true;
-  }
+  if (window.first_show_staging) return true;
   render::SkiaRaster& raster = window.raster;
   const std::uint32_t width = raster.pixel_width();
   const std::uint32_t height = raster.pixel_height();
@@ -1055,7 +1055,11 @@ Runtime::Runtime() {
   // Xutf8LookupString still gives each key's UTF-8 text, and a program that
   // wants the environment's input methods and compose sequences calls
   // setlocale(LC_CTYPE, "") itself before the application starts.
-  display = XOpenDisplay(nullptr);
+  // The connection Application::create opened (linux_host_start.hpp), or
+  // a new one.
+  display = gui_forms::host::take_linux_connected_display();
+  if (display == nullptr)
+    display = XOpenDisplay(nullptr);
   if (display == nullptr)
     throw std::runtime_error("Cannot open the X11 display");
   try {
@@ -1583,11 +1587,10 @@ void NativeWindow::attach() {
   }
   accessibility = std::make_unique<LinuxAccessibility>(runtime.display, xid, *entry.model, entry.options.title);
   (*accessibility).set_scale(scale());
-  // A popup or Splash (override-redirect) is never gated: the program
-  // places and shows it itself.
-  const FrameInterval first_show_ceiling = entry.popup.present()
-      ? FrameInterval::zero()
-      : std::chrono::duration_cast<FrameInterval>(entry.options.first_frame_show_ceiling);
+  // Every window is gated, popups and Splash (override-redirect) included:
+  // paint first, then display (first_frame_show.hpp).
+  const FrameInterval first_show_ceiling =
+      std::chrono::duration_cast<FrameInterval>(entry.options.first_frame_show_ceiling);
   first_show.set_ceiling(first_show_ceiling);
   if (entry.options.initially_visible)
     action(ActionKind::show);
@@ -1688,6 +1691,8 @@ void NativeWindow::action(ActionKind kind) {
                         static_cast<int>(frame.y),
                         static_cast<unsigned>(frame.width),
                         static_cast<unsigned>(frame.height));
+      // first-frame-show: a re-map of the host's own reparent, of a window
+      // shown already (its raster holds its frame).
       XMapRaised(runtime.display, xid);
       if (fallback_fullscreen)
         XSetInputFocus(runtime.display, xid, RevertToParent, CurrentTime);
@@ -1714,12 +1719,14 @@ void NativeWindow::map_for_show(FirstFrameShowCause cause) {
   // A window manager removes _NET_WM_STATE when a window is withdrawn;
   // restate it before every map.
   restate_wm_state();
+  // first-frame-show: the first-frame gate (first_frame_show.hpp) calls
+  // this once the first frame is in the SHM raster; Expose copies it.
   XMapRaised(runtime.display, xid);
   // Order of events (first_frame_show.hpp): the map, then the Expose burst
   // (copied from the raster when it holds the first frame), MapNotify
   // (the model learns it is visible), FocusIn from the window manager
   // (activation and focus) and the accessibility bridge's window event.
-  if (cause == FirstFrameShowCause::frame_presented)
+  if (cause == FirstFrameShowCause::frame_presented || cause == FirstFrameShowCause::forced_frame)
     first_show_copy_pending = true;
   else
     damage.add({0, 0, size().width, size().height});
@@ -1728,15 +1735,33 @@ void NativeWindow::advance_first_show(FrameTime now) {
   if (closed || !first_show.waiting())
     return;
   FirstFrameShowStep step{};
-  // A staged frame whose damage the model acknowledged is complete.
-  if (first_show_staged && damage.empty())
+  if (first_show_frame_complete)
     step = first_show.report_frame_presented(now);
   if (!step.show)
     step = first_show.poll(now);
-  if (!step.show)
+  // The ceiling passed without a first frame: one complete frame now.
+  if (step.force_paint)
+    step = force_first_frame();
+  if (closed || !step.show)
     return;
-  first_show_staged = false;
+  first_show_frame_complete = false;
+  gui_forms::detail::log_first_frame_show("linux", step, first_show.snapshot());
   map_for_show(step.cause);
+}
+FirstFrameShowStep NativeWindow::force_first_frame() {
+  // The whole window is painted and staged (the gate still waits), and the
+  // window is shown with that frame, or without one when the paint
+  // presents nothing.
+  first_show_frame_complete = false;
+  damage.add({0, 0, size().width, size().height});
+  update();
+  first_show_staging = false;
+  const FrameTime painted_at = std::chrono::steady_clock::now();
+  if (closed) return FirstFrameShowStep{};
+  const FirstFrameShowStep step = first_show_frame_complete
+      ? first_show.report_frame_presented(painted_at)
+      : first_show.report_forced_paint_failed(painted_at);
+  return step;
 }
 void NativeWindow::restate_wm_state() {
   std::array<Atom, 4> states{};
@@ -2270,6 +2295,9 @@ void NativeWindow::update() {
 #if defined(GUI_FORMS_PREPARED_TEXT)
   live_frames.clear();
   const bool prepared_presented = update_prepared_window(*this);
+  // The first frame: the first complete frame staged, whatever damage is
+  // pending after it.
+  if (first_show_staging && prepared_presented && covers_window) first_show_frame_complete = true;
   if (prepared_presented && regions_taken) live_region_lost = false;
   if (prepared_presented && !band_owed.empty()) {
     // The band's strips outside the painted damage, from the new front.
@@ -2351,6 +2379,11 @@ void NativeWindow::update() {
           .count());
   if (regions_taken) live_region_lost = false;
   const bool acknowledged = report_presented(receipt, elapsed, copied);
+  // The first frame (first_frame_show.hpp): the first complete frame staged
+  // (the whole window painted, or the rest already in the raster), whatever
+  // damage is pending after it, so an animating window qualifies at once.
+  if (first_show_staging && receipt.present() && (covers_window || raster_holds_frame))
+    first_show_frame_complete = true;
   if (receipt.absent()) {
     frame_capture_if_due(covers_window);
     return;
@@ -3219,6 +3252,37 @@ void NativeWindow::write_minimum_hint() {
 #include "linux_splashscreen.inc"
 } // namespace gui_forms::host::linux_detail
 namespace gui_forms::host {
+
+namespace {
+
+// The display connection connect_linux_host opened and no run took yet.
+// Trivially destructible: an atomic pointer.
+std::atomic<Display*>& connected_display() noexcept {
+  static std::atomic<Display*> display{nullptr};
+  return display;
+}
+
+} // namespace
+
+void connect_linux_host() noexcept {
+  if (connected_display().load(std::memory_order_relaxed) != nullptr)
+    return;
+  // A refusal leaves the run to open the display and report it.
+  // stxc-wait: host-unbounded the X server's connect and handshake, the same wait the run's own XOpenDisplay makes (Xlib has no deadline)
+  Display* const opened = XOpenDisplay(nullptr);
+  connected_display().store(opened, std::memory_order_relaxed);
+}
+
+void release_linux_host() noexcept {
+  Display* const held = take_linux_connected_display();
+  if (held != nullptr)
+    XCloseDisplay(held);
+}
+
+Display* take_linux_connected_display() noexcept {
+  Display* const held = connected_display().exchange(nullptr, std::memory_order_relaxed);
+  return held;
+}
 
 // OffscreenRaster::create's lookup (offscreen_font_lookup.hpp): the windows' own source.
 gui_forms::detail::BundledFontLocation offscreen_bundled_font_location() {

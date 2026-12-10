@@ -155,7 +155,7 @@ gui_forms::ApplicationWindowOptions
 
    .. cpp:member:: std::chrono::milliseconds first_frame_show_ceiling
 
-      How long a newly shown window stays off screen waiting for its first presented frame, from the show request, so that it appears already drawn (FirstFrameShowGate, gui_forms/host/windowing/ first_frame_show.hpp). After it the window is shown with whatever frame exists. Zero shows at once; longer than maximum_first_frame_show_ceiling is clamped to it. Honored by the macOS and Linux X11 hosts; the Windows host shows at once until it reports presented frames to the gate. Default: ``{gui_forms::first_frame_show_ceiling}``.
+      How long a newly shown window stays off screen waiting for its first presented frame, from the show request, so that it appears already drawn (FirstFrameShowGate, gui_forms/host/windowing/ first_frame_show.hpp). After it the host paints one complete frame at once and shows the window with it (logged as a slow first frame), or without a frame only when that paint fails (logged as an error). Clamped to [first_frame_show_ceiling, maximum_first_frame_show_ceiling]: a program can lengthen the wait but not shorten it or turn it off. Honoured by the macOS and Linux X11 hosts; the Windows host paints the first frame before its show and keeps the window cloaked until that frame is on it. Default: ``{gui_forms::first_frame_show_ceiling}``.
 
    .. cpp:member:: std::function<void(Window&, ApplicationWindowHandle)> ready
 

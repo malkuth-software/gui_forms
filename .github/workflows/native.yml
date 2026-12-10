@@ -203,6 +203,10 @@ jobs:
           # (manifests/theme_ask_allowance.json, Control::effective_theme's own lines, only shrinks).
           python3 -B -m unittest discover -s tools -p test_check_theme_asks.py
           python3 -B tools/check_theme_asks.py check
+          # Paint first, then display (owner, 2026-12-05): every native show in the hosts
+          # says how the window's first frame is on it first (// first-frame-show: <reason>).
+          python3 -B -m unittest discover -s tools -p test_check_first_frame_show.py
+          python3 -B tools/check_first_frame_show.py
           # The restructure's codegen comparison (P3, run by the integrator on two builds):
           # its parsing of llvm-objdump and llvm-nm text.
           python3 -B -m unittest discover -s tools -p test_compare_codegen.py

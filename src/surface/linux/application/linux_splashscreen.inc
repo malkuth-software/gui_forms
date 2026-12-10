@@ -84,7 +84,7 @@ public:
     XFixesDestroyRegion(display_, empty);
     gc_ = XCreateGC(display_, window_, 0, nullptr);
     if (gc_ == nullptr) return false;
-    XMapRaised(display_, window_);
+    // Mapped by the first present, with that frame as its background.
     return true;
   }
 
@@ -124,6 +124,22 @@ public:
     XEvent event{};
     bool exposed = XCheckWindowEvent(display_, window_, ExposureMask, &event) == True;
     while (exposed) exposed = XCheckWindowEvent(display_, window_, ExposureMask, &event) == True;
+    if (!shown_) {
+      // Paint first, then display: the first frame becomes the window's
+      // background before the map, so the server shows the window with it
+      // (a put before the window is viewable would be lost, and the map
+      // alone shows the black background pixel).
+      const Pixmap first = XCreatePixmap(display_, window_, width_, height_, static_cast<unsigned>(depth_));
+      if (first != 0) {
+        XPutImage(display_, first, gc_, image_, 0, 0, 0, 0, width_, height_);
+        XSetWindowBackgroundPixmap(display_, window_, first);
+        // The window holds the background; the pixmap's id is not needed.
+        XFreePixmap(display_, first);
+      }
+      // first-frame-show: the frame is the window's background first.
+      XMapRaised(display_, window_);
+      shown_ = true;
+    }
     XPutImage(display_, window_, gc_, image_, 0, 0, 0, 0, width_, height_);
     XSync(display_, False);
     return true;
@@ -133,6 +149,8 @@ private:
   Display *display_{};
   Visual *visual_{};
   int depth_{};
+  // The first present mapped the window.
+  bool shown_{};
   Colormap colormap_{};
   ::Window window_{};
   GC gc_{};

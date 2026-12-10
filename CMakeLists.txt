@@ -619,6 +619,7 @@ add_custom_command(
 
 add_library(gui_forms_core STATIC
     src/core/application/application.cpp
+    src/core/application/host_start.cpp
     src/core/host/session/session_directory.cpp
     src/core/build_profile/build_profile.cpp
     src/core/application/native_popup.cpp
@@ -2119,6 +2120,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     add_library(gui_forms_host_macos STATIC
         src/surface/macos/application/macos_host.mm
         src/surface/macos/application/macos_application_run.mm
+        src/surface/macos/application/macos_host_start.mm
         src/surface/macos/application/macos_window_delegates.mm
         src/surface/macos/application/macos_window_requests.mm
         src/surface/macos/application/macos_main_work.mm

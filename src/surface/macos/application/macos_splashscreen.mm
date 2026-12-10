@@ -119,6 +119,13 @@ public:
         // No run loop runs yet: draw and flush now.
         [view_ setNeedsDisplay:YES];
         [panel_ display];
+        // Ordered in once its first frame is drawn into it (paint first,
+        // then display): before, the panel would show its empty content.
+        if (!shown_) {
+            // first-frame-show: displayed with its first frame just above.
+            [panel_ orderFrontRegardless];
+            shown_ = true;
+        }
         return true;
     }
 
@@ -128,6 +135,7 @@ private:
     double scale_{1.0};
     CGColorSpaceRef color_space_{};
     render::SkiaRaster raster_{};
+    bool shown_{};
 };
 
 } // namespace
@@ -157,7 +165,7 @@ std::unique_ptr<gui_forms::detail::SplashscreenSurface> open_platform_splashscre
     const double scale = screen.backingScaleFactor > 0.0 ? screen.backingScaleFactor : 1.0;
     std::unique_ptr<MacSplashscreenSurface> surface = std::make_unique<MacSplashscreenSurface>(panel, view, scale);
     if (!(*surface).fonts_ready()) return result;
-    [panel orderFrontRegardless];
+    // Shown by its first present, with that frame drawn.
     result = std::move(surface);
     return result;
 }

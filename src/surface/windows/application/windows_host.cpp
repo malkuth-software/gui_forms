@@ -3,6 +3,8 @@
 #include "../../../host/offscreen_font_lookup.hpp"
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
+#include "windows_host_start.hpp"
+#include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../../../runtime/automation/automation_run.hpp"
@@ -1206,6 +1208,42 @@ void enable_best_dpi_awareness() noexcept {
     }
 }
 
+// dwmapi.dll's DwmSetWindowAttribute for the first show's cloak
+// (set_window_cloak), typed from its declaration (house style section 2).
+// Held in a function-local static, destroyed at exit with nothing to
+// release (rule 1, tools/check_exit_statics.py).
+using CloakAttributeFunction = decltype(&::DwmSetWindowAttribute);
+static_assert(std::is_trivially_destructible_v<CloakAttributeFunction>);
+
+CloakAttributeFunction load_cloak_attribute() noexcept {
+    HMODULE library = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (library == nullptr) return nullptr;
+    const CloakAttributeFunction function = load_function<CloakAttributeFunction>(library, "DwmSetWindowAttribute");
+    return function;
+}
+
+// Cloaks or uncloaks `window` (DWMWA_CLOAK). A cloaked window is shown
+// and takes messages, but DWM composes nothing of it: a first show is
+// cloaked until the WM_PAINT that puts the first frame on the window has
+// run, so no show displays an empty or unpainted frame (owner: paint first,
+// then display; first_frame_show.hpp). False where dwmapi.dll or DWM
+// refuses, and the show is then as before.
+bool set_window_cloak(HWND window, bool cloaked) noexcept {
+    static const CloakAttributeFunction set_attribute = load_cloak_attribute();
+    if (set_attribute == nullptr || window == nullptr) return false;
+    const BOOL value = cloaked ? TRUE : FALSE;
+    const bool accepted = SUCCEEDED(set_attribute(window, DWMWA_CLOAK, &value, sizeof(value)));
+    return accepted;
+}
+
+// Whether a show command leaves the window minimised: such a first show is
+// not cloaked, since no WM_PAINT follows it until the window is restored.
+bool minimizing_show(int command) noexcept {
+    const bool minimizing = command == SW_SHOWMINIMIZED || command == SW_MINIMIZE ||
+                            command == SW_SHOWMINNOACTIVE || command == SW_FORCEMINIMIZE;
+    return minimizing;
+}
+
 // Where the bundled faces come from: the embedded font pack, or in a development build
 // (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) the first of GUI_FORMS_FONT_DIR and the checkout's
 // assets/fonts that holds the required faces. None only when the pack does not open, which
@@ -2361,7 +2399,14 @@ public:
                                                  *this, command);
             // A handler in that frame may have closed the window.
             if (hwnd_ == nullptr || closed_) return;
+            // Shown cloaked: ShowWindow alone lets DWM compose the window
+            // before its first WM_PAINT (the staged frame's copy, or a paint
+            // when nothing was staged) has run; paint() uncloaks it after.
+            if (!minimizing_show(command)) first_show_cloaked_ = set_window_cloak(hwnd_, true);
+            first_paint_pending_ = true;
         }
+        // first-frame-show: the first frame is painted into the raster
+        // above and the window cloaked until its first WM_PAINT (paint()).
         ShowWindow(hwnd_, command);
     }
 
@@ -4229,7 +4274,26 @@ private:
             first_show_copy_pending_ = false;
             copied_first = copy_first_frame();
         }
-        if (!copied_first) paint_frame();
+        const bool first_paint = first_paint_pending_;
+        first_paint_pending_ = false;
+        const std::chrono::steady_clock::time_point painting = std::chrono::steady_clock::now();
+        const bool presented = copied_first || paint_frame();
+        // A first paint that presented nothing shows the window without a
+        // frame: an error, logged as on the other hosts (first_frame_show_log.hpp).
+        if (first_paint && !presented) {
+            gui_forms::FirstFrameShowStep failed{};
+            failed.show = true;
+            failed.cause = gui_forms::FirstFrameShowCause::deadline;
+            gui_forms::FirstFrameShowSnapshot snapshot{};
+            snapshot.last_wait = std::chrono::duration_cast<gui_forms::FrameInterval>(
+                std::chrono::steady_clock::now() - painting);
+            gui_forms::detail::log_first_frame_show("windows", failed, snapshot);
+        }
+        // The first frame is on the window: DWM may show it now.
+        if (first_show_cloaked_ && hwnd_ != nullptr) {
+            first_show_cloaked_ = false;
+            static_cast<void>(set_window_cloak(hwnd_, false));
+        }
         post_start_up();
     }
 
@@ -4398,7 +4462,9 @@ private:
         return true;
     }
 
-    void paint_frame() {
+    // Paints what is owed and presents it; returns whether a frame reached
+    // the window (paint() logs a first paint that presented nothing).
+    [[nodiscard]] bool paint_frame() {
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         const bool update_region_read = add_update_region_damage();
         PAINTSTRUCT paint_state{};
@@ -4407,9 +4473,9 @@ private:
         if (recovery_expose_pending_ ||
             (pending_damage_.empty() && raster_.matches_front(before))) {
             recovery_expose_pending_ = false;
-            static_cast<void>(raster_.present(dc, paint_state.rcPaint));
+            const bool front_presented = raster_.present(dc, paint_state.rcPaint);
             EndPaint(hwnd_, &paint_state);
-            return;
+            return front_presented;
         }
         const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
         // Windows exposes whole device pixels. Include its complete update
@@ -4480,9 +4546,10 @@ private:
         }
         // A paint that closed the window leaves nothing to present or
         // collect (A-gf-host-03-F8).
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr) return presented;
         present_invalidation_overlay();
         collect_damage();
+        return presented;
 #else
         // After a resize the raster is current outside the pending damage, so
         // the window's update region (what Windows invalidated) is copied
@@ -4496,14 +4563,14 @@ private:
             HDC copy_dc = BeginPaint(hwnd_, &copy_state);
             const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
             EndPaint(hwnd_, &copy_state);
-            if (copied) return;
+            if (copied) return true;
             // A copy that failed is painted: the whole client is owed.
             raster_holds_frame_ = false;
             RECT client{};
             GetClientRect(hwnd_, &client);
             pending_damage_.add(logical_rect(client));
             InvalidateRect(hwnd_, nullptr, FALSE);
-            return;
+            return false;
         }
         const bool update_region_read = expose_whole || add_update_region_damage();
         PAINTSTRUCT paint_state{};
@@ -4616,6 +4683,7 @@ private:
         }
         present_invalidation_overlay();
         collect_damage();
+        return presented;
 #endif
     }
 
@@ -5343,6 +5411,12 @@ private:
     // copy (paint_before_show, copy_first_frame).
     bool shown_once_{};
     bool first_show_copy_pending_{};
+    // The first show cloaked the window (set_window_cloak) and its first
+    // WM_PAINT has not run yet.
+    bool first_show_cloaked_{};
+    // The first show happened and its first WM_PAINT has not run (a failed
+    // first paint is logged, cloak or not).
+    bool first_paint_pending_{};
     // The start-up work that waits for the first frame (finish_start_up):
     // still to do, and posted (post_start_up).
     bool start_up_pending_{true};
@@ -5602,6 +5676,51 @@ void refresh_windows_capabilities() noexcept {
 
 } // namespace
 
+namespace {
+
+// Registers the host's window class in `instance`, or finds it registered;
+// false when Windows refuses it.
+bool register_host_window_class(HINSTANCE instance) noexcept {
+    WNDCLASSEXW native_class{};
+    native_class.cbSize = sizeof(native_class);
+    // No CS_HREDRAW or CS_VREDRAW: the window decides what a resize
+    // damages (Window::resize), and the system invalidates only what the
+    // resize exposed.
+    native_class.style = CS_DBLCLKS;
+    native_class.lpfnWndProc = window_procedure;
+    native_class.hInstance = instance;
+    native_class.hCursor = load_system_cursor(IDC_ARROW);
+    native_class.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    native_class.hbrBackground = nullptr;
+    native_class.lpszClassName = window_class_name;
+    const bool registered = RegisterClassExW(&native_class) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
+    return registered;
+}
+
+// Whether connect_windows_host holds a COM reference on its thread (the UI
+// thread), which release_windows_host gives back. Trivially destructible.
+std::atomic<bool>& host_start_holds_com() noexcept {
+    static std::atomic<bool> held{false};
+    return held;
+}
+
+} // namespace
+
+void connect_windows_host() noexcept {
+    // The run's own CoInitializeEx then finds the apartment made (S_FALSE)
+    // and gives back only its own reference.
+    if (!host_start_holds_com().load(std::memory_order_relaxed)) {
+        const HRESULT com_status = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (SUCCEEDED(com_status)) host_start_holds_com().store(true, std::memory_order_relaxed);
+    }
+    enable_best_dpi_awareness();
+    static_cast<void>(register_host_window_class(GetModuleHandleW(nullptr)));
+}
+
+void release_windows_host() noexcept {
+    if (host_start_holds_com().exchange(false, std::memory_order_relaxed)) CoUninitialize();
+}
+
 HostCapabilities windows_capabilities() {
     WindowsCapabilitiesCache& cache = windows_capabilities_cache();
     HostCapabilities capabilities{};
@@ -5638,19 +5757,7 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
     const HRESULT com_status = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     enable_best_dpi_awareness();
     HINSTANCE instance = GetModuleHandleW(nullptr);
-    WNDCLASSEXW native_class{};
-    native_class.cbSize = sizeof(native_class);
-    // No CS_HREDRAW or CS_VREDRAW: the window decides what a resize
-    // damages (Window::resize), and the system invalidates only what the
-    // resize exposed.
-    native_class.style = CS_DBLCLKS;
-    native_class.lpfnWndProc = window_procedure;
-    native_class.hInstance = instance;
-    native_class.hCursor = load_system_cursor(IDC_ARROW);
-    native_class.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
-    native_class.hbrBackground = nullptr;
-    native_class.lpszClassName = window_class_name;
-    if (RegisterClassExW(&native_class) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+    if (!register_host_window_class(instance)) {
         if (SUCCEEDED(com_status)) CoUninitialize();
         return 3;
     }
@@ -5835,20 +5942,7 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     const HRESULT com_status = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     enable_best_dpi_awareness();
     HINSTANCE instance = GetModuleHandleW(nullptr);
-    WNDCLASSEXW native_class{};
-    native_class.cbSize = sizeof(native_class);
-    // No CS_HREDRAW or CS_VREDRAW: the window decides what a resize
-    // damages (Window::resize), and the system invalidates only what the
-    // resize exposed.
-    native_class.style = CS_DBLCLKS;
-    native_class.lpfnWndProc = window_procedure;
-    native_class.hInstance = instance;
-    native_class.hCursor = load_system_cursor(IDC_ARROW);
-    native_class.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
-    native_class.hbrBackground = nullptr;
-    native_class.lpszClassName = window_class_name;
-    if (RegisterClassExW(&native_class) == 0 &&
-        GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+    if (!register_host_window_class(instance)) {
         if (SUCCEEDED(com_status)) CoUninitialize();
         return 3;
     }
