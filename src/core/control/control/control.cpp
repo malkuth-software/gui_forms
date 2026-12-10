@@ -1959,7 +1959,10 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
     // (Theme::resolve_font).
     const ResolvedFont resolved = product::part_font(*this, own);
     // A style write waiting for the settle keeps the answer from before it.
-    if (last_text_font_.settle_owed) return resolved;
+    // With none from before it (a theme set before the first ask), this
+    // answer stands: the settle compares the final state with what the
+    // reader was given.
+    if (last_text_font_.settle_owed && last_text_font_.answered) return resolved;
     last_text_font_.answered = true;
     last_text_font_.own = own;
     last_text_font_.resolved = resolved;

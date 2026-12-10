@@ -1470,7 +1470,9 @@ void TextBox::toggle_caret() {
     caret_painted_ = false;
     caret_visible_ = !caret_visible_;
     if (caret_damage_current()) {
-        invalidate(caret_damage_.rectangle);
+        // A caret outside the view repaints nothing; the next tick finds it
+        // unpainted and waits for a paint (above).
+        if (!caret_damage_.rectangle.empty()) invalidate(caret_damage_.rectangle);
     } else {
         invalidate(Dirty::paint);
     }
@@ -1488,8 +1490,9 @@ void TextBox::retain_caret_damage(const Rect line_bounds, const Rect clip) {
                       line_bounds.width + 2.0 * padding,
                       line_bounds.height + 2.0 * padding};
     const Rect clipped = Rect::intersection(padded, clip);
+    // Empty when the caret is outside the view: kept, so a blink there
+    // damages nothing.
     const Rect damage = Rect::intersection(clipped, client_rectangle());
-    if (damage.empty()) return;
     CaretDamage candidate{};
     candidate.rectangle = damage;
     candidate.bounds = local_bounds();

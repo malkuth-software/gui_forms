@@ -298,19 +298,37 @@ bool EnginePrimitive::accepts(const PrimitiveParameterBlock&, const PrimitiveTar
 
 bool EnginePrimitive::admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept {
     if (!target_in_range(target)) return false;
+    if (!accepts(parameters, target)) return false;
+    // The box that is baked: a part assembled from slices bakes only its
+    // reference (EnginePartTable::draw), whose own rasterize asks admits
+    // of the reference again; any other part is baked whole.
+    const PrimitiveDescriptor& described = descriptor();
+    const double scale = target.scale.value;
+    const Insets outsets = described.outsets;
+    const DeviceExtent extent{
+        gui_forms::detail::saturating_cast<std::uint32_t>(
+            std::ceil((target.logical_size.width + outsets.left + outsets.right) * scale)),
+        gui_forms::detail::saturating_cast<std::uint32_t>(
+            std::ceil((target.logical_size.height + outsets.top + outsets.bottom) * scale))};
+    Size baked = target.logical_size;
+    const PrimitiveSlicePlan plan = slice_plan(parameters, target, extent);
+    const bool sliced = plan.slices && (plan.across.outcome == SliceAxisOutcome::sliced ||
+                                        plan.down.outcome == SliceAxisOutcome::sliced);
+    if (sliced) {
+        PrimitiveTarget reference = target;
+        reference.logical_size = plan.reference_size;
+        if (!target_in_range(reference)) return false;
+        baked = plan.reference_size;
+    }
     // In range, each side is at most maximum_part_raster_side units at a
     // scale of at most maximum_device_scale, so the pixel count and its
     // product with a 32-bit cost fit 64 bits.
-    const PrimitiveCost& cost = descriptor().cost;
-    const double scale = target.scale.value;
-    const std::uint64_t width =
-        gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(target.logical_size.width * scale));
-    const std::uint64_t height =
-        gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(target.logical_size.height * scale));
+    const PrimitiveCost& cost = described.cost;
+    const std::uint64_t width = gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(baked.width * scale));
+    const std::uint64_t height = gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(baked.height * scale));
     const std::uint64_t operations = width * height * cost.per_device_pixel + cost.fixed;
-    if (operations > maximum_bake_operations) return false;
-    const bool accepted = accepts(parameters, target);
-    return accepted;
+    const bool bounded = operations <= maximum_bake_operations;
+    return bounded;
 }
 
 MaterialDither EnginePrimitive::affordable_dither(const PrimitiveParameterBlock&,

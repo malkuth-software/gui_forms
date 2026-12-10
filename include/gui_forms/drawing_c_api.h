@@ -135,7 +135,7 @@ typedef struct gd_string_view {
 
 typedef struct gd_color {
     uint32_t argb; /* 0xAARRGGBB */
-    uint32_t is_empty; /* 1 for the empty color (System.Drawing's Color.Empty), else 0 */
+    uint32_t is_empty; /* 1 for the empty color (.NET's Color.Empty), else 0 */
 } gd_color;
 
 typedef struct gd_point {
@@ -176,7 +176,7 @@ typedef struct gd_color_remap {
 } gd_color_remap;
 
 typedef struct gd_matrix {
-    double m11; /* row 1, column 1 of the 3 x 2 affine matrix (System.Drawing's Matrix) */
+    double m11; /* row 1, column 1 of the 3 x 2 affine matrix (.NET's Matrix) */
     double m12; /* row 1, column 2 */
     double m21; /* row 2, column 1 */
     double m22; /* row 2, column 2 */
@@ -556,9 +556,9 @@ typedef struct gd_api_v0 {
     /* Writes the object's gd_object_kind into kind. */
     gd_result (*object_kind)(gd_handle handle, uint32_t* kind);
 
-    /* A brush filling with one color (System.Drawing's SolidBrush). */
+    /* A brush filling with one color (.NET's SolidBrush). */
     gd_result (*solid_brush_create)(gd_color color, gd_handle* brush);
-    /* A pen of a color and a width in the recorder's units (System.Drawing's
+    /* A pen of a color and a width in the recorder's units (.NET's
        Pen). */
     gd_result (*pen_create)(gd_color color, double width, gd_handle* pen);
     /* Sets the pen's width in the recorder's units. */
@@ -571,12 +571,12 @@ typedef struct gd_api_v0 {
                                       const double* entries,
                                       uint64_t count);
     /* A font of a family, a size in unit (gd_font_unit), style bits
-       (gd_font_style) and a Windows charset kept with it (System.Drawing's
+       (gd_font_style) and a Windows charset kept with it (.NET's
        Font). */
     gd_result (*font_create)(gd_string_view family, double size,
                              uint32_t style, uint32_t unit,
                              uint32_t charset, gd_handle* font);
-    /* A string format with GD_STRING_FORMAT_* flags (System.Drawing's
+    /* A string format with GD_STRING_FORMAT_* flags (.NET's
        StringFormat). */
     gd_result (*string_format_create)(uint32_t flags, gd_handle* format);
     /* Sets the format's alignment across and down (gd_string_alignment),
@@ -588,7 +588,7 @@ typedef struct gd_api_v0 {
                                    uint32_t flags);
 
     /* An empty recorder: a list of drawing commands that recorder_execute or
-       recorder_paint_target draws later (the role of System.Drawing's
+       recorder_paint_target draws later (the role of .NET's
        Graphics). */
     gd_result (*recorder_create)(gd_handle* recorder);
     /* Saves the state in force (transform, clip, quality) and writes a token
@@ -677,7 +677,7 @@ typedef struct gd_api_v0 {
                                         uint32_t pixel_format,
                                         uint64_t generation,
                                         gd_handle* image);
-    /* Image attributes with no adjustment (System.Drawing's
+    /* Image attributes with no adjustment (.NET's
        ImageAttributes). */
     gd_result (*image_attributes_create)(gd_handle* attributes);
     /* Sets a 5 x 5 color matrix; count must be 25. */
@@ -774,11 +774,11 @@ typedef struct gd_api_v0 {
     /* Removes the color remap table. */
     gd_result (*image_attributes_reset_remap_table)(gd_handle attributes);
     /* A brush filling with a hatch style (gd_hatch_style) in foreground over
-       background (System.Drawing's HatchBrush). */
+       background (.NET's HatchBrush). */
     gd_result (*hatch_brush_create)(uint32_t style, gd_color foreground,
                                     gd_color background, gd_handle* brush);
     /* A linear gradient from first to second across bounds at angle degrees,
-       wrapped by wrap_mode (System.Drawing's LinearGradientBrush). */
+       wrapped by wrap_mode (.NET's LinearGradientBrush). */
     gd_result (*linear_gradient_brush_create)(gd_rect bounds, gd_color first,
                                               gd_color second, double angle,
                                               uint32_t wrap_mode,
@@ -798,7 +798,7 @@ typedef struct gd_api_v0 {
     gd_result (*linear_gradient_set_wrap_mode)(gd_handle brush,
                                                uint32_t wrap_mode);
     /* A gradient filling the polygon through count points, wrapped by
-       wrap_mode (System.Drawing's PathGradientBrush). */
+       wrap_mode (.NET's PathGradientBrush). */
     gd_result (*path_gradient_brush_create)(const gd_point* points,
                                             uint64_t count,
                                             uint32_t wrap_mode,
@@ -816,7 +816,7 @@ typedef struct gd_api_v0 {
                                                  const gd_color* colors,
                                                  const double* positions,
                                                  uint64_t count);
-    /* A region of one rectangle (System.Drawing's Region). */
+    /* A region of one rectangle (.NET's Region). */
     gd_result (*region_create_rectangle)(gd_rect rectangle, gd_handle* region);
     /* A region of the area path encloses. */
     gd_result (*region_create_path)(gd_handle path, gd_handle* region);

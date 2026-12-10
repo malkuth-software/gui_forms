@@ -5200,6 +5200,13 @@ void SurfaceRoot::acknowledge_paint_wake_if_damage_drained() noexcept {
 }
 
 void SurfaceRoot::touch_paint() noexcept {
+    // A routine's touch while the engines describe is owed to the next
+    // frame: the revision before the first such touch is the one this
+    // frame renders.
+    if (describing_now() && !in_paint_pass() && !frame_.routine_touched) {
+        frame_.routine_touched = true;
+        frame_.routine_touch_revision = frame_.content_revision;
+    }
     ++frame_.content_revision;
     if (ambient_wake_depth_ == 0U) ++settling_revision_;
     if (in_paint_pass()) frame_.dirty_after_render = true;
@@ -5212,6 +5219,14 @@ PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
             ? PaintLeaseState::rendering_dirty
             : PaintLeaseState::rendering;
         return rendering;
+    }
+    // The routines run while the engines describe, inside the window's
+    // paint frame (E-3): rendering, dirty once a routine has touched paint.
+    if (describing_now()) {
+        const PaintLeaseState describing = frame_.routine_touched
+            ? PaintLeaseState::rendering_dirty
+            : PaintLeaseState::rendering;
+        return describing;
     }
     const bool owed = paint_pending();
     if (owed && occluded_) return PaintLeaseState::occluded_dirty;
@@ -7096,6 +7111,8 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
 }
 
 void SurfaceRoot::advance_frame_bits() {
+    // A routine's touch in the last frame's describe is this frame's work.
+    frame_.routine_touched = false;
     // The rectangles a routine asked to be painted while the engines
     // described (paint_rectangles) are this frame's damage now.
     // Drained (audit H1's class): a rectangle stays listed until placed.

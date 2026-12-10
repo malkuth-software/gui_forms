@@ -501,11 +501,13 @@ public:
     // target in range and parameters that match the declarations.
     [[nodiscard]] virtual bool accepts(const PrimitiveParameterBlock& parameters,
                                        const PrimitiveTarget& target) const noexcept;
-    // Whether a bake of this target stays within maximum_bake_operations
-    // by the descriptor's declared cost, and the primitive accepts it: what
-    // the engine asks before it allocates a part's raster, and rasterize
-    // asks again. Every primitive is bounded, not only those that say so
-    // in accepts (audit M34).
+    // Whether the primitive accepts this target and its bake stays within
+    // maximum_bake_operations by the descriptor's declared cost: what the
+    // engine asks before it allocates a part's raster, and rasterize asks
+    // again. The bake weighed is the slice reference's where slice_plan
+    // slices an axis (the part is assembled from that bake alone), else
+    // the whole part's. Every primitive is bounded, not only those that
+    // say so in accepts (audit M34).
     [[nodiscard]] bool admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept;
 
     // The strongest dither, no stronger than the lent material's own

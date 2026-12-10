@@ -2,7 +2,7 @@
 
 // The host's start at Application::create (owner, 2026-12-06, the launch
 // study's win 3: work/launch-host-time/STUDY.md). The host's own start-up
-// (macOS: NSApplication, its menu and a first window made ahead; Windows:
+// (macOS: the application object, its menu and a first window made ahead; Windows:
 // COM, DPI awareness and the window class; Linux: the X display connection)
 // waits mostly on other processes (the window server, the preference and
 // launch services). Made at create, it overlaps the program's own start:

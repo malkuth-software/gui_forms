@@ -790,14 +790,17 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
 
     frame_.paint_checkpoints.clear();
 
-    const std::uint64_t lease_revision = frame_.content_revision;
+    // A routine's touch while the frame was described is owed to the next
+    // frame: this lease renders the revision before it, and starts dirty.
+    const std::uint64_t lease_revision =
+        frame_.routine_touched ? frame_.routine_touch_revision : frame_.content_revision;
     const std::uint64_t lease_epoch = frame_.surface_epoch;
     const std::uint64_t generation_before = Access::display_generation(surface_);
     ++frame_.paint_leases_started;
     Access::lease_settling_revision(surface_) = Access::settling_revision(surface_);
     // The pass begins, recording its checkpoints (audit C1).
     frame_.paint_phase = detail::paint_phase_begun(frame_.paint_phase, detail::PaintPhase::painting);
-    frame_.dirty_after_render = false;
+    frame_.dirty_after_render = frame_.routine_touched;
     // Presenting ends where the pass ends (and in abandon_paint); this
     // guard ends it on any other exit (set by the handover below).
     class PresentingEnd final {

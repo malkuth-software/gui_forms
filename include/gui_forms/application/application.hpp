@@ -406,7 +406,7 @@ public:
     // core fonts' decode to the shared pool (the bundled font pack's eager
     // groups, where the application library knows the host's fonts; run
     // waits for it before the host's windows), connects to the host
-    // (config.connect_host: macOS's NSApplication, its menu and a first
+    // (config.connect_host: macOS's application object, its menu and a first
     // window made ahead and hidden; Windows' COM, DPI awareness and window
     // class; Linux's X display), then compiles its theme (the base, then
     // the packages) into fresh resources, so the decode and the host's

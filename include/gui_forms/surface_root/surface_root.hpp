@@ -966,6 +966,14 @@ struct GUI_FORMS_API FrameState final {
     std::uint64_t presentation_receipts_accepted{};
     std::uint64_t presentation_receipts_rejected{};
     bool dirty_after_render{};
+    // A routine touched paint while the engines described this frame
+    // (touch_paint): its mark is owed to the next frame (describe_next), so
+    // the paint pass that follows renders the revision before that touch,
+    // routine_touch_revision, and starts dirty. Cleared when the frame's
+    // bits advance (advance_frame_bits), where those marks become the
+    // frame's own.
+    bool routine_touched{};
+    std::uint64_t routine_touch_revision{};
     // The resolution writing scope (settle-time resolutions): above zero
     // while a frame sequence runs on the root (paint, take_damage, a
     // capture). With the root's settle and layout flush (its settling and
