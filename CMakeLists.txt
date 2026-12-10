@@ -1102,7 +1102,10 @@ if(GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND)
     target_compile_definitions(gui_forms_core PRIVATE GUI_FORMS_FALLBACK_FONTS_ON_DEMAND=1)
 endif()
 # Every bake, for a program that declares no fixed set (above).
-target_link_libraries(gui_forms_core PUBLIC $<BUILD_INTERFACE:gui_forms_theme_bakes_all>)
+# Installed too: a program built on the installed Core or module targets
+# (not the Application package, whose dependency archive carries it) takes
+# program_theme_bakes from it unless it defines its own.
+target_link_libraries(gui_forms_core PUBLIC gui_forms_theme_bakes_all)
 if(WIN32)
     target_compile_definitions(gui_forms_core PUBLIC _WIN32_WINNT=0x0A00 WINVER=0x0A00)
     if(MINGW)
@@ -1863,7 +1866,7 @@ install(FILES $<TARGET_FILE:stx_skia::swizzle> DESTINATION ${CMAKE_INSTALL_LIBDI
 # them), privately in the same way: installed beside it and imported by GUIFormsConfig.
 install(FILES $<TARGET_FILE:stx_skia::blit> DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(TARGETS gui_forms_threading gui_forms_memory gui_forms_core gui_forms_controls gui_drawing_core
-        gui_forms_plot_primitives
+        gui_forms_plot_primitives gui_forms_theme_bakes_all
         EXPORT GUIFormsTargets
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}

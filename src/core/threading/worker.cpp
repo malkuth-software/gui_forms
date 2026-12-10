@@ -35,6 +35,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -167,20 +168,38 @@ enum SharedPhase : std::uint32_t {
     shared_held = 5U,    // busy with an open begin_shared batch: callers run inline
 };
 
+// The pool lives in `bytes` from make_shared to its close (release_shared
+// or shut_down after a shutdown), built and ended by the one caller whose
+// exchange on `phase` holds it; every other access is by a holder too.
+// Trivially destructible, so the constant-initialized static below runs no
+// code at exit and the workers are never joined there.
 struct SharedPool final {
     std::atomic<std::uint32_t> phase{shared_unmade};
-    stxlib::AtomicPool pool{};
+    alignas(stxlib::AtomicPool) std::byte bytes[sizeof(stxlib::AtomicPool)]{};
+    stxlib::AtomicPool* made{nullptr};
+
+    [[nodiscard]] stxlib::AtomicPool& pool() noexcept { return *made; }
+    void make(stxlib::AtomicPool&& created) noexcept {
+        made = ::new (static_cast<void*>(bytes)) stxlib::AtomicPool(static_cast<stxlib::AtomicPool&&>(created));
+    }
+    void close() noexcept {
+        if (made == nullptr) return;
+        made->~AtomicPool();
+        made = nullptr;
+    }
 };
+static_assert(std::is_trivially_destructible_v<SharedPool>);
 
 // Never destroyed (exit releases nothing): a process that wants its workers
 // joined calls shutdown_shared; at exit, idle workers end with the process.
-// Made in static storage, so the first call allocates nothing and cannot
-// throw (SharedPool's construction is noexcept).
+// Constant-initialized, so no thread builds it on a first call and no
+// initialization guard exists: a guarded local static's guard is
+// libc++abi's, linked statically, and its release is invisible to
+// ThreadSanitizer, which then reported the first calls of two threads as a
+// race.
 SharedPool& shared_pool() noexcept {
-    static_assert(__is_nothrow_constructible(SharedPool), "the shared pool is made without throwing");
-    alignas(SharedPool) static unsigned char storage[sizeof(SharedPool)];
-    static SharedPool* const shared = ::new (static_cast<void*>(storage)) SharedPool();
-    return *shared;
+    static constinit SharedPool shared{};
+    return shared;
 }
 
 // Whether this thread is running a task of a shared batch (a worker, or a
@@ -228,7 +247,7 @@ void release_shared(SharedPool& shared) noexcept {
         }
     }
     // shared_closing: only this thread touches the pool now.
-    shared.pool = stxlib::AtomicPool{};
+    shared.close();
     shared.phase.store(shared_closed, std::memory_order_release);
     shared.phase.notify_all();
 }
@@ -244,7 +263,7 @@ bool make_shared(SharedPool& shared) noexcept {
     if (threads >= 2U) {
         stxlib::OperationResult<stxlib::AtomicPool> created = stxlib::AtomicPool::create(threads);
         if (!created.failed()) {
-            shared.pool = static_cast<stxlib::OperationResult<stxlib::AtomicPool>&&>(created).take_value();
+            shared.make(static_cast<stxlib::OperationResult<stxlib::AtomicPool>&&>(created).take_value());
             return true;
         }
     }
@@ -272,7 +291,7 @@ void shut_down(SharedPool& shared) noexcept {
                                                 std::memory_order_acquire)) {
             continue;
         }
-        if (taken == shared_idle) shared.pool = stxlib::AtomicPool{};
+        if (taken == shared_idle) shared.close();
         shared.phase.store(shared_closed, std::memory_order_release);
         shared.phase.notify_all();
         return;
@@ -327,9 +346,9 @@ bool run_claimed(SharedPool& shared, const std::span<const AtomicTask> tasks) no
         // level's few slots, a bake group's tiles); wait ends it. A refused
         // begin ran nothing; a refused wait would leave tasks unaccounted
         // for, and cannot happen to the thread that began the batch.
-        result = shared.pool.begin(batch);
+        result = shared.pool().begin(batch);
         if (!result.failed()) {
-            const stxlib::OperationStatus waited = shared.pool.wait();
+            const stxlib::OperationStatus waited = shared.pool().wait();
             // STXlib's fail-fast, not GUI.Forms': GUIForms::Threading links no
             // GUI.Forms core library.
             stxlib::check_or_fail_fast(waited);
@@ -363,7 +382,7 @@ thread_local SharedBatch::State* owner_open_batch = nullptr;
 void finish_open_batch(SharedBatch::State& batch) noexcept {
     if (!batch.open) return;
     SharedPool& shared = shared_pool();
-    const stxlib::OperationStatus waited = shared.pool.wait();
+    const stxlib::OperationStatus waited = shared.pool().wait();
     // STXlib's fail-fast, not GUI.Forms': GUIForms::Threading links no
     // GUI.Forms core library. A refused wait means a wait on another
     // thread than the batch's, which finish's contract rules out.
@@ -445,7 +464,7 @@ SharedBatch AtomicThreadPool::begin_shared(const std::span<const AtomicTask> tas
     }
     const stxlib::View<stxlib::PoolTask> published((*batch).slots.data(),
                                                    static_cast<stxlib::usize>((*batch).slots.size()));
-    const stxlib::OperationStatus begun = shared.pool.begin(published);
+    const stxlib::OperationStatus begun = shared.pool().begin(published);
     if (begun.failed()) {
         // A refused begin ran nothing.
         release_shared(shared);

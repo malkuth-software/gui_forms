@@ -616,7 +616,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                     const Rect beneath = Rect::intersection(overlays[index], changed);
                     if (beneath.empty()) continue;
                     std::optional<Rect> opaque{};
-                    if (index >= first_above) {
+                    // Only the covers drawn above have a control: the clip a
+                    // content effect appends after them (grouped) has none.
+                    if (index >= first_above && index - first_above < above_index.size()) {
                         const std::size_t cover = above_index[index - first_above];
                         if (cover < registration.above_controls.size()) {
                             if (const Control::Ptr above = registration.above_controls[cover].lock()) {
