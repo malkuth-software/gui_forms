@@ -1865,7 +1865,8 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
         return kept_oriented_coverage(glyphs, input);
     }
     if (!glyphs.retained) return FrameTextState::not_kept;
-    if (!(input.map_a > 0.0) || input.map_a != input.map_d || !std::isfinite(input.map_e) ||
+    if (!(input.map_a > 0.0) || input.map_a != input.map_d || input.map_b != 0.0 || input.map_c != 0.0 ||
+        !std::isfinite(input.map_e) ||
         !std::isfinite(input.map_f)) {
         return FrameTextState::map;
     }

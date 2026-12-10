@@ -73,7 +73,8 @@ enum class FrameTextState : std::uint8_t {
     not_kept,
     prepared,
     turned,
-    // A map that does not scale both axes alike and up, or not finite.
+    // A map that does not scale both axes alike and up, rotates or skews,
+    // or is not finite.
     map,
     // The cache holds no shaping, the engine that made it is gone, or it
     // holds other text or another font.

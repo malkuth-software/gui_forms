@@ -1090,7 +1090,7 @@ std::uint64_t Settings::show_conflict_notice(Window& window, const Control::Ptr&
     content.severity = NoticeSeverity::warning;
     content.closable = true;
     const std::shared_ptr<Toast> toast =
-        make_control<Toast>(StableId(std::string("gui_forms.settings.conflict_notice")), std::move(content));
+        make_control<Toast>(StableId(std::string("gui-forms.settings.conflict-notice")), std::move(content));
     on((*toast).action_invoked(), *follower, &detail::SettingsFollower::on_use_mine);
     (*state_).notice = std::move(follower);
     const std::uint64_t result = window.show_toast(owner, toast, std::chrono::milliseconds(0));

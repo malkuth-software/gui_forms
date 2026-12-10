@@ -270,7 +270,8 @@ bool read_language_index(const std::string& folder, std::vector<AvailableLanguag
     const detail::theme_files::FileOutcome outcome =
         detail::theme_files::read_file(detail::theme_files::join_path(folder, "languages.index"), 64U * 1024U, text);
     if (outcome != detail::theme_files::FileOutcome::done) return false;
-    const std::string_view built_in = languages.empty() ? std::string_view{} : std::string_view(languages[0].tag);
+    // A copy: the list grows below, and a view of its first tag would dangle.
+    const std::string built_in = languages.empty() ? std::string{} : languages[0].tag;
     std::size_t start = 0U;
     while (start < text.size() && languages.size() < maximum) {
         const std::size_t end = std::min(text.find('\n', start), text.size());

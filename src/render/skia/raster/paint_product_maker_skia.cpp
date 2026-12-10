@@ -2,6 +2,7 @@
 
 #include "skia_paint_path.hpp"
 
+#include "../../../core/damage/device_damage/device_damage.hpp"
 #include "../../frame/frame_shadow.hpp"
 
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
@@ -35,7 +36,7 @@
 // The Skia adapter's product maker (paint_product_maker_skia.hpp), on
 // stx_skia's generators (stx branch claude/stx-draw-kernels,
 // stx_skia/generator_kernels.hpp, namespace stx_skia::kernels):
-// rrect_coverage, drrect_coverage, stroke_rrect_coverage, line_coverage,
+// rrect_coverage, drrect_coverage, line_coverage,
 // path_coverage, stroke_coverage with PreparedStrokeOutline,
 // gradient_pixels with PreparedRamp and apply_coverage; a shadow's coverage
 // on stx_skia's shadow kernels (stx_skia/shadow_kernels.hpp), its shapes as
@@ -122,6 +123,107 @@ struct SkiaProductScratch final : public detail::PaintProductScratch {
     return result;
 }
 
+[[nodiscard]] Rect outset_rect(const Rect rect, const double amount) noexcept {
+    const Rect result{rect.x - amount, rect.y - amount, rect.width + amount * 2.0, rect.height + amount * 2.0};
+    return result;
+}
+
+// An own rectangle's device edges under the keeper's map, each snapped to a
+// whole device pixel, halves upward, then sorted (SkiaRaster's
+// snapped_device_rect). The map's translation is the landing's phase, so
+// the edges snap as they do where the product lands.
+[[nodiscard]] SkRect snapped_device_rect(const kernels::DeviceMap& map, const Rect rect) noexcept {
+    const double scale_x = static_cast<double>(map.scale_x);
+    const double scale_y = static_cast<double>(map.scale_y);
+    const double translate_x = static_cast<double>(map.translate_x);
+    const double translate_y = static_cast<double>(map.translate_y);
+    const double left = detail::snap_device_edge(rect.x * scale_x + translate_x);
+    const double top = detail::snap_device_edge(rect.y * scale_y + translate_y);
+    const double right = detail::snap_device_edge((rect.x + rect.width) * scale_x + translate_x);
+    const double bottom = detail::snap_device_edge((rect.y + rect.height) * scale_y + translate_y);
+    SkRect device = SkRect::MakeLTRB(static_cast<SkScalar>(left), static_cast<SkScalar>(top),
+                                     static_cast<SkScalar>(right), static_cast<SkScalar>(bottom));
+    device.sort();
+    return device;
+}
+
+// An own radius in device pixels along each axis, at most half the device
+// box it rounds (SkiaRaster's device_radii).
+[[nodiscard]] SkVector device_radius(const kernels::DeviceMap& map, const double radius,
+                                     const SkRect& device) noexcept {
+    const double across = std::fabs(static_cast<double>(map.scale_x)) * radius;
+    const double down = std::fabs(static_cast<double>(map.scale_y)) * radius;
+    const double half_width = static_cast<double>(device.width()) * 0.5;
+    const double half_height = static_cast<double>(device.height()) * 0.5;
+    const SkVector radii = SkVector::Make(static_cast<SkScalar>(std::clamp(across, 0.0, half_width)),
+                                          static_cast<SkScalar>(std::clamp(down, 0.0, half_height)));
+    return radii;
+}
+
+[[nodiscard]] std::array<double, 4> corner_array(const PaintCornerRadii radii) noexcept {
+    const std::array<double, 4> corners{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
+    return corners;
+}
+
+// A rectangle or rounded rectangle filled as the painter fills it
+// (fill_rect, fill_rounded_rect_corners; Generate's rect and rounded fill
+// kernels): its bounds snapped to whole device pixels, each corner held to
+// half the shorter side, a rectangle hard-edged, corners antialiased. In
+// device pixels of the keeper's placement, under the identity.
+[[nodiscard]] SkRRect snapped_fill(const kernels::DeviceMap& map, const Rect rect, const PaintCornerRadii radii) {
+    const SkRect device = snapped_device_rect(map, rect);
+    const double limit = std::max(0.0, std::min(rect.width, rect.height) * 0.5);
+    const std::array<double, 4> written = corner_array(radii);
+    std::array<SkVector, 4> corners{};
+    for (std::size_t index = 0U; index < corners.size(); ++index) {
+        corners[index] = device_radius(map, std::clamp(written[index], 0.0, limit), device);
+    }
+    SkRRect shape{};
+    shape.setRectRadii(device, corners.data());
+    return shape;
+}
+
+// A rectangle or rounded rectangle stroked as the painter strokes it
+// (stroke_rect, stroke_rounded_rect_corners; Generate's stroke kernels):
+// the ring between the snapped outer bounds (a rounded corner grown by half
+// the width, a square one kept square) and the snapped inner bounds (each
+// corner shrunk by half the width), antialiased; where the inner bounds are
+// empty, the outer shape.
+class SnappedRingStroke final {
+public:
+    SnappedRingStroke(const kernels::DeviceMap& map, const Rect rect, const PaintCornerRadii radii, const double width,
+                      const SkIRect& area) noexcept
+        : area_(area) {
+        const double half = width * 0.5;
+        const SkRect outer = snapped_device_rect(map, outset_rect(rect, half));
+        const SkRect inner = snapped_device_rect(map, outset_rect(rect, -half));
+        const double limit = std::max(0.0, std::min(rect.width, rect.height) * 0.5);
+        const std::array<double, 4> written = corner_array(radii);
+        std::array<SkVector, 4> outer_corners{};
+        std::array<SkVector, 4> inner_corners{};
+        for (std::size_t index = 0U; index < outer_corners.size(); ++index) {
+            const double bounded = std::clamp(written[index], 0.0, limit);
+            const double outside = bounded > 0.0 ? bounded + half : 0.0;
+            outer_corners[index] = device_radius(map, outside, outer);
+            inner_corners[index] = device_radius(map, std::max(0.0, bounded - half), inner);
+        }
+        outer_.setRectRadii(outer, outer_corners.data());
+        ringed_ = !inner.isEmpty();
+        if (ringed_) inner_.setRectRadii(inner, inner_corners.data());
+    }
+    kernels::GeneratorStatus operator()(kernels::CoverageScratch& scratch) const {
+        const kernels::DeviceMap identity = kernels::identity_map();
+        if (!ringed_) return kernels::rrect_coverage(identity, outer_, kernels::Edges::antialiased, area_, scratch);
+        return kernels::drrect_coverage(identity, outer_, inner_, area_, scratch);
+    }
+
+private:
+    SkRRect outer_{};
+    SkRRect inner_{};
+    bool ringed_{};
+    SkIRect area_;
+};
+
 [[nodiscard]] SkPathFillType fill_type_of(const PolygonFillRule rule) noexcept {
     return rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
 }
@@ -201,15 +303,17 @@ void copy_generated(const GeneratedArea& generated, const detail::PaintDeviceBox
 // arguments (borrowed ones outlive the call that uses them).
 class RRectFill final {
 public:
-    RRectFill(const kernels::DeviceMap& map, const SkRRect& rrect, const SkIRect& area) noexcept
-        : map_(map), rrect_(rrect), area_(area) {}
+    RRectFill(const kernels::DeviceMap& map, const SkRRect& rrect, const kernels::Edges edges,
+              const SkIRect& area) noexcept
+        : map_(map), rrect_(rrect), edges_(edges), area_(area) {}
     kernels::GeneratorStatus operator()(kernels::CoverageScratch& scratch) const {
-        return kernels::rrect_coverage(map_, rrect_, kernels::Edges::antialiased, area_, scratch);
+        return kernels::rrect_coverage(map_, rrect_, edges_, area_, scratch);
     }
 
 private:
     kernels::DeviceMap map_;
     SkRRect rrect_;
+    kernels::Edges edges_;
     SkIRect area_;
 };
 
@@ -224,21 +328,6 @@ public:
 private:
     kernels::DeviceMap map_;
     const SkPath& path_;
-    SkIRect area_;
-};
-
-class RRectStroke final {
-public:
-    RRectStroke(const kernels::DeviceMap& map, const SkRRect& rrect, const float width, const SkIRect& area) noexcept
-        : map_(map), rrect_(rrect), width_(width), area_(area) {}
-    kernels::GeneratorStatus operator()(kernels::CoverageScratch& scratch) const {
-        return kernels::stroke_rrect_coverage(map_, rrect_, width_, area_, scratch);
-    }
-
-private:
-    kernels::DeviceMap map_;
-    SkRRect rrect_;
-    float width_;
     SkIRect area_;
 };
 
@@ -296,9 +385,11 @@ template <typename Generator>
     switch (geometry.outline) {
     case detail::PaintOutline::rect:
     case detail::PaintOutline::rounded_rect: {
-        const PaintCornerRadii radii =
-            geometry.outline == detail::PaintOutline::rounded_rect ? geometry.radii : PaintCornerRadii{};
-        const RRectFill fill(map, sk_rrect(geometry.rect, radii), area);
+        if (geometry.rect.empty() || !geometry.rect.finite()) return kernels::GeneratorStatus::nothing;
+        const bool rounded = geometry.outline == detail::PaintOutline::rounded_rect;
+        const PaintCornerRadii radii = rounded ? geometry.radii : PaintCornerRadii{};
+        const kernels::Edges edges = rounded ? kernels::Edges::antialiased : kernels::Edges::hard;
+        const RRectFill fill(kernels::identity_map(), snapped_fill(map, geometry.rect, radii), edges, area);
         return generate_reserved(scratch, area, 0U, fill);
     }
     case detail::PaintOutline::path: {
@@ -364,10 +455,11 @@ public:
                                       cap_of(style.cap), *area);
                 status = generate_reserved(work.coverage, *area, 0U, line);
             } else if (plain && style.join == StrokeJoin::miter && geometry.outline != detail::PaintOutline::path) {
-                // stroke_rrect_coverage strokes with the default miter join.
+                // The ring's square corners are the miter join's.
+                if (geometry.rect.empty() || !geometry.rect.finite() || !(style.width > 0.0)) return true;
                 const PaintCornerRadii radii =
                     geometry.outline == detail::PaintOutline::rounded_rect ? geometry.radii : PaintCornerRadii{};
-                const RRectStroke ring(*device, sk_rrect(geometry.rect, radii), width, *area);
+                const SnappedRingStroke ring(*device, geometry.rect, radii, style.width, *area);
                 status = generate_reserved(work.coverage, *area, 0U, ring);
             } else {
                 // The general stroker: joins, caps and dashes; a path's trim

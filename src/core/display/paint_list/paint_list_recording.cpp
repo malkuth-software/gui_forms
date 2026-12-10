@@ -965,13 +965,15 @@ private:
     }
 
     // Text as glyphs, turned or rotated included. Kept text (a level run
-    // with its renderer cache, outside any transform group) carries the
-    // cache, whose coverage Generate's glyph kernel blends.
+    // with its renderer cache, under a map that scales both axes alike with
+    // no rotation or skew) carries the cache, whose coverage Generate's
+    // glyph kernel blends.
     bool map_text(const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
         if (!reach_or_clip(command, state, bounds)) return drop_call();
+        const bool uniform = state.map.axis_aligned() && state.map.a > 0.0 && state.map.a == state.map.d;
         const bool kept = command.retained_cache != nullptr && command.text_degrees == 0.0 &&
-                          command.text_orientation == TextOrientation::horizontal && !state.transformed;
+                          command.text_orientation == TextOrientation::horizontal && uniform;
         GlyphsPayload glyphs{};
         glyphs.origin = command.first;
         glyphs.rect = bounds;
