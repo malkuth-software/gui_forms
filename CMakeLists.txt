@@ -2530,6 +2530,11 @@ if(GUI_FORMS_MCP)
         target_compile_definitions(gui_forms_automation PRIVATE GUI_FORMS_MCP_BUILT=1)
         target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_MCP_BUILT=1)
         gui_forms_application_add_archives(gui_forms_application gui_forms_automation)
+        # A help launch (--mcp-help, --mcp) opens the windows on the headless
+        # host before any native host starts (Application::run), so the
+        # automation's Application library carries it, for programs and the
+        # C ABI library alike.
+        gui_forms_application_add_archives(gui_forms_application gui_forms_host_headless)
         foreach(_gf_host IN ITEMS gui_forms_host_macos gui_forms_host_linux gui_forms_host_windows)
             if(TARGET ${_gf_host})
                 target_link_libraries(${_gf_host} PRIVATE gui_forms_automation)
