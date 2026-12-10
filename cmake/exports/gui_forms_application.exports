@@ -219,6 +219,7 @@ __ZGVZN9gui_forms11LocaleLayer*
 __ZGVZN9gui_forms11MarkdownRgb*
 __ZGVZN9gui_forms11MarkerStyle*
 __ZGVZN9gui_forms11MaskCulture*
+__ZGVZN9gui_forms11MessageName*
 __ZGVZN9gui_forms11MetricsView*
 __ZGVZN9gui_forms11MotionClock*
 __ZGVZN9gui_forms11MotionCurve*
@@ -541,6 +542,7 @@ __ZGVZN9gui_forms14MaterialBlocks*
 __ZGVZN9gui_forms14MaterialBorder*
 __ZGVZN9gui_forms14MaterialShadow*
 __ZGVZN9gui_forms14MediaCondition*
+__ZGVZN9gui_forms14MessageCatalog*
 __ZGVZN9gui_forms14MouseEventArgs*
 __ZGVZN9gui_forms14NavigationPane*
 __ZGVZN9gui_forms14ObjectColumnId*
@@ -548,6 +550,7 @@ __ZGVZN9gui_forms14ObjectViewItem*
 __ZGVZN9gui_forms14OpenFileDialog*
 __ZGVZN9gui_forms14OverflowRecord*
 __ZGVZN9gui_forms14OverlayOptions*
+__ZGVZN9gui_forms14PageFileAnswer*
 __ZGVZN9gui_forms14PageInvocation*
 __ZGVZN9gui_forms14PageItemWidths*
 __ZGVZN9gui_forms14PagePinRequest*
@@ -670,6 +673,7 @@ __ZGVZN9gui_forms15LayoutAuthority*
 __ZGVZN9gui_forms15LocaleRejection*
 __ZGVZN9gui_forms15MaterialKeyline*
 __ZGVZN9gui_forms15MaterialOverlay*
+__ZGVZN9gui_forms15MessageArgument*
 __ZGVZN9gui_forms15MetricsSnapshot*
 __ZGVZN9gui_forms15NodeEditRequest*
 __ZGVZN9gui_forms15NodeGraphEdited*
@@ -736,6 +740,7 @@ __ZGVZN9gui_forms16BindingNavigator*
 __ZGVZN9gui_forms16BindingPredicate*
 __ZGVZN9gui_forms16BlendHeatMapView*
 __ZGVZN9gui_forms16BlendStudyPlanes*
+__ZGVZN9gui_forms16BundledFaceBytes*
 __ZGVZN9gui_forms16CachedPartRaster*
 __ZGVZN9gui_forms16CheckedComboItem*
 __ZGVZN9gui_forms16ColorValueEditor*
@@ -808,6 +813,7 @@ __ZGVZN9gui_forms16MasterDetailView*
 __ZGVZN9gui_forms16MaterialClipPath*
 __ZGVZN9gui_forms16MessageBoxClosed*
 __ZGVZN9gui_forms16MessageBoxResult*
+__ZGVZN9gui_forms16MessageRejection*
 __ZGVZN9gui_forms16MotionTimeSource*
 __ZGVZN9gui_forms16NativePopupToken*
 __ZGVZN9gui_forms16PageCloseRequest*
@@ -867,6 +873,7 @@ __ZGVZN9gui_forms17AppFontValidation*
 __ZGVZN9gui_forms17ApplicationConfig*
 __ZGVZN9gui_forms17ApplicationResult*
 __ZGVZN9gui_forms17ApplicationWindow*
+__ZGVZN9gui_forms17AvailableLanguage*
 __ZGVZN9gui_forms17BackdropOperation*
 __ZGVZN9gui_forms17BackstageItemSpec*
 __ZGVZN9gui_forms17BasicControlStyle*
@@ -1359,6 +1366,7 @@ __ZGVZN9gui_forms21ItemSystemDeclaration*
 __ZGVZN9gui_forms21ListViewInsertionMark*
 __ZGVZN9gui_forms21LiveSurfaceWriteLease*
 __ZGVZN9gui_forms21MaterialImagePosition*
+__ZGVZN9gui_forms21MessagePackReadResult*
 __ZGVZN9gui_forms21NavigationPaneRestore*
 __ZGVZN9gui_forms21ObjectSelectionChange*
 __ZGVZN9gui_forms21OwnerDecorationRecipe*
@@ -1788,6 +1796,7 @@ __ZGVZN9gui_forms7HeldKey*
 __ZGVZN9gui_forms7ImageId*
 __ZGVZN9gui_forms7LcdPane*
 __ZGVZN9gui_forms7ListBox*
+__ZGVZN9gui_forms7Message*
 __ZGVZN9gui_forms7Metrics*
 __ZGVZN9gui_forms7PageSet*
 __ZGVZN9gui_forms7Painter*
@@ -2102,6 +2111,7 @@ __ZGVZNK9gui_forms11LocaleLayer*
 __ZGVZNK9gui_forms11MarkdownRgb*
 __ZGVZNK9gui_forms11MarkerStyle*
 __ZGVZNK9gui_forms11MaskCulture*
+__ZGVZNK9gui_forms11MessageName*
 __ZGVZNK9gui_forms11MetricsView*
 __ZGVZNK9gui_forms11MotionClock*
 __ZGVZNK9gui_forms11MotionCurve*
@@ -2424,6 +2434,7 @@ __ZGVZNK9gui_forms14MaterialBlocks*
 __ZGVZNK9gui_forms14MaterialBorder*
 __ZGVZNK9gui_forms14MaterialShadow*
 __ZGVZNK9gui_forms14MediaCondition*
+__ZGVZNK9gui_forms14MessageCatalog*
 __ZGVZNK9gui_forms14MouseEventArgs*
 __ZGVZNK9gui_forms14NavigationPane*
 __ZGVZNK9gui_forms14ObjectColumnId*
@@ -2431,6 +2442,7 @@ __ZGVZNK9gui_forms14ObjectViewItem*
 __ZGVZNK9gui_forms14OpenFileDialog*
 __ZGVZNK9gui_forms14OverflowRecord*
 __ZGVZNK9gui_forms14OverlayOptions*
+__ZGVZNK9gui_forms14PageFileAnswer*
 __ZGVZNK9gui_forms14PageInvocation*
 __ZGVZNK9gui_forms14PageItemWidths*
 __ZGVZNK9gui_forms14PagePinRequest*
@@ -2553,6 +2565,7 @@ __ZGVZNK9gui_forms15LayoutAuthority*
 __ZGVZNK9gui_forms15LocaleRejection*
 __ZGVZNK9gui_forms15MaterialKeyline*
 __ZGVZNK9gui_forms15MaterialOverlay*
+__ZGVZNK9gui_forms15MessageArgument*
 __ZGVZNK9gui_forms15MetricsSnapshot*
 __ZGVZNK9gui_forms15NodeEditRequest*
 __ZGVZNK9gui_forms15NodeGraphEdited*
@@ -2619,6 +2632,7 @@ __ZGVZNK9gui_forms16BindingNavigator*
 __ZGVZNK9gui_forms16BindingPredicate*
 __ZGVZNK9gui_forms16BlendHeatMapView*
 __ZGVZNK9gui_forms16BlendStudyPlanes*
+__ZGVZNK9gui_forms16BundledFaceBytes*
 __ZGVZNK9gui_forms16CachedPartRaster*
 __ZGVZNK9gui_forms16CheckedComboItem*
 __ZGVZNK9gui_forms16ColorValueEditor*
@@ -2691,6 +2705,7 @@ __ZGVZNK9gui_forms16MasterDetailView*
 __ZGVZNK9gui_forms16MaterialClipPath*
 __ZGVZNK9gui_forms16MessageBoxClosed*
 __ZGVZNK9gui_forms16MessageBoxResult*
+__ZGVZNK9gui_forms16MessageRejection*
 __ZGVZNK9gui_forms16MotionTimeSource*
 __ZGVZNK9gui_forms16NativePopupToken*
 __ZGVZNK9gui_forms16PageCloseRequest*
@@ -2750,6 +2765,7 @@ __ZGVZNK9gui_forms17AppFontValidation*
 __ZGVZNK9gui_forms17ApplicationConfig*
 __ZGVZNK9gui_forms17ApplicationResult*
 __ZGVZNK9gui_forms17ApplicationWindow*
+__ZGVZNK9gui_forms17AvailableLanguage*
 __ZGVZNK9gui_forms17BackdropOperation*
 __ZGVZNK9gui_forms17BackstageItemSpec*
 __ZGVZNK9gui_forms17BasicControlStyle*
@@ -3242,6 +3258,7 @@ __ZGVZNK9gui_forms21ItemSystemDeclaration*
 __ZGVZNK9gui_forms21ListViewInsertionMark*
 __ZGVZNK9gui_forms21LiveSurfaceWriteLease*
 __ZGVZNK9gui_forms21MaterialImagePosition*
+__ZGVZNK9gui_forms21MessagePackReadResult*
 __ZGVZNK9gui_forms21NavigationPaneRestore*
 __ZGVZNK9gui_forms21ObjectSelectionChange*
 __ZGVZNK9gui_forms21OwnerDecorationRecipe*
@@ -3671,6 +3688,7 @@ __ZGVZNK9gui_forms7HeldKey*
 __ZGVZNK9gui_forms7ImageId*
 __ZGVZNK9gui_forms7LcdPane*
 __ZGVZNK9gui_forms7ListBox*
+__ZGVZNK9gui_forms7Message*
 __ZGVZNK9gui_forms7Metrics*
 __ZGVZNK9gui_forms7PageSet*
 __ZGVZNK9gui_forms7Painter*
@@ -4147,6 +4165,7 @@ __ZN9gui_forms11LocaleLayer*
 __ZN9gui_forms11MarkdownRgb*
 __ZN9gui_forms11MarkerStyle*
 __ZN9gui_forms11MaskCulture*
+__ZN9gui_forms11MessageName*
 __ZN9gui_forms11MetricsView*
 __ZN9gui_forms11MotionClock*
 __ZN9gui_forms11MotionCurve*
@@ -4567,6 +4586,7 @@ __ZN9gui_forms14MaterialBlocks*
 __ZN9gui_forms14MaterialBorder*
 __ZN9gui_forms14MaterialShadow*
 __ZN9gui_forms14MediaCondition*
+__ZN9gui_forms14MessageCatalog*
 __ZN9gui_forms14MouseEventArgs*
 __ZN9gui_forms14NavigationPane*
 __ZN9gui_forms14ObjectColumnId*
@@ -4574,6 +4594,7 @@ __ZN9gui_forms14ObjectViewItem*
 __ZN9gui_forms14OpenFileDialog*
 __ZN9gui_forms14OverflowRecord*
 __ZN9gui_forms14OverlayOptions*
+__ZN9gui_forms14PageFileAnswer*
 __ZN9gui_forms14PageInvocation*
 __ZN9gui_forms14PageItemWidths*
 __ZN9gui_forms14PagePinRequest*
@@ -4642,6 +4663,8 @@ __ZN9gui_forms14fold_help_textB*
 __ZN9gui_forms14fold_help_textE*
 __ZN9gui_forms14font_role_nameB*
 __ZN9gui_forms14font_role_nameE*
+__ZN9gui_forms14format_messageB*
+__ZN9gui_forms14format_messageE*
 __ZN9gui_forms14frame_to_innerB*
 __ZN9gui_forms14frame_to_innerE*
 __ZN9gui_forms14frame_to_outerB*
@@ -4660,6 +4683,8 @@ __ZN9gui_forms14looks_like_rtfB*
 __ZN9gui_forms14looks_like_rtfE*
 __ZN9gui_forms14marker_outlineB*
 __ZN9gui_forms14marker_outlineE*
+__ZN9gui_forms14match_languageB*
+__ZN9gui_forms14match_languageE*
 __ZN9gui_forms14parse_markdownB*
 __ZN9gui_forms14parse_markdownE*
 __ZN9gui_forms14part_mark_nameB*
@@ -4758,6 +4783,7 @@ __ZN9gui_forms15LayoutAuthority*
 __ZN9gui_forms15LocaleRejection*
 __ZN9gui_forms15MaterialKeyline*
 __ZN9gui_forms15MaterialOverlay*
+__ZN9gui_forms15MessageArgument*
 __ZN9gui_forms15MetricsSnapshot*
 __ZN9gui_forms15NodeEditRequest*
 __ZN9gui_forms15NodeGraphEdited*
@@ -4818,6 +4844,8 @@ __ZN9gui_forms15add_blend_frameB*
 __ZN9gui_forms15add_blend_frameE*
 __ZN9gui_forms15add_material_emB*
 __ZN9gui_forms15add_material_emE*
+__ZN9gui_forms15await_page_fileB*
+__ZN9gui_forms15await_page_fileE*
 __ZN9gui_forms15bake_stock_iconB*
 __ZN9gui_forms15bake_stock_iconE*
 __ZN9gui_forms15bind_form_fieldB*
@@ -4826,6 +4854,8 @@ __ZN9gui_forms15bind_form_valueB*
 __ZN9gui_forms15bind_form_valueE*
 __ZN9gui_forms15build_help_pageB*
 __ZN9gui_forms15build_help_pageE*
+__ZN9gui_forms15choose_languageB*
+__ZN9gui_forms15choose_languageE*
 __ZN9gui_forms15dock_edge_tilesB*
 __ZN9gui_forms15dock_edge_tilesE*
 __ZN9gui_forms15dock_style_nameB*
@@ -4878,6 +4908,7 @@ __ZN9gui_forms16BindingNavigator*
 __ZN9gui_forms16BindingPredicate*
 __ZN9gui_forms16BlendHeatMapView*
 __ZN9gui_forms16BlendStudyPlanes*
+__ZN9gui_forms16BundledFaceBytes*
 __ZN9gui_forms16CachedPartRaster*
 __ZN9gui_forms16CheckedComboItem*
 __ZN9gui_forms16ColorValueEditor*
@@ -4950,6 +4981,7 @@ __ZN9gui_forms16MasterDetailView*
 __ZN9gui_forms16MaterialClipPath*
 __ZN9gui_forms16MessageBoxClosed*
 __ZN9gui_forms16MessageBoxResult*
+__ZN9gui_forms16MessageRejection*
 __ZN9gui_forms16MotionTimeSource*
 __ZN9gui_forms16NativePopupToken*
 __ZN9gui_forms16PageCloseRequest*
@@ -5097,6 +5129,7 @@ __ZN9gui_forms17AppFontValidation*
 __ZN9gui_forms17ApplicationConfig*
 __ZN9gui_forms17ApplicationResult*
 __ZN9gui_forms17ApplicationWindow*
+__ZN9gui_forms17AvailableLanguage*
 __ZN9gui_forms17BackdropOperation*
 __ZN9gui_forms17BackstageItemSpec*
 __ZN9gui_forms17BasicControlStyle*
@@ -5304,6 +5337,8 @@ __ZN9gui_forms17recipe_field_nameB*
 __ZN9gui_forms17recipe_field_nameE*
 __ZN9gui_forms17rename_dock_panelB*
 __ZN9gui_forms17rename_dock_panelE*
+__ZN9gui_forms17request_page_fileB*
+__ZN9gui_forms17request_page_fileE*
 __ZN9gui_forms17rule_refusal_nameB*
 __ZN9gui_forms17rule_refusal_nameE*
 __ZN9gui_forms17select_grid_levelB*
@@ -5462,6 +5497,8 @@ __ZN9gui_forms18arrange_grid_itemsB*
 __ZN9gui_forms18arrange_grid_itemsE*
 __ZN9gui_forms18binding_value_kindB*
 __ZN9gui_forms18binding_value_kindE*
+__ZN9gui_forms18bundled_face_bytesB*
+__ZN9gui_forms18bundled_face_bytesE*
 __ZN9gui_forms18bundled_font_facesB*
 __ZN9gui_forms18bundled_font_facesE*
 __ZN9gui_forms18cascade_level_nameB*
@@ -5540,6 +5577,8 @@ __ZN9gui_forms18scene_zoomed_aboutB*
 __ZN9gui_forms18scene_zoomed_aboutE*
 __ZN9gui_forms18semantic_role_nameB*
 __ZN9gui_forms18semantic_role_nameE*
+__ZN9gui_forms18set_host_languagesB*
+__ZN9gui_forms18set_host_languagesE*
 __ZN9gui_forms18show_business_cardB*
 __ZN9gui_forms18show_business_cardE*
 __ZN9gui_forms18snap_text_baselineB*
@@ -5566,6 +5605,8 @@ __ZN9gui_forms18visual_status_nameB*
 __ZN9gui_forms18visual_status_nameE*
 __ZN9gui_forms18window_media_factsB*
 __ZN9gui_forms18window_media_factsE*
+__ZN9gui_forms18write_message_packB*
+__ZN9gui_forms18write_message_packE*
 __ZN9gui_forms19BackdropDeclaration*
 __ZN9gui_forms19BindingConvertEvent*
 __ZN9gui_forms19BindingNotification*
@@ -5749,6 +5790,10 @@ __ZN9gui_forms19host_sound_cue_nameB*
 __ZN9gui_forms19host_sound_cue_nameE*
 __ZN9gui_forms19is_stock_icon_imageB*
 __ZN9gui_forms19is_stock_icon_imageE*
+__ZN9gui_forms19language_tag_regionB*
+__ZN9gui_forms19language_tag_regionE*
+__ZN9gui_forms19language_tag_scriptB*
+__ZN9gui_forms19language_tag_scriptE*
 __ZN9gui_forms19live_display_timingB*
 __ZN9gui_forms19live_display_timingE*
 __ZN9gui_forms19locale_record_emptyB*
@@ -5963,6 +6008,10 @@ __ZN9gui_forms20make_logical_monitorB*
 __ZN9gui_forms20make_logical_monitorE*
 __ZN9gui_forms20make_property_objectB*
 __ZN9gui_forms20make_property_objectE*
+__ZN9gui_forms20message_placeholdersB*
+__ZN9gui_forms20message_placeholdersE*
+__ZN9gui_forms20message_refusal_nameB*
+__ZN9gui_forms20message_refusal_nameE*
 __ZN9gui_forms20overflow_answer_nameB*
 __ZN9gui_forms20overflow_answer_nameE*
 __ZN9gui_forms20paint_canvas_marqueeB*
@@ -6059,6 +6108,7 @@ __ZN9gui_forms21ItemSystemDeclaration*
 __ZN9gui_forms21ListViewInsertionMark*
 __ZN9gui_forms21LiveSurfaceWriteLease*
 __ZN9gui_forms21MaterialImagePosition*
+__ZN9gui_forms21MessagePackReadResult*
 __ZN9gui_forms21NavigationPaneRestore*
 __ZN9gui_forms21ObjectSelectionChange*
 __ZN9gui_forms21OwnerDecorationRecipe*
@@ -6275,6 +6325,8 @@ __ZN9gui_forms22convert_property_valueB*
 __ZN9gui_forms22convert_property_valueE*
 __ZN9gui_forms22default_compiled_themeB*
 __ZN9gui_forms22default_compiled_themeE*
+__ZN9gui_forms22discover_message_packsB*
+__ZN9gui_forms22discover_message_packsE*
 __ZN9gui_forms22dock_frame_icon_boundsB*
 __ZN9gui_forms22dock_frame_icon_boundsE*
 __ZN9gui_forms22dock_layout_xml_limitsB*
@@ -6305,8 +6357,12 @@ __ZN9gui_forms22measure_available_sizeB*
 __ZN9gui_forms22measure_available_sizeE*
 __ZN9gui_forms22measure_pointer_motionB*
 __ZN9gui_forms22measure_pointer_motionE*
+__ZN9gui_forms22message_pack_file_nameB*
+__ZN9gui_forms22message_pack_file_nameE*
 __ZN9gui_forms22nearest_device_monitorB*
 __ZN9gui_forms22nearest_device_monitorE*
+__ZN9gui_forms22normalize_language_tagB*
+__ZN9gui_forms22normalize_language_tagE*
 __ZN9gui_forms22overflow_outline_styleB*
 __ZN9gui_forms22overflow_outline_styleE*
 __ZN9gui_forms22overlay_shadow_outsetsB*
@@ -6473,6 +6529,8 @@ __ZN9gui_forms23invalidation_cause_nameB*
 __ZN9gui_forms23invalidation_cause_nameE*
 __ZN9gui_forms23joined_segment_positionB*
 __ZN9gui_forms23joined_segment_positionE*
+__ZN9gui_forms23language_text_directionB*
+__ZN9gui_forms23language_text_directionE*
 __ZN9gui_forms23locale_rescue_requestedB*
 __ZN9gui_forms23locale_rescue_requestedE*
 __ZN9gui_forms23locale_template_recordsB*
@@ -6481,6 +6539,8 @@ __ZN9gui_forms23material_clip_fill_ruleB*
 __ZN9gui_forms23material_clip_fill_ruleE*
 __ZN9gui_forms23material_fields_read_emB*
 __ZN9gui_forms23material_fields_read_emE*
+__ZN9gui_forms23message_pack_error_nameB*
+__ZN9gui_forms23message_pack_error_nameE*
 __ZN9gui_forms23nearest_logical_monitorB*
 __ZN9gui_forms23nearest_logical_monitorE*
 __ZN9gui_forms23next_scene_detail_levelB*
@@ -6601,6 +6661,8 @@ __ZN9gui_forms24host_dialog_outcome_nameB*
 __ZN9gui_forms24host_dialog_outcome_nameE*
 __ZN9gui_forms24host_dispatch_error_nameB*
 __ZN9gui_forms24host_dispatch_error_nameE*
+__ZN9gui_forms24host_preferred_languagesB*
+__ZN9gui_forms24host_preferred_languagesE*
 __ZN9gui_forms24host_transient_is_splashB*
 __ZN9gui_forms24host_transient_is_splashE*
 __ZN9gui_forms24host_transient_kind_nameB*
@@ -6731,12 +6793,16 @@ __ZN9gui_forms25read_control_declarationsB*
 __ZN9gui_forms25read_control_declarationsE*
 __ZN9gui_forms25registration_outcome_nameB*
 __ZN9gui_forms25registration_outcome_nameE*
+__ZN9gui_forms25report_unusable_page_fileB*
+__ZN9gui_forms25report_unusable_page_fileE*
 __ZN9gui_forms25resolve_authored_gradientB*
 __ZN9gui_forms25resolve_authored_gradientE*
 __ZN9gui_forms25resolve_responsive_tracksB*
 __ZN9gui_forms25resolve_responsive_tracksE*
 __ZN9gui_forms25resolve_window_chrome_hitB*
 __ZN9gui_forms25resolve_window_chrome_hitE*
+__ZN9gui_forms25same_message_placeholdersB*
+__ZN9gui_forms25same_message_placeholdersE*
 __ZN9gui_forms25semantic_announcement_dueB*
 __ZN9gui_forms25semantic_announcement_dueE*
 __ZN9gui_forms25semantic_orientation_nameB*
@@ -7427,6 +7493,8 @@ __ZN9gui_forms6detail31set_library_allocation_observerB*
 __ZN9gui_forms6detail31set_library_allocation_observerE*
 __ZN9gui_forms6detail35premultiplied_bgra_to_straight_bgraB*
 __ZN9gui_forms6detail35premultiplied_bgra_to_straight_bgraE*
+__ZN9gui_forms6detail48message_name_literal_is_not_lowercase_dash_wordsB*
+__ZN9gui_forms6detail48message_name_literal_is_not_lowercase_dash_wordsE*
 __ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsB*
 __ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsE*
 __ZN9gui_forms6detail6Extent*
@@ -7464,6 +7532,7 @@ __ZN9gui_forms7HeldKey*
 __ZN9gui_forms7ImageId*
 __ZN9gui_forms7LcdPane*
 __ZN9gui_forms7ListBox*
+__ZN9gui_forms7Message*
 __ZN9gui_forms7Metrics*
 __ZN9gui_forms7PageSet*
 __ZN9gui_forms7Painter*
@@ -7932,6 +8001,7 @@ __ZNK[RO]9gui_forms11LocaleLayer*
 __ZNK[RO]9gui_forms11MarkdownRgb*
 __ZNK[RO]9gui_forms11MarkerStyle*
 __ZNK[RO]9gui_forms11MaskCulture*
+__ZNK[RO]9gui_forms11MessageName*
 __ZNK[RO]9gui_forms11MetricsView*
 __ZNK[RO]9gui_forms11MotionClock*
 __ZNK[RO]9gui_forms11MotionCurve*
@@ -8254,6 +8324,7 @@ __ZNK[RO]9gui_forms14MaterialBlocks*
 __ZNK[RO]9gui_forms14MaterialBorder*
 __ZNK[RO]9gui_forms14MaterialShadow*
 __ZNK[RO]9gui_forms14MediaCondition*
+__ZNK[RO]9gui_forms14MessageCatalog*
 __ZNK[RO]9gui_forms14MouseEventArgs*
 __ZNK[RO]9gui_forms14NavigationPane*
 __ZNK[RO]9gui_forms14ObjectColumnId*
@@ -8261,6 +8332,7 @@ __ZNK[RO]9gui_forms14ObjectViewItem*
 __ZNK[RO]9gui_forms14OpenFileDialog*
 __ZNK[RO]9gui_forms14OverflowRecord*
 __ZNK[RO]9gui_forms14OverlayOptions*
+__ZNK[RO]9gui_forms14PageFileAnswer*
 __ZNK[RO]9gui_forms14PageInvocation*
 __ZNK[RO]9gui_forms14PageItemWidths*
 __ZNK[RO]9gui_forms14PagePinRequest*
@@ -8383,6 +8455,7 @@ __ZNK[RO]9gui_forms15LayoutAuthority*
 __ZNK[RO]9gui_forms15LocaleRejection*
 __ZNK[RO]9gui_forms15MaterialKeyline*
 __ZNK[RO]9gui_forms15MaterialOverlay*
+__ZNK[RO]9gui_forms15MessageArgument*
 __ZNK[RO]9gui_forms15MetricsSnapshot*
 __ZNK[RO]9gui_forms15NodeEditRequest*
 __ZNK[RO]9gui_forms15NodeGraphEdited*
@@ -8449,6 +8522,7 @@ __ZNK[RO]9gui_forms16BindingNavigator*
 __ZNK[RO]9gui_forms16BindingPredicate*
 __ZNK[RO]9gui_forms16BlendHeatMapView*
 __ZNK[RO]9gui_forms16BlendStudyPlanes*
+__ZNK[RO]9gui_forms16BundledFaceBytes*
 __ZNK[RO]9gui_forms16CachedPartRaster*
 __ZNK[RO]9gui_forms16CheckedComboItem*
 __ZNK[RO]9gui_forms16ColorValueEditor*
@@ -8521,6 +8595,7 @@ __ZNK[RO]9gui_forms16MasterDetailView*
 __ZNK[RO]9gui_forms16MaterialClipPath*
 __ZNK[RO]9gui_forms16MessageBoxClosed*
 __ZNK[RO]9gui_forms16MessageBoxResult*
+__ZNK[RO]9gui_forms16MessageRejection*
 __ZNK[RO]9gui_forms16MotionTimeSource*
 __ZNK[RO]9gui_forms16NativePopupToken*
 __ZNK[RO]9gui_forms16PageCloseRequest*
@@ -8580,6 +8655,7 @@ __ZNK[RO]9gui_forms17AppFontValidation*
 __ZNK[RO]9gui_forms17ApplicationConfig*
 __ZNK[RO]9gui_forms17ApplicationResult*
 __ZNK[RO]9gui_forms17ApplicationWindow*
+__ZNK[RO]9gui_forms17AvailableLanguage*
 __ZNK[RO]9gui_forms17BackdropOperation*
 __ZNK[RO]9gui_forms17BackstageItemSpec*
 __ZNK[RO]9gui_forms17BasicControlStyle*
@@ -9072,6 +9148,7 @@ __ZNK[RO]9gui_forms21ItemSystemDeclaration*
 __ZNK[RO]9gui_forms21ListViewInsertionMark*
 __ZNK[RO]9gui_forms21LiveSurfaceWriteLease*
 __ZNK[RO]9gui_forms21MaterialImagePosition*
+__ZNK[RO]9gui_forms21MessagePackReadResult*
 __ZNK[RO]9gui_forms21NavigationPaneRestore*
 __ZNK[RO]9gui_forms21ObjectSelectionChange*
 __ZNK[RO]9gui_forms21OwnerDecorationRecipe*
@@ -9501,6 +9578,7 @@ __ZNK[RO]9gui_forms7HeldKey*
 __ZNK[RO]9gui_forms7ImageId*
 __ZNK[RO]9gui_forms7LcdPane*
 __ZNK[RO]9gui_forms7ListBox*
+__ZNK[RO]9gui_forms7Message*
 __ZNK[RO]9gui_forms7Metrics*
 __ZNK[RO]9gui_forms7PageSet*
 __ZNK[RO]9gui_forms7Painter*
@@ -9815,6 +9893,7 @@ __ZN[KRO]9gui_forms11LocaleLayer*
 __ZN[KRO]9gui_forms11MarkdownRgb*
 __ZN[KRO]9gui_forms11MarkerStyle*
 __ZN[KRO]9gui_forms11MaskCulture*
+__ZN[KRO]9gui_forms11MessageName*
 __ZN[KRO]9gui_forms11MetricsView*
 __ZN[KRO]9gui_forms11MotionClock*
 __ZN[KRO]9gui_forms11MotionCurve*
@@ -10137,6 +10216,7 @@ __ZN[KRO]9gui_forms14MaterialBlocks*
 __ZN[KRO]9gui_forms14MaterialBorder*
 __ZN[KRO]9gui_forms14MaterialShadow*
 __ZN[KRO]9gui_forms14MediaCondition*
+__ZN[KRO]9gui_forms14MessageCatalog*
 __ZN[KRO]9gui_forms14MouseEventArgs*
 __ZN[KRO]9gui_forms14NavigationPane*
 __ZN[KRO]9gui_forms14ObjectColumnId*
@@ -10144,6 +10224,7 @@ __ZN[KRO]9gui_forms14ObjectViewItem*
 __ZN[KRO]9gui_forms14OpenFileDialog*
 __ZN[KRO]9gui_forms14OverflowRecord*
 __ZN[KRO]9gui_forms14OverlayOptions*
+__ZN[KRO]9gui_forms14PageFileAnswer*
 __ZN[KRO]9gui_forms14PageInvocation*
 __ZN[KRO]9gui_forms14PageItemWidths*
 __ZN[KRO]9gui_forms14PagePinRequest*
@@ -10266,6 +10347,7 @@ __ZN[KRO]9gui_forms15LayoutAuthority*
 __ZN[KRO]9gui_forms15LocaleRejection*
 __ZN[KRO]9gui_forms15MaterialKeyline*
 __ZN[KRO]9gui_forms15MaterialOverlay*
+__ZN[KRO]9gui_forms15MessageArgument*
 __ZN[KRO]9gui_forms15MetricsSnapshot*
 __ZN[KRO]9gui_forms15NodeEditRequest*
 __ZN[KRO]9gui_forms15NodeGraphEdited*
@@ -10332,6 +10414,7 @@ __ZN[KRO]9gui_forms16BindingNavigator*
 __ZN[KRO]9gui_forms16BindingPredicate*
 __ZN[KRO]9gui_forms16BlendHeatMapView*
 __ZN[KRO]9gui_forms16BlendStudyPlanes*
+__ZN[KRO]9gui_forms16BundledFaceBytes*
 __ZN[KRO]9gui_forms16CachedPartRaster*
 __ZN[KRO]9gui_forms16CheckedComboItem*
 __ZN[KRO]9gui_forms16ColorValueEditor*
@@ -10404,6 +10487,7 @@ __ZN[KRO]9gui_forms16MasterDetailView*
 __ZN[KRO]9gui_forms16MaterialClipPath*
 __ZN[KRO]9gui_forms16MessageBoxClosed*
 __ZN[KRO]9gui_forms16MessageBoxResult*
+__ZN[KRO]9gui_forms16MessageRejection*
 __ZN[KRO]9gui_forms16MotionTimeSource*
 __ZN[KRO]9gui_forms16NativePopupToken*
 __ZN[KRO]9gui_forms16PageCloseRequest*
@@ -10463,6 +10547,7 @@ __ZN[KRO]9gui_forms17AppFontValidation*
 __ZN[KRO]9gui_forms17ApplicationConfig*
 __ZN[KRO]9gui_forms17ApplicationResult*
 __ZN[KRO]9gui_forms17ApplicationWindow*
+__ZN[KRO]9gui_forms17AvailableLanguage*
 __ZN[KRO]9gui_forms17BackdropOperation*
 __ZN[KRO]9gui_forms17BackstageItemSpec*
 __ZN[KRO]9gui_forms17BasicControlStyle*
@@ -10955,6 +11040,7 @@ __ZN[KRO]9gui_forms21ItemSystemDeclaration*
 __ZN[KRO]9gui_forms21ListViewInsertionMark*
 __ZN[KRO]9gui_forms21LiveSurfaceWriteLease*
 __ZN[KRO]9gui_forms21MaterialImagePosition*
+__ZN[KRO]9gui_forms21MessagePackReadResult*
 __ZN[KRO]9gui_forms21NavigationPaneRestore*
 __ZN[KRO]9gui_forms21ObjectSelectionChange*
 __ZN[KRO]9gui_forms21OwnerDecorationRecipe*
@@ -11384,6 +11470,7 @@ __ZN[KRO]9gui_forms7HeldKey*
 __ZN[KRO]9gui_forms7ImageId*
 __ZN[KRO]9gui_forms7LcdPane*
 __ZN[KRO]9gui_forms7ListBox*
+__ZN[KRO]9gui_forms7Message*
 __ZN[KRO]9gui_forms7Metrics*
 __ZN[KRO]9gui_forms7PageSet*
 __ZN[KRO]9gui_forms7Painter*
@@ -11698,6 +11785,7 @@ __ZT[VIST]N9gui_forms11LocaleLayer*E
 __ZT[VIST]N9gui_forms11MarkdownRgb*E
 __ZT[VIST]N9gui_forms11MarkerStyle*E
 __ZT[VIST]N9gui_forms11MaskCulture*E
+__ZT[VIST]N9gui_forms11MessageName*E
 __ZT[VIST]N9gui_forms11MetricsView*E
 __ZT[VIST]N9gui_forms11MotionClock*E
 __ZT[VIST]N9gui_forms11MotionCurve*E
@@ -12020,6 +12108,7 @@ __ZT[VIST]N9gui_forms14MaterialBlocks*E
 __ZT[VIST]N9gui_forms14MaterialBorder*E
 __ZT[VIST]N9gui_forms14MaterialShadow*E
 __ZT[VIST]N9gui_forms14MediaCondition*E
+__ZT[VIST]N9gui_forms14MessageCatalog*E
 __ZT[VIST]N9gui_forms14MouseEventArgs*E
 __ZT[VIST]N9gui_forms14NavigationPane*E
 __ZT[VIST]N9gui_forms14ObjectColumnId*E
@@ -12027,6 +12116,7 @@ __ZT[VIST]N9gui_forms14ObjectViewItem*E
 __ZT[VIST]N9gui_forms14OpenFileDialog*E
 __ZT[VIST]N9gui_forms14OverflowRecord*E
 __ZT[VIST]N9gui_forms14OverlayOptions*E
+__ZT[VIST]N9gui_forms14PageFileAnswer*E
 __ZT[VIST]N9gui_forms14PageInvocation*E
 __ZT[VIST]N9gui_forms14PageItemWidths*E
 __ZT[VIST]N9gui_forms14PagePinRequest*E
@@ -12149,6 +12239,7 @@ __ZT[VIST]N9gui_forms15LayoutAuthority*E
 __ZT[VIST]N9gui_forms15LocaleRejection*E
 __ZT[VIST]N9gui_forms15MaterialKeyline*E
 __ZT[VIST]N9gui_forms15MaterialOverlay*E
+__ZT[VIST]N9gui_forms15MessageArgument*E
 __ZT[VIST]N9gui_forms15MetricsSnapshot*E
 __ZT[VIST]N9gui_forms15NodeEditRequest*E
 __ZT[VIST]N9gui_forms15NodeGraphEdited*E
@@ -12215,6 +12306,7 @@ __ZT[VIST]N9gui_forms16BindingNavigator*E
 __ZT[VIST]N9gui_forms16BindingPredicate*E
 __ZT[VIST]N9gui_forms16BlendHeatMapView*E
 __ZT[VIST]N9gui_forms16BlendStudyPlanes*E
+__ZT[VIST]N9gui_forms16BundledFaceBytes*E
 __ZT[VIST]N9gui_forms16CachedPartRaster*E
 __ZT[VIST]N9gui_forms16CheckedComboItem*E
 __ZT[VIST]N9gui_forms16ColorValueEditor*E
@@ -12287,6 +12379,7 @@ __ZT[VIST]N9gui_forms16MasterDetailView*E
 __ZT[VIST]N9gui_forms16MaterialClipPath*E
 __ZT[VIST]N9gui_forms16MessageBoxClosed*E
 __ZT[VIST]N9gui_forms16MessageBoxResult*E
+__ZT[VIST]N9gui_forms16MessageRejection*E
 __ZT[VIST]N9gui_forms16MotionTimeSource*E
 __ZT[VIST]N9gui_forms16NativePopupToken*E
 __ZT[VIST]N9gui_forms16PageCloseRequest*E
@@ -12346,6 +12439,7 @@ __ZT[VIST]N9gui_forms17AppFontValidation*E
 __ZT[VIST]N9gui_forms17ApplicationConfig*E
 __ZT[VIST]N9gui_forms17ApplicationResult*E
 __ZT[VIST]N9gui_forms17ApplicationWindow*E
+__ZT[VIST]N9gui_forms17AvailableLanguage*E
 __ZT[VIST]N9gui_forms17BackdropOperation*E
 __ZT[VIST]N9gui_forms17BackstageItemSpec*E
 __ZT[VIST]N9gui_forms17BasicControlStyle*E
@@ -12838,6 +12932,7 @@ __ZT[VIST]N9gui_forms21ItemSystemDeclaration*E
 __ZT[VIST]N9gui_forms21ListViewInsertionMark*E
 __ZT[VIST]N9gui_forms21LiveSurfaceWriteLease*E
 __ZT[VIST]N9gui_forms21MaterialImagePosition*E
+__ZT[VIST]N9gui_forms21MessagePackReadResult*E
 __ZT[VIST]N9gui_forms21NavigationPaneRestore*E
 __ZT[VIST]N9gui_forms21ObjectSelectionChange*E
 __ZT[VIST]N9gui_forms21OwnerDecorationRecipe*E
@@ -13267,6 +13362,7 @@ __ZT[VIST]N9gui_forms7HeldKey*E
 __ZT[VIST]N9gui_forms7ImageId*E
 __ZT[VIST]N9gui_forms7LcdPane*E
 __ZT[VIST]N9gui_forms7ListBox*E
+__ZT[VIST]N9gui_forms7Message*E
 __ZT[VIST]N9gui_forms7Metrics*E
 __ZT[VIST]N9gui_forms7PageSet*E
 __ZT[VIST]N9gui_forms7Painter*E
@@ -13581,6 +13677,7 @@ __ZT[hvc]*9gui_forms11LocaleLayer*
 __ZT[hvc]*9gui_forms11MarkdownRgb*
 __ZT[hvc]*9gui_forms11MarkerStyle*
 __ZT[hvc]*9gui_forms11MaskCulture*
+__ZT[hvc]*9gui_forms11MessageName*
 __ZT[hvc]*9gui_forms11MetricsView*
 __ZT[hvc]*9gui_forms11MotionClock*
 __ZT[hvc]*9gui_forms11MotionCurve*
@@ -13903,6 +14000,7 @@ __ZT[hvc]*9gui_forms14MaterialBlocks*
 __ZT[hvc]*9gui_forms14MaterialBorder*
 __ZT[hvc]*9gui_forms14MaterialShadow*
 __ZT[hvc]*9gui_forms14MediaCondition*
+__ZT[hvc]*9gui_forms14MessageCatalog*
 __ZT[hvc]*9gui_forms14MouseEventArgs*
 __ZT[hvc]*9gui_forms14NavigationPane*
 __ZT[hvc]*9gui_forms14ObjectColumnId*
@@ -13910,6 +14008,7 @@ __ZT[hvc]*9gui_forms14ObjectViewItem*
 __ZT[hvc]*9gui_forms14OpenFileDialog*
 __ZT[hvc]*9gui_forms14OverflowRecord*
 __ZT[hvc]*9gui_forms14OverlayOptions*
+__ZT[hvc]*9gui_forms14PageFileAnswer*
 __ZT[hvc]*9gui_forms14PageInvocation*
 __ZT[hvc]*9gui_forms14PageItemWidths*
 __ZT[hvc]*9gui_forms14PagePinRequest*
@@ -14032,6 +14131,7 @@ __ZT[hvc]*9gui_forms15LayoutAuthority*
 __ZT[hvc]*9gui_forms15LocaleRejection*
 __ZT[hvc]*9gui_forms15MaterialKeyline*
 __ZT[hvc]*9gui_forms15MaterialOverlay*
+__ZT[hvc]*9gui_forms15MessageArgument*
 __ZT[hvc]*9gui_forms15MetricsSnapshot*
 __ZT[hvc]*9gui_forms15NodeEditRequest*
 __ZT[hvc]*9gui_forms15NodeGraphEdited*
@@ -14098,6 +14198,7 @@ __ZT[hvc]*9gui_forms16BindingNavigator*
 __ZT[hvc]*9gui_forms16BindingPredicate*
 __ZT[hvc]*9gui_forms16BlendHeatMapView*
 __ZT[hvc]*9gui_forms16BlendStudyPlanes*
+__ZT[hvc]*9gui_forms16BundledFaceBytes*
 __ZT[hvc]*9gui_forms16CachedPartRaster*
 __ZT[hvc]*9gui_forms16CheckedComboItem*
 __ZT[hvc]*9gui_forms16ColorValueEditor*
@@ -14170,6 +14271,7 @@ __ZT[hvc]*9gui_forms16MasterDetailView*
 __ZT[hvc]*9gui_forms16MaterialClipPath*
 __ZT[hvc]*9gui_forms16MessageBoxClosed*
 __ZT[hvc]*9gui_forms16MessageBoxResult*
+__ZT[hvc]*9gui_forms16MessageRejection*
 __ZT[hvc]*9gui_forms16MotionTimeSource*
 __ZT[hvc]*9gui_forms16NativePopupToken*
 __ZT[hvc]*9gui_forms16PageCloseRequest*
@@ -14229,6 +14331,7 @@ __ZT[hvc]*9gui_forms17AppFontValidation*
 __ZT[hvc]*9gui_forms17ApplicationConfig*
 __ZT[hvc]*9gui_forms17ApplicationResult*
 __ZT[hvc]*9gui_forms17ApplicationWindow*
+__ZT[hvc]*9gui_forms17AvailableLanguage*
 __ZT[hvc]*9gui_forms17BackdropOperation*
 __ZT[hvc]*9gui_forms17BackstageItemSpec*
 __ZT[hvc]*9gui_forms17BasicControlStyle*
@@ -14721,6 +14824,7 @@ __ZT[hvc]*9gui_forms21ItemSystemDeclaration*
 __ZT[hvc]*9gui_forms21ListViewInsertionMark*
 __ZT[hvc]*9gui_forms21LiveSurfaceWriteLease*
 __ZT[hvc]*9gui_forms21MaterialImagePosition*
+__ZT[hvc]*9gui_forms21MessagePackReadResult*
 __ZT[hvc]*9gui_forms21NavigationPaneRestore*
 __ZT[hvc]*9gui_forms21ObjectSelectionChange*
 __ZT[hvc]*9gui_forms21OwnerDecorationRecipe*
@@ -15150,6 +15254,7 @@ __ZT[hvc]*9gui_forms7HeldKey*
 __ZT[hvc]*9gui_forms7ImageId*
 __ZT[hvc]*9gui_forms7LcdPane*
 __ZT[hvc]*9gui_forms7ListBox*
+__ZT[hvc]*9gui_forms7Message*
 __ZT[hvc]*9gui_forms7Metrics*
 __ZT[hvc]*9gui_forms7PageSet*
 __ZT[hvc]*9gui_forms7Painter*
@@ -15464,6 +15569,7 @@ __ZZN9gui_forms11LocaleLayer*
 __ZZN9gui_forms11MarkdownRgb*
 __ZZN9gui_forms11MarkerStyle*
 __ZZN9gui_forms11MaskCulture*
+__ZZN9gui_forms11MessageName*
 __ZZN9gui_forms11MetricsView*
 __ZZN9gui_forms11MotionClock*
 __ZZN9gui_forms11MotionCurve*
@@ -15786,6 +15892,7 @@ __ZZN9gui_forms14MaterialBlocks*
 __ZZN9gui_forms14MaterialBorder*
 __ZZN9gui_forms14MaterialShadow*
 __ZZN9gui_forms14MediaCondition*
+__ZZN9gui_forms14MessageCatalog*
 __ZZN9gui_forms14MouseEventArgs*
 __ZZN9gui_forms14NavigationPane*
 __ZZN9gui_forms14ObjectColumnId*
@@ -15793,6 +15900,7 @@ __ZZN9gui_forms14ObjectViewItem*
 __ZZN9gui_forms14OpenFileDialog*
 __ZZN9gui_forms14OverflowRecord*
 __ZZN9gui_forms14OverlayOptions*
+__ZZN9gui_forms14PageFileAnswer*
 __ZZN9gui_forms14PageInvocation*
 __ZZN9gui_forms14PageItemWidths*
 __ZZN9gui_forms14PagePinRequest*
@@ -15915,6 +16023,7 @@ __ZZN9gui_forms15LayoutAuthority*
 __ZZN9gui_forms15LocaleRejection*
 __ZZN9gui_forms15MaterialKeyline*
 __ZZN9gui_forms15MaterialOverlay*
+__ZZN9gui_forms15MessageArgument*
 __ZZN9gui_forms15MetricsSnapshot*
 __ZZN9gui_forms15NodeEditRequest*
 __ZZN9gui_forms15NodeGraphEdited*
@@ -15981,6 +16090,7 @@ __ZZN9gui_forms16BindingNavigator*
 __ZZN9gui_forms16BindingPredicate*
 __ZZN9gui_forms16BlendHeatMapView*
 __ZZN9gui_forms16BlendStudyPlanes*
+__ZZN9gui_forms16BundledFaceBytes*
 __ZZN9gui_forms16CachedPartRaster*
 __ZZN9gui_forms16CheckedComboItem*
 __ZZN9gui_forms16ColorValueEditor*
@@ -16053,6 +16163,7 @@ __ZZN9gui_forms16MasterDetailView*
 __ZZN9gui_forms16MaterialClipPath*
 __ZZN9gui_forms16MessageBoxClosed*
 __ZZN9gui_forms16MessageBoxResult*
+__ZZN9gui_forms16MessageRejection*
 __ZZN9gui_forms16MotionTimeSource*
 __ZZN9gui_forms16NativePopupToken*
 __ZZN9gui_forms16PageCloseRequest*
@@ -16112,6 +16223,7 @@ __ZZN9gui_forms17AppFontValidation*
 __ZZN9gui_forms17ApplicationConfig*
 __ZZN9gui_forms17ApplicationResult*
 __ZZN9gui_forms17ApplicationWindow*
+__ZZN9gui_forms17AvailableLanguage*
 __ZZN9gui_forms17BackdropOperation*
 __ZZN9gui_forms17BackstageItemSpec*
 __ZZN9gui_forms17BasicControlStyle*
@@ -16604,6 +16716,7 @@ __ZZN9gui_forms21ItemSystemDeclaration*
 __ZZN9gui_forms21ListViewInsertionMark*
 __ZZN9gui_forms21LiveSurfaceWriteLease*
 __ZZN9gui_forms21MaterialImagePosition*
+__ZZN9gui_forms21MessagePackReadResult*
 __ZZN9gui_forms21NavigationPaneRestore*
 __ZZN9gui_forms21ObjectSelectionChange*
 __ZZN9gui_forms21OwnerDecorationRecipe*
@@ -17033,6 +17146,7 @@ __ZZN9gui_forms7HeldKey*
 __ZZN9gui_forms7ImageId*
 __ZZN9gui_forms7LcdPane*
 __ZZN9gui_forms7ListBox*
+__ZZN9gui_forms7Message*
 __ZZN9gui_forms7Metrics*
 __ZZN9gui_forms7PageSet*
 __ZZN9gui_forms7Painter*
@@ -17347,6 +17461,7 @@ __ZZNK9gui_forms11LocaleLayer*
 __ZZNK9gui_forms11MarkdownRgb*
 __ZZNK9gui_forms11MarkerStyle*
 __ZZNK9gui_forms11MaskCulture*
+__ZZNK9gui_forms11MessageName*
 __ZZNK9gui_forms11MetricsView*
 __ZZNK9gui_forms11MotionClock*
 __ZZNK9gui_forms11MotionCurve*
@@ -17669,6 +17784,7 @@ __ZZNK9gui_forms14MaterialBlocks*
 __ZZNK9gui_forms14MaterialBorder*
 __ZZNK9gui_forms14MaterialShadow*
 __ZZNK9gui_forms14MediaCondition*
+__ZZNK9gui_forms14MessageCatalog*
 __ZZNK9gui_forms14MouseEventArgs*
 __ZZNK9gui_forms14NavigationPane*
 __ZZNK9gui_forms14ObjectColumnId*
@@ -17676,6 +17792,7 @@ __ZZNK9gui_forms14ObjectViewItem*
 __ZZNK9gui_forms14OpenFileDialog*
 __ZZNK9gui_forms14OverflowRecord*
 __ZZNK9gui_forms14OverlayOptions*
+__ZZNK9gui_forms14PageFileAnswer*
 __ZZNK9gui_forms14PageInvocation*
 __ZZNK9gui_forms14PageItemWidths*
 __ZZNK9gui_forms14PagePinRequest*
@@ -17798,6 +17915,7 @@ __ZZNK9gui_forms15LayoutAuthority*
 __ZZNK9gui_forms15LocaleRejection*
 __ZZNK9gui_forms15MaterialKeyline*
 __ZZNK9gui_forms15MaterialOverlay*
+__ZZNK9gui_forms15MessageArgument*
 __ZZNK9gui_forms15MetricsSnapshot*
 __ZZNK9gui_forms15NodeEditRequest*
 __ZZNK9gui_forms15NodeGraphEdited*
@@ -17864,6 +17982,7 @@ __ZZNK9gui_forms16BindingNavigator*
 __ZZNK9gui_forms16BindingPredicate*
 __ZZNK9gui_forms16BlendHeatMapView*
 __ZZNK9gui_forms16BlendStudyPlanes*
+__ZZNK9gui_forms16BundledFaceBytes*
 __ZZNK9gui_forms16CachedPartRaster*
 __ZZNK9gui_forms16CheckedComboItem*
 __ZZNK9gui_forms16ColorValueEditor*
@@ -17936,6 +18055,7 @@ __ZZNK9gui_forms16MasterDetailView*
 __ZZNK9gui_forms16MaterialClipPath*
 __ZZNK9gui_forms16MessageBoxClosed*
 __ZZNK9gui_forms16MessageBoxResult*
+__ZZNK9gui_forms16MessageRejection*
 __ZZNK9gui_forms16MotionTimeSource*
 __ZZNK9gui_forms16NativePopupToken*
 __ZZNK9gui_forms16PageCloseRequest*
@@ -17995,6 +18115,7 @@ __ZZNK9gui_forms17AppFontValidation*
 __ZZNK9gui_forms17ApplicationConfig*
 __ZZNK9gui_forms17ApplicationResult*
 __ZZNK9gui_forms17ApplicationWindow*
+__ZZNK9gui_forms17AvailableLanguage*
 __ZZNK9gui_forms17BackdropOperation*
 __ZZNK9gui_forms17BackstageItemSpec*
 __ZZNK9gui_forms17BasicControlStyle*
@@ -18487,6 +18608,7 @@ __ZZNK9gui_forms21ItemSystemDeclaration*
 __ZZNK9gui_forms21ListViewInsertionMark*
 __ZZNK9gui_forms21LiveSurfaceWriteLease*
 __ZZNK9gui_forms21MaterialImagePosition*
+__ZZNK9gui_forms21MessagePackReadResult*
 __ZZNK9gui_forms21NavigationPaneRestore*
 __ZZNK9gui_forms21ObjectSelectionChange*
 __ZZNK9gui_forms21OwnerDecorationRecipe*
@@ -18916,6 +19038,7 @@ __ZZNK9gui_forms7HeldKey*
 __ZZNK9gui_forms7ImageId*
 __ZZNK9gui_forms7LcdPane*
 __ZZNK9gui_forms7ListBox*
+__ZZNK9gui_forms7Message*
 __ZZNK9gui_forms7Metrics*
 __ZZNK9gui_forms7PageSet*
 __ZZNK9gui_forms7Painter*
