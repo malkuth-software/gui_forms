@@ -76,6 +76,9 @@ if(GUI_FORMS_HIGH_INTEGRITY)
     string(APPEND _gui_stx_choices "high_integrity = ${_gui_stx_high_integrity}\n")
 endif()
 
+# A moved pin configures again, so the package's stamp is compared and the
+# package rebuilt; without this an existing tree kept the old stx.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_gui_stx_root}/stx.lock")
 file(STRINGS "${_gui_stx_root}/stx.lock" _gui_stx_lock REGEX "^(repository|commit) = ")
 set(_gui_stx_repository "")
 set(_gui_stx_commit "")
