@@ -99,7 +99,7 @@ gui_forms::SvgItem
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 0 supported, 0 deferred, 0 excluded, 10 unclassified; 10 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 0 supported, 0 deferred, 0 excluded, 3 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -112,35 +112,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 0 su
      - Status
    * - property
      - GUI.Forms-only
-     - ``auto_fit``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``direction``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``follow_span``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
      - ``intrinsic_size``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``label``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``maximum``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``minimum``
-     - unclassified (untested)
-   * - property
-     - GUI.Forms-only
-     - ``scale``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
