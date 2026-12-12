@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3712 | 694 | 1590 | 959 | 2561 |
+| 3712 | 694 | 1590 | 952 | 2554 |
 
 ## GUI.Forms types
 
@@ -36,7 +36,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `EmptyState` | GUI.Forms-only | 5 | 0 | 0 | 0 | 5 |
 | `Toast` | GUI.Forms-only | 4 | 0 | 0 | 1 | 5 |
 | `PictureBox` | `PictureBox` | 11 | 2 | 19 | 9 | 7 |
-| `SvgItem` | GUI.Forms-only | 0 | 0 | 0 | 10 | 10 |
+| `SvgItem` | GUI.Forms-only | 0 | 0 | 0 | 3 | 3 |
 | `ProgressBar` | `ProgressBar` | 20 | 2 | 11 | 10 | 11 |
 | `ProgressRing` | GUI.Forms-only | 10 | 0 | 0 | 0 | 10 |
 | `Spinner` | GUI.Forms-only | 4 | 0 | 0 | 0 | 4 |
@@ -318,7 +318,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 700 |
+| `untested` | 693 |
 | `untested-mapped` | 115 |
 | `w-open` | 5 |
 
