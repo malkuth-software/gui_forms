@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 495" font-family="Portsmouth, sans-serif">
+<rect x="0" y="4" width="5" height="25" fill="#185497" stroke="none"/>
+<text x="16" y="23" font-size="19" font-weight="700" text-anchor="start" fill="#1f3145">One rotation kernel over the supported radian range</text>
+<text x="16" y="52" font-size="15" font-weight="400" text-anchor="start" fill="#45576d">Magnitude of the input angle, x</text>
+<rect x="16" y="68" width="225" height="51" fill="#f1f4f7" stroke="none"/>
+<rect x="261" y="68" width="350" height="51" fill="#f1f4f7" stroke="none"/>
+<text x="26" y="99" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">Below 2⁻²⁷</text>
+<path d="M241 93L259 93" fill="none" stroke="#185497" stroke-width="1.6" />
+<path d="M253 89l6 4 -6 4" fill="none" stroke="#185497" stroke-width="1.6" />
+<text x="274" y="88" font-size="15" font-weight="700" text-anchor="start" fill="#185497">Return x and 1</text>
+<text x="274" y="109" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">After the subnormal rule</text>
+<rect x="16" y="132" width="225" height="51" fill="#f1f4f7" stroke="none"/>
+<rect x="261" y="132" width="350" height="51" fill="#e1eefb" stroke="none"/>
+<text x="26" y="163" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">2⁻²⁷ to below 64</text>
+<path d="M241 157L259 157" fill="none" stroke="#185497" stroke-width="1.6" />
+<path d="M253 153l6 4 -6 4" fill="none" stroke="#185497" stroke-width="1.6" />
+<text x="274" y="152" font-size="15" font-weight="700" text-anchor="start" fill="#185497">Three parts</text>
+<text x="274" y="173" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">Products fit without a retry</text>
+<path d="M611 157H640V328" fill="none" stroke="#185497" stroke-width="1.6" />
+<rect x="16" y="196" width="225" height="51" fill="#f1f4f7" stroke="none"/>
+<rect x="261" y="196" width="350" height="51" fill="#e1eefb" stroke="none"/>
+<text x="26" y="227" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">64 through 2²⁰</text>
+<path d="M241 221L259 221" fill="none" stroke="#185497" stroke-width="1.6" />
+<path d="M253 217l6 4 -6 4" fill="none" stroke="#185497" stroke-width="1.6" />
+<text x="274" y="216" font-size="15" font-weight="700" text-anchor="start" fill="#185497">Three parts first</text>
+<text x="274" y="237" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">If |r| &lt; 2⁻³⁰, use the row below</text>
+<path d="M611 221H640V328" fill="none" stroke="#185497" stroke-width="1.6" />
+<rect x="16" y="260" width="225" height="51" fill="#f1f4f7" stroke="none"/>
+<rect x="261" y="260" width="350" height="51" fill="#e1eefb" stroke="none"/>
+<text x="26" y="291" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">Above 2²⁰ through 2³²</text>
+<path d="M241 285L259 285" fill="none" stroke="#185497" stroke-width="1.6" />
+<path d="M253 281l6 4 -6 4" fill="none" stroke="#185497" stroke-width="1.6" />
+<text x="274" y="280" font-size="15" font-weight="700" text-anchor="start" fill="#185497">Eight parts and a tail</text>
+<text x="274" y="301" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">38 bits × 15 bits fit in 53 bits</text>
+<path d="M611 285H640V328" fill="none" stroke="#185497" stroke-width="1.6" />
+<path d="M640 328L640 346" fill="none" stroke="#185497" stroke-width="1.6" />
+<path d="M636 340l4 6 4 -6" fill="none" stroke="#185497" stroke-width="1.6" />
+<rect x="16" y="348" width="648" height="105" fill="#dcf3e8" stroke="#096548"/>
+<text x="30" y="374" font-size="17" font-weight="700" text-anchor="start" fill="#096548">Shared table entry and residual rotation</text>
+<text x="30" y="400" font-size="15" font-weight="400" text-anchor="start" fill="#1f3145">One 64-byte entry supplies the sine, cosine and their split values.</text>
+<text x="30" y="425" font-size="15" font-weight="400" text-anchor="start" fill="#1f3145">Compute the square and fourth power once for both corrections.</text>
+<text x="16" y="480" font-size="15" font-weight="400" text-anchor="start" fill="#45576d">Inputs above 2³² radians, infinities and NaNs return NaN.</text>
+</svg>

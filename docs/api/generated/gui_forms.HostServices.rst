@@ -67,6 +67,9 @@ gui_forms::HostServices
          service, sound policy, live tray icons and notifications, and whether
          the services are shut down.
 
+      **host_locale** : ``HostLocale``, read-only
+         The host's locale as last reported: the capabilities' locale at construction, then each change publish_host_locale accepted (the portable default while the host reports none).
+
    :Events:
 
       **tray_icon_events** : ``Event<const HostTrayIconEvent&>``
@@ -86,6 +89,9 @@ gui_forms::HostServices
          request ID and the modal depth. An observer's ``std::exception`` fails
          that dialog with ``backend_failure``, and the modal state still unwinds;
          any other exception ends the process.
+
+      **host_locale_changed** : ``Event<const HostLocale&>``
+         Raised on the UI thread when the host reports that the user changed their locale or language preferences (macOS NSCurrentLocaleDidChangeNotification, Windows WM_SETTINGCHANGE "intl", the browser's languagechange), after host_locale() holds the new record, with it. Once per change: a report equal to the last is not raised. HostSession passes it to the window's resources (ApplicationResources::host_locale_changed).
 
    .. rubric:: Methods
 
@@ -241,6 +247,10 @@ gui_forms::HostServices
       service, sound policy, live tray icons and notifications, and whether
       the services are shut down.
 
+   .. cpp:function:: const HostLocale& host_locale() const noexcept
+
+      The host's locale as last reported: the capabilities' locale at construction, then each change publish_host_locale accepted (the portable default while the host reports none).
+
 
    .. rubric:: Events
 
@@ -266,6 +276,10 @@ gui_forms::HostServices
       request ID and the modal depth. An observer's ``std::exception`` fails
       that dialog with ``backend_failure``, and the modal state still unwinds;
       any other exception ends the process.
+
+   .. cpp:function:: Event<const HostLocale&>& host_locale_changed() noexcept
+
+      Raised on the UI thread when the host reports that the user changed their locale or language preferences (macOS NSCurrentLocaleDidChangeNotification, Windows WM_SETTINGCHANGE "intl", the browser's languagechange), after host_locale() holds the new record, with it. Once per change: a report equal to the last is not raised. HostSession passes it to the window's resources (ApplicationResources::host_locale_changed).
 
 
    .. rubric:: Methods
@@ -687,6 +701,12 @@ gui_forms::HostServices
       *Protected.*
 
       Called with fields the host supports (supported_window_chrome), at least one. The default applies nothing.
+
+   .. cpp:function:: bool publish_host_locale(const HostLocale& locale)
+
+      *Protected.*
+
+      Adapters report the user's locale, read again after the platform said it changed, here on the UI thread. A record valid_host_locale refuses, one equal to host_locale(), a report off the UI thread and one after shutdown are dropped; otherwise the capabilities take it (and report HostCapability::locale) and host_locale_changed is raised. Returns whether it was taken.
 
    .. cpp:function:: void publish_tray_icon_event(const HostTrayIconEvent& event)
 

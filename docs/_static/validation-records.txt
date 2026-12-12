@@ -1,0 +1,500 @@
+GUI.Forms | Validation records and historical measurements
+
+==========================================================
+
+These excerpts preserve the scope, assumptions and limitations of earlier checks.
+Run counts refer to the recorded environments. For current behavior, consult the
+API contract for the build you use. Relative references use the original page path.
+
+user/reliability.md
+
+-------------------
+
+This section explains how. Each page takes one way that interface
+software usually goes wrong, says how the common approach handles it and
+where that breaks in practice, then shows what GUI.Forms and STXlib, its
+interfacing library, do instead, why that holds, and where to check it in
+the code, the tests and the proofs. Where something is proved, the page
+names what the proof assumes; where it is only tested, the page says so.
+None of it is a certification, or a formal proof of the whole toolkit.
+
+user/reliability-memory.md
+
+--------------------------
+
+### Why it holds
+
+The decisive property, that concurrent releases never corrupt a page, is
+proved as well as tested. STXlib's deducer (`tools/ic_deduce.py`) discharges
+this statement: for any number of threads, pages and blocks and any
+interleaving, the page protocol never reaches an integrity stop, never
+refuses the release of a held block, and keeps its invariant. The
+invariant is that the held, free and remote bits partition each word's
+blocks, the summary covers every non-zero free word, and the counts
+agree. Each step is decided bit by bit and the counters as finite sums.
+The proof holds relative to its premises:
+
+- the C++ memory model's coherence;
+- each stretch of code between step marks is atomic;
+- sequentially consistent operations are linearizable;
+- the queue and abandoned-list contracts;
+- a caller releases only a block it holds, and only once;
+- only a page's owner writes its free words, summary and live count, and
+  other threads write only a remote word, by `fetch_or`;
+- the take step works on a non-zero word, and takes its lowest bit.
+
+The ownership premise is checked rather than assumed: the deducer matches
+every write it finds in the source against the steps the proof covers.
+Each deduction records the hashes of its declaration and sources and lapses
+when they change.
+
+The proof is backed by tests of the compiled code. A checker turns each
+step mark into a scheduler yield and runs every ordering of five
+two-thread scenarios on one page, with up to three forced switches, each
+ordering in a fresh process: 56,114 orderings, with no failed check, no
+wrongly refused release, no deadlock and no page left behind. To show the
+checker can see, four deliberately broken protocols were run through it,
+and each was caught at one forced switch.
+
+### What it costs
+
+Measured on one machine only (Apple M4, macOS arm64), with
+`tests/memory_bench.cpp` through `stxlib::memory`, best of seven, three
+runs: between 0.13 and 0.95 of the host `malloc`'s time on every workload,
+and nearly flat, about 3.7 to 3.8 ns per allocate or release from 16 bytes
+to 64 KiB. Against mimalloc v3.6.1 on the same machine: slower by under a nanosecond per call on blocks up
+to 256 bytes (3.7 to 3.8 ns against 3.0 to 3.4) than mimalloc without
+release checking, level at 1 KiB, and faster from 8 KiB up, in batches of
+4 KiB blocks, at 1 MiB and across threads. Against mimalloc with its own
+checking on, it was level on the smallest blocks and faster on everything
+else. A churn of 100,000 live blocks remains slower than unchecked
+mimalloc (16 to 17 ns against about 14). Measured on macOS only; not on Linux or
+Windows (STXlib `proofs/REPORT.md`).
+
+- **What is not proved.** The address-identity rule (every address that is
+  not a live block's start is refused) is covered by tests, not deduced.
+  The free-run index is argued and tested. The proof is of the page
+  protocol, relative to the premises above, not of the whole allocator.
+
+user/reliability-errors.md
+
+--------------------------
+
+**Why it holds.** The gates are not a convention. Every C ABI slot goes
+through one template, so no slot can forget its gate.
+{src}`tools/check_native_boundaries.py` fails when a native entry point
+neither goes through `call_failing_fast` nor is `noexcept`, and the
+exception graph fails when a throw reaches no declared edge
+([STXC rules](reliability-stxc)). STXlib's own code is
+compiled with `-fno-exceptions`, and the gates see to it that no exception
+ever has to cross it. A thread
+cancellation or `pthread_exit`, which unwinds as a forced unwind on glibc,
+is never turned into a result: a gate that meets one fails fast and says
+so.
+
+- Shadowing cannot see native frames between the throw and the innermost
+  logical frame. STXlib's proof report lists shadowing as tested, not
+  proved.
+
+user/reliability-threads.md
+
+---------------------------
+
+**Why it holds.** None of `std::thread`, `std::mutex` or
+`std::condition_variable` is used: each host family's module calls the host
+itself, and checks that the host's objects fit the fixed storage the
+portable types reserve, so no platform type appears in a header.
+GUI.Forms' standard-library rules check ({src}`tools/check_std_rules.py`)
+fails on any use of the standard thread, lock and wait vocabulary
+(`std::thread`, `std::mutex`, `std::condition_variable` and their
+relatives), and of `pthread` outside native code. On top of this layer, STXlib's `AtomicPool` runs each
+task of a batch exactly once, and its conformance test runs the same
+source against the original C implementation and against STXlib's pool.
+
+- STXlib's proof report lists the threading properties as tested, not
+  proved: for example 64 sequential threads, 8 threads each making 20,000
+  locked increments, and 8 racing `call_once` callers. ThreadSanitizer
+  covers GUI.Forms' C ABI thread tests on request
+  ([GUI.Forms evidence](reliability-evidence)). The timeout rule holds by
+  construction and is not checked by a tool.
+
+user/reliability-state.md
+
+-------------------------
+
+**Why it holds: a test that tries.** `hostile_handlers_tests` in
+gui_forms_tests attaches a handler to each event each stock control raises
+while it changes state. From inside the first notification the handler
+does one destructive thing: clears the items, replaces them with a
+different count, detaches the control, drops the last strong reference, or
+destroys the window. Afterwards the program must be consistent: no crash,
+no exception out of dispatch, no sanitizer report; focus and capture only
+on attached controls; every index the control reports inside its model;
+and a layout, a paint and an accessibility snapshot that succeed. Every
+subject, event and action runs on a fresh window in the sanitizer build.
+Events the script never raises are printed, so gaps in coverage are
+visible rather than silent.
+
+**Why it holds.** The declarations state what the code does, read from
+the code: `windows.run` above reports `INVALID_STATE` while running and
+`DISPOSED` once ended. The `house-style` CI job runs
+`ic_declarations.py check`, which fails when a declaration and its
+generated outputs disagree.
+
+**A fuzzer that knows what is legal.** The engine keeps every object's
+declared state and schedules a legal block only where the declaration says
+it may run. A crash, a sanitizer report or an integrity stop in legal mode
+is therefore a defect in the code or the declaration, never misuse. In
+misuse mode the engine breaks one rule on purpose and checks two things:
+that the declared refusal comes back, and that the object is unchanged.
+After every block the object's own reported state must match the predicted
+one, so the C ABI has state queries (`windows.lifecycle`,
+`runtime.splashscreen_state`, beside `objects.state`). A minimizer writes
+each failure out as an ordinary replay test.
+
+**Proofs where they pay.** STXlib's deducer discharges obligations by
+linear arithmetic, by popcount laws, by reading the guards in the source
+and, with the per-class state tables, by following state refusals and
+transitions. Each deduction records the hashes of its declaration and
+sources and lapses when either changes. Each discharged obligation states
+its premises; for an obligation left open, STXlib's record
+(`proofs/ic/GATE.md`) names the blocks or tests that cover it instead.
+
+## Limits
+
+- Fuzzer results are tests, not proofs.
+- A deduction holds relative to its premises, and reads the source as the
+  deducer understands it; it is not a proof about the compiled code.
+- The hostile-handler test covers the stock controls and the window's own
+  events. A custom control written outside GUI.Forms gets the rule only if
+  it follows it.
+
+user/reliability-math.md
+
+------------------------
+
+**Why it holds.** `stxlib_bit_identity` hashes each promised output over
+fixed inputs (FNV-1a over each value's bits, NaN hashed as one canonical
+NaN), and every host, SIMD level and product form must print the same line;
+`tools/compare_bit_identity.py` compares the lines with a frozen file, and a
+frozen item's inputs never change. The math tests also carry frozen output
+hashes, run once per forced SIMD level and once with Dekker's product. The
+FFT kernels give every SIMD tier the scalar tier's value for every output,
+except possibly the sign of a zero.
+
+## Stated bounds
+
+Each bound is quoted from the function's contract or from STXlib's proof
+report. "Proved" means a deductive argument or a certificate in exact
+arithmetic; "sampled" means a test over many inputs, which is evidence,
+not proof.
+
+| Function | Bound | How it is established |
+|---|---|---|
+| `sincos(float)`, 2^-27 ≤ \|x\| ≤ 2^32 | correctly rounded | proved: an error bound with all 989,855,746 floats in range screened against it, and the 44 it leaves decided exactly |
+| `sincos(double)`, same range | within 0.51 ulp | proved by certificate (`tools/math/sincos_certificate.py`); largest measured error 0.500415 ulp over 120 million inputs |
+| `exp(float)` | correctly rounded | exhaustive: all 4,278,190,080 finite floats |
+| `exp(double)` | within 0.500001 ulp | sampled: 100 million inputs |
+| `log`, `log2`, `log10` (double) | within 0.500012 ulp | sampled: 240 million inputs per function |
+| `pow(double)`, normal results | within 0.51 ulp | an exact rational budget gives 0.509424 ulp for a model of the kernel (`tools/math/pow_grid_certificate.py`); that the model matches the code is argued, not machine-checked |
+| `sinpi`, `cospi`, `sincpi`, `cosm1` | within 0.5005 ulp (test limit) | sampled, not proved |
+
+`sinpi`, `cospi` and `sincospi` take the angle in half turns, so whole and
+half turns give exact results with stated signs; the exactness of the
+head of each result over all 256 table cells is checked at compile time and
+by a certificate. `cosm1` computes cos − 1 without the cancellation that
+`cos(x) - 1` suffers near zero.
+
+Faster or more accurate kernels found in outside studies are not pasted in.
+They are reimplemented in the house style with the study's code as a
+reference: the faster `pow`'s 1,024-cell table is generated, checked cell
+for cell against the study's, and every cell's reduction is checked by a
+`static_assert` (STXlib `PROVENANCE.md`).
+
+## Limits
+
+- Several of the large counts (the exhaustive float checks among them)
+  come from runs of the same kernels outside STXlib's own build. STXlib's
+  build reruns the frozen-hash tests, and its proof report says which
+  larger runs it repeats.
+- Angles for `sin`, `cos` and `tan` are supported up to 2^32 radians;
+  larger ones return NaN. A phase that grows without bound must reset
+  itself.
+
+user/reliability-evidence.md
+
+----------------------------
+
+## Three words, used strictly
+
+- **Proved** means a deductive argument: a deduction checked by a tool, or
+  a certificate in exact arithmetic. Every proof names its premises, and
+  holds only relative to them. Exploring a finite set of states, however
+  large, is not called a proof.
+- **Tested** means the property was checked on the paths a test ran. An
+  exhaustive test within a stated bound (every ordering with up to three
+  switches, every float in a range) says so, with the bound.
+- **Argued** means reasoned from the code by a person, and not checked by
+  a tool.
+
+STXlib's `proofs/REPORT.md` labels every property it lists with one of
+these words, and the pages of this section follow it.
+
+## Sanitizers, over everything, failing on any report
+
+House style treats memory errors and undefined behavior as defects
+wherever they occur, tests included. The sanitizer tree
+({src}`tools/ci_build.py` `--sanitize`) builds GUI.Forms with
+AddressSanitizer and UndefinedBehaviorSanitizer, LeakSanitizer on Linux and
+macOS, and the checked borrows ([Memory and the allocator](reliability-memory));
+gui_forms_tests runs the whole suite against it, and any report is a
+failure. CI builds the sanitizer and ThreadSanitizer trees on request, not
+on every change. One run (macOS arm64, Apple M4, clang 22.1.8):
+
+- **GUI.Forms, whole suite, ASan and UBSan:** 620 of 620, with no ASan,
+  UBSan, LSan or borrow report. The window and screen tests, run apart,
+  passed 40 of 43 with no report: two of the failures pass when run alone,
+  and the third is a frame-timing probe that misses its budget under
+  sanitizer slowdown.
+- **GUI.Forms' C ABI under ThreadSanitizer** ({src}`tools/abi_tsan.py`): 53
+  of 53, no report.
+- **STXlib:** 124 tests in each of 12 modes (debug and a hardened release
+  on its own allocator; UBSan, ASan with UBSan, ASan with strict options,
+  LSan, TSan and the integer checks on the host allocator; UBSan, the
+  integer checks and TSan with its own allocator forced; and ASan with
+  UBSan built without exceptions), with no sanitizer report. The one LSan
+  failure is a test that returns from `main` on purpose while its workers
+  still run.
+
+Sanitizers find defects on the paths that ran. They do not show that the
+others are free of them, which is why the tests below go looking for the
+rare paths.
+
+## Tests that go looking for trouble
+
+- **Hostile handlers** destroy, clear and detach from inside every stock
+  control's notifications ([State and lifecycle](reliability-state)).
+- **Every ordering of the allocator's steps** within a bound, on the
+  compiled code, with deliberately broken protocols to show the checker
+  sees ([Memory](reliability-memory)).
+- **A block fuzzer that knows what is legal**, generated from the same
+  declarations as the checks, with a misuse mode that checks the declared
+  refusal and that nothing changed ([State and lifecycle](reliability-state)).
+- **Frozen bit-identity hashes** compared across hosts and SIMD tiers
+  ([Reproducible floating point](reliability-math)).
+
+## Checks on what was built, not on what was meant
+
+Several checks read the compiled objects and linked binaries rather than
+the source: the object surfaces of STXlib's components, the imports and
+exports of shipped programs and the C ABI library, the linked compression
+and PNG implementations, and the optimization lint. [STXC rules](reliability-stxc)
+lists them with what each prevents. The bundled fonts are checked against
+{src}`assets/fonts/bundled-fonts.sha256` at build time; the build fails
+when a face is missing or differs.
+
+## Deterministic output
+
+- **Text and themes.** One text engine (STXlib's shaper, light hinting and
+  shared sRGB blending) produces identical output on macOS, Windows and
+  Linux, enforced by a hash-compared identity test. The theme engine's gate
+  requires identical pixels on every host, and no frames once a window
+  settles.
+- **Routing.** The node graph's link router uses a fixed order, breaks
+  ties by insertion sequence and does no hashing, so it gives the same
+  routes on every host.
+
+## Limits
+
+- The sanitizer figures above are from one macOS arm64 run. Windows builds
+  no sanitized tree.
+- Nothing here is a certification against a safety standard.
+
+user/reliability-stxc.md
+
+------------------------
+
+## Where the checks run
+
+The source-text checks run in the `house-style` job on every change, with their fixture tests;
+the native build jobs need it. clang-tidy, the analyzer and the STXC compiler passes run in
+`source-gates (linux-x64)`: a pull request checks the units its change can reach, a push to
+`main` every unit. The exception graph and the state-machine gate read a Linux tree without the
+native hosts or the Skia renderer. The separate macOS run (`tools/host_audit/run.sh`)
+follows C++ calls in Objective-C++ methods, statically resolved messages and the
+Skia adapter. It treats nine AppKit callbacks as exception boundaries.
+The optimization lint and the
+unwind-table check read the macOS arm64 objects; the boundary scripts, `check_native_boundaries.py`
+and the ABI audit run in gui_forms_tests. The sanitizer and ThreadSanitizer trees are built on
+request. GUI.Forms enforces thread affinity at run time with `WrongThreadError`.
+Clang also checks access to the frame poll’s request snapshot and invalidated
+controls against the specific surface root passed to `require_root_thread`. `check_state_agreement.py` and `std_surface_census.py`
+print reports and never fail; `check_exact_reserve.py` and `check_allocator_startup.py` run in no
+CI job.
+
+## Mandatory properties
+
+Every module proves two properties. Memory: no read of uninitialized memory, no use of an object
+after its lifetime ends, every index inside the storage it addresses. Concurrency: everything
+that touches threading is proved safe, ownership across threads first. A proof is analyzer clean,
+by construction (a generator that checks every access before it writes an FFT kernel),
+exhaustive checked execution, or model checked within a stated bound. Sanitizer runs are
+evidence, not proof.
+
+user/audio.md
+
+-------------
+
+## Why GUI.Forms has its own decoder
+
+stb_vorbis, selectable as `stb`, has these defects, found by comparing it
+sample by sample against libvorbis, the Xiph reference decoder:
+
+- **Wrong six-channel output.** On a generated ten-second six-channel file
+  (480,017 frames at 48 kHz, encoded by libvorbis), stb returns the right
+  number of samples, but 2,880,065 of its 2,880,102 values differ from
+  libvorbis by more than the acceptance bound, by up to 27.0. The same
+  failure appears on both an Apple M4 Mac mini and a Windows x64 machine.
+- **Large errors on single-entry codebooks.** Generated stress files built
+  around single-entry codebooks show discrepancies of up to about 27.1.
+- **No floor 0.** stb rejects floor type 0, which Vorbis I defines and some
+  historical files use.
+- **Undefined pointer arithmetic when seeking.** `set_file_offset` forms
+  `stream_start + loc` before checking `loc`, then tests for wraparound with
+  a comparison the compiler is allowed to delete. An `stb` build compiles a
+  one-line corrected copy, shown in {src}`cmake/Audio.cmake`.
+- **Allocation outside the supplied arena.** stb sorts with the C library's
+  `qsort`, which some C libraries implement with a temporary heap buffer. An
+  `stb` build replaces it with an in-place heap sort.
+
+`load_ogg` accepts only
+stereo files, and the stereo test cases agree with libvorbis, so the
+multichannel errors do not reach it; they show that matching sample counts
+are not evidence of correct output. stx_vorbis follows the specification
+and is checked against the reference in CI.
+
+## How close and how fast
+
+stx_vorbis is an independent C++20 implementation of the Vorbis I and Ogg
+framing specifications. It does not call or include stb_vorbis, libvorbis or
+Tremor; those are used only as test oracles.
+
+Accuracy
+: Every sample is compared with libvorbis's float output against the bound
+  `2e-6 + 2e-6 * |reference|`, with exact sample counts. On the two ten-second
+  benchmark files the largest difference is 2.4e-7 (stereo) and 2.7e-7
+  (six-channel). Over generated files covering 8 to 96 kHz, 1, 2, 6 and 8
+  channels, every floor and residue combination, start trimming and a
+  14-link chain with format changes, the largest is 2.4e-7 for ordinary
+  audio and 1.9e-6 for synthetic high-amplitude stress input.
+
+Speed
+: Its inverse MDCT runs on STXlib's shifted real FFT (`stxlib::fft` in
+  `Mode::shifted`). Measured with the BFFT kernel that `stxlib::fft` is
+  built from, compiled into the decoder, on a Windows 11 x64 virtual
+  machine (AMD EPYC 9354 guest, Clang 22.1.8), decoding each ten-second
+  file from memory, median of 21 runs after three warm-ups: 14.2 ms stereo
+  and 37.6 ms six-channel, against 17.0 ms and 43.4 ms for libvorbis on the
+  same machine. That is one machine and two synthetic files, not a general
+  speed result.
+
+## Evidence
+
+The evidence for stx_vorbis: sanitizer builds, six libFuzzer targets run in
+Linux CI, an allocation-failure sweep through a full decode, libvorbis
+differential tests on four CI platforms, and a downstream application's 424
+Ogg assets decoding with exact loop lengths. It is not a security
+certification; no formal proof or independent security audit covers it, and
+a finite corpus is not exhaustive. Its known disagreements with the
+reference decoders are listed in `stx_vorbis/docs/VALIDATION.md`.
+
+The detailed records are in the stx repository:
+
+- `stx_vorbis/README.md`: capabilities, streaming protocol, limits.
+- `stx_vorbis/docs/VALIDATION.md`: test coverage, fuzzing, reference
+  disagreements.
+- `stx_vorbis/docs/OPTIMIZATION.md` and `stx_vorbis/docs/PRODUCTION.md`:
+  timing method, results and the transform integration.
+- `stx_vorbis/docs/INVARIANTS.md`: parsing, allocation and ownership review.
+
+dev/evidence.md
+
+---------------
+
+# Evidence index
+
+GUI.Forms keeps its measurements, experiment reports and plans in a separate
+repository, [`malkuth-software/notes`](https://github.com/malkuth-software/notes/tree/gui_forms), on its
+`gui_forms` branch, and it keeps negative results next to positive ones. That
+material is working material in its own vocabulary and is not rebuilt into
+this site. It is listed here so that a reader who wants the data behind a
+statement in the user documentation knows where to look. A source comment that cites `notes:<path>` names a path
+on that branch.
+
+[`results/`](https://github.com/malkuth-software/notes/tree/gui_forms/results)
+: Measurement folders, one per experiment. Each contains
+  the raw numbers (JSON, CSV or logs), the exact commands, the environment
+  and a short README. When a concept page says a counter proves something,
+  the proof is here.
+
+[`experiments/`](https://github.com/malkuth-software/notes/tree/gui_forms/experiments)
+: Narrative reports recording what was tried, what was observed, what was
+  measured and what was rejected, in the order it happened. A report is
+  evidence only for the behaviors it exercised.
+
+[`planning/`](https://github.com/malkuth-software/notes/tree/gui_forms/planning)
+: The implementation plans and catalogs: the control completeness matrix,
+  the Windows Forms API and behavior-gap catalogs, and the consumer
+  capability profiles. The plans behind the [Roadmap](roadmap) are in these
+  files.
+
+[`decisions/`](https://github.com/malkuth-software/notes/tree/gui_forms/decisions)
+: The architecture decision records; [Design decisions](decisions) lists
+  the rules they set.
+
+[`docs-notes/`](https://github.com/malkuth-software/notes/tree/gui_forms/docs-notes)
+: Working notes: proposals and development records.
+
+`manifests/`
+: In this repository: machine-readable consumption snapshots for downstream
+  projects, with artifact digests and the commands that produced them.
+
+## How to read a claim
+
+The internal documents label statements as given (a constraint handed down),
+observed (seen but not measured), measured (numbers with a recorded method),
+hypothesis, candidate, rejected or decided. This site uses plain prose, but
+the distinction applies: a sentence here that describes behavior is backed
+by a test in gui_forms_tests; a sentence that describes cost is backed by
+a folder under `results/` in the notes repository; and a sentence that
+describes intent points at its `planning/`.
+
+
+user/factory-bundle.md
+
+## How fast it is
+
+**Unpacking the interface group.** Decoding the interface group's 15 faces
+from pack bytes in memory to font bytes in memory, including the CRC-32C
+check, with the pack format and codec `stx_fontpack` uses (stx's
+`stx_fontpack/PROVENANCE.md`), on a Mac mini M4 (10 hardware threads,
+clang 22.1.8, `-O2`), median of 25 rounds in one process: 20.06 ms on 1
+thread, 6.03 ms on 4 threads, 4.19 ms on 10 threads. In 20 fresh processes
+it took 4.5 ms at the median and 6.7 ms at the slowest. stx's
+`stx_fontpack/tools/bench_loader.py` runs the same workload on the loader.
+
+A program pays for the interface group once, at the first request for any
+face. It pays for each other group only when text first needs one of that
+group's faces, so a program that never shows Japanese never decodes the
+japanese group.
+
+**Glyph start-up, STXlib's glyph face.** Measured on the same machine
+beside FreeType 2.14.2, least of 15 runs:
+
+- Opening a face takes 0.2 to 0.6 µs, against FreeType's 2 to 7 µs.
+- From font bytes to the first hinted glyph's mask takes 43 to 68 µs for
+  the Latin faces (FreeType: 52 to 92 µs). Noto Sans CJK takes 912 µs
+  (FreeType: 388 µs), so CJK is not at parity.
+- The first draw of the 95 ASCII characters takes 158 to 279 µs (FreeType:
+  151 to 212 µs). Drawing them again at another subpixel position takes 37
+  to 65 µs (FreeType: 122 to 219 µs).

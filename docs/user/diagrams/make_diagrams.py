@@ -405,7 +405,7 @@ def figure(fn):
 def window_loop():
     s = Svg()
     y = s.header('GUI.Forms window loop: entries and damage collection',
-                 'One native window, one retained tree. Its UI thread loop calls in; every entry ends in damage collection; a frame begins only there.')
+                 'A window collects damage when input changes the display. A separate wake runs scheduled work and sets the next deadline.')
     y0 = y + 6
     y = s.begin_band(y0, 'UI thread loop')
     y = s.para(L + 12, y + 4, 'macOS: AppKit run loop · Windows: host loop over Win32 messages, bounded turns · '
@@ -436,10 +436,10 @@ def window_loop():
         s.poly([(x, dy + d1.h), (x, cy0)])
     for x in xs[2:]:
         s.poly([(x + ew / 2, ey + eh), (x + ew / 2, cy0)])
-    y = s.begin_band(cy0, 'DAMAGE COLLECTION', 'every entry ends here')
-    y = s.para(L + 12, y + 4, 'collectDamage on macOS; collect_damage on Windows, after every message; inside service_windows on Linux', R - L - 24) - 4
+    y = s.begin_band(cy0, 'DAMAGE COLLECTION', 'Windows and AppKit')
+    y = s.para(L + 12, y + 4, 'Ordinary input and repaint use steps 2 to 6. A scheduler wake, a display tick or a lifecycle change also runs steps 1 and 7.', R - L - 24) - 4
     steps = ['1  poll frame schedule', '2  publish accessibility', '3  take_damage', '4  take scroll copies',
-             '5  ask OS to redraw', '6  start display tick if wanted', '7  arm wake timer']
+             '5  ask OS to redraw', '6  start display tick if wanted', '7  set next wake']
     bw, gap = (R - L - 24 - 3 * 10) / 4, 10
     cols = [0, 1, 2, 3, 0, 1, 3]        # column 2 of the second row stays free for take_damage's line
     boxes = []
@@ -1655,24 +1655,26 @@ DP_RULES = [([0], [], 0), ([1], [], 1), ([2, 7], [], 2), ([2], [7], 4), ([8, 7],
 DP_LEGEND = 'Each dot is one rule. Every fact joined to it by a solid line must hold; by a dashed line, must not hold.'
 
 
-def _decision(name, title, sub, facts, outs, rules, notes, alt):
+def _decision(name, title, sub, facts, outs, rules, notes, alt,
+              fact_labels=DP_FACTS, outcomes=DP_OUTS, fact_gap=12):
     s = Svg()
     y = s.header(title, sub) + 14
     FX, FW, OX = L, 250, R - 210
     fbox = {}
     fy = y
     for i in facts:
-        ls = wrap(DP_FACTS[i], FW - 24)
+        ls = wrap(fact_labels[i], FW - 24)
         h = len(ls) * LH + 14
         s.rect(FX, fy, FW, h, WHITE, LINE, 6, 1.2)
         s.lines(FX + 12, fy + 21, ls, SZ, INK)
         fbox[i] = Box(FX, fy, FW, h)
-        fy += h + 12
+        fy += h + fact_gap
+    fy -= fact_gap - 12
     obox = {}
     oy = y
-    gap = max(12, ((fy - y) - sum((len(wrap(DP_OUTS[o][1], 186)) + len(wrap(DP_OUTS[o][0], 186, SZ, True))) * LH + 18 for o in outs)) / max(1, len(outs) - 1))
+    gap = max(12, ((fy - y) - sum((len(wrap(outcomes[o][1], 186)) + len(wrap(outcomes[o][0], 186, SZ, True))) * LH + 18 for o in outs)) / max(1, len(outs) - 1))
     for o in outs:
-        nm, sub_, col = DP_OUTS[o]
+        nm, sub_, col = outcomes[o]
         ls = wrap(sub_, 186)
         nl = wrap(nm, 186, SZ, True)
         h = (len(ls) + len(nl)) * LH + 18
@@ -1690,7 +1692,7 @@ def _decision(name, title, sub, facts, outs, rules, notes, alt):
         s.items.append(f'<path d="M{x1:.0f},{y1:.0f} C{mx:.0f},{y1:.0f} {mx:.0f},{y2:.0f} {x2:.0f},{y2:.0f}" fill="none" '
                        f'stroke="{col}" stroke-width="1.6" opacity="0.9"{d}/>')
     for k, (yes, no, o) in enumerate(rules):
-        col = DP_OUTS[o][2]
+        col = outcomes[o][2]
         ys = [fbox[i].cy for i in yes + no]
         jy = sum(ys) / len(ys) * 0.55 + obox[o].cy * 0.45
         jx = jx0 + (jx1 - jx0) * (k + 0.5) / len(rules)
@@ -2089,9 +2091,9 @@ def layer_matrix():
     s.items.append(f'<path d="M{MX},{MY} L{MX + n * CW:.1f},{MY + n * CH}" stroke="#8c959f" stroke-width="1" stroke-dasharray="4 4" fill="none"/>')
     y = MY + n * CH + 30
     y = _legend(s, y, [('allowed: names used from an earlier area', '#c2d8ff'),
-                       ('named exception: its ID; names it covers (+ names held beyond)', '#fff8e6'),
+                       ('named exception, number of types and any additional includes', '#fff8e6'),
                        ('recorded count above the diagonal: may fall, never rise', '#f6f8fa')]) + 12
-    y = s.para(L, y, 'Core areas outside the nine are not ranked against each other (gray rows 10 and 11). Each exception\'s '
+    y = s.para(L, y, 'Rows 1 to 9 are core areas. Rows 10 and 11 show the controls and render libraries. Each exception\'s '
                'reason is in the next figure.') + 6
     s.h = y - 6
     s.out('layer-matrix.svg', 'Who names whom among GUI.Forms core areas: a lower triangle with named exceptions')
@@ -2113,6 +2115,223 @@ def layer_matrix_exceptions():
         y = b + 10
     s.h = y - 6
     s.out('layer-matrix-exceptions.svg', 'Each exception to the layer order, the cells it covers and why it is needed')
+
+
+# ---------------------------------------------------------------- C window lifecycle
+def _span(s, x, end, y, text, fill, h=28, col=INK, bold=False):
+    """One interval in an inventory, with a shared coordinate system across rows."""
+    s.rect(x, y, end - x, h, fill, LINE, 2, 1)
+    if text:
+        assert tw(text, bold=bold) + 6 <= end - x, text
+        s.text((x + end) / 2, y + h / 2 + 5, text, SZ, col, 'middle', bold)
+
+
+# The automatic dark theme inverts lightness. Use deeper inks for small
+# annotations so they also stay legible on the raised dark panel.
+class FlowSvg(Svg):
+    ink = {MUTED: '#303944', ACC: '#00377a', PUR: '#411681', AMB: '#543300',
+           RED: '#810d1b', GRN: '#074623', '#0a3069': '#042452'}
+
+    def text(self, x, y, s, size=SZ, fill=INK, anchor='start', bold=False, mono=False):
+        return super().text(x, y, s, size, self.ink.get(fill, fill), anchor, bold, mono)
+
+
+@figure
+def window_ownership():
+    s = FlowSvg()
+    s.header('GUI.Forms window lifecycle', 'Follow window B through a run. Blue boxes show what the handle reports before, during and after the run.')
+    def route(points, col):
+        cf_path(s, points[:-1] + [(points[-1][0], points[-1][1] - (5 if points[-2][1] < points[-1][1] else -5))], col, sw=1.6, dots=False)
+        s.circle(*points[0], 3, col)
+        x, y = points[-1]
+        s.writes([(x,y - (12 if points[-2][1] < y else -12)), (x,y)], col)
+
+    def lane(top, bottom, title):
+        cf_lane_end(s, len(s.items), top, bottom)
+        s.text(340, top + 29, title, bold=True, anchor='middle', size=16)
+
+    def state(y, label, detail):
+        return cf_el(s,'wire',34,y,146,label,[detail],h=68)
+
+    def process(x, y, w, title, desc):
+        return cf_el(s,'proc',x,y,w,title,[desc],mono=False,h=68)
+
+    lane(98,332,'The handle owns the window')
+    made = state(160, 'created', 'can start a run')
+    start = process(207,160,117,'begin_run','reserve a run')
+    prep = process(351,160,106,'prepare','size and theme')
+    take = process(484,160,162,'take_for_run','move ownership')
+    for a,b in ((made,start),(start,prep),(prep,take)):
+        s.writes([R_(a),L_(b)],INK)
+    for x,y,dest,label in [(start.cx,260,130,'A is running'),(prep.cx,304,82,'setup failed • release the reservation')]:
+        route([(x,start.b),(x,y),(dest,y),(dest,made.b)],AMB)
+        s.text((x+dest)/2,y-8,label,fill=AMB,anchor='middle')
+    lane(376,606,'The application owns the window')
+    running = state(439,'running','can request close')
+    request = process(207,439,117,'closing','call the handler')
+    closed = process(351,439,106,'closed','notify caller')
+    clean = process(484,439,162,'end_run','clear the window reference')
+    for a,b in ((running,request),(request,closed),(closed,clean)):
+        s.writes([R_(a),L_(b)],INK)
+    route([(take.cx,take.b),(take.cx,354),(running.cx,354),(running.cx,running.y)],ACC)
+    s.text(358,347,'Application::run',fill=ACC,mono=True,anchor='middle')
+    route([(request.cx,request.b),(request.cx,545),(132,545),(132,running.b)],GRN)
+    s.text(198,537,'cancel close',fill=GRN,anchor='middle')
+    route([(82,running.b),(82,580),(520,580),(520,clean.b)],INK)
+    s.text(313,573,'host failure',anchor='middle')
+    lane(650,795,'The handle outlives the window')
+    ended = state(708,'ended','run is over')
+    release = process(207,708,166,'last release','retire the identity')
+    stale = cf_el(s,'ext',418,708,228,'stale handle',['lookup fails before the query'],h=68)
+    s.writes([R_(ended),L_(release)],INK)
+    s.writes([R_(release),L_(stale)],INK)
+    route([(clean.cx,clean.b),(clean.cx,628),(ended.cx,628),(ended.cx,ended.y)],ACC)
+    s.text(352,621,'run ends',fill=ACC,anchor='middle')
+    s.h = 814
+    s.out('window-ownership.svg','Lifecycle states and the separate lifetime of a registered window handle.')
+
+
+@figure
+def handle_generation():
+    s = FlowSvg()
+    y = s.header('A delayed request for window B',
+                 'The low 32 bits of gf_object identify a registry slot. '
+                 'The high 32 bits identify the object that occupied it when the handle was issued.') + 7
+    t = s.begin_band(y, 'HANDLE', 'value saved by the caller, before the last release')
+    x0, x1 = 40, 640
+    yy = t + 30
+    for i in range(65):
+        x = x0 + i * (x1 - x0) / 64
+        s.poly([(x, yy - (9 if i % 8 == 0 else 4)), (x, yy)], MUTED, 1, arrow=False)
+    for x, lab in [(40, '63'), (333, '32'), (348, '31'), (640, '0')]:
+        s.text(x, yy - 15, lab, SZ, MUTED, 'end' if x == 333 else 'start' if x == 348 else 'middle')
+    for left, name, hexval, fill in [(40, 'generation 7', '0x00000007', GRA), (340, 'slot 12', '0x0000000C', WRI)]:
+        s.rect(left, yy, 300, 62, fill, LINE, 1)
+        s.text(left + 150, yy + 24, name, SZ, INK, 'middle', True)
+        s.text(left + 150, yy + 46, hexval, SZ, MUTED, 'middle', mono=True)
+    s.end_band(yy + 76)
+    mid = yy + 148
+    s.reads([(190, yy + 62), (190, mid - 9)], AMB)
+    s.reads([(490, yy + 62), (490, mid - 9)], ACC)
+    s.text(180, mid - 34, 'compare with 7', SZ, AMB, 'end', True)
+    s.text(500, mid - 34, 'find slot 12', SZ, ACC, 'start', True)
+    # The selected slot stays fixed while its contents change.
+    t = s.begin_band(mid - 8, 'REGISTRY', 'the same request at three points in time', at_bottom=True)
+    for x, name in [(190, 'generation'), (319, 'contents'), (490, 'slot')]:
+        s.text(x, t + 20, name, SZ, MUTED, 'middle', True)
+    for i, (phase, gen, obj, result, fill, col) in enumerate([
+            ('Retained', '7 = 7', 'window B', 'B found', PRE, GRN),
+            ('Released', '7 ≠ 8', 'free', 'stale', BLK, RED),
+            ('Reused', '7 ≠ 8', 'window C', 'stale', BLK, RED)]):
+        cy = t + 35 + i * 59
+        s.text(38, cy + 24, phase, SZ, INK, bold=True)
+        for a, b, value, tint in [(151, 229, gen, fill), (229, 409, obj, WHITE), (451, 529, '12', WRI)]:
+            _span(s, a, b, cy, value, tint, 38, bold=value != obj)
+        s.poly([(451, cy + 19), (409, cy + 19)], ACC, 1.4)
+        s.text(588, cy + 24, result, SZ, col, 'middle', True)
+        if i < 2:
+            s.poly([(190, cy + 38), (190, cy + 59)], MUTED)
+    y = s.end_band(cy + 47) + 28
+    y = s.para(L, y, 'The old handle still locates slot 12. Generation 7 cannot select window C. '
+               'The registry returns GF_STATUS_STALE_HANDLE before the operation reaches C.')
+    s.h = y + 4
+    s.out('handle-generation.svg', 'A released handle for window B cannot address window C in the same registry slot.')
+
+
+@figure
+def callback_return():
+    s = FlowSvg()
+    s.header('Returning from a selection handler', 'A handler can change the selection or close the document. The lifetime record stays accessible even if the sender has been destroyed.')
+    cf_lane_end(s, len(s.items), 96, 480)
+    start = cf_el(s,'proc',34,117,154,'select',['commit the change'],mono=False,h=68)
+    call = cf_el(s,'proc',248,117,161,'call_out',['emit the event'],h=68)
+    handler = cf_el(s,'ext',469,117,177,'application',['run the handler'],h=68)
+    for a,b in ((start,call),(call,handler)):
+        s.writes([R_(a),L_(b)],INK)
+    record = cf_el(s,'wire',34,265,154,'lifetime record',['held across the call'],h=66)
+    check = cf_el(s,'proc',248,265,161,'survived()',['read the record'],h=66)
+    active = cf_el(s,'proc',248,394,161,'is_alive()',['ask the sender'],h=66)
+    s.text(122,230,'retain',fill=ACC)
+    s.writes([(start.cx,start.b),(record.cx,record.y)],ACC)
+    s.writes([R_(record),L_(check)],ACC)
+    s.writes([(handler.cx,handler.b),(handler.cx,226),(check.cx,226),(check.cx,check.y)],INK)
+    s.text(443,217,'handler returns',fill=MUTED,anchor='middle')
+    s.writes([(check.cx,check.b),(active.cx,active.y)],GRN)
+    s.text(342,367,'yes',fill=GRN)
+    for box,title,desc in ((check,'destroyed','return immediately'),(active,'disposed','stop active work')):
+        stop=cf_el(s,'wire',469,box.y,177,title,[desc],h=66)
+        s.writes([R_(box),L_(stop)],INK)
+        s.text(439,box.cy-9,'no',fill=MUTED,anchor='middle')
+    now=cf_el(s,'proc',34,394,154,'read selection',['find the current row'],mono=False,h=66)
+    s.writes([L_(active),R_(now)],GRN)
+    s.text(218,active.cy-9,'yes',fill=GRN,anchor='middle')
+    s.h=498
+    s.out('callback-return.svg','After the callback, read the lifetime record before consulting the sender.')
+
+
+@figure
+def hybrid_io():
+    s = FlowSvg()
+    s.header('STXlib socket I/O', 'The operating system and the application can both put a stream on the next pass.')
+    def box(x, y, w, title, detail, kind='proc'):
+        return cf_el(s, kind, x, y, w, title, [detail], h=54, mono=False)
+
+    def band(y, h, label):
+        s.rect(20, y, 640, h, BAND, LINE, 8)
+        s.text(34, y + 23, label, bold=True)
+    band(81, 276, 'OPERATING SYSTEM')
+    s.text(340,104,'I/O THREAD',anchor='middle',bold=True)
+    s.text(646,104,'APPLICATION',anchor='end',bold=True)
+    ep = box(34, 126, 154, 'Linux • epoll', 'ready for I/O', 'ext')
+    cp = box(34, 195, 154, 'Windows • IOCP', 'I/O completed', 'ext')
+    pub = box(492, 126, 154, 'producer', 'publish lanes')
+    rel = box(492, 195, 154, 'consumer', 'return a grant')
+    ready = s.node(238, 141, 204, 'stream masks', ['one bit per stream','per reason to run'], ACC, h=90)
+    go = s.node(238, 281, 204, 'serve in rotation', ['one turn per stream'], INK, h=54)
+    for start, end in [(R_(ep), L_(ready,-19)), (R_(cp), L_(ready,19)), (L_(pub), R_(ready,-19)), (L_(rel), R_(ready,19))]:
+        x, y = start
+        u, v = end
+        dx = (u - x) * 0.42
+        s.circle(x, y, 3, INK)
+        s.items.append(f'<path d="M{x},{y} C{x+dx},{y} {u-dx},{v} {u},{v}" fill="none" '
+                       f'stroke="{INK}" stroke-width="1.5" marker-end="url(#a{INK[1:]})"/>')
+    s.writes([(ready.cx,ready.b),(ready.cx,go.y)],INK)
+    s.writes([(go.x,go.cy),(213,go.cy),(213,263),(279,263),(279,ready.b)],ACC)
+    s.lines(117,286,['read limit reached', 'keep readable'],anchor='middle',fill=ACC)
+    s.writes([(go.r,go.cy),(467,go.cy),(467,263),(401,263),(401,ready.b)],PUR)
+    s.lines(561,286,['window full', 'pause reads'],anchor='middle',fill=PUR)
+    band(376, 164, 'RECEIVE')
+    band(559, 222, 'SEND')
+    def strip(x, y, parts):
+        for w, name, fill in parts:
+            s.rect(x, y, w, 36, fill, LINE, 0, 1.2)
+            s.text(x + w / 2, y + 23, name, SZ, INK, 'middle', True)
+            x += w
+    strip(150, 442, [(108,'1   held',LEN_),(90,'2   ready',PUB),(98,'3   filling',CLA),(84,'free',WHITE)])
+    s.text(34, 464, 'socket', bold=True)
+    s.text(646, 464, 'display', anchor='end', bold=True)
+    s.writes([(89,459),(118,459),(118,421),(446,421),(446,442)],ACC)
+    s.text(282,412,'read new samples at the tail',fill=ACC,anchor='middle')
+    s.writes([(204,478),(204,503),(554,503),(554,459),(579,459)],PUR)
+    s.text(379,525,'view of the oldest block',fill=PUR,anchor='middle')
+    s.text(34,640,'socket',bold=True)
+    s.text(646,640,'producer',anchor='end',bold=True)
+    strip(150, 618, [(95,'X₁',PUB),(95,'Y',LEN_),(95,'X₂',PUB),(95,'free',WHITE)])
+    strip(150, 718, [(95,'X₁',PUB),(95,'X₂',PUB),(95,'Y',LEN_)])
+    for x1, x2, col in [(197,197,AMB),(292,387,PUR),(387,292,AMB)]:
+        d = f'M{x1},654 C{x1},690 {x2},682 {x2},718'
+        for stroke, width in ((BAND, 6), (col, 1.7)):
+            s.items.append(f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{width}"/>')
+        for x, v in [(x1,654),(x2,718)]:
+            s.circle(x,v,3,col)
+    s.writes([(150,736),(118,736),(118,636),(89,636)],INK)
+    s.writes([(565,636),(543,636),(543,601),(388,601),(388,618)],ACC)
+    s.circle(388,601,3,ACC)
+    s.writes([(388,601),(197,601),(197,618)],ACC)
+    s.text(335,592,'write X into two lanes',fill=ACC,anchor='middle')
+    s.lines(463,731,['one gathered', 'write'],fill=MUTED)
+    s.h=800
+    s.out('hybrid-io.svg','STXlib socket I/O and one gathered write')
 
 
 if __name__ == '__main__':

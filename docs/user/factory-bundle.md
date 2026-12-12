@@ -1,12 +1,66 @@
-# GUI.Forms factory bundle
+# The GUI.Forms font collection
 
-The factory bundle is the set of fonts GUI.Forms ships inside every
-program: eight families in 30 faces and nine fallback faces, checked before they ship and compiled
-into the library. Stock controls, themes and GUI.Forms' own interface (the
-window manager, dialogs, menus, tooltips, help) draw only these faces
-(`FontContext::factory_bundle`). Your composites and sub-surfaces may load
-fonts of their own ([Application font families](app-fonts)), and they may
-also use the factory bundle, with the benefits below.
+You can ship a desktop application with **39 freely redistributable
+font faces in 5.79 MiB**. That includes the type for its controls,
+documents and code, the scripts it needs when a user switches
+languages, and emoji. The 30 principal faces alone take **2.48 MiB**
+of compressed data, about a quarter of their original size. Every
+font comes back byte for byte.
+
+That changes what you can promise someone opening a document on
+another computer. You can supply the familiar widths of Calibri,
+Arial, Times New Roman and Courier New even where Office has never
+been installed. A column heading that just fits on one desktop
+has the same room on another. Your application can also have a
+recognizable face of its own in Portsmouth.
+
+The first label opens just the interface group. Its 15 faces share
+1.05 MiB of packed data. The rest stay compressed until needed.
+A Japanese name can bring in the Japanese fallback without loading
+the Korean face or the document families. The [font pack](font-pack.md)
+explains how to choose these groups for a different application.
+
+Stock controls, menus, dialogs and tooltips use the collection through
+`FontContext::factory_bundle`. Composites and sub-surfaces can also
+load [application fonts](app-fonts.md).
+
+![The same text and digits in the eight principal families, from Portsmouth Rapids through Tinos. The outlines come directly from the bundled fonts.](diagrams/gf-type.svg)
+
+## Which face fits the job?
+
+| Use | Supplied family | Design or compatibility |
+|---|---|---|
+| Controls, captions and menus | Portsmouth Rapids | Compact spacing for the interface |
+| Labels and general lettering | Portsmouth | Proportional with a regular rhythm |
+| Code and instruments | Portsmouth Mono, Cousine | Fixed cells. Cousine is metric-compatible with Courier New. |
+| Forms and editable content | Carlito | Metric-compatible with Calibri |
+| Familiar desktop controls | Selawik | Similar appearance to Segoe UI |
+| Sans serif documents | Arimo | Metric-compatible with Arial |
+| Serif documents | Tinos | Metric-compatible with Times New Roman |
+
+Metric compatibility helps preserve line lengths when opening a
+document. The resulting pagination also depends on shaping, the text
+present, fallback and the application's layout rules.
+
+## Portsmouth
+
+Portsmouth was developed under the project founder’s direction with Astra and Claude, principally Astra 6.0. It began with five very different alphabets. Annotation Mono,
+Comic Shanns Mono and Routed Gothic supply common forms. Syne Mono
+contributes to capitals and Bedstead to lowercase letters. A typical
+capital or lowercase letter therefore draws equally on four designs.
+
+The construction brings the sources to a common baseline, x-height and
+cap height while preserving their horizontal proportions. An Eikonal
+distance field describes how far each interior point lies from the edge
+of a stroke. Its medial structure gives the designer a way to reason
+about stroke position, width and junctions. The final outlines use
+corresponding points on matched contours. Averaging outlines permits
+a shoulder on a letter such as *m* to survive where an average of filled
+distance fields can smooth it away.
+
+The result retains much of the rhythm of a fixed-pitch face while
+leaving room for individual letters to vary in width. Rapids tightens
+the fit for controls. Mono gives every character an equal advance.
 
 ## What is in it
 
@@ -90,63 +144,6 @@ included.
 - **Application fonts stay out of stock controls.** A family your program
   loads draws only inside composites and sub-surfaces. Anywhere else it is
   dropped and counted (`app_font_statistics().refused_uses`).
-
-## How small it is
-
-The faces are packed into one font pack and compiled into the library as a
-byte array, so a program ships no font files, only the licenses.
-
-| Pack group | Loaded | Faces | Font bytes | Packed bytes | Packed share |
-|---|---|---:|---:|---:|---:|
-| interface (Portsmouth, Carlito) | at first use of any face | 15 | 4,681,212 | 1,104,298 | 23.59% |
-| monospace (Cousine) | when text needs it | 4 | 1,210,076 | 334,559 | 27.65% |
-| families (Selawik, Arimo, Tinos) | when text needs it | 11 | 4,371,368 | 1,163,901 | 26.63% |
-| japanese (Noto Sans CJK JP) | when text needs it | 1 | 1,820,048 | | |
-| korean (Noto Sans CJK KR) | when text needs it | 1 | 3,027,444 | | |
-| minimal (Noto Sans CJK SC, Arabic, Hebrew, Devanagari, Bengali, Gurmukhi) | when text needs it | 6 | 468,896 | | |
-| emoji | when text needs it | 1 | 418,804 | 243,364 | 58.11% |
-| **Whole pack** | | 39 | 15,997,848 | | |
-
-- Without the fallback groups the faces are 10,262,656 bytes, and their
-  packed groups 2,602,758 bytes (25.36%).
-- The license and attribution files are 10 files, 50,042 bytes.
-
-How these are computed: font bytes are the files in `assets/fonts`,
-grouped by {src}`assets/fonts/font-pack.manifest`. Packed bytes are each
-group's coded size, read from the header of a built pack (a macOS arm64
-build); a blank cell is a group whose packed size is read only with
-`--pack`, below. Packing is deterministic, so every build of the same faces
-and manifest writes the same pack. {src}`tools/factory_bundle_sizes.py` prints every figure on this
-page from the tree; with
-`--pack <build>/generated/bundled_fonts/bundled_fonts.fpk` it reads the
-packed sizes of every group, and of the whole pack, from a pack you built.
-
-## How fast it is
-
-**Unpacking the interface group.** Decoding the interface group's 15 faces
-from pack bytes in memory to font bytes in memory, including the CRC-32C
-check, with the pack format and codec `stx_fontpack` uses (stx's
-`stx_fontpack/PROVENANCE.md`), on a Mac mini M4 (10 hardware threads,
-clang 22.1.8, `-O2`), median of 25 rounds in one process: 20.06 ms on 1
-thread, 6.03 ms on 4 threads, 4.19 ms on 10 threads. In 20 fresh processes
-it took 4.5 ms at the median and 6.7 ms at the slowest. stx's
-`stx_fontpack/tools/bench_loader.py` runs the same workload on the loader.
-
-A program pays for the interface group once, at the first request for any
-face. It pays for each other group only when text first needs one of that
-group's faces, so a program that never shows Japanese never decodes the
-japanese group.
-
-**Glyph start-up, STXlib's glyph face.** Measured on the same machine
-beside FreeType 2.14.2, least of 15 runs:
-
-- Opening a face takes 0.2 to 0.6 µs, against FreeType's 2 to 7 µs.
-- From font bytes to the first hinted glyph's mask takes 43 to 68 µs for
-  the Latin faces (FreeType: 52 to 92 µs). Noto Sans CJK takes 912 µs
-  (FreeType: 388 µs), so CJK is not at parity.
-- The first draw of the 95 ASCII characters takes 158 to 279 µs (FreeType:
-  151 to 212 µs). Drawing them again at another subpixel position takes 37
-  to 65 µs (FreeType: 122 to 219 µs).
 
 ## Using it in your own composites and content
 

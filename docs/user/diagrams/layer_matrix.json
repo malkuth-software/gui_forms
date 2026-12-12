@@ -204,17 +204,17 @@
    ]
   },
   "core/control -> core/theme": {
-   "names": 22,
+   "names": 25,
    "exempt": [],
    "sample": [
     "BasicControlStyle",
+    "ColourOrigin",
     "ControlSurfaceState",
     "ControlVisualContext",
     "ControlVisualRecipe",
     "ControlVisualStatus",
     "InlineStyleResult",
-    "MediaFacts",
-    "ResolvedControlRecipe"
+    "MediaFacts"
    ]
   },
   "core/control -> core/surface_root": {
@@ -284,15 +284,17 @@
    ]
   },
   "core/resolver -> core/control": {
-   "names": 2,
+   "names": 4,
    "exempt": [],
    "sample": [
     "Control",
-    "ControlTreeAccess"
+    "ControlTreeAccess",
+    "ObservedStyleValue",
+    "StyleValue"
    ]
   },
   "core/resolver -> core/theme": {
-   "names": 30,
+   "names": 32,
    "exempt": [],
    "sample": [
     "AncestorBloom",
@@ -396,7 +398,7 @@
    ]
   },
   "controls -> core/control": {
-   "names": 19,
+   "names": 21,
    "exempt": [],
    "sample": [
     "AnchorStyles",
@@ -424,7 +426,7 @@
    ]
   },
   "controls -> core/presentation": {
-   "names": 8,
+   "names": 7,
    "exempt": [],
    "sample": [
     "ColourScheme",
@@ -433,7 +435,6 @@
     "SystemColourHints",
     "WindowBandAppearance",
     "WindowBandOptions",
-    "WindowBandSnapshot",
     "WindowBandState"
    ]
   },
@@ -445,17 +446,17 @@
    ]
   },
   "controls -> core/window": {
-   "names": 13,
+   "names": 14,
    "exempt": [],
    "sample": [
     "DialogSurface",
+    "FormWindowState",
     "MdiChildActivation",
     "MdiLayout",
     "NativePopupFallback",
     "NativePopupOptions",
     "NativePopupSurface",
-    "NativePopupToken",
-    "PopupLift"
+    "NativePopupToken"
    ]
   },
   "controls -> core/dispatcher": {
@@ -502,6 +503,16 @@
    "sample": [
     "Window"
    ]
+  },
+  "core/* -> host": {
+   "names": 0,
+   "exempt": [],
+   "sample": [],
+   "upward_names": [
+    "PageFileAnswer",
+    "PageFileStatus"
+   ],
+   "upward_includes": 2
   }
  },
  "exceptions": [
@@ -617,8 +628,15 @@
    "reason": "Header-only fail-fast used by the worker pool (step 11), as E6"
   }
  ],
- "files": 2223,
+ "files": 2253,
  "upward": {
+  "core/* -> host": {
+   "names": [
+    "PageFileAnswer",
+    "PageFileStatus"
+   ],
+   "includes": 2
+  },
   "core/control -> core/surface_root": {
    "names": [],
    "includes": 3

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 405" font-family="Portsmouth, sans-serif">
+<rect x="0" y="4" width="5" height="25" fill="#185497" stroke="none"/>
+<text x="16" y="23" font-size="19" font-weight="700" text-anchor="start" fill="#1f3145">An empty queue can still have work in flight</text>
+<text x="16" y="52" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">Four tasks on two workers. Each column shows the state after one event.</text>
+<text x="201" y="85" font-size="14" font-weight="700" text-anchor="middle" fill="#1f3145">Publish</text>
+<rect x="166" y="100" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="201" y="132" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">—</text>
+<rect x="166" y="151" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="201" y="183" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">—</text>
+<rect x="166" y="202" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="201" y="234" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">4</text>
+<rect x="166" y="253" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="201" y="285" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">4</text>
+<text x="272" y="85" font-size="14" font-weight="700" text-anchor="middle" fill="#1f3145">Claim 3</text>
+<rect x="237" y="100" width="71" height="51" fill="#e1eefb" stroke="#9baec2"/>
+<text x="272" y="132" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">3</text>
+<rect x="237" y="151" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="272" y="183" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">—</text>
+<rect x="237" y="202" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="272" y="234" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">3</text>
+<rect x="237" y="253" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="272" y="285" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">4</text>
+<text x="343" y="85" font-size="14" font-weight="700" text-anchor="middle" fill="#1f3145">Claim 2</text>
+<rect x="308" y="100" width="71" height="51" fill="#e1eefb" stroke="#9baec2"/>
+<text x="343" y="132" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">3</text>
+<rect x="308" y="151" width="71" height="51" fill="#dcf3e8" stroke="#9baec2"/>
+<text x="343" y="183" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">2</text>
+<rect x="308" y="202" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="343" y="234" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">2</text>
+<rect x="308" y="253" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="343" y="285" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">4</text>
+<text x="414" y="85" font-size="14" font-weight="700" text-anchor="middle" fill="#1f3145">Claim 1</text>
+<rect x="379" y="100" width="71" height="51" fill="#e1eefb" stroke="#9baec2"/>
+<text x="414" y="132" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">1</text>
+<rect x="379" y="151" width="71" height="51" fill="#dcf3e8" stroke="#9baec2"/>
+<text x="414" y="183" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">2</text>
+<rect x="379" y="202" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="414" y="234" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">1</text>
+<rect x="379" y="253" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="414" y="285" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">4</text>
+<text x="485" y="85" font-size="14" font-weight="700" text-anchor="middle" fill="#1f3145">Claim 0</text>
+<rect x="450" y="100" width="71" height="51" fill="#e1eefb" stroke="#9baec2"/>
+<text x="485" y="132" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">1</text>
+<rect x="450" y="151" width="71" height="51" fill="#dcf3e8" stroke="#9baec2"/>
+<text x="485" y="183" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">0</text>
+<rect x="450" y="202" width="71" height="51" fill="#fce9cb" stroke="#9baec2"/>
+<text x="485" y="234" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">0</text>
+<rect x="450" y="253" width="71" height="51" fill="#fce9cb" stroke="#9baec2"/>
+<text x="485" y="285" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">4</text>
+<text x="556" y="85" font-size="14" font-weight="700" text-anchor="middle" fill="#1f3145">A done</text>
+<rect x="521" y="100" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="556" y="132" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">—</text>
+<rect x="521" y="151" width="71" height="51" fill="#dcf3e8" stroke="#9baec2"/>
+<text x="556" y="183" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">0</text>
+<rect x="521" y="202" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="556" y="234" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">0</text>
+<rect x="521" y="253" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="556" y="285" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">2</text>
+<text x="627" y="85" font-size="14" font-weight="700" text-anchor="middle" fill="#1f3145">B done</text>
+<rect x="592" y="100" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="627" y="132" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">—</text>
+<rect x="592" y="151" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="627" y="183" font-size="17" font-weight="400" text-anchor="middle" fill="#1f3145">—</text>
+<rect x="592" y="202" width="71" height="51" fill="#f1f4f7" stroke="#9baec2"/>
+<text x="627" y="234" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">0</text>
+<rect x="592" y="253" width="71" height="51" fill="#dcf3e8" stroke="#9baec2"/>
+<text x="627" y="285" font-size="17" font-weight="700" text-anchor="middle" fill="#1f3145">0</text>
+<text x="16" y="132" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">A runs index</text>
+<text x="16" y="183" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">B runs index</text>
+<text x="16" y="234" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">remaining</text>
+<text x="16" y="285" font-size="15" font-weight="700" text-anchor="start" fill="#1f3145">pending</text>
+<text x="16" y="337" font-size="14" font-weight="700" text-anchor="start" fill="#8c480c">At claim 0, all indices have owners. Neither worker has reported its total.</text>
+<text x="16" y="367" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">Each worker leaves this batch after reporting two completions.</text>
+<text x="16" y="388" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">The threads remain available for the next batch.</text>
+</svg>

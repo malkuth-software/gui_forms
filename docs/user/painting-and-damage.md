@@ -340,7 +340,13 @@ recipe. `schedule_paint` requests one later repaint. Deadlines coalesce, callbac
 faults are isolated per request, and nothing repaints while the window is
 idle: `Window::next_wake` is empty in a resting window.
 
+(schedule-wakes)=
+### Schedule wakes
+
 A host arms its clock for `next_wake` after each poll of the frame schedule.
+On Windows and AppKit, input and repaint can collect damage without
+moving that deadline. The [window loop](the-window-loop.md#damage-collection)
+describes when the host polls.
 A frame request made anywhere else would wait for unrelated activity: a
 Timer started or restarted from posted work or from another window's
 callback, a `schedule_paint` deadline, motion frames, or the idle frames the
@@ -361,15 +367,12 @@ Host contracts for the schedule wake:
 - Linux (X11, including under XWayland): a write to the run's wake pipe.
   `Runtime::step` reads every window's `next_wake` after its update each
   turn, so ending the wait is enough.
-- Windows: a posted window message, `schedule_wake_message`. `initialize`
-  installs the seam next to the paint wake; its `noexcept` target only posts
-  the message and returns, and the model coalesces its calls until the
-  next poll. The message's handler calls `collect_damage`, which polls and
-  calls `arm_scheduled_wake`. Posted messages are pumped by the window's own
-  nested loops (the native size/move loop and modal loops), so the wake
-  works inside them. The handler is cleared wherever the paint wake handler
-  is (destruction and `WM_DESTROY`). A refused post leaves the wake owed
-  until the window's next poll.
+- Windows posts `schedule_wake_message`. Its handler calls `collect_damage`
+  to poll and set the next wake. Nested modal loops also process the
+  message. If posting fails, the host requests a one-millisecond window
+  timer. If both routes fail, the next damage collection polls the
+  schedule. During native moves and resizes, Windows uses a window timer
+  because the nested loop cannot wait on the scheduler handle.
   `gui_forms_windows_schedule_wake_tests` restarts a Timer from another
   window's posted work and requires the tick with no other input, and
   requires a paint deadline set from `on_paint` to repaint by itself.

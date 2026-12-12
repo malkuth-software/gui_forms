@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 550" width="680" height="550" font-family="Portsmouth, sans-serif" role="img" aria-label="The toolbar is released. An externally retained editor keeps its text. A callback can form a cycle."><defs><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="a8250df" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker><marker id="acf222e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/></marker></defs><rect width="680" height="550" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">Ownership after the window closes</text>
+<text x="20.0" y="58.0" font-size="14" fill="#303944">Solid arrows keep a control alive. A dashed arrow observes it.</text>
+<text x="166.0" y="80.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Window owns the tree</text>
+<text x="511.0" y="80.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Application retains the editor</text>
+<rect x="95.0" y="101.0" width="144.0" height="40.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="167.0" y="126.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Window</text>
+<polyline points="167.0,141.0 167.0,180.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<rect x="440.0" y="101.0" width="144.0" height="40.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="512.0" y="126.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Application</text>
+<polyline points="512.0,141.0 512.0,180.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<rect x="95.0" y="180.0" width="144.0" height="40.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="167.0" y="205.0" font-size="14" fill="#00377a" text-anchor="middle" font-weight="700">Root</text>
+<rect x="20.0" y="258.0" width="134.0" height="40.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="87.0" y="283.0" font-size="14" fill="#00377a" text-anchor="middle" font-weight="700">Toolbar</text>
+<polyline points="167.0,220.0 167.0,238.0 87.0,238.0 87.0,258.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<rect x="180.0" y="258.0" width="134.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="247.0" y="283.0" font-size="14" fill="#074623" text-anchor="middle" font-weight="700">Editor</text>
+<polyline points="167.0,220.0 167.0,238.0 247.0,238.0 247.0,258.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<rect x="440.0" y="180.0" width="144.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="512.0" y="205.0" font-size="14" fill="#074623" text-anchor="middle" font-weight="700">Editor</text>
+<rect x="440.0" y="258.0" width="144.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="512.0" y="283.0" font-size="14" fill="#074623" text-anchor="middle" font-weight="700">Text</text>
+<polyline points="512.0,220.0 512.0,258.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="584.0,278.0 620.0,278.0 620.0,200.0 584.0,200.0" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a8250df)"/>
+<text x="628.0" y="244.0" font-size="14" fill="#411681">Weak</text>
+<rect x="180.0" y="324.0" width="134.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="247.0" y="349.0" font-size="14" fill="#074623" text-anchor="middle" font-weight="700">Text</text>
+<polyline points="247.0,298.0 247.0,324.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<rect x="340.0" y="68.0" width="1.0" height="300.0" rx="0" fill="#8c959f" stroke="#8c959f" stroke-width="1.2"/>
+<text x="512.0" y="337.0" font-size="14" fill="#1f2328" text-anchor="middle">The toolbar and root are gone.</text>
+<text x="512.0" y="358.0" font-size="14" fill="#074623" text-anchor="middle">The editor keeps its children.</text>
+<rect x="20.0" y="393.0" width="640.0" height="142.0" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.2"/>
+<text x="36.0" y="419.0" font-size="14" fill="#1f2328" font-weight="700">When a subscription keeps the editor alive</text>
+<rect x="36.0" y="438.0" width="160.0" height="40.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="116.0" y="463.0" font-size="14" fill="#074623" text-anchor="middle" font-weight="700">Editor</text>
+<rect x="482.0" y="438.0" width="162.0" height="40.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="563.0" y="463.0" font-size="14" fill="#411681" text-anchor="middle" font-weight="700">Callback</text>
+<polyline points="196.0,449.0 482.0,449.0" fill="none" stroke="#8250df" stroke-width="1.6" marker-end="url(#a8250df)"/>
+<text x="339.0" y="442.0" font-size="14" fill="#411681" text-anchor="middle">Owns the callback</text>
+<polyline points="482.0,468.0 196.0,468.0" fill="none" stroke="#cf222e" stroke-width="1.6" marker-end="url(#acf222e)"/>
+<text x="339.0" y="487.0" font-size="14" fill="#810d1b" text-anchor="middle">Captures a strong reference</text>
+<text x="340.0" y="519.0" font-size="14" fill="#1f2328" text-anchor="middle">A weak capture breaks the cycle. The callback locks it only for the call.</text>
+</svg>

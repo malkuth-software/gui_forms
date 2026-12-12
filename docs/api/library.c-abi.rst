@@ -389,15 +389,15 @@ Types
    * - :cpp:class:`gf_segment_header <gf_segment_header>`
      - The first eight bytes of every segment.
    * - :cpp:class:`gf_settings_diagnostic <gf_settings_diagnostic>`
-     -  
+     - One diagnostic of the files read (an output record): its issue, its line (0 when not a line's) and its key (empty when not a key's), which points into the caller's text buffer.
    * - :cpp:class:`gf_settings_item <gf_settings_item>`
-     -  
+     - An item the program keeps: maximum is a recent list's length (1 to GF_SETTINGS_MAXIMUM_RECENT_FILES) and zero for the other kinds.
    * - :cpp:class:`gf_settings_key <gf_settings_key>`
-     -  
+     - A program key in the roaming preferences file, with its default and bounds: boolean_default for a boolean; the integer\_ fields for an integer; the real\_ fields (finite) for a real; maximum_bytes and text_default for a text; maximum_bytes (each) and maximum_items for a text list.
    * - :cpp:class:`gf_settings_plan <gf_settings_plan>`
-     -  
+     - What open opens: the program's identity ("app.<vendor>.<name>"), the version of its keys (at least 1), its items and keys (arrays of count records, null when the count is zero), and two directories that replace the user's roaming and local configuration folders when both are given (tests, imports); both empty for the user's folders.
    * - :cpp:class:`gf_settings_table <gf_settings_table>`
-     - ic: gf_abi::settings: generated from include/gui_forms/c/gf_abi_settings.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines.
+     - gf_abi::settings: generated from include/gui_forms/c/gf_abi_settings.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_shadow_frame <gf_shadow_frame>`
      - One shadow frame, an element of a caller's array (a fixed 112-byte stride; it grows only with a new major).
    * - :cpp:class:`gf_shadow_stack_info <gf_shadow_stack_info>`
@@ -447,7 +447,7 @@ Types
    * - :cpp:class:`gf_window_band_report <gf_window_band_report>`
      - The band's report (windows.band_report).
    * - :cpp:class:`gf_window_placement <gf_window_placement>`
-     -  
+     - A window's placement (gui_forms::WindowPlacement): its client rectangle while normal, how it was shown and the monitor it was on.
    * - :cpp:class:`gf_window_shaping <gf_window_shaping>`
      - A window's shaping report (windows.shaping).
    * - :cpp:class:`gf_windows_paint_endpoint_table <gf_windows_paint_endpoint_table>`
@@ -1756,11 +1756,11 @@ Types
 
    .. cpp:member:: gd_result (*solid_brush_create)(gd_color color, gd_handle* brush)
 
-      A brush filling with one color (System.Drawing's SolidBrush).
+      A brush filling with one color (.NET's SolidBrush).
 
    .. cpp:member:: gd_result (*pen_create)(gd_color color, double width, gd_handle* pen)
 
-      A pen of a color and a width in the recorder's units (System.Drawing's Pen).
+      A pen of a color and a width in the recorder's units (.NET's Pen).
 
    .. cpp:member:: gd_result (*pen_set_width)(gd_handle pen, double width)
 
@@ -1776,11 +1776,11 @@ Types
 
    .. cpp:member:: gd_result (*font_create)(gd_string_view family, double size, uint32_t style, uint32_t unit, uint32_t charset, gd_handle* font)
 
-      A font of a family, a size in unit (gd_font_unit), style bits (gd_font_style) and a Windows charset kept with it (System.Drawing's Font).
+      A font of a family, a size in unit (gd_font_unit), style bits (gd_font_style) and a Windows charset kept with it (.NET's Font).
 
    .. cpp:member:: gd_result (*string_format_create)(uint32_t flags, gd_handle* format)
 
-      A string format with GD_STRING_FORMAT\_\* flags (System.Drawing's StringFormat).
+      A string format with GD_STRING_FORMAT\_\* flags (.NET's StringFormat).
 
    .. cpp:member:: gd_result (*string_format_set)(gd_handle format, uint32_t alignment, uint32_t line_alignment, uint32_t trimming, uint32_t flags)
 
@@ -1788,7 +1788,7 @@ Types
 
    .. cpp:member:: gd_result (*recorder_create)(gd_handle* recorder)
 
-      An empty recorder: a list of drawing commands that recorder_execute or recorder_paint_target draws later (the role of System.Drawing's Graphics).
+      An empty recorder: a list of drawing commands that recorder_execute or recorder_paint_target draws later (the role of .NET's Graphics).
 
    .. cpp:member:: gd_result (*recorder_save)(gd_handle recorder, uint64_t* token)
 
@@ -1892,7 +1892,7 @@ Types
 
    .. cpp:member:: gd_result (*image_attributes_create)(gd_handle* attributes)
 
-      Image attributes with no adjustment (System.Drawing's ImageAttributes).
+      Image attributes with no adjustment (.NET's ImageAttributes).
 
    .. cpp:member:: gd_result (*image_attributes_set_color_matrix)(gd_handle attributes, const double* entries, uint64_t count)
 
@@ -2004,11 +2004,11 @@ Types
 
    .. cpp:member:: gd_result (*hatch_brush_create)(uint32_t style, gd_color foreground, gd_color background, gd_handle* brush)
 
-      A brush filling with a hatch style (gd_hatch_style) in foreground over background (System.Drawing's HatchBrush).
+      A brush filling with a hatch style (gd_hatch_style) in foreground over background (.NET's HatchBrush).
 
    .. cpp:member:: gd_result (*linear_gradient_brush_create)(gd_rect bounds, gd_color first, gd_color second, double angle, uint32_t wrap_mode, gd_handle* brush)
 
-      A linear gradient from first to second across bounds at angle degrees, wrapped by wrap_mode (System.Drawing's LinearGradientBrush).
+      A linear gradient from first to second across bounds at angle degrees, wrapped by wrap_mode (.NET's LinearGradientBrush).
 
    .. cpp:member:: gd_result (*linear_gradient_set_blend)(gd_handle brush, const double* factors, const double* positions, uint64_t count)
 
@@ -2024,7 +2024,7 @@ Types
 
    .. cpp:member:: gd_result (*path_gradient_brush_create)(const gd_point* points, uint64_t count, uint32_t wrap_mode, gd_handle* brush)
 
-      A gradient filling the polygon through count points, wrapped by wrap_mode (System.Drawing's PathGradientBrush).
+      A gradient filling the polygon through count points, wrapped by wrap_mode (.NET's PathGradientBrush).
 
    .. cpp:member:: gd_result (*path_gradient_set_center_color)(gd_handle brush, gd_color color)
 
@@ -2044,7 +2044,7 @@ Types
 
    .. cpp:member:: gd_result (*region_create_rectangle)(gd_rect rectangle, gd_handle* region)
 
-      A region of one rectangle (System.Drawing's Region).
+      A region of one rectangle (.NET's Region).
 
    .. cpp:member:: gd_result (*region_create_path)(gd_handle path, gd_handle* region)
 
@@ -2452,7 +2452,7 @@ Types
 
    .. cpp:member:: uint32_t is_empty
 
-      1 for the empty color (System.Drawing's Color.Empty), else 0
+      1 for the empty color (.NET's Color.Empty), else 0
 
 .. cpp:namespace:: 0
 
@@ -2636,7 +2636,7 @@ Types
 
    .. cpp:member:: double m11
 
-      row 1, column 1 of the 3 x 2 affine matrix (System.Drawing's Matrix)
+      row 1, column 1 of the 3 x 2 affine matrix (.NET's Matrix)
 
    .. cpp:member:: double m12
 
@@ -8700,6 +8700,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   One diagnostic of the files read (an output record): its issue, its line (0 when not a line's) and its key (empty when not a key's), which points into the caller's text buffer.
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_settings_issue issue
@@ -8714,6 +8716,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   An item the program keeps: maximum is a recent list's length (1 to GF_SETTINGS_MAXIMUM_RECENT_FILES) and zero for the other kinds.
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: gf_settings_item_kind kind
@@ -8727,6 +8731,8 @@ Types
 .. cpp:struct:: gf_settings_key
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   A program key in the roaming preferences file, with its default and bounds: boolean_default for a boolean; the integer\_ fields for an integer; the real\_ fields (finite) for a real; maximum_bytes and text_default for a text; maximum_bytes (each) and maximum_items for a text list. Fields a type does not read are zero.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -8762,6 +8768,8 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
+   What open opens: the program's identity ("app.<vendor>.<name>"), the version of its keys (at least 1), its items and keys (arrays of count records, null when the count is zero), and two directories that replace the user's roaming and local configuration folders when both are given (tests, imports); both empty for the user's folders.
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: uint32_t preferences_version
@@ -8786,142 +8794,142 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   ic: gf_abi::settings: generated from include/gui_forms/c/gf_abi_settings.ic.toml by tools/ic_declarations.py; edit ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by ic: gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed ic: GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns ic: GF_STATUS_STALE_HANDLE, unchanged.
+   gf_abi::settings: generated from include/gui_forms/c/gf_abi_settings.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed GF_OBJECT_STATE_DISPOSED. Thread: ui, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
 
 
    .. rubric:: Methods
 
    .. cpp:member:: gf_status (*open)(const gf_settings_plan* plan, gf_object* settings)
 
-      ic: Requires not_null(plan) and not_null(settings), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails ic: invalid_argument (GF_STATUS_INVALID_ARGUMENT for a malformed plan, identity, name or key, a repeated name or ic: key, or a bound or default out of range.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED when another ic: process held the files past two seconds.), unchanged. Returns gf_object, owned by the caller.
+      Opens the plan's three files (Settings::open, or open_in with both directories) and gives a settings object. GF_STATUS_INVALID_ARGUMENT for a malformed plan, identity, name or key, a repeated name or key, or a bound or default out of range; GF_STATUS_LIMIT_EXCEEDED when another process held the files past two seconds. A damaged or newer file is not a failure (diagnostic_count).
 
    .. cpp:member:: gf_status (*boolean)(gf_object settings, gf_utf8_view key, uint32_t* value)
 
-      ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+      The program keys' values, by type.
 
    .. cpp:member:: gf_status (*set_boolean)(gf_object settings, gf_utf8_view key, uint32_t value)
 
-      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*integer)(gf_object settings, gf_utf8_view key, int64_t* value)
 
-      ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+      Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*set_integer)(gf_object settings, gf_utf8_view key, int64_t value)
 
-      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*real)(gf_object settings, gf_utf8_view key, double* value)
 
-      ic: Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+      Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*set_real)(gf_object settings, gf_utf8_view key, double value)
 
-      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*text)(gf_object settings, gf_utf8_view key, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did ic: not declare, or one of another type.), unchanged.
+      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*set_text)(gf_object settings, gf_utf8_view key, gf_utf8_view value)
 
-      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another ic: type.), unchanged.
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*item_count)(gf_object settings, gf_utf8_view key, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
 
    .. cpp:member:: gf_status (*item_at)(gf_object settings, gf_utf8_view key, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND past the list.), ic: unchanged.
+      GF_STATUS_NOT_FOUND past the list.
 
    .. cpp:member:: gf_status (*set_items)(gf_object settings, gf_utf8_view key, const gf_utf8_view* items, uint64_t count)
 
-      ic: Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing ic: nothing.), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; ic: not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.
+      Replaces a text list with count items (null when count is zero).
 
    .. cpp:member:: gf_status (*reset)(gf_object settings, gf_utf8_view key)
 
-      ic: Fails not_found (code: the plan declared no key of that name), unchanged.
+      Back to the key's default.
 
    .. cpp:member:: gf_status (*window_placement)(gf_object settings, gf_utf8_view name, gf_window_placement* placement, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Fails buffer_too_small (code: the text buffer is smaller than the monitor id), unchanged; invalid_argument ic: (code: an output record of at least the 1.8 size, a text size output, and a buffer unless its capacity is ic: zero are needed), unchanged; not_found (GF_STATUS_NOT_FOUND when none is kept.), unchanged.
+      The window's kept placement into placement, an output record of at least the 1.8 size, its monitor id copied into text_buffer. GF_STATUS_NOT_FOUND when none is kept.
 
    .. cpp:member:: gf_status (*set_window_placement)(gf_object settings, gf_utf8_view name, const gf_window_placement* placement)
 
-      ic: Fails invalid_argument (Keeps placement (a positive, finite rectangle).), unchanged; not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+      Keeps placement (a positive, finite rectangle).
 
    .. cpp:member:: gf_status (*keep_grid_layout)(gf_object settings, gf_utf8_view name, gf_object grid)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), ic: unchanged; wrong_handle_kind (code: the object is not a data grid), unchanged.
+      Keeps a data grid's column widths, order, visibility and sort.
 
    .. cpp:member:: gf_status (*restore_grid_layout)(gf_object settings, gf_utf8_view name, gf_object grid, uint32_t* restored)
 
-      ic: Requires not_null(restored), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged; ic: wrong_handle_kind (code: the object is not a data grid), unchanged.
+      Applies the kept grid layout; restored receives 1, or 0 when none is kept or it does not read.
 
    .. cpp:member:: gf_status (*keep_dock_layout)(gf_object settings, gf_utf8_view name, gf_object workspace)
 
-      ic: Fails invalid_argument (Keeps a dock workspace's layout (at most 512 KiB of XML).), unchanged; not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged; ic: wrong_handle_kind (code: the object is not a dock workspace), unchanged.
+      Keeps a dock workspace's layout (at most 512 KiB of XML).
 
    .. cpp:member:: gf_status (*restore_dock_layout)(gf_object settings, gf_utf8_view name, gf_object workspace, uint32_t* restored)
 
-      ic: Requires not_null(restored), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged; ic: wrong_handle_kind (code: the object is not a dock workspace), unchanged.
+      Loads the kept dock layout; restored receives 1 when it is now the layout, 0 when none is kept or the workspace kept its own.
 
    .. cpp:member:: gf_status (*recent_file_count)(gf_object settings, gf_utf8_view name, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+      A recent list, most recent first. add puts path first, removing an earlier entry for the same file and the oldest past the maximum.
 
    .. cpp:member:: gf_status (*recent_file_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did ic: not declare, or one of another kind. code: the index is past the list), unchanged.
+      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the list), unchanged.
 
    .. cpp:member:: gf_status (*add_recent_file)(gf_object settings, gf_utf8_view name, gf_utf8_view path)
 
-      ic: Fails invalid_argument (code: an empty path or one past 4096 bytes), unchanged; not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+      Fails invalid_argument (code: an empty path or one past 4096 bytes), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
 
    .. cpp:member:: gf_status (*remove_recent_file)(gf_object settings, gf_utf8_view name, gf_utf8_view path)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), ic: unchanged.
+      Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
 
    .. cpp:member:: gf_status (*clear_recent_files)(gf_object settings, gf_utf8_view name)
 
-      ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), ic: unchanged.
+      Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
 
    .. cpp:member:: gf_status (*bookmark_count)(gf_object settings, gf_utf8_view name, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
+      Help bookmarks: stable ids.
 
    .. cpp:member:: gf_status (*bookmark_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
 
-      ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did ic: not declare, or one of another kind. code: the index is past the bookmarks), unchanged.
+      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks), unchanged.
 
    .. cpp:member:: gf_status (*set_bookmarks)(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count)
 
-      ic: Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded ic: (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item ic: the plan did not declare, or one of another kind.), unchanged.
+      Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
 
    .. cpp:member:: gf_status (*save)(gf_object settings)
 
-      ic: Fails invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded ic: (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.
+      Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds, GF_STATUS_INVALID_STATE for a newer program's file. Changes stay for the next save.
 
    .. cpp:member:: gf_status (*reload_if_changed)(gf_object settings, uint32_t* adopted)
 
-      ic: Requires not_null(adopted), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Adopts what another copy saved for keys this copy has not changed; adopted receives 1 when any was.
 
    .. cpp:member:: gf_status (*finish)(gf_object settings)
 
-      ic: Fails invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded ic: (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.
+      The last save of a run: unsettled changes go to conflict copies.
 
    .. cpp:member:: gf_status (*conflict_count)(gf_object settings, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*resolve_conflicts)(gf_object settings, gf_settings_resolution resolution)
 
-      ic: Fails invalid_argument (code: a resolution is KEEP_THEIRS or USE_MINE), unchanged; invalid_state ic: (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED ic: when another process held a file past two seconds.), unchanged.
+      Fails invalid_argument (code: a resolution is KEEP_THEIRS or USE_MINE), unchanged; invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.
 
    .. cpp:member:: gf_status (*conflict_copy_count)(gf_object settings, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Conflict copies earlier runs left, to adopt as changes or discard.
 
    .. cpp:member:: gf_status (*adopt_conflict_copies)(gf_object settings)
 
@@ -8929,15 +8937,15 @@ Types
 
    .. cpp:member:: gf_status (*diagnostic_count)(gf_object settings, uint64_t* count)
 
-      ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
 
    .. cpp:member:: gf_status (*diagnostic_at)(gf_object settings, uint64_t index, gf_settings_diagnostic* diagnostic, char* text_buffer, uint64_t text_capacity, uint64_t* text_required)
 
-      ic: Fails buffer_too_small (code: the text buffer is smaller than the key), unchanged; invalid_argument (code: an ic: output record of at least the 1.8 size, a text size output, and a buffer unless its capacity is zero are ic: needed), unchanged; not_found (GF_STATUS_NOT_FOUND past the count.), unchanged.
+      Diagnostic index into diagnostic, an output record of at least the 1.8 size, its key copied into text_buffer. GF_STATUS_NOT_FOUND past the count.
 
    .. cpp:member:: gf_status (*follow_activation)(gf_object settings, gf_object window)
 
-      ic: Fails disposed (code: the window has been disposed or has closed), unchanged; wrong_handle_kind (code: the ic: object is not a window), unchanged.
+      Reloads (reload_if_changed) whenever window becomes active, until stop_following, another follow_activation or the release.
 
    .. cpp:member:: gf_status (*stop_following)(gf_object settings)
 
@@ -9747,6 +9755,8 @@ Types
 .. cpp:struct:: gf_window_placement
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   A window's placement (gui_forms::WindowPlacement): its client rectangle while normal, how it was shown and the monitor it was on. As an output record its monitor id points into the caller's text buffer.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -10867,6 +10877,8 @@ Types
 
    .. cpp:function:: const gf_settings_table& c_table() const noexcept
 
+      The negotiated :cpp:class:`gf_settings_table <gf_settings_table>` the methods call.
+
 
    .. rubric:: Methods
 
@@ -10880,81 +10892,159 @@ Types
 
    .. cpp:function:: gf_status open(const gf_settings_plan* plan, gf_object* settings) const noexcept
 
+      Opens the plan's three files (Settings::open, or open_in with both directories) and gives a settings object. GF_STATUS_INVALID_ARGUMENT for a malformed plan, identity, name or key, a repeated name or key, or a bound or default out of range; GF_STATUS_LIMIT_EXCEEDED when another process held the files past two seconds. A damaged or newer file is not a failure (diagnostic_count). Calls ``gf_settings_table.open``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status boolean(gf_object settings, gf_utf8_view key, uint32_t* value) const noexcept
+
+      The program keys' values, by type. Calls ``gf_settings_table.boolean``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status integer(gf_object settings, gf_utf8_view key, int64_t* value) const noexcept
 
+      Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.integer``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status real(gf_object settings, gf_utf8_view key, double* value) const noexcept
+
+      Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.real``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status text(gf_object settings, gf_utf8_view key, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status item_count(gf_object settings, gf_utf8_view key, uint64_t* count) const noexcept
+
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.item_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status item_at(gf_object settings, gf_utf8_view key, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      GF_STATUS_NOT_FOUND past the list. Calls ``gf_settings_table.item_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status reset(gf_object settings, gf_utf8_view key) const noexcept
+
+      Back to the key's default. Calls ``gf_settings_table.reset``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status window_placement(gf_object settings, gf_utf8_view name, gf_window_placement* placement, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
 
+      The window's kept placement into placement, an output record of at least the 1.8 size, its monitor id copied into text_buffer. GF_STATUS_NOT_FOUND when none is kept. Calls ``gf_settings_table.window_placement``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status keep_grid_layout(gf_object settings, gf_utf8_view name, gf_object grid) const noexcept
+
+      Keeps a data grid's column widths, order, visibility and sort. Calls ``gf_settings_table.keep_grid_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status restore_grid_layout(gf_object settings, gf_utf8_view name, gf_object grid, uint32_t* restored) const noexcept
 
+      Applies the kept grid layout; restored receives 1, or 0 when none is kept or it does not read. Calls ``gf_settings_table.restore_grid_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status keep_dock_layout(gf_object settings, gf_utf8_view name, gf_object workspace) const noexcept
+
+      Keeps a dock workspace's layout (at most 512 KiB of XML). Calls ``gf_settings_table.keep_dock_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status restore_dock_layout(gf_object settings, gf_utf8_view name, gf_object workspace, uint32_t* restored) const noexcept
 
+      Loads the kept dock layout; restored receives 1 when it is now the layout, 0 when none is kept or the workspace kept its own. Calls ``gf_settings_table.restore_dock_layout``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status recent_file_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept
+
+      A recent list, most recent first. add puts path first, removing an earlier entry for the same file and the oldest past the maximum. Calls ``gf_settings_table.recent_file_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status recent_file_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
+      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the list), unchanged. Calls ``gf_settings_table.recent_file_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status add_recent_file(gf_object settings, gf_utf8_view name, gf_utf8_view path) const noexcept
+
+      Fails invalid_argument (code: an empty path or one past 4096 bytes), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.add_recent_file``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status remove_recent_file(gf_object settings, gf_utf8_view name, gf_utf8_view path) const noexcept
 
+      Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.remove_recent_file``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status clear_recent_files(gf_object settings, gf_utf8_view name) const noexcept
+
+      Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.clear_recent_files``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status bookmark_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept
 
+      Help bookmarks: stable ids. Calls ``gf_settings_table.bookmark_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status bookmark_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks), unchanged. Calls ``gf_settings_table.bookmark_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status save(gf_object settings) const noexcept
 
+      Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds, GF_STATUS_INVALID_STATE for a newer program's file. Changes stay for the next save. Calls ``gf_settings_table.save``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status reload_if_changed(gf_object settings, uint32_t* adopted) const noexcept
+
+      Adopts what another copy saved for keys this copy has not changed; adopted receives 1 when any was. Calls ``gf_settings_table.reload_if_changed``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status finish(gf_object settings) const noexcept
 
+      The last save of a run: unsettled changes go to conflict copies. Calls ``gf_settings_table.finish``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status conflict_count(gf_object settings, uint64_t* count) const noexcept
+
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_settings_table.conflict_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status resolve_conflicts(gf_object settings, gf_settings_resolution resolution) const noexcept
 
+      Fails invalid_argument (code: a resolution is KEEP_THEIRS or USE_MINE), unchanged; invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged. Calls ``gf_settings_table.resolve_conflicts``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status conflict_copy_count(gf_object settings, uint64_t* count) const noexcept
+
+      Conflict copies earlier runs left, to adopt as changes or discard. Calls ``gf_settings_table.conflict_copy_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status adopt_conflict_copies(gf_object settings) const noexcept
 
+      Calls ``gf_settings_table.adopt_conflict_copies``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status discard_conflict_copies(gf_object settings) const noexcept
+
+      Calls ``gf_settings_table.discard_conflict_copies``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status diagnostic_count(gf_object settings, uint64_t* count) const noexcept
 
+      Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_settings_table.diagnostic_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status diagnostic_at(gf_object settings, uint64_t index, gf_settings_diagnostic* diagnostic, char* text_buffer, uint64_t text_capacity, uint64_t* text_required) const noexcept
+
+      Diagnostic index into diagnostic, an output record of at least the 1.8 size, its key copied into text_buffer. GF_STATUS_NOT_FOUND past the count. Calls ``gf_settings_table.diagnostic_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status follow_activation(gf_object settings, gf_object window) const noexcept
 
+      Reloads (reload_if_changed) whenever window becomes active, until stop_following, another follow_activation or the release. Calls ``gf_settings_table.follow_activation``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status stop_following(gf_object settings) const noexcept
+
+      Calls ``gf_settings_table.stop_following``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_boolean(gf_object settings, gf_utf8_view key, uint32_t value) const noexcept
 
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.set_boolean``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_integer(gf_object settings, gf_utf8_view key, int64_t value) const noexcept
+
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.set_integer``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_real(gf_object settings, gf_utf8_view key, double value) const noexcept
 
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.set_real``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_text(gf_object settings, gf_utf8_view key, gf_utf8_view value) const noexcept
+
+      Fails invalid_argument (A value outside its declared range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing.), unchanged; not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged. Calls ``gf_settings_table.set_text``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_items(gf_object settings, gf_utf8_view key, const gf_utf8_view* items, uint64_t count) const noexcept
 
+      Replaces a text list with count items (null when count is zero). Calls ``gf_settings_table.set_items``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_window_placement(gf_object settings, gf_utf8_view name, const gf_window_placement* placement) const noexcept
 
+      Keeps placement (a positive, finite rectangle). Calls ``gf_settings_table.set_window_placement``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_bookmarks(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count) const noexcept
+
+      Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.set_bookmarks``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 

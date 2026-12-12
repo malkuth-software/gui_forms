@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 464" font-family="Portsmouth, sans-serif">
+<rect x="0" y="4" width="5" height="25" fill="#185497" stroke="none"/>
+<text x="16" y="23" font-size="19" font-weight="700" text-anchor="start" fill="#1f3145">A 0.51 ulp error bound near the rounding midpoint</text>
+<text x="16" y="52" font-size="15" font-weight="400" text-anchor="start" fill="#45576d">Two possible answers, a and b, are one spacing apart.</text>
+<rect x="334" y="76" width="12" height="30" fill="#fce9cb" stroke="none"/>
+<path d="M40 91H640 M40 82V100 M640 82V100" fill="none" stroke="#1f3145" stroke-width="1.5" />
+<circle cx="40" cy="91" r="4" fill="#1f3145"/>
+<text x="40" y="121" font-size="16" font-weight="700" text-anchor="middle" fill="#1f3145">a</text>
+<circle cx="640" cy="91" r="4" fill="#1f3145"/>
+<text x="640" y="121" font-size="16" font-weight="700" text-anchor="middle" fill="#1f3145">b</text>
+<path d="M334 76V106" fill="none" stroke="#8c480c" stroke-width="1" />
+<path d="M346 76V106" fill="none" stroke="#8c480c" stroke-width="1" />
+<path d="M334 106L239 172 M346 106L451 172" fill="none" stroke="#9baec2" stroke-width="1" />
+<text x="345" y="153" font-size="14" font-weight="400" text-anchor="middle" fill="#45576d">× 17.7</text>
+<rect x="239" y="172" width="212" height="185" fill="#fce9cb" stroke="none"/>
+<path d="M80 193H610" fill="none" stroke="#9baec2" stroke-width="0.6" stroke-dasharray="4 4"/>
+<text x="68" y="198" font-size="14" font-weight="400" text-anchor="end" fill="#45576d">0.52</text>
+<path d="M80 230H610" fill="none" stroke="#8c480c" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="68" y="235" font-size="14" font-weight="700" text-anchor="end" fill="#8c480c">0.51</text>
+<path d="M80 267H610" fill="none" stroke="#9baec2" stroke-width="0.6" stroke-dasharray="4 4"/>
+<text x="68" y="272" font-size="14" font-weight="400" text-anchor="end" fill="#45576d">0.50</text>
+<path d="M80 304H610" fill="none" stroke="#9baec2" stroke-width="0.6" stroke-dasharray="4 4"/>
+<text x="68" y="309" font-size="14" font-weight="400" text-anchor="end" fill="#45576d">0.49</text>
+<path d="M80 341H610" fill="none" stroke="#9baec2" stroke-width="0.6" stroke-dasharray="4 4"/>
+<text x="68" y="346" font-size="14" font-weight="400" text-anchor="end" fill="#45576d">0.48</text>
+<path d="M80 172V357H610" fill="none" stroke="#1f3145" stroke-width="1.3" />
+<path d="M87.16 357L610 174.5" fill="none" stroke="#185497" stroke-width="2" />
+<path d="M80 174.5L602.84 357" fill="none" stroke="#096548" stroke-width="2" />
+<path d="M239 230V357" fill="none" stroke="#8c480c" stroke-width="1" stroke-dasharray="4 4"/>
+<path d="M345 230V357" fill="none" stroke="#8c480c" stroke-width="1" stroke-dasharray="4 4"/>
+<path d="M451 230V357" fill="none" stroke="#8c480c" stroke-width="1" stroke-dasharray="4 4"/>
+<path d="M133 357v5" fill="none" stroke="#1f3145" stroke-width="1" />
+<text x="133" y="381" font-size="14" font-weight="400" text-anchor="middle" fill="#1f3145">0.48</text>
+<path d="M239 357v5" fill="none" stroke="#1f3145" stroke-width="1" />
+<text x="239" y="381" font-size="14" font-weight="400" text-anchor="middle" fill="#1f3145">0.49</text>
+<path d="M345 357v5" fill="none" stroke="#1f3145" stroke-width="1" />
+<text x="345" y="381" font-size="14" font-weight="400" text-anchor="middle" fill="#1f3145">0.50</text>
+<path d="M451 357v5" fill="none" stroke="#1f3145" stroke-width="1" />
+<text x="451" y="381" font-size="14" font-weight="400" text-anchor="middle" fill="#1f3145">0.51</text>
+<path d="M557 357v5" fill="none" stroke="#1f3145" stroke-width="1" />
+<text x="557" y="381" font-size="14" font-weight="400" text-anchor="middle" fill="#1f3145">0.52</text>
+<circle cx="239" cy="230" r="4" fill="#096548"/>
+<circle cx="451" cy="230" r="4" fill="#185497"/>
+<circle cx="345" cy="267" r="4" fill="#1f3145"/>
+<text x="83" y="155" font-size="14" font-weight="400" text-anchor="start" fill="#45576d">Error (ulp)</text>
+<text x="613" y="235" font-size="14" font-weight="700" text-anchor="start" fill="#8c480c">limit</text>
+<text x="345" y="409" font-size="15" font-weight="400" text-anchor="middle" fill="#1f3145">Exact value as a fraction of the distance from a to b</text>
+<path d="M90 441H118" fill="none" stroke="#185497" stroke-width="2" />
+<text x="126" y="446" font-size="14" font-weight="700" text-anchor="start" fill="#185497">Return a</text>
+<path d="M236 441H264" fill="none" stroke="#096548" stroke-width="2" />
+<text x="272" y="446" font-size="14" font-weight="700" text-anchor="start" fill="#096548">Return b</text>
+<rect x="390" y="433" width="22" height="15" fill="#fce9cb" stroke="none"/>
+<text x="421" y="446" font-size="14" font-weight="700" text-anchor="start" fill="#1f3145">Either meets the limit</text>
+</svg>

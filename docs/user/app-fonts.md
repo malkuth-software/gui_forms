@@ -51,11 +51,10 @@ the bundled fallback faces.
 
 ## Quarantine
 
-Passing the checks does not prove a face draws. A face the text engine
-cannot open, shape or rasterize quarantines its family for the rest of the
-process: a `gui-forms-app-font=quarantined` line is logged, the family
-takes part in no text from then on, and the bundled faces draw instead.
-`app_font_family_state` reports `quarantined`.
+If the text engine cannot open, shape or rasterize a face, GUI.Forms
+quarantines the family for the rest of the process. Bundled faces take
+over. To diagnose the fallback, check `app_font_family_state` for
+`quarantined` and search the log for `gui-forms-app-font=quarantined`.
 
 ## Unloading
 
