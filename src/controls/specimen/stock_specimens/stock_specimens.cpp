@@ -1893,6 +1893,24 @@ void paint_sample_drawing(Painter& painter, Rect bounds, Rect) {
                       Color::rgba(52, 150, 84), 2.0);
 }
 
+StockSpecimenInstance make_svg_item(const StockSpecimen&, StableId id) {
+    constexpr std::string_view source =
+        "<svg width='240' height='144' viewBox='0 0 240 144'>"
+        "<rect x='12' y='12' width='216' height='120' rx='14' fill='#e8f5ef'/>"
+        "<circle cx='78' cy='72' r='38' fill='#287d83'/>"
+        "<path d='M64 73L76 86L96 56' fill='none' stroke='white' stroke-width='6'/>"
+        "<path d='M132 56H202M132 75H190M132 94H176' stroke='#24545b' stroke-width='5'/>"
+        "</svg>";
+    const std::span<const char> text(source.data(), source.size());
+    const VectorReadResult read = VectorDrawing::read_item(std::as_bytes(text), {});
+    if (!read.drawing || (*read.drawing).skipped_content()) {
+        throw std::logic_error("the stock SVG specimen did not read completely");
+    }
+    const std::shared_ptr<SvgItem> control = make_control<SvgItem>(std::move(id), read.drawing);
+    StockSpecimenInstance instance = alone(control);
+    return instance;
+}
+
 StockSpecimenInstance make_drawing_surface(const StockSpecimen&, StableId id) {
     const std::shared_ptr<DrawingSurface> control = make_control<DrawingSurface>(std::move(id));
     (*control).set_paint_callback(DrawingSurface::PaintCallback(&paint_sample_drawing));
