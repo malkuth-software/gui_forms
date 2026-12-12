@@ -32,7 +32,7 @@
     <flex-panel id="gallery.css-layout.flex.row"
         accessible-name="Growing flex row"
         classes="muted divided"
-        style="flex-wrap: balance; align-items: center; row-gap: var(--row-gap); column-gap: var(--column-gap); row-rule: 1px solid; column-rule: 1px solid currentColor"
+        style="flex-wrap: wrap; align-items: center; row-gap: var(--row-gap); column-gap: var(--column-gap); row-rule: 1px solid; column-rule: 1px solid currentColor"
         padding="6"
         bounds="18 38 560 114">
       <button id="gallery.css-layout.flex.row.item.0"
