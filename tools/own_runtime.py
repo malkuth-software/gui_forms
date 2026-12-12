@@ -260,6 +260,11 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int, arch: st
         raise RuntimeError('unexpected LLVM libc++ standard selection')
     prefix: Path = out / 'libcxx'
     tools: Path = stxlib / 'tools/windows_libcxx'
+    # The pinned runtime owns exception records. LLVM 23's SDK implementation
+    # uses a different record owner and requires the Microsoft CRT headers.
+    # Replace only this private translation unit fragment in the build copy.
+    shutil.copyfile(tools / 'exception_pointer_stx.ipp',
+                    llvm_source / 'libcxx/src/support/runtime/exception_pointer_msvc.ipp')
     script: Path = tools / 'build_libcxx.sh'
     if platform.system() != 'Windows':
         # The script names its own toolchain file; the cross copy names a
