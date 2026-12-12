@@ -120,6 +120,7 @@ gui_forms::HelpTopic
           ++declared;
       }
       // declared counts welcome and every topic declared at namespace scope.
+      std::printf("%zu topics\n", declared);
 
 
    .. rubric:: Construction
