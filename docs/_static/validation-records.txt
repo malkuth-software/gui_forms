@@ -498,3 +498,75 @@ beside FreeType 2.14.2, least of 15 runs:
 - The first draw of the 95 ASCII characters takes 158 to 279 µs (FreeType:
   151 to 212 µs). Drawing them again at another subpixel position takes 37
   to 65 µs (FreeType: 122 to 219 µs).
+
+Ownership, borrowing and reclamation
+------------------------------------
+
+The ownership study uses the implementation recorded in ec6224ddc,
+including tools/host_audit/attachment.cpp, the ABI focus table, overlay
+sessions and HandleRegistry::end_domain. The standalone probe runs
+outside normal CI. Its M4 run used AddressSanitizer and UndefinedBehaviorSanitizer
+with refreshed core and ABI objects and existing build dependencies.
+The results below describe that implementation independently of the
+release in which it is integrated.
+
+Survivor model
+
+One panel has a client reference, an event subscription and zero, one
+or two pending posts. Disposal, disconnection, return of the client
+reference and draining the queue can each occur once. Disposal requires
+the client reference. There are 46 legal prefixes including the empty
+one. Shutting down after each prefix at all three initial queue depths
+gives 138 schedules. All passed.
+
+After every step the fixture independently predicts whether the panel
+has expired, whether the subscription has released its callback, how
+many posts have been released and how many were invoked. Before shutdown
+the panel expires when the client reference and all posted references
+are gone. After shutdown a remaining client identity reports a stale
+handle on lookup and can still be returned. The registry must be idle
+after the remaining references are returned.
+
+Separate runs accepted 4,096 posts, refused the next with
+GF_STATUS_LIMIT_EXCEEDED and exercised normal drainage and shutdown
+independently. A worker also returned a peer's final reference during
+subscription cleanup. A deliberately planted self-capture and an
+independent service capture survived while the unretained control expired.
+Clearing the two captures released the two expected survivors.
+
+Attachment and callback boundaries
+
+* A focus handler authorized window close. The original call overwrote
+  the output sentinel 99 with 0 and returned success. The guarded call
+  returned GF_STATUS_INVALID_STATE and preserved 99. The ordinary focus
+  case succeeded on both builds. Detaching and reattaching the same
+  edit part invalidated the original attachment.
+* A release callback could create a panel in a stopping domain after
+  the object sweep. The domain now closes admission before calling out.
+  Late creation is refused. Returning an existing handle remains legal.
+* Overlay measurement removed the anchor before the close listener was
+  installed. The revised operation rolls back the unpublished session
+  and leaves the callback with its caller. An accepted session releases
+  its callback once on revocation.
+
+Costs and limits
+
+Five window releases each exercised one root, 64 groups and 4,096 leaves.
+All 4,161 weak references expired and every destructor ran once on its
+owner thread in each run. Median time around window destruction was
+3.366 ms. This instrumented 80 by 60 window and its per-node observers
+differ from the allocator article's timing fixture. The two medians
+cannot establish a speedup.
+
+An earlier 256-child comparison measured 4.96 ns per child with a weak
+parent lock and 0.93 ns using the already-owned parent's direct identity
+in the optimized sanitizer build. The optimized core and probe without
+instrumentation on the measured path gave 5.51 and 0.30 ns respectively.
+The direct comparison depends on a stable owner and no intervening
+application call. The more general attachment-reader experiment was
+superseded by a local focus guard. No general-purpose lifetime extension
+or exclusive-borrow guarantee follows from these results.
+
+The schedule enumeration covers the stated finite model. The ownership
+census identifies sites for review. It cannot establish the absence of
+retaining cycles in arbitrary application callbacks.
