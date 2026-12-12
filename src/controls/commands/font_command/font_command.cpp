@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/commands/font_command/font_command.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -60,7 +61,7 @@ void FontCommand::on_dispose() noexcept {
 namespace {
 
 // The events FontCommand adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> font_command_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> font_command_interactions{{
     {.name = "value_changed", .payload = "FontChoice", .mutable_payload = false},
 }};
 

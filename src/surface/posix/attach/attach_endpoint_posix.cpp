@@ -44,6 +44,7 @@
 //   them without waiting, and the rest discarded.
 
 #include "../../../runtime/automation/attach_endpoint.hpp"
+#include "../../../core/collections/array.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -69,7 +70,6 @@
 #include <stxlib/view.hpp>
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <cerrno>
 #include <charconv>
@@ -498,15 +498,19 @@ bool write_all(int wake, int descriptor, std::string_view text, bool wait) noexc
             continue;
         }
         if (wait && wrote < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            std::array<pollfd, 2> watched{};
-            watched[0].fd = descriptor;
-            watched[0].events = POLLOUT;
-            watched[1].fd = wake;
-            watched[1].events = POLLIN;
+            stx::Array<pollfd, 2> watched{};
+            watched.at<0>().fd = descriptor;
+            watched.at<0>().events = POLLOUT;
+            watched.at<1>().fd = wake;
+            watched.at<1>().events = POLLIN;
             // stxc-wait: peer a reader that stops reading holds this; the door's stop wakes it through the wake pipe
             const int ready = poll(watched.data(), watched.size(), -1);
-            if (ready < 0 && errno == EINTR) continue;
-            if (ready > 0 && watched[1].revents == 0 && (watched[0].revents & POLLOUT) != 0) continue;
+            if (ready < 0 && errno == EINTR) {
+                continue;
+            }
+            if (ready > 0 && watched.at<1>().revents == 0 && (watched.at<0>().revents & POLLOUT) != 0) {
+                continue;
+            }
         }
         return false;
     }
@@ -770,8 +774,10 @@ CommandDoor::~CommandDoor() {
         // stxc-wait: peer the wake pipe is non-blocking
         static_cast<void>(write(state.writer_wake[1], &wake, 1U));
     }
-    // stxc-wait: join stop then join: stopping, the own reader and the wake byte end the writer's waits
-    if (state.writer_joinable) static_cast<void>(state.writer.join());
+    if (state.writer_joinable) {
+        // stxc-wait: join stop then join: stopping, the own reader and the wake byte end the writer's waits
+        static_cast<void>(state.writer.join());
+    }
     close_descriptor(own_reader);
     // Exit's escalation: a reader waiting on `out` gets what the pipe takes
     // now of the replies still waiting (the reply to the call that ended

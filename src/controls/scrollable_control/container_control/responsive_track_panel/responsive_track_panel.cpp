@@ -1,3 +1,6 @@
+#include "../../../../core/collections/vector.hpp"
+#include "../../../../core/binding/property_table/local_entries.hpp"
+#include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/responsive_track_panel.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
@@ -29,12 +32,12 @@ namespace gui_forms {
 namespace ic = detail::ic::responsive_track_panel;
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 2U> orientation_enum_choices{{{"horizontal", 0}, {"vertical", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> orientation_enum_choices{{{"horizontal", 0}, {"vertical", 1}}};
 constexpr PropertyEnumerationSpec orientation_enum_spec{"responsive_track_orientation", orientation_enum_choices, false};
 constexpr PropertyEnumerationSource orientation_enum = &property_enumeration<orientation_enum_spec>;
 
 void append_number(std::string& text, double value) {
-    std::array<char, 32U> buffer{};
+    stx::Array<char, 32U> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     text.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
 }
@@ -361,9 +364,13 @@ void distribute_remaining_parts(
             const double addition = std::min(share, capacity);
             tracks[index].allocated += addition;
             consumed += addition;
-            if (addition + 1e-9 < capacity) next.push_back(index);
+            if (addition + 1e-9 < capacity) {
+                next.push_back(index);
+            }
         }
-        if (consumed <= 1e-9) break;
+        if (consumed <= 1e-9) {
+            break;
+        }
         extra -= consumed;
         open = std::move(next);
     }
@@ -756,7 +763,7 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
         Size desired;
         Insets margin;
     };
-    std::vector<Item> items;
+    stx::Vector<Item> items;
     std::vector<double> measured(track_specs_.size(), 0.0);
     std::unordered_set<std::size_t> explicitly_used;
     for (const ChildTrackMap::value_type& entry : child_tracks_) {
@@ -778,9 +785,13 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
                    explicitly_used.contains(automatic_track)) {
                 ++automatic_track;
             }
-            if (automatic_track < track_specs_.size()) track = automatic_track++;
+            if (automatic_track < track_specs_.size()) {
+                track = automatic_track++;
+            }
         }
-        if (track >= track_specs_.size()) continue;
+        if (track >= track_specs_.size()) {
+            continue;
+        }
         const Size desired = preferred_child_size(child, inner);
         if (!is_alive()) {
             return {};
@@ -793,7 +804,7 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
             ? desired.width + horizontal_extent(margin)
             : desired.height + vertical_extent(margin);
         measured[track] = std::max(measured[track], solver_extent(demand));
-        items.push_back({child, track, desired, margin});
+        items.append_or_throw({child, track, desired, margin});
     }
 
     std::vector<std::size_t> protected_tracks(
@@ -804,7 +815,7 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
         ? Control::Ptr{} : (*owner).focused_control();
     std::optional<std::size_t> focused_track;
     if (focused) {
-        for (const Item& item : items) {
+        for (const Item& item : items.view()) {
             if (item.control == focused || (*item.control).contains(*focused)) {
                 focused_track = item.track;
                 break;
@@ -837,7 +848,7 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
             fallback_entry == focus_fallbacks_.end()
                 ? Control::Ptr{} : (*fallback_entry).second.lock();
         if (would_collapse && fallback && (*fallback).is_alive()) {
-            for (const Item& item : items) {
+            for (const Item& item : items.view()) {
                 if (item.control == fallback ||
                     (*item.control).contains(*fallback)) {
                     if (!alternative.tracks[item.track].collapsed()) {
@@ -861,7 +872,7 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
     }
 
     if (assign) {
-        for (const Item& item : items) {
+        for (const Item& item : items.view()) {
             const ResponsiveTrackResult& track = resolution.tracks[item.track];
             set_child_layout_collapsed(item.control, track.collapsed());
             if (track.collapsed()) {
@@ -1021,7 +1032,7 @@ ResponsiveTrackOrientation PropertyValueTraits<ResponsiveTrackOrientation>::from
 }
 
 const std::array<PropertyEntry, ResponsiveTrackPanel::responsive_track_panel_property_count>& ResponsiveTrackPanel::responsive_track_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"orientation", &describe_property<responsive_track_panel_orientation_spec>,
          &read_cell_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::orientation), &ResponsiveTrackPanel::orientation>,
          &write_cell_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::orientation), &ResponsiveTrackPanel::orientation>,

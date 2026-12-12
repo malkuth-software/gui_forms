@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/button_text_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -70,7 +72,7 @@ constexpr double mark_side = 12.0;
 constexpr double minimum_height = 26.0;
 constexpr double natural_width = 220.0;
 
-constexpr std::array<PartField<ButtonTextBox::Parts>, 4> button_text_box_part_fields{{
+constexpr stx::Array<PartField<ButtonTextBox::Parts>, 4> button_text_box_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ButtonTextBox::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -81,7 +83,7 @@ constexpr std::array<PartField<ButtonTextBox::Parts>, 4> button_text_box_part_fi
      .member = &ButtonTextBox::Parts::focus},
 }};
 
-constexpr std::array<PartField<ButtonTextBox::ButtonParts>, 3> button_text_box_button_part_fields{{
+constexpr stx::Array<PartField<ButtonTextBox::ButtonParts>, 3> button_text_box_button_part_fields{{
     {.declaration = {.name = "button", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ButtonTextBox::ButtonParts::button},
     {.declaration = {.name = "button_glyph", .role = PartRole::glyph, .composed_from = {}, .states = {}},
@@ -90,25 +92,25 @@ constexpr std::array<PartField<ButtonTextBox::ButtonParts>, 3> button_text_box_b
      .member = &ButtonTextBox::ButtonParts::button_label},
 }};
 
-constexpr std::array<StateField<ButtonTextBox::ButtonStates>, 3> button_text_box_button_state_fields{{
+constexpr stx::Array<StateField<ButtonTextBox::ButtonStates>, 3> button_text_box_button_state_fields{{
     {.state = AnatomyState::hot, .member = &ButtonTextBox::ButtonStates::hot},
     {.state = AnatomyState::pressed, .member = &ButtonTextBox::ButtonStates::pressed},
     {.state = AnatomyState::disabled, .member = &ButtonTextBox::ButtonStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 4> button_text_box_parts = part_declarations(button_text_box_part_fields);
-constexpr std::array<PartDeclaration, 3> button_text_box_button_parts =
+constexpr stx::Array<PartDeclaration, 4> button_text_box_parts = part_declarations(button_text_box_part_fields);
+constexpr stx::Array<PartDeclaration, 3> button_text_box_button_parts =
     part_declarations(button_text_box_button_part_fields);
-constexpr std::array<AnatomyState, 3> button_text_box_button_states =
+constexpr stx::Array<AnatomyState, 3> button_text_box_button_states =
     state_declarations(button_text_box_button_state_fields);
-constexpr std::array<AnatomyState, 5> button_text_box_states{
+constexpr stx::Array<AnatomyState, 5> button_text_box_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
 constexpr ItemSystemIndex button_system{0U};
 
-constexpr std::array<ItemSystemDeclaration, 1> button_text_box_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> button_text_box_item_systems{{
     {.name = "button", .parts = button_text_box_button_parts, .states = button_text_box_button_states,
      .custom_states = {}},
 }};
@@ -122,7 +124,7 @@ constexpr ControlAnatomy button_text_box_anatomy{
 };
 
 // The events ButtonTextBox adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> button_text_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> button_text_box_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "button_clicked", .payload = "EditButtonClick", .mutable_payload = false},
 }};
@@ -987,7 +989,7 @@ SubscriptionToken connect_button_text_box_text_changed(Component& owner, Compone
 } // namespace
 
 const std::array<PropertyEntry, ButtonTextBox::button_text_box_property_count>& ButtonTextBox::button_text_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"text", &describe_property<button_text_box_text_spec>,
          &read_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::text), &ButtonTextBox::text>,
          &write_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::text), &ButtonTextBox::text>,

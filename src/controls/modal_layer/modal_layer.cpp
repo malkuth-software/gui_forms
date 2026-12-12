@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/modal_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
@@ -23,7 +25,7 @@ namespace {
 // The margin the content keeps from the client edges, in logical units.
 constexpr double window_margin = 16.0;
 
-constexpr std::array<PartField<ModalLayer::Parts>, 3> modal_layer_part_fields{{
+constexpr stx::Array<PartField<ModalLayer::Parts>, 3> modal_layer_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ModalLayer::Parts::region},
     {.declaration = {.name = "scrim", .role = PartRole::scrim, .composed_from = {}, .states = {}},
@@ -32,9 +34,9 @@ constexpr std::array<PartField<ModalLayer::Parts>, 3> modal_layer_part_fields{{
      .member = &ModalLayer::Parts::shadow},
 }};
 
-constexpr std::array<PartDeclaration, 3> modal_layer_parts = part_declarations(modal_layer_part_fields);
+constexpr stx::Array<PartDeclaration, 3> modal_layer_parts = part_declarations(modal_layer_part_fields);
 
-constexpr std::array<AnatomyState, 3> modal_layer_states{
+constexpr stx::Array<AnatomyState, 3> modal_layer_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -440,7 +442,7 @@ constexpr PropertySpec modal_layer_close_on_escape_spec{
 } // namespace
 
 const std::array<PropertyEntry, ModalLayer::modal_layer_property_count>& ModalLayer::modal_layer_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"close_on_escape", &describe_property<modal_layer_close_on_escape_spec>,
          &read_cell_entry<ModalLayer, decltype(&ModalLayer::close_on_escape), &ModalLayer::close_on_escape>,
          &write_cell_entry<ModalLayer, decltype(&ModalLayer::close_on_escape), &ModalLayer::close_on_escape>,
@@ -471,7 +473,7 @@ void ModalLayer::written(const decltype(close_on_escape)&) {
 namespace {
 
 // The events ModalLayer adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> modal_layer_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> modal_layer_interactions{{
     {.name = "closing", .payload = "ModalLayerClosingEvent", .mutable_payload = true},
     {.name = "closed", .payload = "DialogResult", .mutable_payload = false},
     {.name = "outside_pressed", .payload = "", .mutable_payload = false},

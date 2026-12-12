@@ -1,3 +1,4 @@
+#include "../../anatomy/field_tables.hpp"
 #include "gui_forms/engine/canvas_look/canvas_look.hpp"
 #include "../part_painting/record_painting.hpp"
 #include "../../control/control/control_tree_access.hpp"
@@ -23,16 +24,16 @@ namespace {
 // The canvas anatomy (the part table in docs/user/theme-language.md, "node
 // canvas"), constexpr with static storage. Names are the registered (snake
 // case) part names; sheets write them with dashes.
-constexpr std::array<AnatomyState, 3> canvas_node_part_states{AnatomyState::hot, AnatomyState::selected,
+constexpr stx::Array<AnatomyState, 3> canvas_node_part_states{AnatomyState::hot, AnatomyState::selected,
                                                               AnatomyState::disabled};
-constexpr std::array<AnatomyState, 3> canvas_port_part_states{AnatomyState::hot, AnatomyState::drop_accepted,
+constexpr stx::Array<AnatomyState, 3> canvas_port_part_states{AnatomyState::hot, AnatomyState::drop_accepted,
                                                               AnatomyState::drop_rejected};
-constexpr std::array<AnatomyState, 3> canvas_link_part_states{AnatomyState::hot, AnatomyState::selected,
+constexpr stx::Array<AnatomyState, 3> canvas_link_part_states{AnatomyState::hot, AnatomyState::selected,
                                                               AnatomyState::invalid};
-constexpr std::array<AnatomyState, 2> canvas_lamp_part_states{AnatomyState::checked, AnatomyState::invalid};
-constexpr std::array<AnatomyState, 2> canvas_preview_part_states{AnatomyState::drop_accepted,
+constexpr stx::Array<AnatomyState, 2> canvas_lamp_part_states{AnatomyState::checked, AnatomyState::invalid};
+constexpr stx::Array<AnatomyState, 2> canvas_preview_part_states{AnatomyState::drop_accepted,
                                                                  AnatomyState::drop_rejected};
-constexpr std::array<PartDeclaration, 15> canvas_parts{
+constexpr stx::Array<PartDeclaration, 15> canvas_parts{
     PartDeclaration{.name = "region", .role = PartRole::region, .composed_from = "", .states = {}},
     PartDeclaration{.name = "grid_minor", .role = PartRole::grid_minor, .composed_from = "", .states = {}},
     PartDeclaration{.name = "grid_major", .role = PartRole::grid_major, .composed_from = "", .states = {}},
@@ -54,7 +55,7 @@ constexpr std::array<PartDeclaration, 15> canvas_parts{
         .name = "link_preview", .role = PartRole::link, .composed_from = "", .states = canvas_preview_part_states}};
 // The control's states: every state a part takes, with focus and
 // availability.
-constexpr std::array<AnatomyState, 11> canvas_control_states{
+constexpr stx::Array<AnatomyState, 11> canvas_control_states{
     AnatomyState::normal,        AnatomyState::hot,      AnatomyState::focused,
     AnatomyState::focus_visible, AnatomyState::selected, AnatomyState::checked,
     AnatomyState::enabled,       AnatomyState::disabled, AnatomyState::invalid,
@@ -1009,12 +1010,13 @@ void paint_canvas_marquee(Painter& painter, const CanvasLook& look, Rect rect) {
     }
     const double half = outline.width / 2.0;
     const Rect inner = outset_rect(rect, -half);
-    const std::array<Point, 5> corners{Point{inner.x, inner.y}, Point{inner.right(), inner.y},
+    const stx::Array<Point, 5> corners{Point{inner.x, inner.y}, Point{inner.right(), inner.y},
                                        Point{inner.right(), inner.bottom()}, Point{inner.x, inner.bottom()},
                                        Point{inner.x, inner.y}};
+    const stx::View<const Point> corners_view = corners.view();
     StrokeStyle style = canvas_stroke(outline.colour, outline.width, outline.dash, outline.gap);
     style.join = StrokeJoin::miter;
-    painter.stroke_polyline(corners, style);
+    painter.stroke_polyline(corners_view.unchecked_span(), style);
 }
 
 void paint_canvas_focus(Painter& painter, const CanvasLook& look, Rect target, double target_radius) {

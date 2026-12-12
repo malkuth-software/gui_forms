@@ -1,3 +1,4 @@
+#include "../collections/vector.hpp"
 #include "application_state.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "splashscreen_surface.hpp"
@@ -643,12 +644,12 @@ void Application::set_presentation_settings(PresentationSettings settings) {
     presentation_ = settings;
     // A window's handlers may destroy windows: each is reached through its
     // lifetime record, taken before the first is told.
-    std::vector<std::shared_ptr<detail::WindowLifetime>> windows;
-    windows.reserve(window_count_);
+    stx::Vector<std::shared_ptr<detail::WindowLifetime>> windows;
+    windows.reserve_or_throw(window_count_);
     for (Window* window = first_window_; window != nullptr; window = (*window).next_in_application_) {
-        windows.push_back(detail::SurfaceLifetimeAccess::observe(*window).lock());
+        windows.append_or_throw(detail::SurfaceLifetimeAccess::observe(*window).lock());
     }
-    for (const std::shared_ptr<detail::WindowLifetime>& lifetime : windows) {
+    for (const std::shared_ptr<detail::WindowLifetime>& lifetime : windows.view()) {
         Window* const window = (*lifetime).window;
         if (window == nullptr || (*window).application_ != this) {
             continue;
@@ -663,13 +664,17 @@ void Application::set_theme(std::shared_ptr<const Theme> theme) {
     }
     // The shared resources first: their refusal changes nothing.
     (*resources_).set_theme(theme);
-    std::vector<std::shared_ptr<ApplicationResources>> own;
+    stx::Vector<std::shared_ptr<ApplicationResources>> own;
     for (Window* window = first_window_; window != nullptr; window = (*window).next_in_application_) {
         const std::shared_ptr<ApplicationResources> resources = (*window).resources();
-        const bool listed = std::find(own.begin(), own.end(), resources) != own.end();
-        if (resources != resources_ && !listed) own.push_back(resources);
+        const bool listed = own.contains(resources);
+        if (resources != resources_ && !listed) {
+            own.append_or_throw(resources);
+        }
     }
-    for (const std::shared_ptr<ApplicationResources>& resources : own) (*resources).set_theme(theme);
+    for (const std::shared_ptr<ApplicationResources>& resources : own.view()) {
+        (*resources).set_theme(theme);
+    }
 }
 
 void Application::set_tool_tips_shown(bool shown) noexcept {

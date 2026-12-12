@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
 #include "stxlib/math.hpp"
@@ -863,7 +864,7 @@ std::shared_ptr<const PartRaster> LightPlaneRaster::composite(const std::shared_
         return nullptr;
     }
     // Every lamp of the bake at the one drive.
-    std::array<LampDrive, maximum_light_plane_lamps> drives{};
+    stx::Array<LampDrive, maximum_light_plane_lamps> drives{};
     drives.fill(drive);
     const LightPlaneRect rect{0, 0, static_cast<std::int64_t>(extent.width), static_cast<std::int64_t>(extent.height)};
     static_cast<void>(composite_light_planes(*planes, *pressed, drives, settings, rect, (*made).view()));

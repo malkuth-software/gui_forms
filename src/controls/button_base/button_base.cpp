@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/button_base.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/button.hpp"
@@ -799,7 +801,7 @@ void ButtonBase::paint_button_content(Painter& painter, const PartGeometry& icon
 
 namespace {
 
-constexpr std::array<PartField<ButtonBase::Parts>, 5> button_base_part_fields{{
+constexpr stx::Array<PartField<ButtonBase::Parts>, 5> button_base_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ButtonBase::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -812,7 +814,7 @@ constexpr std::array<PartField<ButtonBase::Parts>, 5> button_base_part_fields{{
      .member = &ButtonBase::Parts::focus},
 }};
 
-constexpr std::array<StateField<ButtonBase::States>, 9> button_base_state_fields{{
+constexpr stx::Array<StateField<ButtonBase::States>, 9> button_base_state_fields{{
     {.state = AnatomyState::normal, .member = &ButtonBase::States::normal},
     {.state = AnatomyState::hot, .member = &ButtonBase::States::hot},
     {.state = AnatomyState::pressed, .member = &ButtonBase::States::pressed},
@@ -824,9 +826,9 @@ constexpr std::array<StateField<ButtonBase::States>, 9> button_base_state_fields
     {.state = AnatomyState::closed, .member = &ButtonBase::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 5> button_base_parts =
+constexpr stx::Array<PartDeclaration, 5> button_base_parts =
     part_declarations(button_base_part_fields);
-constexpr std::array<AnatomyState, 9> button_base_states =
+constexpr stx::Array<AnatomyState, 9> button_base_states =
     state_declarations(button_base_state_fields);
 
 constexpr ControlAnatomy button_base_anatomy{
@@ -1399,7 +1401,7 @@ bool ButtonBase::on_semantic_action(SemanticAction action, std::string_view valu
 namespace {
 
 // The events ButtonBase adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> button_base_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> button_base_interactions{{
     {.name = "expanded_changed", .payload = "stxlib::Optional<bool>", .mutable_payload = false},
     {.name = "clicked", .payload = "ButtonBase", .mutable_payload = true},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
@@ -1495,7 +1497,7 @@ ContentAlignment PropertyValueTraits<ContentAlignment>::from_binding(const Bindi
 }
 
 const std::array<PropertyEntry, ButtonBase::button_base_property_count>& ButtonBase::button_base_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"text", &describe_property<button_base_text_spec>,
          &read_cell_entry<ButtonBase, decltype(&ButtonBase::text), &ButtonBase::text>,
          &write_cell_entry<ButtonBase, decltype(&ButtonBase::text), &ButtonBase::text>,

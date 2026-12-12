@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "frame_kernel.hpp"
 #include "stxlib/require.hpp"
 #include "frame_image_painter.hpp"
@@ -624,16 +625,22 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     const SkRect outer = snapped_device_rect(input, outset_rect(input.rect, half));
     const SkRect inner = snapped_device_rect(input, outset_rect(input.rect, -half));
     const Color colour = input.stroke.color;
-    if (inner.isEmpty()) return draw_device_rect(outer, colour, target, clip, area, scratch);
-    if (outer.isEmpty()) return true;
-    const std::array<SkRect, 4> sides{
+    if (inner.isEmpty()) {
+        return draw_device_rect(outer, colour, target, clip, area, scratch);
+    }
+    if (outer.isEmpty()) {
+        return true;
+    }
+    const stx::Array<SkRect, 4> sides{
         SkRect::MakeLTRB(outer.left(), outer.top(), outer.right(), inner.top()),
         SkRect::MakeLTRB(outer.left(), inner.bottom(), outer.right(), outer.bottom()),
         SkRect::MakeLTRB(outer.left(), inner.top(), inner.left(), inner.bottom()),
         SkRect::MakeLTRB(inner.right(), inner.top(), outer.right(), inner.bottom()),
     };
-    for (const SkRect& side : sides) {
-        if (side.isEmpty()) continue;
+    for (const SkRect& side : sides.view()) {
+        if (side.isEmpty()) {
+            continue;
+        }
         // The side's own pixels within the item's area.
         SkIRect side_area = side.roundOut();
         if (!side_area.intersect(area)) {
@@ -728,9 +735,13 @@ struct HairlineSink final {
 template <bool clipped>
 void hair_pixel(const HairlineSink& sink, const std::int64_t x, const std::int64_t y, const std::uint32_t alpha) noexcept {
     if constexpr (clipped) {
-        if (x < sink.left || x >= sink.right || y < sink.top || y >= sink.bottom) return;
+        if (x < sink.left || x >= sink.right || y < sink.top || y >= sink.bottom) {
+            return;
+        }
     }
-    if (alpha == 0U) return;
+    if (alpha == 0U) {
+        return;
+    }
     blend_hairline_pixel(sink.pixels + static_cast<std::size_t>(y) * sink.row_bytes + static_cast<std::size_t>(x) * 4U,
                          sink.colour, alpha, sink.opaque);
 }
@@ -1000,10 +1011,16 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     low = cut[0].fX < cut[1].fX ? 0U : 1U;
     high = 1U - low;
     if (cut[high].fX <= clip.fLeft || cut[low].fX >= clip.fRight) {
-        if (cut[0].fX != cut[1].fX || cut[0].fX < clip.fLeft || cut[0].fX > clip.fRight) return false;
+        if (cut[0].fX != cut[1].fX || cut[0].fX < clip.fLeft || cut[0].fX > clip.fRight) {
+            return false;
+        }
     }
-    if (cut[low].fX < clip.fLeft) cut[low].set(clip.fLeft, crossing_at_x(source, clip.fLeft));
-    if (cut[high].fX > clip.fRight) cut[high].set(clip.fRight, crossing_at_x(source, clip.fRight));
+    if (cut[low].fX < clip.fLeft) {
+        cut[low].set(clip.fLeft, crossing_at_x(source, clip.fLeft));
+    }
+    if (cut[high].fX > clip.fRight) {
+        cut[high].set(clip.fRight, crossing_at_x(source, clip.fRight));
+    }
     line = cut;
     return true;
 }
@@ -2743,10 +2760,16 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
     } else if (input.shaped_clip) {
         const std::size_t entries =
             static_cast<std::size_t>(input.clip_width) * static_cast<std::size_t>(input.clip_height);
-        if (entries == 0U || input.clip_coverage.size() < entries) return false;
+        if (entries == 0U || input.clip_coverage.size() < entries) {
+            return false;
+        }
     }
-    if (!std::isfinite(input.map_e) || !std::isfinite(input.map_f)) return false;
-    if (!input.axis_aligned) return turned_shape_takes(input);
+    if (!std::isfinite(input.map_e) || !std::isfinite(input.map_f)) {
+        return false;
+    }
+    if (!input.axis_aligned) {
+        return turned_shape_takes(input);
+    }
     if (!std::isfinite(input.map_a) || !std::isfinite(input.map_d) || input.map_a == 0.0 || input.map_d == 0.0) {
         return false;
     }

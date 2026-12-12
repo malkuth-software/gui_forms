@@ -4,6 +4,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
+#include "../../collections/vector.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/package/theme_manifest.hpp"
 #include "theme_files.hpp"
@@ -408,11 +409,22 @@ void apply_package(ApplicationResources& resources, const ThemeRequest& request,
                                 problem.detail + "); the program's own theme stays");
         return;
     }
-    std::vector<std::string> paths{manifest.sheet.path};
-    if (manifest.floor.has_value()) paths.push_back((*manifest.floor).path);
-    if (manifest.floor_dark.has_value()) paths.push_back((*manifest.floor_dark).path);
-    for (const theme_language::ThemeManifestResource& resource : manifest.resources) paths.push_back(resource.file.path);
-    for (const std::string& path : paths) {
+    // Manifest storage is stable until all reads finish. Retain the
+    // order of the sheet, optional floors and resources without copying
+    // their path strings into a second owner.
+    stx::Vector<const std::string*> paths{};
+    paths.append_or_throw(&manifest.sheet.path);
+    if (manifest.floor.has_value()) {
+        paths.append_or_throw(&(*manifest.floor).path);
+    }
+    if (manifest.floor_dark.has_value()) {
+        paths.append_or_throw(&(*manifest.floor_dark).path);
+    }
+    for (const theme_language::ThemeManifestResource& resource : manifest.resources) {
+        paths.append_or_throw(&resource.file.path);
+    }
+    for (const std::string* source : paths.view()) {
+        const std::string& path = *source;
         ThemePackageFile file{};
         file.path = path;
         const files::FileOutcome read = files::read_named_file(folder + path, maximum_main_sheet_bytes, file.bytes);

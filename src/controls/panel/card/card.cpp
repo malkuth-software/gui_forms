@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/card.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "card_anatomy.hpp"
@@ -481,7 +482,7 @@ Card::States Card::states() const {
 namespace {
 
 // The events Card adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> card_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> card_interactions{{
     {.name = "activated", .payload = "Card", .mutable_payload = true},
     {.name = "selected_changed", .payload = "bool", .mutable_payload = false},
 }};

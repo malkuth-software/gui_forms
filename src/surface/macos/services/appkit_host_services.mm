@@ -1261,9 +1261,13 @@ protected:
                     // Cancel itself is the declared default.
                     button.keyEquivalent = choice == HostDialogChoice::cancel
                         ? @"\e" : @"";
-                    if (choice == payload.default_choice) defaultButton = button;
-                    if (choice == HostDialogChoice::cancel) cancelButton = button;
+                    if (choice == payload.default_choice) {
+                    defaultButton = button;
                 }
+                if (choice == HostDialogChoice::cancel) {
+                    cancelButton = button;
+                }
+            }
                 if (defaultButton != nil) {
                     alert.window.defaultButtonCell = defaultButton.cell;
                 }

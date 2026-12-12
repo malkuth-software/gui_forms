@@ -10,6 +10,7 @@
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 
+#include "../../collections/bounded.hpp"
 #include "../xml_bridge/xml_bridge.hpp"
 
 #include <stxlib/text.hpp>
@@ -56,25 +57,26 @@ XmlWriteResult write_xml(const XmlElement& root, const XmlWriteOptions& options,
     library_options.allow_mixed_content = false;
     stxlib::xml::Writer writer(output, library_options, detail::library_xml_limits(limits));
     // At most maximum_depth frames: the writer refuses the element past it
-    // and the walk stops at the first failure. Reserved, so no frame
-    // reference is invalidated by a push.
-    std::vector<WriteFrame> open{};
-    open.reserve(limits.maximum_depth);
+    // and the walk stops at the first failure.
+    stx::Bounded<WriteFrame> open(limits.maximum_depth);
     open_element(writer, root);
-    if (!root.children.empty()) open.push_back(WriteFrame{&root, 0U});
+    if (!root.children.empty() && limits.maximum_depth != 0U) {
+        open.append_or_throw(WriteFrame{&root, 0U});
+    }
     while (!open.empty() && writer.error() == stxlib::xml::Error::none) {
-        WriteFrame& frame = open.back();
+        WriteFrame frame = open.last();
         const std::vector<XmlElement>& children = (*frame.element).children;
         if (frame.next_child == children.size()) {
             writer.end_element();
-            open.pop_back();
+            open.take_last();
             continue;
         }
         const XmlElement& child = children[frame.next_child];
         ++frame.next_child;
+        open.replace_last(frame);
         open_element(writer, child);
         if (!child.children.empty() && open.size() < limits.maximum_depth) {
-            open.push_back(WriteFrame{&child, 0U});
+            open.append_or_throw(WriteFrame{&child, 0U});
         }
     }
     const stxlib::xml::Error error = writer.finish();

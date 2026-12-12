@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tool_strip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -1575,10 +1576,10 @@ bool ToolStrip::on_semantic_child_action(std::string_view id, SemanticAction act
 
 namespace {
 
-constexpr std::array<AnatomyState, 2> overflow_button_states{{AnatomyState::hot, AnatomyState::open}};
-constexpr std::array<AnatomyState, 2> arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> overflow_button_states{{AnatomyState::hot, AnatomyState::open}};
+constexpr stx::Array<AnatomyState, 2> arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<ToolStrip::Parts>, 6> tool_strip_part_fields{{
+constexpr stx::Array<PartField<ToolStrip::Parts>, 6> tool_strip_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ToolStrip::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -1595,7 +1596,7 @@ constexpr std::array<PartField<ToolStrip::Parts>, 6> tool_strip_part_fields{{
      .member = &ToolStrip::Parts::focus},
 }};
 
-constexpr std::array<PartField<ToolStrip::ItemParts>, 10> tool_strip_item_part_fields{{
+constexpr stx::Array<PartField<ToolStrip::ItemParts>, 10> tool_strip_item_part_fields{{
     {.declaration = {.name = "item_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ToolStrip::ItemParts::item_face},
     {.declaration = {.name = "item_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -1619,7 +1620,7 @@ constexpr std::array<PartField<ToolStrip::ItemParts>, 10> tool_strip_item_part_f
      .member = &ToolStrip::ItemParts::item_progress_bar},
 }};
 
-constexpr std::array<StateField<ToolStrip::ItemStates>, 6> tool_strip_item_state_fields{{
+constexpr stx::Array<StateField<ToolStrip::ItemStates>, 6> tool_strip_item_state_fields{{
     {.state = AnatomyState::hot, .member = &ToolStrip::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &ToolStrip::ItemStates::pressed},
     {.state = AnatomyState::checked, .member = &ToolStrip::ItemStates::checked},
@@ -1628,15 +1629,15 @@ constexpr std::array<StateField<ToolStrip::ItemStates>, 6> tool_strip_item_state
     {.state = AnatomyState::focus_visible, .member = &ToolStrip::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 6> tool_strip_parts = part_declarations(tool_strip_part_fields);
-constexpr std::array<PartDeclaration, 10> tool_strip_item_parts = part_declarations(tool_strip_item_part_fields);
-constexpr std::array<AnatomyState, 6> tool_strip_item_states = state_declarations(tool_strip_item_state_fields);
-constexpr std::array<AnatomyState, 5> tool_strip_states{
+constexpr stx::Array<PartDeclaration, 6> tool_strip_parts = part_declarations(tool_strip_part_fields);
+constexpr stx::Array<PartDeclaration, 10> tool_strip_item_parts = part_declarations(tool_strip_item_part_fields);
+constexpr stx::Array<AnatomyState, 6> tool_strip_item_states = state_declarations(tool_strip_item_state_fields);
+constexpr stx::Array<AnatomyState, 5> tool_strip_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
-constexpr std::array<ItemSystemDeclaration, 1> tool_strip_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> tool_strip_item_systems{{
     {.name = "item", .parts = tool_strip_item_parts, .states = tool_strip_item_states, .custom_states = {}},
 }};
 
@@ -1761,7 +1762,7 @@ std::vector<ToolStrip::Item> ToolStrip::realized_items() const {
 namespace {
 
 // The events ToolStrip adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> tool_strip_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> tool_strip_interactions{{
     {.name = "item_clicked", .payload = "ToolStripItemClick", .mutable_payload = false},
     {.name = "drop_down_item_invoked", .payload = "ToolStripDropDownInvocation", .mutable_payload = false},
     {.name = "item_focus_changed", .payload = "ToolStripItemFocus", .mutable_payload = false},

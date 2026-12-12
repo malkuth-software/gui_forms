@@ -1,6 +1,7 @@
 #include "gui_forms/plots/tick_generator/tick_generator.hpp"
 
 #include "gui_forms/binding/number_format/number_format.hpp"
+#include "../../core/collections/array.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -28,12 +29,12 @@ constexpr double shortest_calendar_span = 2.0;
 constexpr double exact_integer_limit = 9007199254740992.0;
 
 // The label thinning multipliers' mantissas: 1, 2, 5, 10, 20, 50, ...
-constexpr std::array<std::size_t, 3> thinning_mantissas{1U, 2U, 5U};
+constexpr stx::Array<std::size_t, 3> thinning_mantissas{1U, 2U, 5U};
 
 double power_of_ten(std::int32_t exponent) noexcept {
-    std::array<char, 16> text{};
-    text[0] = '1';
-    text[1] = 'e';
+    stx::Array<char, 16> text{};
+    text.at<0>() = '1';
+    text.at<1>() = 'e';
     const std::to_chars_result written = std::to_chars(text.data() + 2, text.data() + text.size(), exponent);
     double value = 1.0;
     const std::from_chars_result read = std::from_chars(text.data(), written.ptr, value);
@@ -138,7 +139,7 @@ void append_two_digits(std::string& text, std::int64_t value) {
 }
 
 void append_integer(std::string& text, std::int64_t value) {
-    std::array<char, 24> digits{};
+    stx::Array<char, 24> digits{};
     const std::to_chars_result written = std::to_chars(digits.data(), digits.data() + digits.size(), value);
     text.append(digits.data(), written.ptr);
 }
@@ -459,10 +460,10 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
 }
 
 // The calendar steps of fixed length, in seconds.
-constexpr std::array<std::int64_t, 20> fixed_time_steps{
+constexpr stx::Array<std::int64_t, 20> fixed_time_steps{
     1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800,
 };
-constexpr std::array<std::int64_t, 3> month_steps{1, 3, 6};
+constexpr stx::Array<std::int64_t, 3> month_steps{1, 3, 6};
 constexpr std::int64_t average_month_seconds = 2629746;  // 365.2425 days / 12
 constexpr std::int64_t average_year_seconds = 31556952;
 // Seconds a time axis may reach (about ±31,000 years): beyond it the

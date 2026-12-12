@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/search_field.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -38,9 +40,9 @@ constexpr double activity_height = 2.0;
 // Windows: the white text area painted over the well's edges).
 constexpr double well_frame = 1.0;
 
-constexpr std::array<AnatomyState, 2> clear_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> clear_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<SearchField::Parts>, 7> search_field_part_fields{{
+constexpr stx::Array<PartField<SearchField::Parts>, 7> search_field_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &SearchField::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -57,9 +59,9 @@ constexpr std::array<PartField<SearchField::Parts>, 7> search_field_part_fields{
      .member = &SearchField::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 7> search_field_parts = part_declarations(search_field_part_fields);
+constexpr stx::Array<PartDeclaration, 7> search_field_parts = part_declarations(search_field_part_fields);
 
-constexpr std::array<AnatomyState, 6> search_field_states{
+constexpr stx::Array<AnatomyState, 6> search_field_states{
     AnatomyState::normal,  AnatomyState::enabled,       AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible, AnatomyState::pending,
 };
@@ -73,7 +75,7 @@ constexpr ControlAnatomy search_field_anatomy{
 };
 
 // The events SearchField adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> search_field_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> search_field_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "search_requested", .payload = "std::string", .mutable_payload = false},
     {.name = "cleared", .payload = "", .mutable_payload = false},
@@ -688,7 +690,7 @@ constexpr PropertySpec search_field_busy_spec{
 } // namespace
 
 const std::array<PropertyEntry, SearchField::search_field_property_count>& SearchField::search_field_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"text", &describe_property<search_field_text_spec>,
          &read_cell_entry<SearchField, decltype(&SearchField::text), &SearchField::text>,
          &write_cell_entry<SearchField, decltype(&SearchField::text), &SearchField::text>,

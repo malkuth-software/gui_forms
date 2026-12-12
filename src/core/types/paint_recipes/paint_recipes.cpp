@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/types/paint_recipes/paint_recipes.hpp"
 #include "../../theme/contrast/theme_contrast.hpp"
 
@@ -78,8 +79,8 @@ void paint_text_over_fill(Painter& painter, Rect track, Rect fill, Point origin,
     const Rect below{track.x, covered.bottom(), track.width, track.bottom() - covered.bottom()};
     const Rect left{track.x, covered.y, covered.x - track.x, covered.height};
     const Rect right{covered.right(), covered.y, track.right() - covered.right(), covered.height};
-    const std::array<Rect, 4> bands{above, below, left, right};
-    for (const Rect band : bands) {
+    const stx::Array<Rect, 4> bands{above, below, left, right};
+    for (const Rect band : bands.view()) {
         draw_text_in_band(painter, band, origin, text, font, text_color);
     }
 }

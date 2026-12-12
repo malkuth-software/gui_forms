@@ -1,3 +1,4 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/plot_annotation_item.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "plot_annotation_item_ic_checks.hpp"
@@ -110,7 +111,7 @@ constexpr PropertySpec plot_annotation_item_y_spec{
 } // namespace
 
 const std::array<PropertyEntry, PlotAnnotationItem::plot_annotation_item_property_count>& PlotAnnotationItem::plot_annotation_item_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"text", &describe_property<plot_annotation_item_text_spec>,
          &read_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::text), &PlotAnnotationItem::text>,
          &write_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::text), &PlotAnnotationItem::text>,

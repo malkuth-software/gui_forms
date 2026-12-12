@@ -1,3 +1,5 @@
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/ribbon_color_picker.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
@@ -76,7 +78,7 @@ Rect inset_by(Rect well, double frame) noexcept {
 }
 
 std::string color_name(Color color) {
-    std::array<char, 8> text{};
+    stx::Array<char, 8> text{};
     // The buffer fits the longest text this format writes.
     static_cast<void>(std::snprintf(text.data(), text.size(), "#%02X%02X%02X", static_cast<std::uint32_t>(color.red),
                                     static_cast<std::uint32_t>(color.green), static_cast<std::uint32_t>(color.blue)));
@@ -626,9 +628,13 @@ void RibbonColorPicker::palette_pointer(PointerEvent& event) {
     const std::vector<Cell> all = cells();
     stxlib::Optional<std::size_t> hit{};
     for (std::size_t entry = 0; entry < all.size(); ++entry) {
-        if (all[entry].bounds.contains(local)) hit.set(entry);
+        if (all[entry].bounds.contains(local)) {
+            hit.set(entry);
+        }
     }
-    if (event.action == PointerAction::leave) hit.reset();
+    if (event.action == PointerAction::leave) {
+        hit.reset();
+    }
     if (event.action == PointerAction::leave || event.action == PointerAction::move ||
         event.action == PointerAction::enter) {
         if (hot_entry_ != hit) {
@@ -699,9 +705,13 @@ void RibbonColorPicker::palette_key(KeyEvent& event) {
                 next.set(entry);
             }
         }
-        if (next.absent()) next.set(current);
+        if (next.absent()) {
+            next.set(current);
+        }
     }
-    if (next.absent()) return;
+    if (next.absent()) {
+        return;
+    }
     focus_entry_ = next;
     (*palette_overlay_).invalidate(Dirty::paint | Dirty::semantics);
     event.handled = true;
@@ -1015,12 +1025,12 @@ bool RibbonColorPicker::palette_semantic_action(std::string_view id, SemanticAct
 
 namespace {
 
-constexpr std::array<AnatomyState, 4> face_part_states{
+constexpr stx::Array<AnatomyState, 4> face_part_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled, AnatomyState::open}};
-constexpr std::array<AnatomyState, 3> entry_part_states{
+constexpr stx::Array<AnatomyState, 3> entry_part_states{
     {AnatomyState::hot, AnatomyState::selected, AnatomyState::focus_visible}};
 
-constexpr std::array<PartField<RibbonColorPicker::Parts>, 8> picker_part_fields{{
+constexpr stx::Array<PartField<RibbonColorPicker::Parts>, 8> picker_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RibbonColorPicker::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = "button", .states = face_part_states},
@@ -1040,7 +1050,7 @@ constexpr std::array<PartField<RibbonColorPicker::Parts>, 8> picker_part_fields{
      .member = &RibbonColorPicker::Parts::focus},
 }};
 
-constexpr std::array<PartField<RibbonColorPicker::PaletteEntryParts>, 5> entry_part_fields{{
+constexpr stx::Array<PartField<RibbonColorPicker::PaletteEntryParts>, 5> entry_part_fields{{
     {.declaration = {.name = "entry_face", .role = PartRole::face, .composed_from = {}, .states = entry_part_states},
      .member = &RibbonColorPicker::PaletteEntryParts::entry_face},
     {.declaration = {.name = "entry_well", .role = PartRole::well, .composed_from = {}, .states = entry_part_states},
@@ -1053,13 +1063,13 @@ constexpr std::array<PartField<RibbonColorPicker::PaletteEntryParts>, 5> entry_p
      .member = &RibbonColorPicker::PaletteEntryParts::entry_focus},
 }};
 
-constexpr std::array<PartDeclaration, 8> picker_parts = part_declarations(picker_part_fields);
-constexpr std::array<PartDeclaration, 5> entry_parts_declared = part_declarations(entry_part_fields);
-constexpr std::array<AnatomyState, 6> picker_states{
+constexpr stx::Array<PartDeclaration, 8> picker_parts = part_declarations(picker_part_fields);
+constexpr stx::Array<PartDeclaration, 5> entry_parts_declared = part_declarations(entry_part_fields);
+constexpr stx::Array<AnatomyState, 6> picker_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible, AnatomyState::open,
 };
-constexpr std::array<ItemSystemDeclaration, 1> picker_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> picker_item_systems{{
     {.name = "palette_entry", .parts = entry_parts_declared, .states = entry_part_states, .custom_states = {}},
 }};
 
@@ -1072,7 +1082,7 @@ constexpr ControlAnatomy picker_anatomy{
 };
 
 // The events RibbonColorPicker adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> picker_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> picker_interactions{{
     {.name = "value_changed", .payload = "stxlib::Optional<Color>", .mutable_payload = false},
     {.name = "palette_open_changed", .payload = "bool", .mutable_payload = false},
 }};

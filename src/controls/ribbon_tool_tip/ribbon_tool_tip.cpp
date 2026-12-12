@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -232,10 +233,16 @@ void RibbonToolTip::set_item_tool_tip(const std::shared_ptr<ToolStrip>& strip, s
             continue;
         }
         known = true;
-        if (item.command || !item.text.empty() || !item.tool_tip_text.empty()) titled = true;
+        if (item.command || !item.text.empty() || !item.tool_tip_text.empty()) {
+            titled = true;
+        }
     }
-    if (item_id.empty() || !known) throw std::out_of_range("GUI.Forms RibbonToolTip item is not on the strip");
-    if (!titled) throw std::invalid_argument("GUI.Forms RibbonToolTip content needs a title or command");
+    if (item_id.empty() || !known) {
+        throw std::out_of_range("GUI.Forms RibbonToolTip item is not on the strip");
+    }
+    if (!titled) {
+        throw std::invalid_argument("GUI.Forms RibbonToolTip content needs a title or command");
+    }
     Entry& entry = require_entry(strip);
     for (ItemMapping& mapping : entry.items) {
         if (mapping.item_id != item_id) {
@@ -371,13 +378,25 @@ RibbonToolTipContent RibbonToolTip::resolve(const Control& target, std::string_v
     }
     if (result.command) {
         const CommandState& state = (*result.command).state();
-        if (result.title.empty()) result.title = state.text;
-        if (result.description.empty()) result.description = state.description;
-        if (result.shortcut.empty()) result.shortcut = state.shortcut;
-        if (result.disabled_reason.empty()) result.disabled_reason = state.availability_reason;
-        if (!state.enabled) enabled = false;
+        if (result.title.empty()) {
+            result.title = state.text;
+        }
+        if (result.description.empty()) {
+            result.description = state.description;
+        }
+        if (result.shortcut.empty()) {
+            result.shortcut = state.shortcut;
+        }
+        if (result.disabled_reason.empty()) {
+            result.disabled_reason = state.availability_reason;
+        }
+        if (!state.enabled) {
+            enabled = false;
+        }
     }
-    if (enabled) result.disabled_reason.clear();
+    if (enabled) {
+        result.disabled_reason.clear();
+    }
     return result;
 }
 
@@ -453,9 +472,13 @@ void RibbonToolTip::target_pointer(const std::shared_ptr<Control>& target, const
             return;
         }
         entry = find_entry(*target);
-        if (entry == nullptr) return;
+        if (entry == nullptr) {
+            return;
+        }
     }
-    if (find_content(*entry, item_id) != nullptr) schedule_show(target, item_id, false);
+    if (find_content(*entry, item_id) != nullptr) {
+        schedule_show(target, item_id, false);
+    }
 }
 
 void RibbonToolTip::target_focus(const std::shared_ptr<Control>& target, bool focused) {
@@ -496,9 +519,13 @@ void RibbonToolTip::strip_focus(const std::shared_ptr<Control>& target, const st
             return;
         }
         entry = find_entry(*target);
-        if (entry == nullptr) return;
+        if (entry == nullptr) {
+            return;
+        }
     }
-    if (find_content(*entry, shown_id) != nullptr) schedule_show(target, shown_id, true);
+    if (find_content(*entry, shown_id) != nullptr) {
+        schedule_show(target, shown_id, true);
+    }
 }
 
 void RibbonToolTip::schedule_show(const std::shared_ptr<Control>& target, std::string_view item_id,
@@ -763,7 +790,7 @@ void RibbonToolTip::on_dispose() noexcept {
 namespace {
 
 // The events RibbonToolTip adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> ribbon_tool_tip_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> ribbon_tool_tip_interactions{{
     {.name = "visibility_changed", .payload = "RibbonToolTipEvent", .mutable_payload = false},
     {.name = "help_requested", .payload = "RibbonToolTipHelpRequest", .mutable_payload = false},
 }};

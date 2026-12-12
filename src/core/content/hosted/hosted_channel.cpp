@@ -3,6 +3,7 @@
 #include "hosted_channel.hpp"
 
 #include "../channel/content_channel.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -381,9 +382,15 @@ HostedQueued hosted_queue_message(HostedInputState& state, std::span<const std::
         return HostedQueued::dropped;
     }
     if (!state.backlog.empty()) {
-        if (state.backlog.size() > hosted_input_backlog_hard_limit) return HostedQueued::stalled;
-        if (droppable && state.backlog.size() > hosted_input_backlog_limit) return HostedQueued::dropped;
-        state.backlog.insert(state.backlog.end(), message.begin(), message.end());
+        if (state.backlog.size() > hosted_input_backlog_hard_limit) {
+            return HostedQueued::stalled;
+        }
+        if (droppable && state.backlog.size() > hosted_input_backlog_limit) {
+            return HostedQueued::dropped;
+        }
+        if (!state.backlog.append(message)) {
+            throw std::bad_alloc();
+        }
         return HostedQueued::queued;
     }
     const std::ptrdiff_t sent = (*state.channel).send_some(message);
@@ -391,17 +398,20 @@ HostedQueued hosted_queue_message(HostedInputState& state, std::span<const std::
         return HostedQueued::dropped;
     }
     const std::size_t taken = static_cast<std::size_t>(sent);
-    if (taken < message.size()) state.backlog.insert(state.backlog.end(), message.begin() + taken, message.end());
+    if (taken < message.size() && !state.backlog.append(message.subspan(taken))) {
+        throw std::bad_alloc();
+    }
     return HostedQueued::queued;
 }
 
 bool hosted_flush_backlog(HostedInputState& state) {
     const stxlib::ScopedLock lock(state.mutex);
-    if (!state.channel || state.backlog.empty()) return true;
-    const std::ptrdiff_t sent = (*state.channel).send_some(state.backlog);
-    if (sent < 0) return false;
-    state.backlog.erase(state.backlog.begin(), state.backlog.begin() + sent);
-    return true;
+    if (!state.channel || state.backlog.empty()) {
+        return true;
+    }
+    // send_some copies into STXlib's ticketed lanes synchronously.
+    // Only the acknowledged prefix retires, including a zero-byte stall.
+    return state.backlog.drain(*state.channel);
 }
 
 bool hosted_backlog_pending(HostedInputState& state) {
@@ -416,7 +426,9 @@ void hosted_connect_input(HostedInputState& state, std::shared_ptr<HostedChannel
         state.connected.store(false, std::memory_order_release);
     }
     state.channel = std::move(channel);
-    state.backlog.clear();
+    if (!state.backlog.clear()) {
+        fail_fast("hosted.connect", "backlog still granted under the input lock");
+    }
 }
 
 bool open_hosted_client_channel(HostedClientChannelState& state, std::int64_t handle, stxlib::io::HandleKind kind) {

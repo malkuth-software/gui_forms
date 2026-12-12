@@ -1195,9 +1195,13 @@ using gui_forms::host::macos::MacPresentedFrame;
         }
         bool first = true;
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
-            if (_liveFrameSources[earlier] == source && !_liveRegions[earlier].empty()) first = false;
+            if (_liveFrameSources[earlier] == source && !_liveRegions[earlier].empty()) {
+                first = false;
+            }
         }
-        if (!first) continue;
+        if (!first) {
+            continue;
+        }
         (*_pendingLivePresentations[index].surface).notify_presented(_liveFrameGenerations[source], timing);
     }
 }

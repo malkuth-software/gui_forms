@@ -1059,16 +1059,24 @@ private:
             const DockFloatingSite* site = find_dock_site(state_, memory.site);
             if (site != nullptr) {
                 const DockNodeId stack = first_stack_in((*site).root);
-                if (try_edit(DockEdit::dock_into(subject, stack), last)) return true;
+                if (try_edit(DockEdit::dock_into(subject, stack), last)) {
+                    return true;
+                }
             }
-            if (try_edit(DockEdit::float_subject(subject, memory.frame, memory.monitor_id), last)) return true;
+            if (try_edit(DockEdit::float_subject(subject, memory.frame, memory.monitor_id), last)) {
+                return true;
+            }
         }
         if (record.last_placement == DockPlacementKind::auto_hidden && record.auto_hidden.present()) {
             const DockAutoHideMemory& memory = (*record.auto_hidden.value());
             if (find_dock_auto_hidden(state_, memory.stack) != nullptr) {
-                if (try_edit(DockEdit::dock_into(subject, memory.stack), last)) return true;
+                if (try_edit(DockEdit::dock_into(subject, memory.stack), last)) {
+                    return true;
+                }
             }
-            if (try_auto_hide_alone(panel_id, memory.edge, memory.extent, last)) return true;
+            if (try_auto_hide_alone(panel_id, memory.edge, memory.extent, last)) {
+                return true;
+            }
         }
         return false;
     }
@@ -1114,9 +1122,13 @@ private:
         const DockPanelRecord* record = find_dock_record(state_, panel_id);
         if (record != nullptr) {
             const DockPanelRecord copy = *record;
-            if (try_remembered(panel_id, copy, last)) return accepted();
+            if (try_remembered(panel_id, copy, last)) {
+                return accepted();
+            }
         }
-        if (try_default(*descriptor, last)) return accepted();
+        if (try_default(*descriptor, last)) {
+            return accepted();
+        }
         return last;
     }
 

@@ -481,9 +481,13 @@ std::size_t DockSite::flyout_slot_index() const noexcept {
 // collapsed stack's minimum across its edge (at least 240 units).
 double DockSite::flyout_default_extent(const StackSlot& slot) const {
     for (const FlyoutExtent& kept : flyout_extents_) {
-        if (kept.stack == slot.stack) return kept.extent;
+        if (kept.stack == slot.stack) {
+            return kept.extent;
+        }
     }
-    if (workspace_ == nullptr) return flyout_fallback_extent;
+    if (workspace_ == nullptr) {
+        return flyout_fallback_extent;
+    }
     const DockLayout& layout = (*workspace_).layout();
     for (const DockAutoHideEntry& entry : layout.state().auto_hidden) {
         if (entry.stack == slot.stack) {
@@ -1020,11 +1024,17 @@ void DockSite::on_root_pointer(const PointerEvent& event) {
         } else {
             stop_hover();
         }
-        if (flyout_panel().present() && !focus_in_flyout()) start_leave();
+        if (flyout_panel().present() && !focus_in_flyout()) {
+            start_leave();
+        }
         return;
     }
-    if (event.action == PointerAction::up) flyout_focus_pending_ = false;
-    if (event.action != PointerAction::down) return;
+    if (event.action == PointerAction::up) {
+        flyout_focus_pending_ = false;
+    }
+    if (event.action != PointerAction::down) {
+        return;
+    }
     stop_hover();
     if (flyout_panel().absent() || on_strip) {
         return;
@@ -1181,10 +1191,14 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
             return_focus_ = focus_outside_;
             focus_into_flyout();
         }
-        if (hit.zone == Zone::caption && is_alive()) arm_caption_drag(hit.index, local, event.pointer_id);
+        if (hit.zone == Zone::caption && is_alive()) {
+            arm_caption_drag(hit.index, local, event.pointer_id);
+        }
         return;
     }
-    if (event.action != PointerAction::up) return;
+    if (event.action != PointerAction::up) {
+        return;
+    }
     event.handled = true;
     if (grip_captured_) {
         grip_captured_ = false;

@@ -30,7 +30,7 @@ namespace gui_forms::layout_style {
 // - the value defects: E401 value_syntax, E402 value_wrong_kind, E403
 //   value_out_of_range, E404 unit_not_admitted (every unit but `px`, and
 //   `fr` in grid tracks), E405 value_form_not_admitted (a CSS form L leaves
-//   out: `min()`, `max()`, `clamp()`, `var()`, named grid lines,
+//   out: `min()`, `max()`, `clamp()`, `var()` outside the two typed gap references, named grid lines,
 //   `!important`, the global keywords and the keywords each property lists),
 //   E406 keyword_unknown;
 // - warnings that drop one declaration: W101 unknown_property (a name L

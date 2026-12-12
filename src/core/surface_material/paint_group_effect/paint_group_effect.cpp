@@ -91,9 +91,13 @@ bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept {
         return false;
     }
     for (const MaterialMaskLayer& layer : effect.masks) {
-        if (layer.source.kind == MaterialFillKind::image) return false;
+        if (layer.source.kind == MaterialFillKind::image) {
+            return false;
+        }
     }
-    if (effect.masks.empty() && !effect.colour_filter) return true;
+    if (effect.masks.empty() && !effect.colour_filter) {
+        return true;
+    }
     // The masks and colour stages as a material would hold them. Building
     // the probe may throw; an effect that cannot be held is not drawn
     // either.

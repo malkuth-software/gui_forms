@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/rich_text_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -861,7 +863,7 @@ SemanticTextResult RichTextBox::on_set_semantic_text_selection(SemanticTextSelec
 
 namespace {
 
-constexpr std::array<PartField<RichTextBox::Parts>, 7> rich_text_box_extra_part_fields{{
+constexpr stx::Array<PartField<RichTextBox::Parts>, 7> rich_text_box_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &RichTextBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -878,7 +880,7 @@ constexpr std::array<PartField<RichTextBox::Parts>, 7> rich_text_box_extra_part_
      .member = &RichTextBox::Parts::selection},
 }};
 
-constexpr std::array<StateField<RichTextBox::States>, 10> rich_text_box_state_fields{{
+constexpr stx::Array<StateField<RichTextBox::States>, 10> rich_text_box_state_fields{{
     {.state = AnatomyState::normal, .member = &RichTextBox::States::normal},
     {.state = AnatomyState::pressed, .member = &RichTextBox::States::pressed},
     {.state = AnatomyState::captured, .member = &RichTextBox::States::captured},
@@ -891,7 +893,7 @@ constexpr std::array<StateField<RichTextBox::States>, 10> rich_text_box_state_fi
     {.state = AnatomyState::pending, .member = &RichTextBox::States::pending},
 }};
 
-constexpr std::array<PartField<RichTextBox::ItemParts>, 3> rich_text_box_item_part_fields{{
+constexpr stx::Array<PartField<RichTextBox::ItemParts>, 3> rich_text_box_item_part_fields{{
     {.declaration = {.name = "button", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &RichTextBox::ItemParts::button},
     {.declaration = {.name = "button_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -900,7 +902,7 @@ constexpr std::array<PartField<RichTextBox::ItemParts>, 3> rich_text_box_item_pa
      .member = &RichTextBox::ItemParts::button_glyph},
 }};
 
-constexpr std::array<StateField<RichTextBox::ItemStates>, 6> rich_text_box_item_state_fields{{
+constexpr stx::Array<StateField<RichTextBox::ItemStates>, 6> rich_text_box_item_state_fields{{
     {.state = AnatomyState::hot, .member = &RichTextBox::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &RichTextBox::ItemStates::pressed},
     {.state = AnatomyState::checked, .member = &RichTextBox::ItemStates::checked},
@@ -909,15 +911,15 @@ constexpr std::array<StateField<RichTextBox::ItemStates>, 6> rich_text_box_item_
     {.state = AnatomyState::open, .member = &RichTextBox::ItemStates::open},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 7> rich_text_box_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 7> rich_text_box_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(rich_text_box_extra_part_fields));
-constexpr std::array<AnatomyState, 10> rich_text_box_states = state_declarations(rich_text_box_state_fields);
-constexpr std::array<PartDeclaration, 3> rich_text_box_item_parts =
+constexpr stx::Array<AnatomyState, 10> rich_text_box_states = state_declarations(rich_text_box_state_fields);
+constexpr stx::Array<PartDeclaration, 3> rich_text_box_item_parts =
     part_declarations(rich_text_box_item_part_fields);
-constexpr std::array<AnatomyState, 6> rich_text_box_item_states =
+constexpr stx::Array<AnatomyState, 6> rich_text_box_item_states =
     state_declarations(rich_text_box_item_state_fields);
 
-constexpr std::array<ItemSystemDeclaration, 1> rich_text_box_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> rich_text_box_item_systems{{
     {.name = "bar_button", .parts = rich_text_box_item_parts, .states = rich_text_box_item_states,
      .custom_states = {}},
 }};
@@ -931,7 +933,7 @@ constexpr ControlAnatomy rich_text_box_anatomy{
 };
 
 // The events RichTextBox adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 4> rich_text_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> rich_text_box_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "content_changed", .payload = "", .mutable_payload = false},
     {.name = "selection_changed", .payload = "TextSelection", .mutable_payload = false},
@@ -1092,7 +1094,7 @@ constexpr PropertySpec rich_text_box_text_spec{
 } // namespace
 
 const std::array<PropertyEntry, RichTextBox::rich_text_box_property_count>& RichTextBox::rich_text_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"text", &describe_property<rich_text_box_text_spec>,
          &read_cell_entry<RichTextBox, decltype(&RichTextBox::text), &RichTextBox::text>,
          &write_cell_entry<RichTextBox, decltype(&RichTextBox::text), &RichTextBox::text>,

@@ -12,6 +12,7 @@
 // item's first resolution: the visible sets use storage sized at the cache
 // rebuilds.
 
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/node_canvas.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -87,7 +88,7 @@ constexpr std::string_view socket_class_prefix = "socket-";
 // Writes the socket class of `socket_type` into `text` (cleared first).
 void write_socket_class(std::string& text, std::uint16_t socket_type) {
     text.assign(socket_class_prefix);
-    std::array<char, 8U> digits{};
+    stx::Array<char, 8U> digits{};
     const std::to_chars_result written = std::to_chars(digits.data(), digits.data() + digits.size(), socket_type);
     text.append(digits.data(), static_cast<std::size_t>(written.ptr - digits.data()));
 }
@@ -599,7 +600,7 @@ void NodeCanvas::paint_overlay(Painter& painter) {
         return;
     }
     if (gesture_planned_ && gesture_ == NodeCanvasGesture::knife) {
-        const std::array<Point, 2> stroke{press_view_, current_view_};
+        const stx::Array<Point, 2> stroke{press_view_, current_view_};
         paint_canvas_knife(painter, look_, std::span<const Point>(stroke.data(), stroke.size()));
         return;
     }

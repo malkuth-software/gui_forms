@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/progress_ring.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -31,14 +33,14 @@ constexpr double natural_side = 32.0;
 
 // The ProgressRingStyle enumeration, numbered as declared. Static storage;
 // any thread may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 3U> progress_ring_style_enum_choices{{{"theme", 0}, {"dots", 1}, {"arc", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> progress_ring_style_enum_choices{{{"theme", 0}, {"dots", 1}, {"arc", 2}}};
 constexpr PropertyEnumerationSpec progress_ring_style_enum_spec{"progress_ring_style", progress_ring_style_enum_choices, false};
 constexpr PropertyEnumerationSource progress_ring_style_enum = &property_enumeration<progress_ring_style_enum_spec>;
 
 // A whole turn in radians (PartArc's angles).
 constexpr double whole_turn = 6.283185307179586476925;
 
-constexpr std::array<PartField<ProgressRing::Parts>, 6> progress_ring_part_fields{{
+constexpr stx::Array<PartField<ProgressRing::Parts>, 6> progress_ring_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ProgressRing::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::track, .composed_from = {}, .states = {}},
@@ -53,11 +55,11 @@ constexpr std::array<PartField<ProgressRing::Parts>, 6> progress_ring_part_field
      .member = &ProgressRing::Parts::value_arc},
 }};
 
-constexpr std::array<PartDeclaration, 6> progress_ring_parts = part_declarations(progress_ring_part_fields);
+constexpr stx::Array<PartDeclaration, 6> progress_ring_parts = part_declarations(progress_ring_part_fields);
 
 // "indeterminate" (AnatomyState::indeterminate, as on ProgressBar) names the
 // turning ring for a theme's selectors (`:state(indeterminate)`).
-constexpr std::array<AnatomyState, 5> progress_ring_states{
+constexpr stx::Array<AnatomyState, 5> progress_ring_states{
     AnatomyState::normal, AnatomyState::indeterminate, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::reduced_motion,
 };
@@ -408,7 +410,7 @@ ProgressRingStyle PropertyValueTraits<ProgressRingStyle>::from_binding(const Bin
 }
 
 const std::array<PropertyEntry, ProgressRing::progress_ring_property_count>& ProgressRing::progress_ring_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"value", &describe_property<progress_ring_value_spec>,
          &read_cell_entry<ProgressRing, decltype(&ProgressRing::value), &ProgressRing::value>,
          &write_cell_entry<ProgressRing, decltype(&ProgressRing::value), &ProgressRing::value>,

@@ -272,9 +272,13 @@ std::uint32_t StyleRows::sets_number(const RuleSets& sets) noexcept {
     }
     std::uint32_t key = step(sets_chain_, first_key, asked.present);
     for (std::size_t index = 0U; index < sets.size(); ++index) {
-        if ((asked.present & (std::uint32_t{1} << index)) != 0U) key = step_wide(sets_chain_, key, asked.serials[index]);
+        if ((asked.present & (std::uint32_t{1} << index)) != 0U) {
+            key = step_wide(sets_chain_, key, asked.serials[index]);
+        }
     }
-    if (key == no_key) return no_key;
+    if (key == no_key) {
+        return no_key;
+    }
     asked.number = key;
     sets_seen_[sets_next_] = asked;
     sets_next_ = (sets_next_ + 1U) % sets_seen_.size();

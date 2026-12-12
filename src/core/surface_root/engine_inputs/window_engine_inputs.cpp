@@ -49,9 +49,13 @@ bool SurfaceRoot::publish_value(std::string_view name, double value) {
     }
     PublishedValue* found = nullptr;
     for (PublishedValue& published : published_values_) {
-        if (published.name == name) found = &published;
+        if (published.name == name) {
+            found = &published;
+        }
     }
-    if (found != nullptr && (*found).value == value) return true;
+    if (found != nullptr && (*found).value == value) {
+        return true;
+    }
     if (found == nullptr) {
         PublishedValue made{};
         made.name = std::string(name);

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/controls/calendar_values.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -253,9 +254,13 @@ std::string folder_path(std::string_view id) {
     std::size_t wanted_depth = static_cast<std::size_t>(-1);
     std::size_t index = folders.size();
     for (std::size_t at = 0; at < folders.size(); ++at) {
-        if (folders[at].id == id) index = at;
+        if (folders[at].id == id) {
+            index = at;
+        }
     }
-    if (index == folders.size()) return {};
+    if (index == folders.size()) {
+        return {};
+    }
     wanted_depth = folders[index].depth + 1U;
     for (std::size_t at = index + 1U; at-- > 0U;) {
         if (folders[at].depth + 1U == wanted_depth) {
@@ -427,17 +432,20 @@ private:
         const std::shared_ptr<LayoutGroup> duration =
             group("gallery.lookups.duration", "Duration box", {300.0, 170.0});
         body.add_at(duration, {340.0, 92.0, 300.0, 170.0});
-        constexpr std::array<std::string_view, 3> parts{"hours", "minutes", "seconds"};
+        constexpr stx::Array<std::string_view, 3> parts{"hours", "minutes", "seconds"};
         constexpr std::array<std::string_view, 3> units{"h", "min", "s"};
         // Minutes and seconds reach one past their range for a moment, so a
         // spin can carry; on_duration_part moves the carry on.
         constexpr std::array<double, 3> lowest{0.0, -1.0, -1.0};
         constexpr std::array<double, 3> highest{99.0, 60.0, 60.0};
         constexpr std::array<double, 3> initial{1.0, 2.0, 5.0};
-        for (std::size_t part = 0; part < parts.size(); ++part) {
-            const std::string id = "gallery.lookups.duration." + std::string(parts[part]);
+        std::size_t next_parts_position = 0;
+        for (const std::string_view& parts_item : parts.view()) {
+            const std::size_t part = next_parts_position;
+            ++next_parts_position;
+            const std::string id = "gallery.lookups.duration." + std::string(parts_item);
             std::shared_ptr<NumericUpDown> spin = make_control<NumericUpDown>(StableId(id));
-            (*spin).accessible_name = std::string(parts[part]);
+            (*spin).accessible_name = std::string(parts_item);
             (*spin).set_range(lowest[part], highest[part]);
             (*spin).value = initial[part];
             const double left = 12.0 + 94.0 * static_cast<double>(part);
@@ -570,10 +578,13 @@ private:
         (*calendar_).set_selection_range(date_of_day(day_number(fixed_today) - 6), fixed_today);
         (*calendar_).set_requested_bounds({8.0, 8.0, 440.0, 200.0});
         (*content).add_child(calendar_);
-        constexpr std::array<std::string_view, 4> presets{"Today", "Last 7 days", "This month", "Last 30 days"};
-        for (std::size_t preset = 0; preset < presets.size(); ++preset) {
+        constexpr stx::Array<std::string_view, 4> presets{"Today", "Last 7 days", "This month", "Last 30 days"};
+        std::size_t next_presets_position = 0;
+        for (const std::string_view& presets_item : presets.view()) {
+            const std::size_t preset = next_presets_position;
+            ++next_presets_position;
             const std::string id = "gallery.lookups.range.preset." + std::to_string(preset);
-            std::shared_ptr<Button> button = make_control<Button>(StableId(id), std::string(presets[preset]));
+            std::shared_ptr<Button> button = make_control<Button>(StableId(id), std::string(presets_item));
             (*button).set_requested_bounds({456.0, 8.0 + 34.0 * static_cast<double>(preset), 112.0, 28.0});
             (*content).add_child(button);
             range_presets_[preset] = button;

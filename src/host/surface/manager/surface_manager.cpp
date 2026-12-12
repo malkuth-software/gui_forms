@@ -1827,7 +1827,7 @@ void Runtime::build_layers() {
         // The invalidation overlay's copy of the raster, outlines composed
         // (NativeWindow::compose_overlay), in the raster's place.
         if (target.overlay_composed) {
-            client_layer.pixels = reinterpret_cast<const std::uint8_t*>(target.overlay_scratch.data());
+            client_layer.pixels = stxlib::byte_view<const std::uint8_t>(target.overlay_scratch.data());
         }
         layers_.push_back(client_layer);
     }

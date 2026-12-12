@@ -1,3 +1,6 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tree_list_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -607,18 +610,17 @@ void TreeListView::rebuild_order() {
     }
     order_.clear();
     order_.reserve(count);
-    std::vector<std::size_t> pending;
-    pending.reserve(count);
+    stx::Vector<std::size_t> pending;
+    pending.reserve_or_throw(count);
     for (std::size_t position = child_begin_[1]; position > child_begin_[0]; --position) {
-        pending.push_back(children_[position - 1U]);
+        pending.append_or_throw(children_[position - 1U]);
     }
     while (!pending.empty()) {
-        const std::size_t index = pending.back();
-        pending.pop_back();
+        const std::size_t index = pending.take_last();
         order_.push_back(index);
         const std::size_t begin = child_begin_[index + 1U];
         for (std::size_t position = child_begin_[index + 2U]; position > begin; --position) {
-            pending.push_back(children_[position - 1U]);
+            pending.append_or_throw(children_[position - 1U]);
         }
     }
     rebuild_rows();
@@ -750,12 +752,12 @@ void TreeListView::set_columns(std::vector<TreeListColumn> columns) {
     if (columns.size() > maximum_columns) {
         throw std::invalid_argument("TreeListView has more columns than maximum_columns");
     }
-    std::vector<std::string_view> identities;
-    identities.reserve(columns.size());
+    stx::Vector<std::string_view> identities;
+    identities.reserve_or_throw(columns.size());
     for (const TreeListColumn& column : columns) {
         if (!valid_stable_id(column.stable_id) ||
             !validate_utf8(column.text).valid() ||
-            std::find(identities.begin(), identities.end(), column.stable_id) != identities.end()) {
+            identities.contains(column.stable_id)) {
             throw std::invalid_argument(
                 "TreeListView columns require unique stable IDs following the StableId segment rule and valid UTF-8");
         }
@@ -763,9 +765,11 @@ void TreeListView::set_columns(std::vector<TreeListColumn> columns) {
             column.width > maximum_column_width || !valid_alignment(column.alignment)) {
             throw std::invalid_argument("TreeListView column width or alignment is invalid");
         }
-        identities.push_back(column.stable_id);
+        identities.append_or_throw(column.stable_id);
     }
-    if ((resizing_column_.present() || pressed_column_.present()) && has_pointer_capture()) set_pointer_capture(false);
+    if ((resizing_column_.present() || pressed_column_.present()) && has_pointer_capture()) {
+        set_pointer_capture(false);
+    }
     resizing_column_.reset();
     pressed_column_.reset();
     dragging_column_ = false;
@@ -1233,9 +1237,13 @@ void TreeListView::ensure_row_visible(std::size_t row) {
             measure_rows_above(row, placed.viewport.height, placed.scale);
             const double view = placed.viewport.height / placed.scale;
             const double bottom = heights.offset_of(row) + heights.height_of(row);
-            if (bottom - heights.offset_of(top) > view) top = std::min(row_after_offset(bottom - view), row);
+            if (bottom - heights.offset_of(top) > view) {
+                top = std::min(row_after_offset(bottom - view), row);
+            }
         }
-        if (top != placed.top_row) set_top_row(top);
+        if (top != placed.top_row) {
+            set_top_row(top);
+        }
         return;
     }
     if (row < top) {
@@ -2901,7 +2909,7 @@ bool TreeListView::on_semantic_child_action(std::string_view id, SemanticAction 
 
 namespace {
 
-constexpr std::array<PartField<TreeListView::Parts>, 7> tree_list_view_part_fields{{
+constexpr stx::Array<PartField<TreeListView::Parts>, 7> tree_list_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TreeListView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -2921,7 +2929,7 @@ constexpr std::array<PartField<TreeListView::Parts>, 7> tree_list_view_part_fiel
      .member = &TreeListView::Parts::focus},
 }};
 
-constexpr std::array<PartField<TreeListView::RowParts>, 8> tree_list_view_row_part_fields{{
+constexpr stx::Array<PartField<TreeListView::RowParts>, 8> tree_list_view_row_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TreeListView::RowParts::row},
     {.declaration = {.name = "row_face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -2940,7 +2948,7 @@ constexpr std::array<PartField<TreeListView::RowParts>, 8> tree_list_view_row_pa
      .member = &TreeListView::RowParts::row_focus},
 }};
 
-constexpr std::array<StateField<TreeListView::RowStates>, 9> tree_list_view_row_state_fields{{
+constexpr stx::Array<StateField<TreeListView::RowStates>, 9> tree_list_view_row_state_fields{{
     {.state = AnatomyState::selected, .member = &TreeListView::RowStates::selected},
     {.state = AnatomyState::hot, .member = &TreeListView::RowStates::hot},
     {.state = AnatomyState::current, .member = &TreeListView::RowStates::current},
@@ -2952,19 +2960,19 @@ constexpr std::array<StateField<TreeListView::RowStates>, 9> tree_list_view_row_
     {.state = AnatomyState::indeterminate, .member = &TreeListView::RowStates::indeterminate},
 }};
 
-constexpr std::array<PartField<TreeListView::CellParts>, 2> tree_list_view_cell_part_fields{{
+constexpr stx::Array<PartField<TreeListView::CellParts>, 2> tree_list_view_cell_part_fields{{
     {.declaration = {.name = "cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TreeListView::CellParts::cell},
     {.declaration = {.name = "cell_text", .role = PartRole::content, .composed_from = {}, .states = {}},
      .member = &TreeListView::CellParts::cell_text},
 }};
 
-constexpr std::array<StateField<TreeListView::CellStates>, 2> tree_list_view_cell_state_fields{{
+constexpr stx::Array<StateField<TreeListView::CellStates>, 2> tree_list_view_cell_state_fields{{
     {.state = AnatomyState::selected, .member = &TreeListView::CellStates::selected},
     {.state = AnatomyState::disabled, .member = &TreeListView::CellStates::disabled},
 }};
 
-constexpr std::array<PartField<TreeListView::ColumnParts>, 5> tree_list_view_column_part_fields{{
+constexpr stx::Array<PartField<TreeListView::ColumnParts>, 5> tree_list_view_column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TreeListView::ColumnParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -2977,31 +2985,31 @@ constexpr std::array<PartField<TreeListView::ColumnParts>, 5> tree_list_view_col
      .member = &TreeListView::ColumnParts::column_grip},
 }};
 
-constexpr std::array<StateField<TreeListView::ColumnStates>, 3> tree_list_view_column_state_fields{{
+constexpr stx::Array<StateField<TreeListView::ColumnStates>, 3> tree_list_view_column_state_fields{{
     {.state = AnatomyState::hot, .member = &TreeListView::ColumnStates::hot},
     {.state = AnatomyState::pressed, .member = &TreeListView::ColumnStates::pressed},
     {.state = AnatomyState::captured, .member = &TreeListView::ColumnStates::captured},
 }};
 
-constexpr std::array<CustomStateDeclaration, 2> tree_list_view_column_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> tree_list_view_column_custom_states{{
     {.name = "sorted_ascending"},
     {.name = "sorted_descending"},
 }};
 
-constexpr std::array<PartDeclaration, 7> tree_list_view_parts = part_declarations(tree_list_view_part_fields);
-constexpr std::array<PartDeclaration, 8> tree_list_view_row_parts =
+constexpr stx::Array<PartDeclaration, 7> tree_list_view_parts = part_declarations(tree_list_view_part_fields);
+constexpr stx::Array<PartDeclaration, 8> tree_list_view_row_parts =
     part_declarations(tree_list_view_row_part_fields);
-constexpr std::array<AnatomyState, 9> tree_list_view_row_states =
+constexpr stx::Array<AnatomyState, 9> tree_list_view_row_states =
     state_declarations(tree_list_view_row_state_fields);
-constexpr std::array<PartDeclaration, 2> tree_list_view_cell_parts =
+constexpr stx::Array<PartDeclaration, 2> tree_list_view_cell_parts =
     part_declarations(tree_list_view_cell_part_fields);
-constexpr std::array<AnatomyState, 2> tree_list_view_cell_states =
+constexpr stx::Array<AnatomyState, 2> tree_list_view_cell_states =
     state_declarations(tree_list_view_cell_state_fields);
-constexpr std::array<PartDeclaration, 5> tree_list_view_column_parts =
+constexpr stx::Array<PartDeclaration, 5> tree_list_view_column_parts =
     part_declarations(tree_list_view_column_part_fields);
-constexpr std::array<AnatomyState, 3> tree_list_view_column_states =
+constexpr stx::Array<AnatomyState, 3> tree_list_view_column_states =
     state_declarations(tree_list_view_column_state_fields);
-constexpr std::array<AnatomyState, 5> tree_list_view_states{
+constexpr stx::Array<AnatomyState, 5> tree_list_view_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -3010,7 +3018,7 @@ constexpr ItemSystemIndex row_system{0U};
 constexpr ItemSystemIndex cell_system{1U};
 constexpr ItemSystemIndex column_system{2U};
 
-constexpr std::array<ItemSystemDeclaration, 3> tree_list_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 3> tree_list_view_item_systems{{
     {.name = "row", .parts = tree_list_view_row_parts, .states = tree_list_view_row_states, .custom_states = {}},
     {.name = "cell", .parts = tree_list_view_cell_parts, .states = tree_list_view_cell_states,
      .custom_states = {}},
@@ -3252,7 +3260,7 @@ std::vector<TreeListView::Column> TreeListView::realized_columns() const {
 namespace {
 
 // The events TreeListView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 7> tree_list_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 7> tree_list_view_interactions{{
     {.name = "selection_changed", .payload = "TreeListSelectionChange", .mutable_payload = false},
     {.name = "expansion_changed", .payload = "TreeListExpansionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "TreeListActivation", .mutable_payload = false},
@@ -3370,7 +3378,7 @@ constexpr PropertySpec tree_list_view_cascading_checks_spec{
 } // namespace
 
 const std::array<PropertyEntry, TreeListView::tree_list_view_property_count>& TreeListView::tree_list_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"check_boxes", &describe_property<tree_list_view_check_boxes_spec>,
          &read_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,
          &write_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,

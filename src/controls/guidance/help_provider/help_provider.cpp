@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/components/help_provider/help_provider.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -444,7 +445,7 @@ void HelpProvider::on_dispose() noexcept {
 namespace {
 
 // The events HelpProvider adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> help_provider_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> help_provider_interactions{{
     {.name = "help_requested", .payload = "HelpRequestEvent", .mutable_payload = true},
 }};
 

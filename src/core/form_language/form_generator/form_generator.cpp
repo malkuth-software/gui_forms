@@ -3,6 +3,8 @@
 // spelled, reporting every defect; the second writes the header into a
 // scratch string, which replaces the caller's only when there were none.
 
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "form_generator.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -34,7 +36,7 @@ using theme_language::ThemeDiagnostic;
 
 // C++20's keywords and alternative tokens, sorted for binary search; a
 // stable ID or binding source spelled as one of them cannot be declared.
-constexpr std::array<std::string_view, 97> cpp_keywords{{
+constexpr stx::Array<std::string_view, 97> cpp_keywords{{
     "alignas",      "alignof",     "and",          "and_eq",       "asm",          "auto",
     "bitand",       "bitor",       "bool",         "break",        "case",         "catch",
     "char",         "char16_t",    "char32_t",     "char8_t",      "class",        "co_await",
@@ -57,7 +59,7 @@ constexpr std::array<std::string_view, 97> cpp_keywords{{
 bool is_keyword(std::string_view name) {
     // `assert` is a macro, not a keyword; it is listed so that no member
     // shadows it. The list is short enough for a linear scan.
-    const std::array<std::string_view, 97>::const_iterator found =
+    const stx::Array<std::string_view, 97>::const_iterator found =
         std::find(cpp_keywords.begin(), cpp_keywords.end(), name);
     return found != cpp_keywords.end();
 }
@@ -75,7 +77,7 @@ bool identifier_part(char character) noexcept {
 // A double as C++ source: the shortest spelling that reads back the same
 // value, always with a '.' or an exponent so that it stays a double.
 std::string double_literal(double value) {
-    std::array<char, 64> buffer{};
+    stx::Array<char, 64> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     std::string text(buffer.data(), written.ptr);
     const bool has_point = text.find_first_of(".e") != std::string::npos;
@@ -392,7 +394,9 @@ void FormGenerator::write(std::string& out) const {
     out += "// Do not edit: change the form document and generate it again.\n\n";
     out += "#pragma once\n\n";
     write_includes(out);
-    if (!options_.namespace_name.empty()) out += "namespace " + options_.namespace_name + " {\n\n";
+    if (!options_.namespace_name.empty()) {
+        out += "namespace " + options_.namespace_name + " {\n\n";
+    }
     if (options_.derived) {
         if (form_root_) {
             write_derived_window(out);
@@ -401,7 +405,9 @@ void FormGenerator::write(std::string& out) const {
         } else {
             write_derived_control(out);
         }
-        if (!options_.namespace_name.empty()) out += "\n} // namespace " + options_.namespace_name + "\n";
+        if (!options_.namespace_name.empty()) {
+            out += "\n} // namespace " + options_.namespace_name + "\n";
+        }
         return;
     }
 
@@ -430,7 +436,9 @@ void FormGenerator::write(std::string& out) const {
     out += "        return root;\n";
     out += "    }\n\n";
     out += "};\n";
-    if (!options_.namespace_name.empty()) out += "\n} // namespace " + options_.namespace_name + "\n";
+    if (!options_.namespace_name.empty()) {
+        out += "\n} // namespace " + options_.namespace_name + "\n";
+    }
 }
 
 void FormGenerator::write_includes(std::string& out) const {
@@ -527,10 +535,16 @@ void FormGenerator::write_window(std::string& out) const {
     out += "    void attach_buttons(gui_forms::Window& window) const {\n";
     for (std::size_t index = 1U; index < model_.objects.size(); ++index) {
         const std::string& stable_id = model_.objects[index].stable_id;
-        if (stable_id == accept) out += "        window.set_accept_button(" + member(index) + ");\n";
-        if (stable_id == cancel) out += "        window.set_cancel_button(" + member(index) + ");\n";
+        if (stable_id == accept) {
+            out += "        window.set_accept_button(" + member(index) + ");\n";
+        }
+        if (stable_id == cancel) {
+            out += "        window.set_cancel_button(" + member(index) + ");\n";
+        }
     }
-    if (accept.empty() && cancel.empty()) out += "        static_cast<void>(window);\n";
+    if (accept.empty() && cancel.empty()) {
+        out += "        static_cast<void>(window);\n";
+    }
     out += "    }\n\n";
 }
 
@@ -734,15 +748,17 @@ void FormGenerator::write_export(std::string& out, const std::string& root, cons
         out += "0";
     }
     out += "};\n";
-    std::vector<std::string> named{};
+    stx::Vector<std::string> named{};
     std::string listed{};
     for (const FormProperty& property : model_.properties) {
         if (!property.binding) {
             continue;
         }
         const FormBinding& binding = *property.binding;
-        if (std::find(named.begin(), named.end(), binding.source) != named.end()) continue;
-        named.push_back(binding.source);
+        if (named.contains(binding.source)) {
+            continue;
+        }
+        named.append_or_throw(binding.source);
         // A field binding's source is the program's shared BindingSource.
         const std::string expression = binding.field.empty() ? sources + binding.source : "*" + sources + binding.source;
         listed += "            gui_forms::form_document_source(" + string_literal(binding.source) + ", " +

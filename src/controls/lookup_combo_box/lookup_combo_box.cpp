@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/lookup_combo_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -40,7 +42,7 @@ constexpr double header_height = 24.0;
 constexpr double cell_padding = 6.0;
 constexpr double disclosure_side = 8.0;
 
-constexpr std::array<PartField<LookupComboBox::Parts>, 6> lookup_part_fields{{
+constexpr stx::Array<PartField<LookupComboBox::Parts>, 6> lookup_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &LookupComboBox::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -55,9 +57,9 @@ constexpr std::array<PartField<LookupComboBox::Parts>, 6> lookup_part_fields{{
      .member = &LookupComboBox::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 6> lookup_parts = part_declarations(lookup_part_fields);
+constexpr stx::Array<PartDeclaration, 6> lookup_parts = part_declarations(lookup_part_fields);
 
-constexpr std::array<AnatomyState, 8> lookup_states{
+constexpr stx::Array<AnatomyState, 8> lookup_states{
     AnatomyState::normal,  AnatomyState::hot,      AnatomyState::pressed, AnatomyState::enabled,
     AnatomyState::disabled, AnatomyState::focused, AnatomyState::focus_visible, AnatomyState::active_tool,
 };
@@ -372,9 +374,13 @@ void LookupComboBox::refilter() {
     const stxlib::Optional<std::size_t> found = row_of(selected_key.read());
     const std::size_t* const chosen = found.value();
     for (std::size_t position = 0U; position < filtered_.size(); ++position) {
-        if (chosen != nullptr && filtered_[position] == *chosen) highlighted_.set(position);
+        if (chosen != nullptr && filtered_[position] == *chosen) {
+            highlighted_.set(position);
+        }
     }
-    if (highlighted_.absent() && !filtered_.empty() && !filter_.empty()) highlighted_.set(0U);
+    if (highlighted_.absent() && !filtered_.empty() && !filter_.empty()) {
+        highlighted_.set(0U);
+    }
     List* const list = shown_list();
     if (list != nullptr) {
         const std::size_t* const highlighted = highlighted_.value();
@@ -883,7 +889,7 @@ constexpr PropertySpec lookup_combo_box_max_drop_down_rows_spec{
 } // namespace
 
 const std::array<PropertyEntry, LookupComboBox::lookup_combo_box_property_count>& LookupComboBox::lookup_combo_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"selected_key", &describe_property<lookup_combo_box_selected_key_spec>,
          &read_cell_entry<LookupComboBox, decltype(&LookupComboBox::selected_key), &LookupComboBox::selected_key>,
          &write_cell_entry<LookupComboBox, decltype(&LookupComboBox::selected_key), &LookupComboBox::selected_key>,
@@ -927,7 +933,7 @@ void LookupComboBox::written(const decltype(max_drop_down_rows)&) {
 namespace {
 
 // The events LookupComboBox adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> lookup_combo_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> lookup_combo_box_interactions{{
     {.name = "selected_key_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "drop_down_changed", .payload = "bool", .mutable_payload = false},
 }};

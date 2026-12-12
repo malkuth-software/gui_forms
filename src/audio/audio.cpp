@@ -1,5 +1,7 @@
 #include "gui_forms/audio/audio.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../core/collections/array.hpp"
+#include <stxlib/buffer.hpp>
 #define MINIAUDIO_IMPLEMENTATION
 // miniaudio is vendored as published: its implementation defines helpers a
 // platform's build does not call (ma_device__on_notification_rerouted on
@@ -277,7 +279,7 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
         stxlib::OperationResult<stxlib::File> opened = gui_forms::platform::open_file(path, stxlib::FileMode::read);
         if (opened.failed()) { return {{}, AudioStatus::invalid_format}; }
         stxlib::File& file = *opened.value();
-        std::array<unsigned char, 64> header{};
+        stx::Array<unsigned char, 64> header{};
         const bool riff_read = gui_forms::platform::read_exactly_at(file, 0, header.data(), 12);
         if (!riff_read || !tag(header.data(), "RIFF") || !tag(header.data() + 8, "WAVE") ||
             static_cast<std::uint64_t>(little32(header.data() + 4)) + 8 != file_bytes) {
@@ -323,26 +325,35 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
         if (frames > maximum_frames || trim_frames > frames) { return {{}, AudioStatus::invalid_format}; }
         // One bounded conversion workspace, independent of the live-clip budget.
         // No whole encoded file allocation; extra workspace <=230,400,000 bytes.
-        std::vector<float> decoded(static_cast<std::size_t>(frames * 2));
+        // Audio also links on its own, without the GUI.Forms borrow runtime.
+        // This fixed workspace never moves or escapes the decoder. Hold its
+        // STXlib owner across the walk and the final copy into the clip.
+        static_assert(maximum_clip_bytes <= SIZE_MAX);
+        const std::size_t samples = static_cast<std::size_t>(frames * 2U);
+        stxlib::OperationResult<stxlib::Buffer<float>> allocation = stxlib::Buffer<float>::allocate_zeroed(samples);
+        if (allocation.failed()) {
+            return {{}, AudioStatus::allocation_failed};
+        }
+        stxlib::Buffer<float> decoded = std::move(allocation).take_value();
         std::uint64_t read_offset = data_offset;
-        std::array<unsigned char, 8192> block{};
+        stx::Array<unsigned char, 8192> block{};
         using DecodeKernel = bool (*)(const unsigned char*, std::span<float>);
         const DecodeKernel decode = sample_bytes == 2 ? &decode_pcm16 : &decode_float32;
-        std::size_t sample_index = 0;
-        while (sample_index < decoded.size()) {
-            std::size_t count = std::min(decoded.size() - sample_index, block.size() / sample_bytes);
+        stx::View<float> remaining{std::span<float>(decoded.mutable_view().data(), samples)};
+        while (!remaining.empty()) {
+            const std::size_t count = std::min(remaining.size(), block.size() / sample_bytes);
             const std::size_t block_bytes = count * sample_bytes;
             if (!gui_forms::platform::read_exactly_at(file, read_offset, block.data(), block_bytes)) {
                 return {{}, AudioStatus::file_error};
             }
             read_offset += block_bytes;
-            std::span<float> destination(decoded.data() + sample_index, count);
-            const bool valid = decode(block.data(), destination);
+            // count is bounded by both the source block and the remaining loan.
+            const std::optional<stx::View<float>> destination = remaining.take(count);
+            const bool valid = decode(block.data(), (*destination).unchecked_span());
             if (!valid) { return {{}, AudioStatus::invalid_value}; }
-            sample_index += count;
         }
         std::size_t count = static_cast<std::size_t>((trim_frames == 0 ? frames : trim_frames) * 2);
-        const std::span<const float> trimmed(decoded.data(), count);
+        const std::span<const float> trimmed(decoded.view().data(), count);
         AudioClipResult result = copy(trimmed);
         return result;
     } catch (const std::bad_alloc&) {
@@ -600,7 +611,7 @@ void audio_test_cancel_flag_after_chunk(CancellationFlag* const flag) noexcept {
 }
 #ifndef GUI_FORMS_AUDIO_VORBIS_STX
 bool audio_test_vorbis_seek_bounds() noexcept {
-    std::array<unsigned char, 4> bytes{};
+    stx::Array<unsigned char, 4> bytes{};
     stb_vorbis decoder{};
     decoder.stream_start = bytes.data();
     decoder.stream_end = bytes.data() + bytes.size();

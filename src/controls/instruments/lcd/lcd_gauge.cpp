@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/lcd_gauge.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -39,7 +41,7 @@ constexpr std::size_t default_divisions = 20U;
 // The hub's box, in the study's pixels (the boss's radius and a margin).
 constexpr double hub_half = 30.0;
 
-constexpr std::array<PartField<LcdGauge::Parts>, 5> lcd_gauge_part_fields{{
+constexpr stx::Array<PartField<LcdGauge::Parts>, 5> lcd_gauge_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &LcdGauge::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -52,9 +54,9 @@ constexpr std::array<PartField<LcdGauge::Parts>, 5> lcd_gauge_part_fields{{
      .member = &LcdGauge::Parts::glass},
 }};
 
-constexpr std::array<PartDeclaration, 5> lcd_gauge_parts = part_declarations(lcd_gauge_part_fields);
+constexpr stx::Array<PartDeclaration, 5> lcd_gauge_parts = part_declarations(lcd_gauge_part_fields);
 
-constexpr std::array<AnatomyState, 4> lcd_gauge_states{
+constexpr stx::Array<AnatomyState, 4> lcd_gauge_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled, AnatomyState::invalid,
 };
 
@@ -201,9 +203,13 @@ void LcdGauge::restart_lamp() {
     lamp_moving_ = runs && detail::lcd_lamp_moving(mode, 0.0, reduced, timing_);
     if (runs) {
         const std::shared_ptr<LcdGauge> self = std::dynamic_pointer_cast<LcdGauge>(shared_from_this());
-        if (self) lamp_timer_.start(*this, lamp_interval, LampTick{self});
+        if (self) {
+            lamp_timer_.start(*this, lamp_interval, LampTick{self});
+        }
     }
-    if (level_ != was || lamp_moving_ != was_moving) invalidate(Dirty::paint);
+    if (level_ != was || lamp_moving_ != was_moving) {
+        invalidate(Dirty::paint);
+    }
 }
 
 AnimationTickResult LcdGauge::advance(FrameTime now) {
@@ -493,7 +499,7 @@ const PropertyDescriptor& describe_lcd_gauge_lamp_color() {
 } // namespace
 
 const std::array<PropertyEntry, LcdGauge::lcd_gauge_property_count>& LcdGauge::lcd_gauge_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"backlight", &describe_lcd_gauge_backlight,
          &read_cell_entry<LcdGauge, decltype(&LcdGauge::backlight), &LcdGauge::backlight>,
          &write_cell_entry<LcdGauge, decltype(&LcdGauge::backlight), &LcdGauge::backlight>,

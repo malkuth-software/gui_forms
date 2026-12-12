@@ -769,9 +769,13 @@ SurfaceDeskHit SurfaceDesk::hit(Point point) const noexcept {
         if (!tabs_tried && band(*entry) < popup_band) {
             tabs_tried = true;
             const SurfaceDeskHit tab = tab_hit(point);
-            if (tab.window.valid()) return tab;
+            if (tab.window.valid()) {
+                return tab;
+            }
         }
-        if (!is_shown(*entry)) continue;
+        if (!is_shown(*entry)) {
+            continue;
+        }
         // A Splash takes no input: the point passes through it.
         if ((*entry).kind == HostWindowKind::popup && host_transient_is_splash((*entry).transient)) {
             continue;
@@ -1055,9 +1059,13 @@ Rect SurfaceDesk::placement(HostWindowKind kind, HostWindowId owner, Size size) 
         bool taken = false;
         for (std::size_t index = 0U; index < layers_.size(); ++index) {
             const Rect other = layers_[index].content;
-            if (std::abs(other.x - result.x) < 1.0 && std::abs(other.y - result.y) < 1.0) taken = true;
+            if (std::abs(other.x - result.x) < 1.0 && std::abs(other.y - result.y) < 1.0) {
+                taken = true;
+            }
         }
-        if (!taken) break;
+        if (!taken) {
+            break;
+        }
         result.x += theme_.cascade_step;
         result.y += theme_.cascade_step;
     }

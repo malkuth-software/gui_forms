@@ -1,3 +1,5 @@
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/virtual_rows_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -74,7 +76,7 @@ using input_control_detail::includes;
     return stxlib::Optional<VirtualRowIndex>::of(index);
 }
 
-constexpr std::array<PartField<VirtualRowsView::Parts>, 5> virtual_rows_view_part_fields{{
+constexpr stx::Array<PartField<VirtualRowsView::Parts>, 5> virtual_rows_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &VirtualRowsView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -90,7 +92,7 @@ constexpr std::array<PartField<VirtualRowsView::Parts>, 5> virtual_rows_view_par
      .member = &VirtualRowsView::Parts::column_headers},
 }};
 
-constexpr std::array<StateField<VirtualRowsView::States>, 5> virtual_rows_view_state_fields{{
+constexpr stx::Array<StateField<VirtualRowsView::States>, 5> virtual_rows_view_state_fields{{
     {.state = AnatomyState::normal, .member = &VirtualRowsView::States::normal},
     {.state = AnatomyState::enabled, .member = &VirtualRowsView::States::enabled},
     {.state = AnatomyState::disabled, .member = &VirtualRowsView::States::disabled},
@@ -98,7 +100,7 @@ constexpr std::array<StateField<VirtualRowsView::States>, 5> virtual_rows_view_s
     {.state = AnatomyState::focus_visible, .member = &VirtualRowsView::States::focus_visible},
 }};
 
-constexpr std::array<PartField<VirtualRowsView::RowParts>, 3> virtual_rows_view_row_part_fields{{
+constexpr stx::Array<PartField<VirtualRowsView::RowParts>, 3> virtual_rows_view_row_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &VirtualRowsView::RowParts::row},
     {.declaration = {.name = "row_face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -107,7 +109,7 @@ constexpr std::array<PartField<VirtualRowsView::RowParts>, 3> virtual_rows_view_
      .member = &VirtualRowsView::RowParts::row_focus},
 }};
 
-constexpr std::array<StateField<VirtualRowsView::RowStates>, 5> virtual_rows_view_row_state_fields{{
+constexpr stx::Array<StateField<VirtualRowsView::RowStates>, 5> virtual_rows_view_row_state_fields{{
     {.state = AnatomyState::selected, .member = &VirtualRowsView::RowStates::selected},
     {.state = AnatomyState::hot, .member = &VirtualRowsView::RowStates::hot},
     {.state = AnatomyState::current, .member = &VirtualRowsView::RowStates::current},
@@ -115,7 +117,7 @@ constexpr std::array<StateField<VirtualRowsView::RowStates>, 5> virtual_rows_vie
     {.state = AnatomyState::focus_visible, .member = &VirtualRowsView::RowStates::focus_visible},
 }};
 
-constexpr std::array<PartField<VirtualRowsView::ColumnHeaderParts>, 4> virtual_rows_view_column_part_fields{{
+constexpr stx::Array<PartField<VirtualRowsView::ColumnHeaderParts>, 4> virtual_rows_view_column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &VirtualRowsView::ColumnHeaderParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -126,28 +128,28 @@ constexpr std::array<PartField<VirtualRowsView::ColumnHeaderParts>, 4> virtual_r
      .member = &VirtualRowsView::ColumnHeaderParts::column_divider},
 }};
 
-constexpr std::array<StateField<VirtualRowsView::ColumnHeaderStates>, 3> virtual_rows_view_column_state_fields{{
+constexpr stx::Array<StateField<VirtualRowsView::ColumnHeaderStates>, 3> virtual_rows_view_column_state_fields{{
     {.state = AnatomyState::hot, .member = &VirtualRowsView::ColumnHeaderStates::hot},
     {.state = AnatomyState::pressed, .member = &VirtualRowsView::ColumnHeaderStates::pressed},
     {.state = AnatomyState::selected, .member = &VirtualRowsView::ColumnHeaderStates::selected},
 }};
 
-constexpr std::array<PartDeclaration, 5> virtual_rows_view_parts = part_declarations(virtual_rows_view_part_fields);
-constexpr std::array<AnatomyState, 5> virtual_rows_view_states = state_declarations(virtual_rows_view_state_fields);
-constexpr std::array<PartDeclaration, 3> virtual_rows_view_row_parts =
+constexpr stx::Array<PartDeclaration, 5> virtual_rows_view_parts = part_declarations(virtual_rows_view_part_fields);
+constexpr stx::Array<AnatomyState, 5> virtual_rows_view_states = state_declarations(virtual_rows_view_state_fields);
+constexpr stx::Array<PartDeclaration, 3> virtual_rows_view_row_parts =
     part_declarations(virtual_rows_view_row_part_fields);
-constexpr std::array<AnatomyState, 5> virtual_rows_view_row_states =
+constexpr stx::Array<AnatomyState, 5> virtual_rows_view_row_states =
     state_declarations(virtual_rows_view_row_state_fields);
 
-constexpr std::array<PartDeclaration, 4> virtual_rows_view_column_parts =
+constexpr stx::Array<PartDeclaration, 4> virtual_rows_view_column_parts =
     part_declarations(virtual_rows_view_column_part_fields);
-constexpr std::array<AnatomyState, 3> virtual_rows_view_column_states =
+constexpr stx::Array<AnatomyState, 3> virtual_rows_view_column_states =
     state_declarations(virtual_rows_view_column_state_fields);
 
 constexpr ItemSystemIndex row_system{0U};
 constexpr ItemSystemIndex column_header_system{1U};
 
-constexpr std::array<ItemSystemDeclaration, 2> virtual_rows_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 2> virtual_rows_view_item_systems{{
     {.name = "row", .parts = virtual_rows_view_row_parts, .states = virtual_rows_view_row_states,
      .custom_states = {}},
     {.name = "column_header", .parts = virtual_rows_view_column_parts, .states = virtual_rows_view_column_states,
@@ -163,7 +165,7 @@ constexpr ControlAnatomy virtual_rows_view_anatomy{
 };
 
 // The events VirtualRowsView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 7> virtual_rows_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 7> virtual_rows_view_interactions{{
     {.name = "selection_changed", .payload = "VirtualRowSelection", .mutable_payload = false},
     {.name = "row_activated", .payload = "VirtualRowIndex", .mutable_payload = false},
     {.name = "scrolled", .payload = "VirtualRowScroll", .mutable_payload = false},
@@ -777,7 +779,7 @@ void VirtualRowsView::set_announces_appends(bool announce) {
 // storage, and clears the pending count. The total makes two equal counts in
 // a row still rename the live region, so each is announced.
 void VirtualRowsView::compose_announcement() {
-    std::array<char, row_digits_capacity> digits{};
+    stx::Array<char, row_digits_capacity> digits{};
     const std::size_t appended = write_decimal(digits, pending_appended_);
     announcement_.assign(digits.data(), appended);
     announcement_.append(pending_appended_ == 1U ? announcement_one_row : announcement_rows);
@@ -1428,10 +1430,14 @@ void VirtualRowsView::handle_pointer(PointerEvent& event) {
             hot_ = hot;
             invalidate(Dirty::paint);
         }
-        if (event.action == PointerAction::move && dragging_) drag_to(local);
+        if (event.action == PointerAction::move && dragging_) {
+            drag_to(local);
+        }
         return;
     }
-    if (event.action != PointerAction::down || event.button != PointerButton::primary) return;
+    if (event.action != PointerAction::down || event.button != PointerButton::primary) {
+        return;
+    }
     if (header_press(local, event.modifiers)) {
         event.handled = true;
         return;
@@ -1633,7 +1639,7 @@ void VirtualRowsView::on_focus_changed(bool focused) {
 // -- semantics --------------------------------------------------------------------------
 
 void VirtualRowsView::row_identity(std::size_t row, std::string& identity) const {
-    std::array<char, row_digits_capacity> digits{};
+    stx::Array<char, row_digits_capacity> digits{};
     const std::size_t length = write_decimal(digits, row);
     identity.assign(stable_id().value());
     identity.append(row_segment);
@@ -1728,7 +1734,7 @@ std::vector<SemanticNode> VirtualRowsView::semantic_virtual_children() const {
         node.role = SemanticRole::list_item;
         if (!callbacks_.describe) {
             // Without a describe target a row is named by its position.
-            std::array<char, row_digits_capacity> digits{};
+            stx::Array<char, row_digits_capacity> digits{};
             const std::size_t length = write_decimal(digits, row + 1U);
             node.name.assign(digits.data(), length);
         } else if (validate_utf8(description_.name).valid()) {

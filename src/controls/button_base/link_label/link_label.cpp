@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/link_label.hpp"
 #include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/text.hpp"
@@ -27,7 +28,7 @@ LinkLabel::LinkLabel(StableId stable_id, std::string text)
 
 namespace {
 
-constexpr std::array<PartField<LinkLabel::Parts>, 4> link_label_part_fields{{
+constexpr stx::Array<PartField<LinkLabel::Parts>, 4> link_label_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &LinkLabel::Parts::region},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -38,7 +39,7 @@ constexpr std::array<PartField<LinkLabel::Parts>, 4> link_label_part_fields{{
      .member = &LinkLabel::Parts::focus},
 }};
 
-constexpr std::array<StateField<LinkLabel::States>, 9> link_label_state_fields{{
+constexpr stx::Array<StateField<LinkLabel::States>, 9> link_label_state_fields{{
     {.state = AnatomyState::normal, .member = &LinkLabel::States::normal},
     {.state = AnatomyState::hot, .member = &LinkLabel::States::hot},
     {.state = AnatomyState::pressed, .member = &LinkLabel::States::pressed},
@@ -50,14 +51,14 @@ constexpr std::array<StateField<LinkLabel::States>, 9> link_label_state_fields{{
     {.state = AnatomyState::closed, .member = &LinkLabel::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 4> link_label_parts =
+constexpr stx::Array<PartDeclaration, 4> link_label_parts =
     part_declarations(link_label_part_fields);
-constexpr std::array<AnatomyState, 9> link_label_states =
+constexpr stx::Array<AnatomyState, 9> link_label_states =
     state_declarations(link_label_state_fields);
 
 // "visited" has no counterpart in the design language's state set, so the
 // link declares it as its own finite state.
-constexpr std::array<CustomStateDeclaration, 1> link_label_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> link_label_custom_states{{
     {.name = "visited"},
 }};
 

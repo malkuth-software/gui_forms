@@ -4,6 +4,7 @@
 // canvas alone. The stripes, pulse and laser reproduce the legacy painting
 // of range_control_rendering.cpp, with their phase as state.
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/progress_bar_effects.hpp"
 
 // Built without the gui_forms plugin's effect pass (GUI_FORMS_EFFECT_VERIFY
@@ -509,14 +510,14 @@ void ProgressBubbles::run(const EffectView<ProgressBar>& parent, const EffectFra
 }
 
 void register_progress_bar_effects(EffectRegistry& registry) {
-    constexpr std::array<EffectEntry, 5> entries{
+    constexpr stx::Array<EffectEntry, 5> entries{
         make_effect_entry<ProgressStripes>(),
         make_effect_entry<ProgressPulse>(),
         make_effect_entry<ProgressLaser>(),
         make_effect_entry<ProgressWovenStripes>(),
         make_effect_entry<ProgressBubbles>(),
     };
-    for (const EffectEntry& entry : entries) {
+    for (const EffectEntry& entry : entries.view()) {
         static_cast<void>(registry.add(entry));
     }
 }

@@ -90,11 +90,19 @@ std::size_t MotionClock::ambient_place() {
     // Room and the request first, so that nothing after fails.
     std::size_t free = ambient_.size();
     for (std::size_t index = 0; index < ambient_.size(); ++index) {
-        if (!ambient_[index].live && !ambient_[index].parked) free = index;
+        if (!ambient_[index].live && !ambient_[index].parked) {
+            free = index;
+        }
     }
-    if (free == ambient_.size()) detail::reserve_one_more(ambient_);
-    if (!request_.connected()) request_ = detail::SurfaceScheduleAccess::request_motion_frames(*window_, now() + motion_frame_interval);
-    if (free == ambient_.size()) ambient_.emplace_back();
+    if (free == ambient_.size()) {
+        detail::reserve_one_more(ambient_);
+    }
+    if (!request_.connected()) {
+        request_ = detail::SurfaceScheduleAccess::request_motion_frames(*window_, now() + motion_frame_interval);
+    }
+    if (free == ambient_.size()) {
+        ambient_.emplace_back();
+    }
     return free;
 }
 
@@ -280,10 +288,16 @@ void MotionClock::align_to_ambient() noexcept {
     // its next frame is the earliest effect's.
     std::optional<FrameTime> earliest{};
     for (const AmbientRecord& effect : ambient_) {
-        if (!effect.live) continue;
-        if (!earliest || effect.next < *earliest) earliest = effect.next;
+        if (!effect.live) {
+            continue;
+        }
+        if (!earliest || effect.next < *earliest) {
+            earliest = effect.next;
+        }
     }
-    if (earliest) detail::SurfaceScheduleAccess::set_motion_frame_deadline(*window_, *earliest);
+    if (earliest) {
+        detail::SurfaceScheduleAccess::set_motion_frame_deadline(*window_, *earliest);
+    }
 }
 
 MotionClock::Record* MotionClock::find(MotionRecordHandle handle) noexcept {

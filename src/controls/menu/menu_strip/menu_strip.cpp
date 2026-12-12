@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/menu_strip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -47,10 +49,17 @@ constexpr double frame_button_side = 16.0;
 constexpr double frame_button_gap = 1.0;
 constexpr double frame_button_end_inset = 3.0;
 constexpr double frame_glyph_side = 9.0;
-constexpr std::array<MenuStripFrameButton, 3> frame_buttons{
-    MenuStripFrameButton::minimize, MenuStripFrameButton::restore, MenuStripFrameButton::close};
-constexpr std::array<std::string_view, 3> frame_button_names{"frame-minimize", "frame-restore", "frame-close"};
-constexpr std::array<std::string_view, 3> frame_button_labels{"Minimize", "Restore", "Close"};
+struct FrameAction final {
+    MenuStripFrameButton button;
+    frame_chrome::FrameButtonGlyph glyph;
+    std::string_view name;
+    std::string_view label;
+};
+constexpr stx::Array<FrameAction, 3> frame_buttons{{
+    {MenuStripFrameButton::minimize, frame_chrome::FrameButtonGlyph::minimize, "frame-minimize", "Minimize"},
+    {MenuStripFrameButton::restore, frame_chrome::FrameButtonGlyph::restore, "frame-restore", "Restore"},
+    {MenuStripFrameButton::close, frame_chrome::FrameButtonGlyph::close, "frame-close", "Close"},
+}};
 
 // The window list's rows (MenuStripItemSpec::window_list): their item IDs
 // and the most rows before "More Windows...".
@@ -647,18 +656,21 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
     // A maximized MDI child's buttons, in the in-window frames' shared
     // chrome (frame_chrome.hpp).
     const double glyph = frame_glyph_side * effective_text_scale();
-    const std::array<frame_chrome::FrameButtonGlyph, 3> glyphs{frame_chrome::FrameButtonGlyph::minimize,
-                                                               frame_chrome::FrameButtonGlyph::restore,
-                                                               frame_chrome::FrameButtonGlyph::close};
-    for (std::size_t index = 0U; index < frame_buttons.size(); ++index) {
-        const Rect button = document_frame_button_bounds(frame_buttons[index]);
+    for (const FrameAction& action_entry : frame_buttons.view()) {
+        const Rect button = document_frame_button_bounds(action_entry.button);
         AnatomyStateSet states;
-        if (frame_hot_ == frame_code(frame_buttons[index])) states.insert(AnatomyState::hot);
-        if (frame_pressed_ == frame_code(frame_buttons[index])) states.insert(AnatomyState::pressed);
-        if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+        if (frame_hot_ == frame_code(action_entry.button)) {
+            states.insert(AnatomyState::hot);
+        }
+        if (frame_pressed_ == frame_code(action_entry.button)) {
+            states.insert(AnatomyState::pressed);
+        }
+        if (!effectively_enabled()) {
+            states.insert(AnatomyState::disabled);
+        }
         const Rect mark{button.x + (button.width - glyph) * 0.5, button.y + (button.height - glyph) * 0.5, glyph,
                         glyph};
-        frame_chrome::paint_frame_button(painter, *this, button, mark, glyphs[index], states, true);
+        frame_chrome::paint_frame_button(painter, *this, button, mark, action_entry.glyph, states, true);
     }
 }
 
@@ -705,9 +717,14 @@ Rect MenuStrip::document_frame_button_bounds(MenuStripFrameButton button) const 
 }
 
 std::uint8_t MenuStrip::frame_button_at(Point local) const {
-    if (!frame_buttons_) return 0U;
-    for (const MenuStripFrameButton button : frame_buttons) {
-        if (document_frame_button_bounds(button).contains(local)) return frame_code(button);
+    if (!frame_buttons_) {
+        return 0U;
+    }
+    for (const FrameAction& action_entry : frame_buttons.view()) {
+        const MenuStripFrameButton button = action_entry.button;
+        if (document_frame_button_bounds(button).contains(local)) {
+            return frame_code(button);
+        }
     }
     return 0U;
 }
@@ -892,16 +909,23 @@ bool MenuStrip::is_window_menu_bar() const {
     }
     // The first visible strip in tree order, found with an explicit stack
     // (no recursion over the control tree).
-    std::vector<Control::Ptr> pending{};
+    stx::Vector<Control::Ptr> pending{};
     const Control::Ptr root = (*host).root();
-    if (root) pending.push_back(root);
+    if (root) {
+        pending.append_or_throw(root);
+    }
     while (!pending.empty()) {
-        const Control::Ptr control = pending.back();
-        pending.pop_back();
-        if (!(*control).effectively_visible()) continue;
-        if (dynamic_cast<const MenuStrip*>(control.get()) != nullptr) return control.get() == this;
+        const Control::Ptr control = pending.take_last();
+        if (!(*control).effectively_visible()) {
+            continue;
+        }
+        if (dynamic_cast<const MenuStrip*>(control.get()) != nullptr) {
+            return control.get() == this;
+        }
         const Control::ChildView children = (*control).children();
-        for (std::size_t index = children.size(); index > 0U; --index) pending.push_back(children[index - 1U]);
+        for (std::size_t index = children.size(); index > 0U; --index) {
+            pending.append_or_throw(children[index - 1U]);
+        }
     }
     return false;
 }
@@ -1064,13 +1088,13 @@ std::vector<SemanticNode> MenuStrip::semantic_virtual_children() const {
         return nodes;
     }
     // A maximized MDI child's buttons.
-    for (std::size_t index = 0U; index < frame_buttons.size(); ++index) {
-        const Rect button = document_frame_button_bounds(frame_buttons[index]);
+    for (const FrameAction& action_entry : frame_buttons.view()) {
+        const Rect button = document_frame_button_bounds(action_entry.button);
         SemanticNode node{};
-        node.stable_id = std::string(stable_id().value()) + "." + std::string(frame_button_names[index]);
+        node.stable_id = std::string(stable_id().value()) + "." + std::string(action_entry.name);
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
         node.role = SemanticRole::button;
-        node.name = std::string(frame_button_labels[index]);
+        node.name = std::string(action_entry.label);
         node.bounds = frame_to_outer(local_frame, button);
         node.states = SemanticState::visible;
         if (effectively_enabled()) {
@@ -1105,11 +1129,13 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
                                          SemanticAction action,
                                          std::string_view) {
     if (frame_buttons_ && action == SemanticAction::press && effectively_enabled()) {
-        for (std::size_t index = 0U; index < frame_buttons.size(); ++index) {
-            const std::string button_id = std::string(stable_id().value()) + "." + std::string(frame_button_names[index]);
-            if (id != button_id) continue;
+        for (const FrameAction& action_entry : frame_buttons.view()) {
+            const std::string button_id = std::string(stable_id().value()) + "." + std::string(action_entry.name);
+            if (id != button_id) {
+                continue;
+            }
             const Control::Ptr lifetime = shared_from_this();
-            gui_forms::detail::call_out_last(frame_button_pressed_, frame_buttons[index]);
+            gui_forms::detail::call_out_last(frame_button_pressed_, action_entry.button);
             return true;
         }
     }
@@ -1234,7 +1260,7 @@ void MenuStrip::on_dispose() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<MenuStrip::Parts>, 5> menu_strip_part_fields{{
+constexpr stx::Array<PartField<MenuStrip::Parts>, 5> menu_strip_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &MenuStrip::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -1247,7 +1273,7 @@ constexpr std::array<PartField<MenuStrip::Parts>, 5> menu_strip_part_fields{{
      .member = &MenuStrip::Parts::gutter},
 }};
 
-constexpr std::array<PartField<MenuStrip::ItemParts>, 3> menu_strip_item_part_fields{{
+constexpr stx::Array<PartField<MenuStrip::ItemParts>, 3> menu_strip_item_part_fields{{
     {.declaration = {.name = "menu_item", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &MenuStrip::ItemParts::menu_item},
     {.declaration = {.name = "menu_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -1256,21 +1282,21 @@ constexpr std::array<PartField<MenuStrip::ItemParts>, 3> menu_strip_item_part_fi
      .member = &MenuStrip::ItemParts::menu_focus},
 }};
 
-constexpr std::array<StateField<MenuStrip::ItemStates>, 4> menu_strip_item_state_fields{{
+constexpr stx::Array<StateField<MenuStrip::ItemStates>, 4> menu_strip_item_state_fields{{
     {.state = AnatomyState::hot, .member = &MenuStrip::ItemStates::hot},
     {.state = AnatomyState::open, .member = &MenuStrip::ItemStates::open},
     {.state = AnatomyState::selected, .member = &MenuStrip::ItemStates::selected},
     {.state = AnatomyState::disabled, .member = &MenuStrip::ItemStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 3> menu_strip_item_parts =
+constexpr stx::Array<PartDeclaration, 3> menu_strip_item_parts =
     part_declarations(menu_strip_item_part_fields);
-constexpr std::array<AnatomyState, 4> menu_strip_item_states =
+constexpr stx::Array<AnatomyState, 4> menu_strip_item_states =
     state_declarations(menu_strip_item_state_fields);
 
-constexpr std::array<PartDeclaration, 5> menu_strip_parts =
+constexpr stx::Array<PartDeclaration, 5> menu_strip_parts =
     part_declarations(menu_strip_part_fields);
-constexpr std::array<AnatomyState, 5> menu_strip_states{
+constexpr stx::Array<AnatomyState, 5> menu_strip_states{
     AnatomyState::normal,
     AnatomyState::enabled,
     AnatomyState::disabled,
@@ -1278,7 +1304,7 @@ constexpr std::array<AnatomyState, 5> menu_strip_states{
     AnatomyState::focus_visible,
 };
 
-constexpr std::array<ItemSystemDeclaration, 1> menu_strip_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> menu_strip_item_systems{{
     {.name = "item", .parts = menu_strip_item_parts, .states = menu_strip_item_states,
      .custom_states = {}},
 }};
@@ -1447,7 +1473,7 @@ std::vector<MenuStrip::Item> MenuStrip::realized_items() const {
 namespace {
 
 // The events MenuStrip adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> menu_strip_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> menu_strip_interactions{{
     {.name = "item_invoked", .payload = "MenuStripInvocation", .mutable_payload = false},
     {.name = "open_changed", .payload = "stxlib::Optional<std::size_t>", .mutable_payload = false},
     {.name = "frame_button_pressed", .payload = "MenuStripFrameButton", .mutable_payload = false},

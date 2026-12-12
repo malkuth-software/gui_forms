@@ -1,5 +1,6 @@
 // A composite-control document's model and checker (control_model.hpp).
 
+#include "../../collections/vector.hpp"
 #include "control_model.hpp"
 
 #include "../../failure/proven_calls.hpp"
@@ -30,7 +31,7 @@ using theme_language::ThemeDiagnostic;
 
 // The words of the closed vocabularies a document writes, kebab case.
 
-constexpr std::array<std::string_view, 14> property_kind_words = {
+constexpr stx::Array<std::string_view, 14> property_kind_words = {
     "boolean", "number", "signed-integer", "unsigned-integer", "text",      "enumeration", "color",
     "font",    "image",  "size",           "point",            "rectangle", "insets",      "command",
 };
@@ -39,7 +40,7 @@ constexpr std::array<std::string_view, 14> property_kind_words = {
 // (control_payload_type_name): the BindingValue alternative its value is.
 // An enumeration is a PropertyEnumValue; a command's payload is its
 // command's name. Kept in tools/abi_event_catalog.py's COMPOSITE_PAYLOADS.
-constexpr std::array<std::string_view, 14> payload_type_words = {
+constexpr stx::Array<std::string_view, 14> payload_type_words = {
     "bool",     "double",  "std::int64_t", "std::uint64_t", "std::string", "PropertyEnumValue", "Color",
     "FontSpec", "ImageId", "Size",         "Point",         "Rect",        "Insets",            "std::string",
 };
@@ -47,7 +48,7 @@ constexpr std::array<std::string_view, 14> payload_type_words = {
 // The colour properties a composite may declare: the application's
 // authored colours the theme admits (design note 3.6). No font property is
 // admitted.
-constexpr std::array<std::string_view, 3> admitted_colour_properties = {
+constexpr stx::Array<std::string_view, 3> admitted_colour_properties = {
     "authored-background",
     "authored-foreground",
     "content-color",
@@ -58,7 +59,7 @@ struct AffectsWord final {
     std::string_view word;
     Dirty dirty;
 };
-constexpr std::array<AffectsWord, 6> affects_words = {{
+constexpr stx::Array<AffectsWord, 6> affects_words = {{
     {"measure", Dirty::measure},
     {"arrange", Dirty::arrange},
     {"layout", Dirty::layout},
@@ -69,21 +70,21 @@ constexpr std::array<AffectsWord, 6> affects_words = {{
 
 // The semantic states a <semantics states="..."> list may name, as
 // SemanticState spells them in kebab case.
-constexpr std::array<std::string_view, 14> semantic_state_words = {
+constexpr stx::Array<std::string_view, 14> semantic_state_words = {
     "enabled", "visible",           "focusable", "focused",   "selected", "checked",   "mixed",
     "read-only", "expanded", "busy", "protected-content", "invalid", "checkable", "multiselectable",
 };
 
 // The rule triggers of an <on> (design note 3.8); a child's typed
 // interaction by its schema name is admitted besides these.
-constexpr std::array<std::string_view, 8> trigger_words = {
+constexpr stx::Array<std::string_view, 8> trigger_words = {
     "click",       "mouse-down", "mouse-up",    "activated",
     "focus-gained", "focus-lost", "mouse-wheel", "changed",
 };
 
 // Every function an expression may call (design note 3.2 to 3.11):
 // geometry, conditions, values and actions.
-constexpr std::array<std::string_view, 50> function_words = {
+constexpr stx::Array<std::string_view, 50> function_words = {
     // geometry
     "inset", "inset-inline", "inset-block", "width", "height", "align", "align-inline", "align-block", "split",
     "after-inline", "below", "union", "at", "at-fraction", "text-extent", "start-of", "end-of", "min", "max",
@@ -98,37 +99,39 @@ constexpr std::array<std::string_view, 50> function_words = {
 
 // Words an expression may write that are no declaration: positions,
 // axes, halves and the firing fields.
-constexpr std::array<std::string_view, 17> keyword_words = {
+constexpr stx::Array<std::string_view, 17> keyword_words = {
     "start",       "end",         "center",        "inline", "block", "first", "second", "square", "self",
     "frame-value", "frame-fraction", "wheel-notches", "true",   "false", "yes",   "no",     "none",
 };
 
 // The engine inputs: geometry and state programs may not read them
 // (design note 3.2: layout is deterministic and the engine's).
-constexpr std::array<std::string_view, 8> engine_input_words = {
+constexpr stx::Array<std::string_view, 8> engine_input_words = {
     "pointer", "pointer-x", "pointer-y", "time", "time-in-state", "scale", "display-scale", "text-scale",
 };
 
-constexpr std::array<std::string_view, 2> physical_direction_words = {"left", "right"};
+constexpr stx::Array<std::string_view, 2> physical_direction_words = {"left", "right"};
 
 // The parts every control has, which a composite does not redeclare.
 // The form element that declares a grid span, which is no object.
 constexpr std::string_view span_element = "span";
 
-constexpr std::array<std::string_view, 2> base_part_words = {"region", "focus"};
+constexpr stx::Array<std::string_view, 2> base_part_words = {"region", "focus"};
 
 // Key names a gesture may end in, besides a-z, 0-9 and f1-f24.
-constexpr std::array<std::string_view, 17> named_key_words = {
+constexpr stx::Array<std::string_view, 17> named_key_words = {
     "space",    "enter",      "escape",     "tab",       "backspace", "delete",     "insert",
     "home",     "end",        "page-up",    "page-down", "arrow-up",  "arrow-down", "arrow-left",
     "arrow-right", "plus",    "minus",
 };
-constexpr std::array<std::string_view, 4> modifier_words = {"ctrl", "shift", "alt", "meta"};
+constexpr stx::Array<std::string_view, 4> modifier_words = {"ctrl", "shift", "alt", "meta"};
 
 template <std::size_t Count>
-bool listed(const std::array<std::string_view, Count>& words, const std::string_view word) noexcept {
-    for (const std::string_view candidate : words) {
-        if (candidate == word) return true;
+bool listed(const stx::Array<std::string_view, Count>& words, const std::string_view word) noexcept {
+    for (const std::string_view candidate : words.view()) {
+        if (candidate == word) {
+            return true;
+        }
     }
     return false;
 }
@@ -224,9 +227,13 @@ std::optional<double> number_of(const std::string_view text) {
             ++at;
         }
         fraction_digits = at > fraction_start;
-        if (!fraction_digits) return std::nullopt;
+        if (!fraction_digits) {
+            return std::nullopt;
+        }
     }
-    if (at != text.size() || (!integer_digits && !fraction_digits)) return std::nullopt;
+    if (at != text.size() || (!integer_digits && !fraction_digits)) {
+        return std::nullopt;
+    }
     // The text is checked above as sign, digits and point; from_chars reads
     // it in the C locale whatever LC_NUMERIC says (A-gf-controls-02-F4).
     double value{};
@@ -267,8 +274,12 @@ bool integer_default_valid(const std::string_view word, const double number, con
 }
 
 std::optional<ControlPropertyKind> kind_of(const std::string_view word) noexcept {
-    for (std::size_t index = 0U; index < property_kind_words.size(); ++index) {
-        if (property_kind_words[index] == word) return static_cast<ControlPropertyKind>(index);
+    std::size_t index = 0U;
+    for (const std::string_view candidate : property_kind_words.view()) {
+        if (candidate == word) {
+            return static_cast<ControlPropertyKind>(index);
+        }
+        ++index;
     }
     return std::nullopt;
 }
@@ -841,8 +852,10 @@ void ModelBuilder::read_property(const std::uint32_t index, ControlModel& scratc
     }
     for (const std::string_view word : words_of(attribute(index, "affects"))) {
         bool known = false;
-        for (const AffectsWord& affects : affects_words) {
-            if (affects.word != word) continue;
+        for (const AffectsWord& affects : affects_words.view()) {
+            if (affects.word != word) {
+                continue;
+            }
             known = true;
             property.affects |= affects.dirty;
         }
@@ -1418,15 +1431,14 @@ void ModelBuilder::read_child(const std::uint32_t index, const std::optional<std
         std::optional<std::size_t> parent_child{};
         std::optional<std::size_t> parent_type{};
     };
-    std::vector<Pending> pending{};
-    pending.push_back(Pending{index, parent_child, parent_type});
+    stx::Vector<Pending> pending{};
+    pending.append_or_throw(Pending{index, parent_child, parent_type});
     std::size_t slots = 0U;
     for (const ControlChild& existing : scratch.children) {
         slots += existing.slot ? 1U : 0U;
     }
     while (!pending.empty()) {
-        const Pending item = pending.back();
-        pending.pop_back();
+        const Pending item = pending.take_last();
         const stxlib::xml::NodeRef element = flat_[item.index].node;
         const std::string written_type(name_of(item.index));
         if (written_type == "style") {
@@ -1546,9 +1558,11 @@ void ModelBuilder::read_child(const std::uint32_t index, const std::optional<std
         // first to last, then the pushed run reversed.
         const std::size_t first_pushed = pending.size();
         for (std::uint32_t nested = item.index + 1U; nested < flat_[item.index].end; nested = flat_[nested].end) {
-            pending.push_back(Pending{nested, position, own_type});
+            pending.append_or_throw(Pending{nested, position, own_type});
         }
-        std::reverse(pending.begin() + static_cast<std::ptrdiff_t>(first_pushed), pending.end());
+        stx::Vector<Pending>::Write added = pending.mutable_view();
+        static_cast<void>(added.take(first_pushed));
+        std::reverse(added.begin(), added.end());
     }
 }
 
@@ -1805,9 +1819,11 @@ void ModelBuilder::read_semantics(const std::uint32_t index, ControlModel& scrat
             report(DiagnosticCode::control_vocabulary_unknown, value_offset(index, "from"), "semantics", "from",
                    "semantics source '" + std::string(from) + "' (child(@name))");
         }
-        const std::array<std::string_view, 7> own{"role", "name", "value", "range", "states", "actions", "children"};
-        for (const std::string_view written : own) {
-            if (!has_attribute(index, written)) continue;
+        const stx::Array<std::string_view, 7> own{"role", "name", "value", "range", "states", "actions", "children"};
+        for (const std::string_view written : own.view()) {
+            if (!has_attribute(index, written)) {
+                continue;
+            }
             report(DiagnosticCode::control_value_invalid, attribute_offset(index, written), "semantics",
                    written, "a node taken from a child declares no " + std::string(written) + " of its own");
         }
@@ -1959,27 +1975,37 @@ void ModelBuilder::check_names(const ControlModel& scratch) {
         std::string_view what;
         std::vector<Named> names;
     };
-    std::array<Space, 6> spaces{};
-    spaces[0].what = "property";
-    spaces[1].what = "event";
-    spaces[2].what = "command";
-    spaces[3].what = "state";
-    spaces[4].what = "part";
-    spaces[5].what = "child";
+    stx::Array<Space, 6> spaces{};
+    spaces.at<0>().what = "property";
+    spaces.at<1>().what = "event";
+    spaces.at<2>().what = "command";
+    spaces.at<3>().what = "state";
+    spaces.at<4>().what = "part";
+    spaces.at<5>().what = "child";
     for (const ControlProperty& property : scratch.properties) {
-        spaces[0].names.push_back(Named{property.name, property.source.element});
+        spaces.at<0>().names.push_back(Named{property.name, property.source.element});
     }
-    for (const ControlEvent& event : scratch.events) spaces[1].names.push_back(Named{event.name, event.source.element});
+    for (const ControlEvent& event : scratch.events) {
+        spaces.at<1>().names.push_back(Named{event.name, event.source.element});
+    }
     for (const ControlCommand& command : scratch.commands) {
-        spaces[2].names.push_back(Named{command.name, command.source.element});
+        spaces.at<2>().names.push_back(Named{command.name, command.source.element});
     }
-    for (const ControlState& state : scratch.states) spaces[3].names.push_back(Named{state.name, state.source.element});
-    for (const std::string_view base : base_part_words) spaces[4].names.push_back(Named{base, 0U});
-    for (const ControlPart& part : scratch.parts) spaces[4].names.push_back(Named{part.name, part.source.element});
+    for (const ControlState& state : scratch.states) {
+        spaces.at<3>().names.push_back(Named{state.name, state.source.element});
+    }
+    for (const std::string_view base : base_part_words) {
+        spaces.at<4>().names.push_back(Named{base, 0U});
+    }
+    for (const ControlPart& part : scratch.parts) {
+        spaces.at<4>().names.push_back(Named{part.name, part.source.element});
+    }
     for (const ControlChild& child : scratch.children) {
-        if (!child.local_id.empty()) spaces[5].names.push_back(Named{child.local_id, child.source.element});
+        if (!child.local_id.empty()) {
+            spaces.at<5>().names.push_back(Named{child.local_id, child.source.element});
+        }
     }
-    for (const Space& space : spaces) {
+    for (const Space& space : spaces.view()) {
         for (std::size_t at = 1U; at < space.names.size(); ++at) {
             for (std::size_t before = 0U; before < at; ++before) {
                 if (space.names[before].name != space.names[at].name || space.names[at].name.empty()) {
@@ -2133,12 +2159,16 @@ void ModelBuilder::check_style_properties(const ControlModel& scratch) {
     // The value checks validate_control_anatomy makes, by element, over a
     // stand-in anatomy of the registered part names: each property alone,
     // so every defect is reported.
-    std::vector<std::string> part_names{};
-    for (const ControlPart& part : scratch.parts) part_names.push_back(snake_of(part.name));
+    stx::Vector<std::string> part_names{};
+    for (const ControlPart& part : scratch.parts) {
+        part_names.append_or_throw(snake_of(part.name));
+    }
     std::vector<PartDeclaration> parts{};
     parts.push_back(PartDeclaration{"region", PartRole::region, {}, {}});
     parts.push_back(PartDeclaration{"focus", PartRole::focus, {}, {}});
-    for (const std::string& part : part_names) parts.push_back(PartDeclaration{part, PartRole::region, {}, {}});
+    for (const std::string& part : part_names.view()) {
+        parts.push_back(PartDeclaration{part, PartRole::region, {}, {}});
+    }
     for (std::size_t index = 0U; index < scratch.style_properties.size(); ++index) {
         const ControlStyleProperty& property = scratch.style_properties[index];
         const std::uint32_t element = property.source.element;
@@ -2585,18 +2615,24 @@ void ModelBuilder::check_semantics(const ControlModel& scratch) {
 
 void ModelBuilder::check_reachability(const ControlModel& scratch) {
     // The commands something runs.
-    std::vector<std::string_view> reached{};
+    stx::Vector<std::string_view> reached{};
     for (const ControlPart& part : scratch.parts) {
-        if (!part.activates.empty()) reached.push_back(part.activates);
+        if (!part.activates.empty()) {
+            reached.append_or_throw(part.activates);
+        }
     }
     for (const ControlAction& action : scratch.actions) {
-        if (action.kind == ControlActionKind::run) reached.push_back(action.target);
+        if (action.kind == ControlActionKind::run) {
+            reached.append_or_throw(action.target);
+        }
     }
     for (const ControlCommand& command : scratch.commands) {
-        if (command.semantic_action) reached.push_back(command.name);
+        if (command.semantic_action) {
+            reached.append_or_throw(command.name);
+        }
     }
     // The semantics' actions map an action to a command or a property.
-    std::vector<std::string> semantic_targets{};
+    stx::Vector<std::string> semantic_targets{};
     if (scratch.semantics && !(*scratch.semantics).actions.empty()) {
         ParsedExpression parsed{};
         if (parse_expressions((*scratch.semantics).actions, parsed).valid) {
@@ -2606,13 +2642,17 @@ void ModelBuilder::check_reachability(const ControlModel& scratch) {
                     continue;
                 }
                 const ExpressionNode& target = parsed.nodes[expression_operands(parsed, term)[0].value];
-                if (target.kind == ExpressionNodeKind::word) semantic_targets.push_back(target.text);
+                if (target.kind == ExpressionNodeKind::word) {
+                    semantic_targets.append_or_throw(target.text);
+                }
             }
         }
     }
-    for (const std::string& target : semantic_targets) reached.push_back(target);
+    for (const std::string& target : semantic_targets.view()) {
+        reached.append_or_throw(target);
+    }
     for (const ControlCommand& command : scratch.commands) {
-        if (std::find(reached.begin(), reached.end(), command.name) == reached.end()) {
+        if (!reached.contains(command.name)) {
             report(DiagnosticCode::control_command_unreachable, element_offset(command.source.element), command.name,
                    {}, "no part, key, rule or semantic action runs " + command.name);
         }
@@ -2641,7 +2681,7 @@ void ModelBuilder::check_reachability(const ControlModel& scratch) {
             }
         }
     }
-    for (const std::string& target : semantic_targets) {
+    for (const std::string& target : semantic_targets.view()) {
         keyboard_written.push_back(target);
         for (const ControlCommand& command : scratch.commands) {
             if (command.name == target) {
@@ -2694,15 +2734,15 @@ void ModelBuilder::check_cycles(const ControlModel& scratch) {
         std::uint32_t element;
         std::string_view what;
     };
-    std::vector<Edge> edges{};
+    stx::Vector<Edge> edges{};
     for (const ControlProperty& property : scratch.properties) {
         if (!property.alias.empty() && property.alias.front() != '@') {
-            edges.push_back(Edge{"property:" + property.name, "property:" + property.alias, property.source.element,
+            edges.append_or_throw(Edge{"property:" + property.name, "property:" + property.alias, property.source.element,
                                  "alias"});
         }
         for (const std::string_view bound : words_of(property.range)) {
             if (find_property(scratch, bound) != nullptr) {
-                edges.push_back(Edge{"property:" + property.name, "property:" + std::string(bound),
+                edges.append_or_throw(Edge{"property:" + property.name, "property:" + std::string(bound),
                                      property.source.element, "range"});
             }
         }
@@ -2720,31 +2760,39 @@ void ModelBuilder::check_cycles(const ControlModel& scratch) {
             const ExpressionNode& target =
                 parsed.nodes[expression_operands(parsed, ExpressionNodeIndex{static_cast<std::uint32_t>(at)})[0].value];
             if (target.kind == ExpressionNodeKind::word) {
-                edges.push_back(Edge{"state:" + state.name, "state:" + target.text, state.source.element, "state"});
+                edges.append_or_throw(Edge{"state:" + state.name, "state:" + target.text, state.source.element, "state"});
             }
         }
     }
     // A range edge from a property to itself is its own bound, also a cycle.
-    std::vector<std::string> reported{};
-    for (const Edge& start : edges) {
-        // Follow edges from start.to looking for start.from, breadth first
+    stx::Vector<std::string> reported{};
+    for (const Edge& start : edges.view()) {
+        // Follow edges from start.to looking for start.from, depth first
         // with a visited list (the graph has at most a few dozen nodes).
-        std::vector<std::string> frontier{start.to};
-        std::vector<std::string> visited{};
+        stx::Vector<std::string> frontier{};
+        frontier.append_or_throw(start.to);
+        stx::Vector<std::string> visited{};
         bool cycle = start.to == start.from;
         while (!frontier.empty() && !cycle) {
-            const std::string node = frontier.back();
-            frontier.pop_back();
-            if (std::find(visited.begin(), visited.end(), node) != visited.end()) continue;
-            visited.push_back(node);
-            for (const Edge& edge : edges) {
-                if (edge.from != node) continue;
-                if (edge.to == start.from) cycle = true;
-                frontier.push_back(edge.to);
+            const std::string node = frontier.take_last();
+            if (visited.contains(node)) {
+                continue;
+            }
+            visited.append_or_throw(node);
+            for (const Edge& edge : edges.view()) {
+                if (edge.from != node) {
+                    continue;
+                }
+                if (edge.to == start.from) {
+                    cycle = true;
+                }
+                frontier.append_or_throw(edge.to);
             }
         }
-        if (!cycle || std::find(reported.begin(), reported.end(), start.from) != reported.end()) continue;
-        reported.push_back(start.from);
+        if (!cycle || reported.contains(start.from)) {
+            continue;
+        }
+        reported.append_or_throw(start.from);
         report(DiagnosticCode::control_cycle, element_offset(start.element), start.from.substr(start.from.find(':') + 1U),
                start.what, start.from + " depends on itself through " + std::string(start.what));
     }
@@ -2867,14 +2915,20 @@ bool ModelBuilder::run(ControlModel& scratch) {
 
 std::string_view control_property_kind_name(const ControlPropertyKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= property_kind_words.size()) return "unknown";
-    return property_kind_words[index];
+    stx::View<const std::string_view> words = property_kind_words.view();
+    if (!words.take(index) || words.empty()) {
+        return "unknown";
+    }
+    return *words.peek();
 }
 
 std::string_view control_payload_type_name(const ControlPropertyKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= payload_type_words.size()) return "unknown";
-    return payload_type_words[index];
+    stx::View<const std::string_view> words = payload_type_words.view();
+    if (!words.take(index) || words.empty()) {
+        return "unknown";
+    }
+    return *words.peek();
 }
 
 ControlSyntaxOutcome read_control_syntax(const theme_language::ThemeSource& source, ControlSyntax& syntax,

@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/indicator_lamp.hpp"
 
 #include "gui_forms/engine/light_planes/light_planes.hpp"
@@ -29,7 +31,7 @@ namespace {
 
 // The IndicatorLampState enumeration, numbered as declared. Static storage;
 // any thread may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 4U> indicator_lamp_state_enum_choices{{{"off", 0}, {"on", 1}, {"error", 2}, {"fault", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> indicator_lamp_state_enum_choices{{{"off", 0}, {"on", 1}, {"error", 2}, {"fault", 3}}};
 constexpr PropertyEnumerationSpec indicator_lamp_state_enum_spec{"indicator_lamp_state", indicator_lamp_state_enum_choices, false};
 constexpr PropertyEnumerationSource indicator_lamp_state_enum = &property_enumeration<indicator_lamp_state_enum_spec>;
 
@@ -52,7 +54,7 @@ constexpr double legend_gap = 6.0;
 constexpr double pinpoint_side = 6.0;
 constexpr double pinpoint_gap = 4.0;
 
-constexpr std::array<PartField<IndicatorLamp::Parts>, 4> indicator_lamp_part_fields{{
+constexpr stx::Array<PartField<IndicatorLamp::Parts>, 4> indicator_lamp_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &IndicatorLamp::Parts::region},
     {.declaration = {.name = "bezel", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -63,9 +65,9 @@ constexpr std::array<PartField<IndicatorLamp::Parts>, 4> indicator_lamp_part_fie
      .member = &IndicatorLamp::Parts::label},
 }};
 
-constexpr std::array<PartDeclaration, 4> indicator_lamp_parts = part_declarations(indicator_lamp_part_fields);
+constexpr stx::Array<PartDeclaration, 4> indicator_lamp_parts = part_declarations(indicator_lamp_part_fields);
 
-constexpr std::array<AnatomyState, 3> indicator_lamp_states{
+constexpr stx::Array<AnatomyState, 3> indicator_lamp_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -74,7 +76,7 @@ constexpr std::array<AnatomyState, 3> indicator_lamp_states{
 // names the pinpoint style (`indicator-lamp::part(lens):state(pinpoint)`).
 // "fault" names the failing lamp, which takes "error" too, so a theme
 // without fault rules draws it as an error.
-constexpr std::array<CustomStateDeclaration, 4> indicator_lamp_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 4> indicator_lamp_custom_states{{
     {.name = "on"},
     {.name = "error"},
     {.name = "pinpoint"},
@@ -198,10 +200,14 @@ void IndicatorLamp::update_sparkle() {
         sparkle_timer_.stop();
         sparkle_since_.reset();
         glints_ = engine_light::LampGlints{};
-        if (shown) invalidate(Dirty::paint);
+        if (shown) {
+            invalidate(Dirty::paint);
+        }
         return;
     }
-    if (sparkle_timer_.started()) return;
+    if (sparkle_timer_.started()) {
+        return;
+    }
     const std::shared_ptr<IndicatorLamp> self = std::dynamic_pointer_cast<IndicatorLamp>(shared_from_this());
     if (!self) {
         return;
@@ -733,7 +739,7 @@ IndicatorLampStyle PropertyValueTraits<IndicatorLampStyle>::from_binding(const B
 }
 
 const std::array<PropertyEntry, IndicatorLamp::indicator_lamp_property_count>& IndicatorLamp::indicator_lamp_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 6U> own{{
         {"state", &describe_property<indicator_lamp_state_spec>,
          &read_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::state), &IndicatorLamp::state>,
          &write_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::state), &IndicatorLamp::state>,

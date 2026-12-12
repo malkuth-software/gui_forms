@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/object_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -1904,9 +1905,13 @@ bool ObjectView::press_column_header(std::string_view id, SemanticAction action)
     const Control::Ptr lifetime = shared_from_this();
     if (window() != nullptr) {
         const bool accepted = (*window()).request_focus(lifetime);
-        if (!accepted) return false;
+        if (!accepted) {
+            return false;
+        }
     }
-    if (!is_alive() || !has_details_columns() || column >= details_columns_.size()) return false;
+    if (!is_alive() || !has_details_columns() || column >= details_columns_.size()) {
+        return false;
+    }
     header_focused_ = true;
     focused_column_ = column;
     reveal_header();
@@ -2152,9 +2157,13 @@ bool ObjectView::details_pointer(PointerEvent& event) {
         event.handled = true;
         if (context.attached != nullptr) {
             const bool accepted = (*context.attached).request_focus(lifetime);
-            if (!accepted) return true;
+            if (!accepted) {
+                return true;
+            }
         }
-        if (!details_pointer_context_valid(context)) return true;
+        if (!details_pointer_context_valid(context)) {
+            return true;
+        }
         pressed_index_.reset();
         pressed_button_ = PointerButton::none;
         header_focused_ = true;
@@ -2473,7 +2482,7 @@ void ObjectView::paint_details(Painter& painter) {
 
 namespace {
 
-constexpr std::array<PartField<ObjectView::Parts>, 3> object_view_extra_part_fields{{
+constexpr stx::Array<PartField<ObjectView::Parts>, 3> object_view_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ObjectView::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -2482,7 +2491,7 @@ constexpr std::array<PartField<ObjectView::Parts>, 3> object_view_extra_part_fie
      .member = &ObjectView::Parts::header},
 }};
 
-constexpr std::array<PartField<ObjectView::ItemParts>, 5> object_view_item_part_fields{{
+constexpr stx::Array<PartField<ObjectView::ItemParts>, 5> object_view_item_part_fields{{
     {.declaration = {.name = "cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ObjectView::ItemParts::cell},
     {.declaration = {.name = "glyph", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -2495,19 +2504,19 @@ constexpr std::array<PartField<ObjectView::ItemParts>, 5> object_view_item_part_
      .member = &ObjectView::ItemParts::cell_focus},
 }};
 
-constexpr std::array<StateField<ObjectView::ItemStates>, 4> object_view_item_state_fields{{
+constexpr stx::Array<StateField<ObjectView::ItemStates>, 4> object_view_item_state_fields{{
     {.state = AnatomyState::selected, .member = &ObjectView::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &ObjectView::ItemStates::hot},
     {.state = AnatomyState::current, .member = &ObjectView::ItemStates::current},
     {.state = AnatomyState::disabled, .member = &ObjectView::ItemStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 5> object_view_item_parts =
+constexpr stx::Array<PartDeclaration, 5> object_view_item_parts =
     part_declarations(object_view_item_part_fields);
-constexpr std::array<AnatomyState, 4> object_view_item_states =
+constexpr stx::Array<AnatomyState, 4> object_view_item_states =
     state_declarations(object_view_item_state_fields);
 
-constexpr std::array<PartField<ObjectView::ColumnParts>, 6> object_view_column_part_fields{{
+constexpr stx::Array<PartField<ObjectView::ColumnParts>, 6> object_view_column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ObjectView::ColumnParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -2522,30 +2531,30 @@ constexpr std::array<PartField<ObjectView::ColumnParts>, 6> object_view_column_p
      .member = &ObjectView::ColumnParts::column_focus},
 }};
 
-constexpr std::array<StateField<ObjectView::ColumnStates>, 3> object_view_column_state_fields{{
+constexpr stx::Array<StateField<ObjectView::ColumnStates>, 3> object_view_column_state_fields{{
     {.state = AnatomyState::pressed, .member = &ObjectView::ColumnStates::pressed},
     {.state = AnatomyState::captured, .member = &ObjectView::ColumnStates::captured},
     {.state = AnatomyState::current, .member = &ObjectView::ColumnStates::current},
 }};
 
-constexpr std::array<CustomStateDeclaration, 2> object_view_column_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> object_view_column_custom_states{{
     {.name = "sorted_ascending"},
     {.name = "sorted_descending"},
 }};
 constexpr CustomStateIndex sorted_ascending_state{0U};
 constexpr CustomStateIndex sorted_descending_state{1U};
 
-constexpr std::array<PartDeclaration, 6> object_view_column_parts =
+constexpr stx::Array<PartDeclaration, 6> object_view_column_parts =
     part_declarations(object_view_column_part_fields);
-constexpr std::array<AnatomyState, 3> object_view_column_states =
+constexpr stx::Array<AnatomyState, 3> object_view_column_states =
     state_declarations(object_view_column_state_fields);
 constexpr ItemSystemIndex object_view_column_system{1U};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3>
     object_view_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(object_view_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 2> object_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 2> object_view_item_systems{{
     {.name = "item", .parts = object_view_item_parts, .states = object_view_item_states,
      .custom_states = {}},
     {.name = "column", .parts = object_view_column_parts, .states = object_view_column_states,
@@ -2949,7 +2958,7 @@ std::vector<ObjectView::Column> ObjectView::realized_columns() const {
 namespace {
 
 // The events ObjectView adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 4> object_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> object_view_interactions{{
     {.name = "sort_requested", .payload = "ObjectDetailsSort", .mutable_payload = false},
     {.name = "selection_changed", .payload = "ObjectSelectionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "std::string", .mutable_payload = false},

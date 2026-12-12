@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/plot_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
@@ -44,7 +46,7 @@ constexpr std::uint64_t signature_prime = 1099511628211ULL;
     return result;
 }
 
-constexpr std::array<PartField<PlotView::Parts>, 8> plot_view_part_fields{{
+constexpr stx::Array<PartField<PlotView::Parts>, 8> plot_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PlotView::Parts::region},
     {.declaration = {.name = "title", .role = PartRole::caption, .composed_from = {}, .states = {}},
@@ -63,7 +65,7 @@ constexpr std::array<PartField<PlotView::Parts>, 8> plot_view_part_fields{{
      .member = &PlotView::Parts::focus},
 }};
 
-constexpr std::array<StateField<PlotView::States>, 5> plot_view_state_fields{{
+constexpr stx::Array<StateField<PlotView::States>, 5> plot_view_state_fields{{
     {.state = AnatomyState::normal, .member = &PlotView::States::normal},
     {.state = AnatomyState::enabled, .member = &PlotView::States::enabled},
     {.state = AnatomyState::disabled, .member = &PlotView::States::disabled},
@@ -71,8 +73,8 @@ constexpr std::array<StateField<PlotView::States>, 5> plot_view_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &PlotView::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 8> plot_view_parts = part_declarations(plot_view_part_fields);
-constexpr std::array<AnatomyState, 5> plot_view_states = state_declarations(plot_view_state_fields);
+constexpr stx::Array<PartDeclaration, 8> plot_view_parts = part_declarations(plot_view_part_fields);
+constexpr stx::Array<AnatomyState, 5> plot_view_states = state_declarations(plot_view_state_fields);
 
 constexpr ControlAnatomy plot_view_anatomy{
     .control_id = "plot_view",
@@ -83,7 +85,7 @@ constexpr ControlAnatomy plot_view_anatomy{
 };
 
 // The events PlotView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> plot_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> plot_view_interactions{{
     {.name = "view_changed", .payload = "PlotViewRanges", .mutable_payload = false},
     {.name = "selection_changed", .payload = "PlotQuery", .mutable_payload = false},
     {.name = "point_picked", .payload = "PlotPointPick", .mutable_payload = false},
@@ -1342,7 +1344,7 @@ constexpr PropertySpec plot_view_crosshair_spec{
 } // namespace
 
 const std::array<PropertyEntry, PlotView::plot_view_property_count>& PlotView::plot_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"title", &describe_property<plot_view_title_spec>,
          &read_cell_entry<PlotView, decltype(&PlotView::title), &PlotView::title>,
          &write_cell_entry<PlotView, decltype(&PlotView::title), &PlotView::title>,

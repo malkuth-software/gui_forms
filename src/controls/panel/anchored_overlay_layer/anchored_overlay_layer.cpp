@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -177,7 +178,7 @@ const ControlAnatomy& AnchoredOverlayLayer::anatomy() const noexcept {
 namespace {
 
 // The events AnchoredOverlayLayer adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> anchored_overlay_layer_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> anchored_overlay_layer_interactions{{
     {.name = "dismiss_requested", .payload = "OverlayDismissReason", .mutable_payload = false},
 }};
 

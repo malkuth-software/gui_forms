@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/toast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -40,9 +41,9 @@ PartMark severity_mark(NoticeSeverity severity) noexcept {
     return PartMark::information;
 }
 
-constexpr std::array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<Toast::Parts>, 6> toast_part_fields{{
+constexpr stx::Array<PartField<Toast::Parts>, 6> toast_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Toast::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -57,15 +58,15 @@ constexpr std::array<PartField<Toast::Parts>, 6> toast_part_fields{{
      .member = &Toast::Parts::close},
 }};
 
-constexpr std::array<PartDeclaration, 6> toast_parts = part_declarations(toast_part_fields);
+constexpr stx::Array<PartDeclaration, 6> toast_parts = part_declarations(toast_part_fields);
 
-constexpr std::array<AnatomyState, 3> toast_states{
+constexpr stx::Array<AnatomyState, 3> toast_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
 // One custom state per severity, in NoticeSeverity's order, so a
 // severity's number is its state's index (`:family(notice):state(error)`).
-constexpr std::array<CustomStateDeclaration, 4> toast_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 4> toast_custom_states{{
     {.name = "information"},
     {.name = "warning"},
     {.name = "success"},
@@ -81,7 +82,7 @@ constexpr ControlAnatomy toast_anatomy{
 };
 
 // The event Toast adds to those of Control.
-constexpr std::array<InteractionDeclaration, 1> toast_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> toast_interactions{{
     {.name = "action_invoked", .payload = "", .mutable_payload = false},
 }};
 

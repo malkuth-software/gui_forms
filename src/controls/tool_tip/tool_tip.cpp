@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/tool_tip/tool_tip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -277,7 +278,7 @@ void ToolTip::on_dispose() noexcept {
 namespace {
 
 // The events ToolTip adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> tool_tip_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> tool_tip_interactions{{
     {.name = "visibility_changed", .payload = "ToolTipEvent", .mutable_payload = false},
 }};
 

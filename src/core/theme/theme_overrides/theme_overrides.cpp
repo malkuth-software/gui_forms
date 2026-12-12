@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/theme/theme_overrides/theme_overrides.hpp"
 
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
@@ -22,7 +23,7 @@ struct PseudoClassName final {
     std::string_view name{};
 };
 
-constexpr std::array<PseudoClassName, 12> pseudo_class_names{{
+constexpr stx::Array<PseudoClassName, 12> pseudo_class_names{{
     {AnatomyState::hot, "hover"},
     {AnatomyState::pressed, "active"},
     {AnatomyState::focused, "focus"},
@@ -112,7 +113,7 @@ void append_kebab(std::string& out, std::string_view name) {
 // compiler then refused or read otherwise); the integer forms of snprintf
 // take nothing from the locale.
 void append_colour(std::string& out, Color colour) {
-    std::array<char, 48> buffer{};
+    stx::Array<char, 48> buffer{};
     if (colour.alpha == 255U) {
         // The buffer fits the longest text this format writes; the count is used below.
         const std::int32_t written =
@@ -140,7 +141,7 @@ void append_colour(std::string& out, Color colour) {
 // A length as %.4g would write it in the C locale, by std::to_chars
 // (A-gf-core-14-F2), then its unit.
 void append_length(std::string& out, ThemeOverrideProperty property, double value) {
-    std::array<char, 48> buffer{};
+    stx::Array<char, 48> buffer{};
     const std::to_chars_result written =
         std::to_chars(buffer.data(), buffer.data() + buffer.size(), value, std::chars_format::general, 4);
     if (written.ec != std::errc{}) {
@@ -153,8 +154,10 @@ void append_length(std::string& out, ThemeOverrideProperty property, double valu
 }
 
 void append_state(std::string& out, AnatomyState state) {
-    for (const PseudoClassName& entry : pseudo_class_names) {
-        if (entry.state != state) continue;
+    for (const PseudoClassName& entry : pseudo_class_names.view()) {
+        if (entry.state != state) {
+            continue;
+        }
         out.push_back(':');
         out.append(entry.name);
         return;

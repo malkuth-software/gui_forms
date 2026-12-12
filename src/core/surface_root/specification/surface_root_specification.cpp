@@ -4,6 +4,7 @@
 // SpecifiedParts) instead of being painted, and the covers the routine
 // reports are kept at their place.
 
+#include "../../collections/array.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -88,12 +89,17 @@ void append_text(std::array<char, 320>& message, std::size_t& length, const std:
 
 // Appends a rectangle as "(x, y, width, height)", each to a hundredth.
 void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect rect) noexcept {
-    const std::array<double, 4> values{rect.x, rect.y, rect.width, rect.height};
+    const stx::Array<double, 4> values{rect.x, rect.y, rect.width, rect.height};
     append_text(message, length, "(");
-    for (std::size_t index = 0U; index < values.size(); ++index) {
-        if (index > 0U) append_text(message, length, ", ");
-        std::array<char, 32> number{};
-        const std::to_chars_result written = std::to_chars(number.data(), number.data() + number.size(), values[index],
+    std::size_t next_values_position = 0;
+    for (const double& values_item : values.view()) {
+        const std::size_t index = next_values_position;
+        ++next_values_position;
+        if (index > 0U) {
+            append_text(message, length, ", ");
+        }
+        stx::Array<char, 32> number{};
+        const std::to_chars_result written = std::to_chars(number.data(), number.data() + number.size(), values_item,
                                                            std::chars_format::fixed, 2);
         const std::size_t size = written.ec == std::errc{} ? static_cast<std::size_t>(written.ptr - number.data()) : 0U;
         append_text(message, length, std::string_view{number.data(), size});

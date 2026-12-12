@@ -6,6 +6,7 @@
 // expanded selector then gets one copy of the rule's records, counted
 // against the lowered-size budget, so expansion builds a bounded amount.
 
+#include "../../collections/array.hpp"
 #include "theme_compiler.hpp"
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
@@ -39,7 +40,7 @@ namespace {
 // font-size, font-style, font-weight, letter-spacing) are material
 // properties, found before these. Sorted, for binary_search. A property in one of the families
 // below is left out too.
-constexpr std::array<std::string_view, 140> not_admitted_properties{
+constexpr stx::Array<std::string_view, 140> not_admitted_properties{
     "accent-color", "align-content", "align-items", "align-self", "appearance", "aspect-ratio",
     "backface-visibility", "block-size", "bottom", "box-sizing", "caret-color", "clear", "clip",
     "column-count", "column-fill", "column-gap", "column-rule", "column-span", "column-width", "columns", "contain",
@@ -68,7 +69,7 @@ static_assert(std::is_sorted(not_admitted_properties.begin(), not_admitted_prope
 // Families of left-out properties: the name, or the name and a '-'. The
 // `animation` longhands the motion lowering does not list (such as
 // `animation-composition` and `animation-timeline`) are left out.
-constexpr std::array<std::string_view, 13> not_admitted_families{
+constexpr stx::Array<std::string_view, 13> not_admitted_families{
     "animation", "column",     "flex",    "font",   "grid",            "inset",     "margin",
     "overflow",  "overscroll", "padding", "scroll", "text-decoration", "transform",
 };
@@ -79,24 +80,24 @@ constexpr std::array<std::string_view, 13> not_admitted_families{
 // material lowering lists (P6b, P6c) are lowered before these are consulted.
 // None at present: `backdrop-filter` is the standard spelling of a
 // surface's backdrop chain (capability review, owner 2026-11-16).
-constexpr std::array<std::string_view, 0> later_properties{};
+constexpr std::span<const std::string_view> later_properties{};
 static_assert(std::is_sorted(later_properties.begin(), later_properties.end()), "binary_search needs the table sorted");
 
 // CSS filter functions a backdrop chain does not take: refused as forms
 // not admitted rather than as values of the wrong kind. Sorted.
-constexpr std::array<std::string_view, 9> backdrop_filter_functions_not_admitted{
+constexpr stx::Array<std::string_view, 9> backdrop_filter_functions_not_admitted{
     "brightness", "contrast", "drop-shadow", "grayscale", "hue-rotate", "invert", "opacity", "sepia", "url",
 };
 static_assert(std::is_sorted(backdrop_filter_functions_not_admitted.begin(),
                              backdrop_filter_functions_not_admitted.end()),
               "binary_search needs the table sorted");
 
-constexpr std::array<std::string_view, 5> later_families{
+constexpr stx::Array<std::string_view, 5> later_families{
     "background", "border", "mask", "outline", "transition",
 };
 
 // The CSS names of PartBlend, in its order.
-constexpr std::array<std::string_view, 12> blend_modes{
+constexpr stx::Array<std::string_view, 12> blend_modes{
     "normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion",
 };
 
@@ -1074,10 +1075,16 @@ CompileOutcome CompilePass::run() {
     }
     const bool palette = collect_palette();
     for (std::uint32_t name_index = 0U; name_index < variations_.names.size(); ++name_index) {
-        if (variations_.names[name_index].inline_defined) variations_.choices[name_index] = variable_unassigned;
+        if (variations_.names[name_index].inline_defined) {
+            variations_.choices[name_index] = variable_unassigned;
+        }
     }
-    if (!palette) return CompileOutcome::refused;
-    if (!collect_reserved()) return CompileOutcome::refused;
+    if (!palette) {
+        return CompileOutcome::refused;
+    }
+    if (!collect_reserved()) {
+        return CompileOutcome::refused;
+    }
     const std::vector<SyntaxNode>& nodes = tree_.nodes;
     // Perceptual depth's blocks (SheetDepth), before the style rules.
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
@@ -1199,9 +1206,13 @@ bool CompilePass::lower_media(std::size_t media_index) {
         lowered = true;
         const bool block = lower_media_rules(media_index);
         diagnostics_.mute_warnings(muted);
-        if (!block) return false;
+        if (!block) {
+            return false;
+        }
     }
-    if (lowered) return true;
+    if (lowered) {
+        return true;
+    }
     const std::size_t rules = sheet_.rules.size();
     const std::size_t origins = motion_.origins.size();
     const LoweringBudget budget = budget_;
@@ -1676,9 +1687,13 @@ bool CompilePass::lower_definitions(std::size_t rule_index) {
             earlier.definition = definition.definition;
             replaced = true;
         }
-        if (!replaced) into.push_back(definition);
+        if (!replaced) {
+            into.push_back(definition);
+        }
     }
-    if (variations.ordinary.empty() && variations.important.empty()) return true;
+    if (variations.ordinary.empty() && variations.important.empty()) {
+        return true;
+    }
     const std::string_view written = range_text(rule.content);
     rule_ = clipped_theme_detail(written);
     lowered_selectors_.clear();
@@ -2223,9 +2238,13 @@ bool CompilePass::lower_rule_palette(std::size_t rule_index) {
     palette_.varying.clear();
     for (std::size_t role = 0U; role < palette_slot_count; ++role) {
         const bool read = (rule_roles_read_ & (std::uint64_t{1} << role)) != 0U;
-        if (read && palette_.variants[role].size() > 1U) palette_.varying.push_back(role);
+        if (read && palette_.variants[role].size() > 1U) {
+            palette_.varying.push_back(role);
+        }
     }
-    if (palette_.varying.empty()) return true;
+    if (palette_.varying.empty()) {
+        return true;
+    }
     palette_.choice.assign(palette_.varying.size(), 0U);
     const MediaCondition rule_media = media_;
     // The base copy is taken back where a later variant of a role it reads
@@ -2332,9 +2351,13 @@ bool CompilePass::escapes_in_selectors_only() {
     const std::vector<Token>& tokens = tokens_.tokens;
     std::size_t escaped = tokens.size();
     for (std::size_t index = 0U; index < tokens.size() && escaped == tokens.size(); ++index) {
-        if ((tokens[index].flags & token_flag_escaped) != 0U) escaped = index;
+        if ((tokens[index].flags & token_flag_escaped) != 0U) {
+            escaped = index;
+        }
     }
-    if (escaped == tokens.size()) return true;
+    if (escaped == tokens.size()) {
+        return true;
+    }
     // The style rules' selectors, in token order (the tree is in source
     // order, a rule's prelude before its block and its nested rules).
     std::size_t token = escaped;
@@ -2403,10 +2426,14 @@ bool CompilePass::collect_palette() {
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
         const SyntaxNode& node = nodes[index];
         if (node.kind == SyntaxNodeKind::style_rule && selects_root(index)) {
-            if (!collect_palette_block(index, true)) return false;
+            if (!collect_palette_block(index, true)) {
+                return false;
+            }
             continue;
         }
-        if (node.kind != SyntaxNodeKind::media_rule) continue;
+        if (node.kind != SyntaxNodeKind::media_rule) {
+            continue;
+        }
         // The rules' pass reports the prelude's problems.
         MediaQueryProblem problem{};
         const MediaQueryOutcome read =
@@ -3285,7 +3312,7 @@ bool CompilePass::lower_keyword_property(const SyntaxNode& node, PropertyClass k
         report(code, first.token, clipped_theme_detail(first.text));
         return false;
     }
-    std::string_view mode = blend_modes[0];
+    std::string_view mode = blend_modes.front();
     if (wide == WideKeyword::none) {
         if (drop_unknown_function()) {
             return true;
@@ -3300,8 +3327,10 @@ bool CompilePass::lower_keyword_property(const SyntaxNode& node, PropertyClass k
         fold_ascii(first.text, folded_);
         bool known = false;
         if (blend) {
-            for (const std::string_view name : blend_modes) {
-                if (name != folded_) continue;
+            for (const std::string_view name : blend_modes.view()) {
+                if (name != folded_) {
+                    continue;
+                }
                 known = true;
                 mode = name;
             }
@@ -4186,9 +4215,13 @@ bool CompilePass::apply_transitions(const PrimitiveSelection& selection, ThemeRu
     for (const DeclaredTransition& declared : motion_.declared) {
         bool held = false;
         for (const PropertyTransition& machine : lowered.transitions) {
-            if (machine.property == declared.property) held = true;
+            if (machine.property == declared.property) {
+                held = true;
+            }
         }
-        if (held) continue;
+        if (held) {
+            continue;
+        }
         PropertyTransition machine{};
         machine.property = declared.property;
         machine.curve = declared.curve;
@@ -4415,7 +4448,7 @@ struct NamedDepthLayer final {
     SheetDepthLayer layer;
 };
 
-constexpr std::array<NamedDepthLayer, 6> depth_layer_names{
+constexpr stx::Array<NamedDepthLayer, 6> depth_layer_names{
     NamedDepthLayer{"back", SheetDepthLayer::back},       NamedDepthLayer{"surface", SheetDepthLayer::surface},
     NamedDepthLayer{"raised", SheetDepthLayer::raised},   NamedDepthLayer{"overlay", SheetDepthLayer::overlay},
     NamedDepthLayer{"ink", SheetDepthLayer::ink},         NamedDepthLayer{"accent", SheetDepthLayer::accent},
@@ -4426,7 +4459,7 @@ struct NamedRelationState final {
     RelationState state;
 };
 
-constexpr std::array<NamedRelationState, 5> relation_state_names{
+constexpr stx::Array<NamedRelationState, 5> relation_state_names{
     NamedRelationState{"rest", RelationState::rest},         NamedRelationState{"hover", RelationState::hover},
     NamedRelationState{"pressed", RelationState::pressed},   NamedRelationState{"selected", RelationState::selected},
     NamedRelationState{"disabled", RelationState::disabled},
@@ -4437,7 +4470,7 @@ struct NamedRelationForm final {
     RelationForm form;
 };
 
-constexpr std::array<NamedRelationForm, 6> relation_form_names{
+constexpr stx::Array<NamedRelationForm, 6> relation_form_names{
     NamedRelationForm{"order", RelationForm::order},       NamedRelationForm{"step", RelationForm::step},
     NamedRelationForm{"near", RelationForm::near},         NamedRelationForm{"distinct", RelationForm::distinct},
     NamedRelationForm{"contrast", RelationForm::contrast}, NamedRelationForm{"recede", RelationForm::recede},
@@ -4533,8 +4566,10 @@ bool relation_shaped(const RelationDeclaration& relation, std::string& expected)
 
 bool CompilePass::read_depth_layer(std::uint32_t token, SheetDepthLayer& layer) {
     const std::string_view word = token_text(token);
-    for (const NamedDepthLayer& named : depth_layer_names) {
-        if (!equals_ascii_folded(word, named.name)) continue;
+    for (const NamedDepthLayer& named : depth_layer_names.view()) {
+        if (!equals_ascii_folded(word, named.name)) {
+            continue;
+        }
         layer = named.layer;
         return true;
     }
@@ -4578,9 +4613,13 @@ bool CompilePass::cut_role_layer(const SyntaxNode& node, std::string_view role, 
     std::uint32_t function = node.content.end.value;
     for (std::uint32_t index = node.content.first.value; index < node.content.end.value; ++index) {
         const Token& token = tokens_.tokens[index];
-        if (token.kind == TokenKind::function && equals_ascii_folded(token_text(index), "layer(")) function = index;
+        if (token.kind == TokenKind::function && equals_ascii_folded(token_text(index), "layer(")) {
+            function = index;
+        }
     }
-    if (function == node.content.end.value) return true;
+    if (function == node.content.end.value) {
+        return true;
+    }
     std::uint32_t word = 0U;
     std::size_t words = 0U;
     bool closed = false;
@@ -4761,14 +4800,18 @@ bool CompilePass::collect_reserved() {
 
 bool CompilePass::read_relation_term(std::uint32_t token, RelationTerm& term) {
     const std::string_view word = token_text(token);
-    for (const NamedDepthLayer& named : depth_layer_names) {
-        if (!equals_ascii_folded(word, named.name)) continue;
+    for (const NamedDepthLayer& named : depth_layer_names.view()) {
+        if (!equals_ascii_folded(word, named.name)) {
+            continue;
+        }
         term.kind = RelationTermKind::layer;
         term.layer = named.layer;
         return true;
     }
-    for (const NamedRelationState& named : relation_state_names) {
-        if (!equals_ascii_folded(word, named.name)) continue;
+    for (const NamedRelationState& named : relation_state_names.view()) {
+        if (!equals_ascii_folded(word, named.name)) {
+            continue;
+        }
         term.kind = RelationTermKind::state;
         term.state = named.state;
         return true;
@@ -4801,8 +4844,10 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         const std::string_view written = token_text(index);
         const std::string_view name = written.substr(0U, written.size() - 1U);
         formed = false;
-        for (const NamedRelationForm& named : relation_form_names) {
-            if (!equals_ascii_folded(name, named.name)) continue;
+        for (const NamedRelationForm& named : relation_form_names.view()) {
+            if (!equals_ascii_folded(name, named.name)) {
+                continue;
+            }
             relation.form = named.form;
             formed = true;
         }
@@ -5795,7 +5840,7 @@ struct UnthemedPart final {
     bool text_colours{};
     std::string_view advice{};
 };
-constexpr std::array<UnthemedPart, 3> unthemed_parts{{
+constexpr stx::Array<UnthemedPart, 3> unthemed_parts{{
     {.control_type = "text_box", .part = "face", .text_colours = false,
      .advice = "a themed text-box paints no face; style text-box::part(well)"},
     {.control_type = "text_box", .part = "edge", .text_colours = false,
@@ -5808,7 +5853,7 @@ constexpr std::array<UnthemedPart, 3> unthemed_parts{{
 
 std::string_view CompilePass::rule_unthemed_part(bool text_colour) const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        for (const UnthemedPart& unthemed : unthemed_parts) {
+        for (const UnthemedPart& unthemed : unthemed_parts.view()) {
             const bool named =
                 lowered.selector.control_type == unthemed.control_type && lowered.selector.part == unthemed.part;
             if (named && (!text_colour || unthemed.text_colours)) {

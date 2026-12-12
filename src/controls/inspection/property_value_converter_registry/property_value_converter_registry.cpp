@@ -190,9 +190,13 @@ std::optional<BindingValue> PropertyValueConverterRegistry::parse(
         return BindingValue{std::monostate{}};
     }
     for (const BindingValue& standard : descriptor.standard_values) {
-        if (format(standard, descriptor) == text) return standard;
+        if (format(standard, descriptor) == text) {
+            return standard;
+        }
     }
-    if (descriptor.standard_values_exclusive) return {};
+    if (descriptor.standard_values_exclusive) {
+        return {};
+    }
     std::string service = descriptor.converter_name;
     if (service.empty()) {
         const stxlib::Optional<gui_forms::String> mapped = converter_for(descriptor.kind);

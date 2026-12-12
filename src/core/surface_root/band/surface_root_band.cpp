@@ -1,3 +1,4 @@
+#include <stxlib/require.hpp>
 // The window outer band (owner, 2026-11-08; the active border study,
 // section 2.2, and the owner's answers of 2026-11-07). See
 // gui_forms/presentation/band/window_band.hpp for the contract.
@@ -11,6 +12,7 @@
 // four strips for a new colour. paint_band draws the strips last in each
 // paint; band_flash_due drives a flash or a cycle.
 
+#include "../../collections/array.hpp"
 #include "surface_root_band_shared.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -183,10 +185,29 @@ bool moving_state(WindowBandState state) noexcept {
 // end of the top-left corner, closed. Sized for its largest case: a move,
 // four corners and a close; an arc takes three points.
 struct BandOutline final {
-    std::array<PaintPathVerb, 6> verbs{};
-    std::array<Point, 13> points{};
+    stx::Array<PaintPathVerb, 6> verbs{};
+    stx::Array<Point, 13> points{};
     std::size_t verb_count{};
     std::size_t point_count{};
+
+    // One move, exactly four line/arc choices and one close. A corner
+    // contributes at most three points, hence 1 + 4 * 3 slots suffice.
+    void append(PaintPathVerb verb) {
+        stx::View<PaintPathVerb> cursor = verbs.mutable_view();
+        STXLIB_REQUIRE(cursor.take(verb_count).has_value(), "band outline verb count");
+        PaintPathVerb* const slot = cursor.peek();
+        STXLIB_REQUIRE(slot != nullptr, "band outline verb capacity");
+        *slot = verb;
+        ++verb_count;
+    }
+    void append(Point point) {
+        stx::View<Point> cursor = points.mutable_view();
+        STXLIB_REQUIRE(cursor.take(point_count).has_value(), "band outline point count");
+        Point* const slot = cursor.peek();
+        STXLIB_REQUIRE(slot != nullptr, "band outline point capacity");
+        *slot = point;
+        ++point_count;
+    }
 
     [[nodiscard]] PaintPathView view() const& noexcept {
         const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verb_count),
@@ -201,18 +222,14 @@ struct BandOutline final {
 // (clockwise, y down, from +x).
 void append_outline_corner(BandOutline& outline, Point corner, Point centre, double radius, double start_degrees) {
     if (radius <= 0.0) {
-        outline.verbs[outline.verb_count] = PaintPathVerb::line_to;
-        ++outline.verb_count;
-        outline.points[outline.point_count] = corner;
-        ++outline.point_count;
+        outline.append(PaintPathVerb::line_to);
+        outline.append(corner);
         return;
     }
-    outline.verbs[outline.verb_count] = PaintPathVerb::arc_to;
-    ++outline.verb_count;
-    outline.points[outline.point_count] = centre;
-    outline.points[outline.point_count + 1U] = Point{radius, radius};
-    outline.points[outline.point_count + 2U] = Point{start_degrees, 90.0};
-    outline.point_count += 3U;
+    outline.append(PaintPathVerb::arc_to);
+    outline.append(centre);
+    outline.append(Point{radius, radius});
+    outline.append(Point{start_degrees, 90.0});
 }
 
 void fill_band_outline(Rect rect, PaintCornerRadii radii, BandOutline& outline) {
@@ -220,10 +237,8 @@ void fill_band_outline(Rect rect, PaintCornerRadii radii, BandOutline& outline) 
     const double bottom = rect.y + rect.height;
     outline.verb_count = 0U;
     outline.point_count = 0U;
-    outline.verbs[0] = PaintPathVerb::move_to;
-    outline.points[0] = Point{rect.x + radii.top_left, rect.y};
-    outline.verb_count = 1U;
-    outline.point_count = 1U;
+    outline.append(PaintPathVerb::move_to);
+    outline.append(Point{rect.x + radii.top_left, rect.y});
     append_outline_corner(outline, Point{right, rect.y}, Point{right - radii.top_right, rect.y + radii.top_right},
                           radii.top_right, -90.0);
     append_outline_corner(outline, Point{right, bottom},
@@ -232,8 +247,7 @@ void fill_band_outline(Rect rect, PaintCornerRadii radii, BandOutline& outline) 
                           radii.bottom_left, 90.0);
     append_outline_corner(outline, Point{rect.x, rect.y}, Point{rect.x + radii.top_left, rect.y + radii.top_left},
                           radii.top_left, 180.0);
-    outline.verbs[outline.verb_count] = PaintPathVerb::close;
-    ++outline.verb_count;
+    outline.append(PaintPathVerb::close);
 }
 
 // The radii of the band's centre line, half the band's `width` in from the
@@ -315,12 +329,15 @@ void write_band_pattern(detail::PaintListWriter& writer, const detail::PaintPlac
         base.color = rest;
         emit_band_stroke(writer, placement, outline, base);
     }
-    constexpr std::array<double, 3> lengths{1.0, 2.0 / 3.0, 1.0 / 3.0};
+    constexpr stx::Array<double, 3> lengths{1.0, 2.0 / 3.0, 1.0 / 3.0};
     constexpr std::array<double, 3> shares{0.35, 0.6, 1.0};
     StrokeStyle glint = base;
     glint.cap = StrokeCap::round;
-    for (std::size_t layer = 0U; layer < lengths.size(); ++layer) {
-        const double length = band_glint_fraction * lengths[layer];
+    std::size_t next_lengths_position = 0;
+    for (const double& lengths_item : lengths.view()) {
+        const std::size_t layer = next_lengths_position;
+        ++next_lengths_position;
+        const double length = band_glint_fraction * lengths_item;
         glint.color = with_alpha_share(lit, shares[layer]);
         glint.trim = StrokeTrim{0.0, length, motion_phase - length};
         emit_band_stroke(writer, placement, outline, glint);
@@ -760,12 +777,15 @@ void SurfaceRoot::paint_band_pattern(Painter& candidate, PaintPathView outline, 
     // A glint whose head runs one lap a cycle, fading over three layers
     // behind it: the whole glint faint, its front two thirds stronger, its
     // front third full.
-    constexpr std::array<double, 3> lengths{1.0, 2.0 / 3.0, 1.0 / 3.0};
+    constexpr stx::Array<double, 3> lengths{1.0, 2.0 / 3.0, 1.0 / 3.0};
     constexpr std::array<double, 3> shares{0.35, 0.6, 1.0};
     StrokeStyle glint = base;
     glint.cap = StrokeCap::round;
-    for (std::size_t layer = 0U; layer < lengths.size(); ++layer) {
-        const double length = band_glint_fraction * lengths[layer];
+    std::size_t next_lengths_position = 0;
+    for (const double& lengths_item : lengths.view()) {
+        const std::size_t layer = next_lengths_position;
+        ++next_lengths_position;
+        const double length = band_glint_fraction * lengths_item;
         glint.color = with_alpha_share(band_.lit, shares[layer]);
         glint.trim = StrokeTrim{0.0, length, band_.motion_phase - length};
         candidate.stroke_path(outline, glint);
@@ -947,7 +967,7 @@ bool SurfaceRoot::render_band_strips(const std::array<DevicePixelRect, 4>& devic
         Painter& painter = (*framebuffer).painter();
         painter.save();
         painter.translate(Point{-strip.x, -strip.y});
-        const std::array<Rect, 1> painted{strip};
+        const stx::Array<Rect, 1> painted{strip};
         paint_band(painter, painted);
         painter.restore();
         (*framebuffer).end();

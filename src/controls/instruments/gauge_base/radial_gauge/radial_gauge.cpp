@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/radial_gauge.hpp"
 #include "stxlib/math.hpp"
 
@@ -32,7 +33,7 @@ constexpr double caption_minimum = 9.0;
 constexpr double caption_maximum = 28.0;
 constexpr double caption_drop = 0.45;
 
-constexpr std::array<PartField<RadialGauge::Parts>, 8> radial_gauge_part_fields{{
+constexpr stx::Array<PartField<RadialGauge::Parts>, 8> radial_gauge_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RadialGauge::Parts::region},
     {.declaration = {.name = "plot", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -51,9 +52,9 @@ constexpr std::array<PartField<RadialGauge::Parts>, 8> radial_gauge_part_fields{
      .member = &RadialGauge::Parts::caption},
 }};
 
-constexpr std::array<PartDeclaration, 8> radial_gauge_parts = part_declarations(radial_gauge_part_fields);
+constexpr stx::Array<PartDeclaration, 8> radial_gauge_parts = part_declarations(radial_gauge_part_fields);
 
-constexpr std::array<AnatomyState, 5> radial_gauge_states{
+constexpr stx::Array<AnatomyState, 5> radial_gauge_states{
     AnatomyState::normal, AnatomyState::selected, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::invalid,
 };
@@ -136,10 +137,11 @@ Rect RadialGauge::mark_at(Point centre, double radius, double ratio, double side
     return square;
 }
 
-Rect RadialGauge::caption_bounds(const Face& placed) const {
-    if (!show_value.read() || placed.plot.empty()) return Rect{};
-    const std::string shown = value_text();
-    const Size text = measure_text_extent_utf8(shown, value_font(caption_font_size(placed.plot.width))).logical_size;
+Rect RadialGauge::caption_bounds(const Face& placed, const Caption& reading) {
+    if (reading.text.empty() || placed.plot.empty()) {
+        return Rect{};
+    }
+    const Size text = reading.size;
     const double radius = placed.arc.width * 0.5;
     const double width = std::min(std::ceil(text.width), radius * 2.0);
     const double height = std::ceil(text.height);
@@ -159,8 +161,11 @@ Size RadialGauge::measure(Size available) {
 void RadialGauge::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
     const Face placed = face(Size{client.width, client.height});
-    if (placed.plot.empty() || placed.arc.empty()) return;
-    const RadialGauge::Parts declared = parts();
+    if (placed.plot.empty() || placed.arc.empty()) {
+        return;
+    }
+    const Caption prepared = prepare_caption(caption_font_size(placed.plot.width));
+    const RadialGauge::Parts declared = placed_parts(placed, prepared, false);
     const double reading = ratio_of(value.read());
 
     PartPaint plot{.role = PartRole::plot, .bounds = declared.plot.bounds, .states = declared.plot.drawn_state_set(),
@@ -204,20 +209,19 @@ void RadialGauge::on_paint(Painter& painter, Rect) {
     PartPaint mark{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
                    .family = ControlVisualRole::progress};
     mark.corner_radius.set(placed.mark * 0.5);
-    const std::vector<double> ratios = tick_ratios();
-    for (std::size_t index = 0U; index < ratios.size(); ++index) {
-        mark.bounds = mark_at(placed.centre, placed.mark_radius, ratios[index], placed.mark);
+    const TickGrid ratios = tick_grid();
+    for (std::size_t index = 0U; index < ratios.count; ++index) {
+        mark.bounds = mark_at(placed.centre, placed.mark_radius, ratios.at(index), placed.mark);
         mark.key.set(PartKey{"graticule", "mark", stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, mark);
     }
 
     const Rect caption_box = declared.caption.bounds;
     if (!caption_box.empty()) {
-        const std::string shown = value_text();
         PartPaint caption{.role = PartRole::caption, .bounds = caption_box, .states = declared.caption.drawn_state_set(),
                           .family = ControlVisualRole::panel};
-        caption.text = lend_paint_text(shown);
-        caption.font = value_font(caption_font_size(placed.plot.width));
+        caption.text = lend_paint_text(prepared.text);
+        caption.font = prepared.font;
         caption.alignment = PartTextAlignment::center;
         caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
@@ -238,8 +242,14 @@ const ControlAnatomy& RadialGauge::anatomy() const noexcept {
 void RadialGauge::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect client = client_rectangle();
     const Face placed = face(Size{client.width, client.height});
+    const Caption prepared = prepare_caption(caption_font_size(placed.plot.width));
+    const Parts record = placed_parts(placed, prepared, true);
+    write_parts(anatomy(), radial_gauge_part_fields, record, geometry);
+}
+
+RadialGauge::Parts RadialGauge::placed_parts(const Face& placed, const Caption& reading, bool collect_bounds) const {
     Parts record;
-    record.region = PartGeometry::from_bounds(client);
+    record.region = PartGeometry::from_bounds(client_rectangle());
     record.plot = PartGeometry::from_bounds(placed.plot);
     if (!placed.arc.empty()) {
         record.track = PartGeometry::from_bounds(placed.arc);
@@ -247,17 +257,24 @@ void RadialGauge::publish_part_geometry(std::span<PartGeometry> geometry) const 
         const double* high = high_alarm.read().value();
         const bool low_shown = low != nullptr && ratio_of(*low) > 0.0;
         const bool high_shown = high != nullptr && ratio_of(*high) < 1.0;
-        if (low_shown || high_shown) record.alarm_arc = PartGeometry::from_bounds(placed.arc);
-        if (ratio_of(value.read()) > 0.0) record.value_arc = PartGeometry::from_bounds(placed.arc);
-        Rect marks{};
-        const std::vector<double> ratios = tick_ratios();
-        for (const double ratio : ratios) {
-            marks = joined(marks, mark_at(placed.centre, placed.mark_radius, ratio, placed.mark));
+        if (low_shown || high_shown) {
+            record.alarm_arc = PartGeometry::from_bounds(placed.arc);
         }
-        record.graticule = PartGeometry::from_bounds(marks);
+        if (ratio_of(value.read()) > 0.0) {
+            record.value_arc = PartGeometry::from_bounds(placed.arc);
+        }
+        // Inspection needs the union. Paint emits each mark directly.
+        if (collect_bounds) {
+            Rect marks{};
+            const TickGrid grid = tick_grid();
+            for (std::size_t i = 0; i < grid.count; ++i) {
+                marks = joined(marks, mark_at(placed.centre, placed.mark_radius, grid.at(i), placed.mark));
+            }
+            record.graticule = PartGeometry::from_bounds(marks);
+        }
         record.needle = PartGeometry::from_bounds(placed.needle);
     }
-    record.caption = PartGeometry::from_bounds(caption_bounds(placed));
+    record.caption = PartGeometry::from_bounds(caption_bounds(placed, reading));
     // Drawn in the gauge's states; the alarm arc also invalid, the value
     // arc and needle in the reading's states.
     const AnatomyStateSet drawn_states = anatomy_states();
@@ -271,7 +288,7 @@ void RadialGauge::publish_part_geometry(std::span<PartGeometry> geometry) const 
     record.alarm_arc.drawn_states.set(alarm_states);
     record.value_arc.drawn_states.set(lit_states);
     record.needle.drawn_states.set(lit_states);
-    write_parts(anatomy(), radial_gauge_part_fields, record, geometry);
+    return record;
 }
 
 RadialGauge::Parts RadialGauge::parts() const {

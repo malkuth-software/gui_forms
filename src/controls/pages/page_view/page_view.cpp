@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/page_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -518,7 +519,7 @@ SemanticDescriptor PageView::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<PageView::Parts>, 4> page_view_part_fields{{
+constexpr stx::Array<PartField<PageView::Parts>, 4> page_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PageView::Parts::region},
     {.declaration = {.name = "strip", .role = PartRole::region, .composed_from = "page_strip", .states = {}},
@@ -529,8 +530,8 @@ constexpr std::array<PartField<PageView::Parts>, 4> page_view_part_fields{{
      .member = &PageView::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 4> page_view_parts = part_declarations(page_view_part_fields);
-constexpr std::array<AnatomyState, 5> page_view_states{
+constexpr stx::Array<PartDeclaration, 4> page_view_parts = part_declarations(page_view_part_fields);
+constexpr stx::Array<AnatomyState, 5> page_view_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -544,7 +545,7 @@ constexpr ControlAnatomy page_view_anatomy{
 };
 
 // The events PageView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> page_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> page_view_interactions{{
     {.name = "content_requested", .payload = "PageContentRequest", .mutable_payload = false},
 }};
 

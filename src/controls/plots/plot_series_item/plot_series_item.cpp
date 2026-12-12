@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "gui_forms/controls/plot_series_item.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -103,11 +105,16 @@ void PlotSeriesItem::append_points(std::span<const double> xs, std::span<const d
 void PlotSeriesItem::set_values(std::span<const double> ys) {
     require_mutable();
     // The implied x, written out once: the columns are what the plot reads.
-    std::vector<double> implied(ys.size());
-    for (std::size_t index = 0U; index < ys.size(); ++index) implied[index] = static_cast<double>(index);
+    stx::Vector<double> implied(ys.size());
+    std::size_t index = 0;
+    for (double& coordinate : implied.mutable_view()) {
+        coordinate = static_cast<double>(index);
+        ++index;
+    }
     plots::SeriesColumn<double> new_xs(plots::SeriesMode::growable, ys.size(), plots::XOrder::monotone);
     plots::SeriesColumn<double> new_ys(plots::SeriesMode::growable, ys.size(), plots::XOrder::unordered);
-    static_cast<void>(new_xs.assign(implied));
+    const stx::Vector<double>::Read implied_loan = implied.view();
+    static_cast<void>(new_xs.assign(implied_loan.unchecked_span()));
     static_cast<void>(new_ys.assign(ys));
     xs_ = std::move(new_xs);
     ys_ = std::move(new_ys);
@@ -463,7 +470,7 @@ PlotSeriesKind PropertyValueTraits<PlotSeriesKind>::from_binding(const BindingVa
 }
 
 const std::array<PropertyEntry, PlotSeriesItem::plot_series_item_property_count>& PlotSeriesItem::plot_series_item_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 6U> own{{
         {"kind", &describe_property<plot_series_item_kind_spec>,
          &read_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::kind), &PlotSeriesItem::kind>,
          &write_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::kind), &PlotSeriesItem::kind>,

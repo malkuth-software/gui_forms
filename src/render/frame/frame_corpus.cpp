@@ -1,7 +1,7 @@
 #include "frame_corpus.hpp"
+#include "../../core/collections/array.hpp"
 
 #include <stxlib/casts.hpp>
-#include <array>
 #include <atomic>
 #include <bit>
 #include <cstddef>
@@ -17,7 +17,7 @@
 namespace gui_forms::render::frame {
 namespace {
 
-constexpr std::array<std::uint8_t, 8> corpus_magic{'G', 'F', 'C', 'O', 'R', 'P', 'U', 'S'};
+constexpr stx::Array<std::uint8_t, 8> corpus_magic{'G', 'F', 'C', 'O', 'R', 'P', 'U', 'S'};
 constexpr std::uint8_t frame_tag = 1U;
 constexpr std::uint8_t item_tag = 2U;
 // A record's body is at most this long (a 8192 x 8192 area's two pixel
@@ -784,7 +784,7 @@ FrameCorpusRead FrameCorpusReader::next() {
         header_read_ = true;
     }
     while (true) {
-        std::array<std::uint8_t, 5> head{};
+        stx::Array<std::uint8_t, 5> head{};
         const std::size_t given =
             source_.read == nullptr ? 0U : source_.read(source_.context, std::span<std::uint8_t>(head.data(), head.size()));
         if (given == 0U) {

@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "gui_forms/binding.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -329,11 +331,19 @@ void BindingSource::set_provider(std::shared_ptr<BindingProvider> provider) {
     if (position_ != old_position || current_identity_ != old_current) {
         ++position_changes_;
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         position_changed_, position_)) return;
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) return;
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_item_changed_)) return;
+                                         position_changed_, position_)) {
+            return;
+        }
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) {
+            return;
+        }
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_item_changed_)) {
+            return;
+        }
     }
-    if (refused) std::rethrow_exception(refused);
+    if (refused) {
+        std::rethrow_exception(refused);
+    }
 }
 
 std::shared_ptr<BindingTable> BindingSource::table() const noexcept {
@@ -1280,7 +1290,7 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
     // The list changes are held until the position is placed in the
     // changed list, so a bound control that reads the current row while
     // they are published reads a row that exists.
-    std::vector<BindingListChange> held;
+    stx::Vector<BindingListChange> held;
     std::vector<std::size_t> positions;
     const std::size_t first = notification.row;
     const std::size_t rows = notification.count;
@@ -1292,7 +1302,7 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
         if (view_ && rows > old_count / 8U && rows > maximum_item_events) {
             // A large insertion rebuilds the index instead.
             rebuild_view();
-            held.push_back(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
+            held.append_or_throw(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
             ++resets_;
             break;
         }
@@ -1304,12 +1314,12 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
             }
         }
         if (positions.size() > maximum_item_events) {
-            held.push_back(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
+            held.append_or_throw(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
             ++resets_;
             break;
         }
         for (const std::size_t position : positions) {
-            held.push_back(BindingListChange{BindingListChangeKind::item_added, static_cast<std::ptrdiff_t>(position),
+            held.append_or_throw(BindingListChange{BindingListChangeKind::item_added, static_cast<std::ptrdiff_t>(position),
                                   stable_id(position), {}, false});
         }
         break;
@@ -1333,12 +1343,12 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
             }
         }
         if (positions.size() > maximum_item_events) {
-            held.push_back(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
+            held.append_or_throw(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
             ++resets_;
             break;
         }
         for (const std::size_t position : positions) {
-            held.push_back(BindingListChange{BindingListChangeKind::item_removed, static_cast<std::ptrdiff_t>(position),
+            held.append_or_throw(BindingListChange{BindingListChangeKind::item_removed, static_cast<std::ptrdiff_t>(position),
                                   {}, {}, false});
         }
         break;
@@ -1364,7 +1374,7 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
             detail::append_block_move_steps(first, rows, notification.target, moves);
         }
         if (moves.size() > maximum_item_events || (!view_ && rows > maximum_item_events)) {
-            held.push_back(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
+            held.append_or_throw(BindingListChange{BindingListChangeKind::reset, -1, {}, {}, false});
             ++resets_;
             break;
         }
@@ -1372,7 +1382,7 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
             BindingListChange change{BindingListChangeKind::item_moved, static_cast<std::ptrdiff_t>(move.from),
                                      {}, {}, false};
             change.to_index = static_cast<std::ptrdiff_t>(move.to);
-            held.push_back(std::move(change));
+            held.append_or_throw(std::move(change));
         }
         break;
     }
@@ -1388,21 +1398,21 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
             after = change.after;
         }
         if (before && after && *before == *after) {
-            held.push_back(BindingListChange{BindingListChangeKind::item_changed, static_cast<std::ptrdiff_t>(*after),
+            held.append_or_throw(BindingListChange{BindingListChangeKind::item_changed, static_cast<std::ptrdiff_t>(*after),
                                   stable_id(*after), field_name, false});
         } else {
             if (before) {
-                held.push_back(BindingListChange{BindingListChangeKind::item_removed, static_cast<std::ptrdiff_t>(*before),
+                held.append_or_throw(BindingListChange{BindingListChangeKind::item_removed, static_cast<std::ptrdiff_t>(*before),
                                       {}, {}, false});
             }
             if (after) {
-                held.push_back(BindingListChange{BindingListChangeKind::item_added, static_cast<std::ptrdiff_t>(*after),
+                held.append_or_throw(BindingListChange{BindingListChangeKind::item_added, static_cast<std::ptrdiff_t>(*after),
                                       stable_id(*after), {}, false});
             }
         }
         const bool current_row = old_position >= 0 && anchor == first;
         place_position(anchor, old_position);
-        for (const BindingListChange& change : held) {
+        for (const BindingListChange& change : held.view()) {
             publish_model_change(change);
         }
         announce_position(old_position, old_current);
@@ -1419,7 +1429,7 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
         break;
     }
     place_position(anchor, old_position);
-    for (const BindingListChange& change : held) {
+    for (const BindingListChange& change : held.view()) {
         publish_model_change(change);
     }
     announce_position(old_position, old_current);
@@ -1598,9 +1608,13 @@ void BindingSource::publish_model_change(const BindingListChange& change) {
         pending_reset_ = true;
         ++suspended_mutations_;
     } else {
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), model_changed_, change)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), model_changed_, change)) {
+            return;
+        }
     }
-    if (raise_list_changed_events_) gui_forms::detail::call_out_last(list_changed_, change);
+    if (raise_list_changed_events_) {
+        gui_forms::detail::call_out_last(list_changed_, change);
+    }
 }
 
 void BindingSource::publish_current_transition(std::ptrdiff_t old_position) {
@@ -1724,7 +1738,7 @@ bool BindingSource::transfer_bindings(bool source_to_control) {
 namespace {
 
 // The events BindingSource adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 9> binding_source_interactions{{
+constexpr stx::Array<InteractionDeclaration, 9> binding_source_interactions{{
     {.name = "list_changed", .payload = "BindingListChange", .mutable_payload = false},
     {.name = "current_changed", .payload = "", .mutable_payload = false},
     {.name = "current_item_changed", .payload = "", .mutable_payload = false},

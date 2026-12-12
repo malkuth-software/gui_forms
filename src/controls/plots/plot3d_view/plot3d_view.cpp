@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/plot3d_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -52,7 +54,7 @@ constexpr std::uint8_t grid_alpha = 96U;
 constexpr std::size_t series_accent_first = 5U;
 constexpr std::size_t series_accent_stride = 3U;
 
-constexpr std::array<PartField<Plot3DView::Parts>, 8> plot3d_view_part_fields{{
+constexpr stx::Array<PartField<Plot3DView::Parts>, 8> plot3d_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Plot3DView::Parts::region},
     {.declaration = {.name = "plot", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -71,7 +73,7 @@ constexpr std::array<PartField<Plot3DView::Parts>, 8> plot3d_view_part_fields{{
      .member = &Plot3DView::Parts::focus},
 }};
 
-constexpr std::array<StateField<Plot3DView::States>, 5> plot3d_view_state_fields{{
+constexpr stx::Array<StateField<Plot3DView::States>, 5> plot3d_view_state_fields{{
     {.state = AnatomyState::normal, .member = &Plot3DView::States::normal},
     {.state = AnatomyState::enabled, .member = &Plot3DView::States::enabled},
     {.state = AnatomyState::disabled, .member = &Plot3DView::States::disabled},
@@ -79,8 +81,8 @@ constexpr std::array<StateField<Plot3DView::States>, 5> plot3d_view_state_fields
     {.state = AnatomyState::focus_visible, .member = &Plot3DView::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 8> plot3d_view_parts = part_declarations(plot3d_view_part_fields);
-constexpr std::array<AnatomyState, 5> plot3d_view_states = state_declarations(plot3d_view_state_fields);
+constexpr stx::Array<PartDeclaration, 8> plot3d_view_parts = part_declarations(plot3d_view_part_fields);
+constexpr stx::Array<AnatomyState, 5> plot3d_view_states = state_declarations(plot3d_view_state_fields);
 
 constexpr ControlAnatomy plot3d_view_anatomy{
     .control_id = "plot3d_view",
@@ -91,7 +93,7 @@ constexpr ControlAnatomy plot3d_view_anatomy{
 };
 
 // The events Plot3DView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> plot3d_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> plot3d_view_interactions{{
     {.name = "hovered", .payload = "plots::Plot3DHit", .mutable_payload = false},
     {.name = "picked", .payload = "plots::Plot3DHit", .mutable_payload = false},
     {.name = "camera_changed", .payload = "plots::Plot3DCamera", .mutable_payload = false},
@@ -965,7 +967,7 @@ constexpr PropertySpec plot3d_view_labels_along_axis_spec{
 } // namespace
 
 const std::array<PropertyEntry, Plot3DView::plot3d_view_property_count>& Plot3DView::plot3d_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"show_panes", &describe_property<plot3d_view_show_panes_spec>,
          &read_cell_entry<Plot3DView, decltype(&Plot3DView::show_panes), &Plot3DView::show_panes>,
          &write_cell_entry<Plot3DView, decltype(&Plot3DView::show_panes), &Plot3DView::show_panes>,

@@ -1,6 +1,7 @@
 // The drag engine (drag_engine.hpp): the plan builder, the evaluation
 // kernel, the keyboard stepping and the session's state machine.
 
+#include "../collections/array.hpp"
 #include "drag_engine.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -137,7 +138,7 @@ void append_number(double value, std::string& out) {
 }
 
 void append_unsigned(std::uint64_t value, std::string& out) {
-    std::array<char, 32> buffer{};
+    stx::Array<char, 32> buffer{};
     const std::int32_t written = std::snprintf(buffer.data(), buffer.size(), "%llu", static_cast<unsigned long long>(value));
     if (written > 0) {
         out.append(buffer.data(), static_cast<std::size_t>(written));
@@ -1660,9 +1661,13 @@ bool DragEngine::step_group(bool forward) {
         const std::uint16_t group = landings_[index].group.value;
         bool seen = false;
         for (std::size_t known = 0U; known < group_count; ++known) {
-            if (order[known] == group) seen = true;
+            if (order[known] == group) {
+                seen = true;
+            }
         }
-        if (seen || group_count >= order.size()) continue;
+        if (seen || group_count >= order.size()) {
+            continue;
+        }
         order[group_count] = group;
         first_of[group_count] = index;
         ++group_count;
@@ -1892,12 +1897,22 @@ void DragEngine::end(DragEnd ending) {
             DragFrame frame = frame_now();
             frame.end = reported;
             announce(frame);
-            if (watch.gone()) return;
+            if (watch.gone()) {
+                return;
+            }
         }
-        if (serial == serial_ && reported_commits) raise(&DragInteractionEvents::dropped, reported);
-        if (watch.gone()) return;
-        if (serial == serial_) raise(&DragInteractionEvents::ended, reported);
-        if (watch.gone()) return;
+        if (serial == serial_ && reported_commits) {
+            raise(&DragInteractionEvents::dropped, reported);
+        }
+        if (watch.gone()) {
+            return;
+        }
+        if (serial == serial_) {
+            raise(&DragInteractionEvents::ended, reported);
+        }
+        if (watch.gone()) {
+            return;
+        }
     }
     if (serial == serial_ && phase_ == DragPhase::idle) {
         reset_session();

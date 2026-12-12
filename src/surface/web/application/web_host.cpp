@@ -1,5 +1,6 @@
 // The browser host's program half (web_surface_host.hpp): the canvas as the
 // window manager's surface, and the public entry points (web_host.hpp).
+#include "../../../core/collections/array.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
@@ -235,7 +236,7 @@ std::vector<std::string> answer_languages(std::string_view line) {
 // record is not valid_host_locale.
 std::optional<HostLocale> read_web_locale() {
 #if defined(__EMSCRIPTEN__)
-    std::array<char, 4096> buffer{};
+    stx::Array<char, 4096> buffer{};
     const int written = gf_web_js_locale(buffer.data(), static_cast<int>(buffer.size()));
     if (written <= 0 || static_cast<std::size_t>(written) >= buffer.size()) {
         return std::nullopt;

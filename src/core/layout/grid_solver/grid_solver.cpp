@@ -415,9 +415,13 @@ double share_equally(const SpanningStep& step, const std::vector<GridTrack>& tra
     while (remaining > distribution_tolerance) {
         std::uint32_t open = 0U;
         for (std::uint32_t index = range.start; index < range.end; ++index) {
-            if (frozen[index] == 0U) ++open;
+            if (frozen[index] == 0U) {
+                ++open;
+            }
         }
-        if (open == 0U) break;
+        if (open == 0U) {
+            break;
+        }
         const double share = remaining / static_cast<double>(open);
         bool froze = false;
         if (limited) {
@@ -539,9 +543,13 @@ void run_spanning_step(const SpanningStep& step, const ItemContributionView& vie
             incurred[index] = 0.0;
             const bool takes_space = affected(which, function_list[index], flexible_only);
             frozen[index] = takes_space ? 0U : 1U;
-            if (takes_space) ++affected_count;
+            if (takes_space) {
+                ++affected_count;
+            }
         }
-        if (affected_count == 0U) continue;
+        if (affected_count == 0U) {
+            continue;
+        }
         const double contribution = step_contribution(step, view, item, tracks, functions, gap);
         const double space = contribution - spanned - inner_gaps(tracks, range, gap);
         if (space <= distribution_tolerance) {

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/controls/drawing_surface.hpp"
@@ -65,7 +66,7 @@ constexpr std::array<Slide, 8> slides{{
      Color::rgba(255, 220, 160)},
 }};
 
-constexpr std::array<std::string_view, 3> albums{"Coast", "Hills", "Town"};
+constexpr stx::Array<std::string_view, 3> albums{"Coast", "Hills", "Town"};
 
 // An album's group ID: a stable ID segment is lower case ("album.coast").
 std::string album_group(std::string_view album) {
@@ -103,7 +104,7 @@ void paint_slide(Painter& painter, const Slide& slide, Rect area, double fade, C
         disc[corner] = Point{centre.x + radius * stxlib::math::cos(angle), centre.y + radius * stxlib::math::sin(angle)};
     }
     painter.fill_polygon(disc, sun, PolygonFillRule::nonzero);
-    const std::array<Point, 3> hill{Point{area.x, horizon}, Point{area.x + area.width * 0.35, horizon - area.height * 0.2},
+    const stx::Array<Point, 3> hill{Point{area.x, horizon}, Point{area.x + area.width * 0.35, horizon - area.height * 0.2},
                                     Point{area.x + area.width * 0.7, horizon}};
     painter.fill_polygon(hill, mix(ground, Color::rgba(0, 0, 0), 0.18), PolygonFillRule::nonzero);
     const double caption_size = std::max(9.0, area.height * 0.07);
@@ -383,7 +384,7 @@ private:
         (*thumbnails_).multi_select = false;
         (*thumbnails_).draw_mode = ItemDrawMode::owner_draw;
         std::vector<ListViewGroup> groups{};
-        for (const std::string_view album : albums) {
+        for (const std::string_view album : albums.view()) {
             groups.push_back(ListViewGroup{album_group(album), std::string(album)});
         }
         (*thumbnails_).set_groups(std::move(groups));

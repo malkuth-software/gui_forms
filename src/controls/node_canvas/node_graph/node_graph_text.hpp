@@ -3,6 +3,7 @@
 // what a node key and a property name may be. The graph refuses what a
 // document could not hold, so every graph saves to a document load accepts.
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/node_graph.hpp"
 
 #include <array>
@@ -31,7 +32,7 @@ namespace gui_forms::node_graph_text {
 }
 
 // The node fields a document writes by name; a property may not take one.
-inline constexpr std::array<std::string_view, 4> field_words{"kind", "title", "bounds", "port"};
+inline constexpr stx::Array<std::string_view, 4> field_words{"kind", "title", "bounds", "port"};
 
 [[nodiscard]] inline bool valid_property_name(std::string_view name) noexcept {
     if (!valid_key(name)) {
@@ -39,9 +40,13 @@ inline constexpr std::array<std::string_view, 4> field_words{"kind", "title", "b
     }
     const char first = name.front();
     const bool letter = (first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z');
-    if (!letter) return false;
-    for (const std::string_view word : field_words) {
-        if (name == word) return false;
+    if (!letter) {
+        return false;
+    }
+    for (const std::string_view word : field_words.view()) {
+        if (name == word) {
+            return false;
+        }
     }
     return true;
 }

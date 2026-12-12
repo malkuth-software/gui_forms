@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/track_bar.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -26,7 +28,7 @@ namespace {
 
 // The TrackBarVisualStyle enumeration, numbered as declared. Static storage; any thread
 // may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 3U> track_bar_visual_style_enum_choices{{{"classic", 0}, {"filled", 1}, {"compact", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> track_bar_visual_style_enum_choices{{{"classic", 0}, {"filled", 1}, {"compact", 2}}};
 constexpr PropertyEnumerationSpec track_bar_visual_style_enum_spec{"track_bar_visual_style", track_bar_visual_style_enum_choices, false};
 constexpr PropertyEnumerationSource track_bar_visual_style_enum = &property_enumeration<track_bar_visual_style_enum_spec>;
 
@@ -54,10 +56,10 @@ Size TrackBar::measure(Size available) {
 namespace {
 
 // The thumb is pressed and captures the pointer while dragged.
-constexpr std::array<AnatomyState, 2> track_bar_thumb_states{{
+constexpr stx::Array<AnatomyState, 2> track_bar_thumb_states{{
     AnatomyState::pressed, AnatomyState::captured}};
 
-constexpr std::array<PartField<TrackBar::Parts>, 6> track_bar_part_fields{{
+constexpr stx::Array<PartField<TrackBar::Parts>, 6> track_bar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TrackBar::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::track, .composed_from = {}, .states = {}},
@@ -73,7 +75,7 @@ constexpr std::array<PartField<TrackBar::Parts>, 6> track_bar_part_fields{{
      .member = &TrackBar::Parts::focus},
 }};
 
-constexpr std::array<StateField<TrackBar::States>, 7> track_bar_state_fields{{
+constexpr stx::Array<StateField<TrackBar::States>, 7> track_bar_state_fields{{
     {.state = AnatomyState::normal, .member = &TrackBar::States::normal},
     {.state = AnatomyState::pressed, .member = &TrackBar::States::pressed},
     {.state = AnatomyState::captured, .member = &TrackBar::States::captured},
@@ -83,9 +85,9 @@ constexpr std::array<StateField<TrackBar::States>, 7> track_bar_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &TrackBar::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 6> track_bar_parts =
+constexpr stx::Array<PartDeclaration, 6> track_bar_parts =
     part_declarations(track_bar_part_fields);
-constexpr std::array<AnatomyState, 7> track_bar_states =
+constexpr stx::Array<AnatomyState, 7> track_bar_states =
     state_declarations(track_bar_state_fields);
 
 constexpr ControlAnatomy track_bar_anatomy{
@@ -557,7 +559,7 @@ TrackBarVisualStyle PropertyValueTraits<TrackBarVisualStyle>::from_binding(const
 }
 
 const std::array<PropertyEntry, TrackBar::track_bar_property_count>& TrackBar::track_bar_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"tick_frequency", &describe_property<track_bar_tick_frequency_spec>,
          &read_cell_entry<TrackBar, decltype(&TrackBar::tick_frequency), &TrackBar::tick_frequency>,
          &write_cell_entry<TrackBar, decltype(&TrackBar::tick_frequency), &TrackBar::tick_frequency>,

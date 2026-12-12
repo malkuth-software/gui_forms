@@ -1,5 +1,6 @@
 // The contrast report (stage T4 phase 1): see theme_contrast.hpp.
 
+#include "../../collections/array.hpp"
 #include "theme_contrast.hpp"
 
 #include "../../engine/primitives/kernel/pixel_kernel.hpp"
@@ -199,12 +200,12 @@ std::size_t edge_colours(const SurfaceMaterial& material, EdgeColours& colours) 
         colours[0] = (*material.border.value()).color;
         return 1U;
     }
-    const std::array<const stxlib::Optional<MaterialBorder>*, 4> edges{
+    const stx::Array<const stxlib::Optional<MaterialBorder>*, 4> edges{
         &material.border_edges.top, &material.border_edges.right,
         &material.border_edges.bottom, &material.border_edges.left,
     };
     std::size_t count = 0U;
-    for (const stxlib::Optional<MaterialBorder>* edge : edges) {
+    for (const stxlib::Optional<MaterialBorder>* edge : edges.view()) {
         const MaterialBorder* const border = (*edge).value();
         if (border != nullptr && (*border).width > 0.0) {
             colours[count] = (*border).color;
@@ -506,18 +507,20 @@ void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows) 
         bool high_contrast{};
         bool dark{};
     };
-    const std::array<Presentation, 3> presentations{
+    const stx::Array<Presentation, 3> presentations{
         Presentation{false, false}, Presentation{false, true}, Presentation{true, false}};
     const bool measures_dark = theme.definition().dark_variant != ThemeDarkVariant::none;
-    const std::array<bool, 2> selections{false, true};
-    for (const Presentation& presentation : presentations) {
-        if (presentation.dark && !measures_dark) continue;
+    const stx::Array<bool, 2> selections{false, true};
+    for (const Presentation& presentation : presentations.view()) {
+        if (presentation.dark && !measures_dark) {
+            continue;
+        }
         const bool high_contrast = presentation.high_contrast;
         FaceSamples surround{};
         const bool surround_known = sample_surround(theme, high_contrast, presentation.dark, surround);
         for (std::size_t family = 0U; family < control_visual_role_count; ++family) {
             for (std::size_t state = 0U; state < control_surface_state_count; ++state) {
-                for (const bool selected : selections) {
+                for (const bool selected : selections.view()) {
                     ContrastRow key{};
                     key.family = static_cast<ControlVisualRole>(family);
                     key.state = static_cast<ControlSurfaceState>(state);

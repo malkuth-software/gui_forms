@@ -383,7 +383,9 @@ HostServiceStatus LinuxDesktopNotifications::show(HostDesktopNotificationId noti
     GVariantBuilder hints;
     g_variant_builder_init(&hints, G_VARIANT_TYPE("a{sv}"));
     g_variant_builder_add(&hints, "{sv}", "urgency", g_variant_new_byte(urgency_level(request.urgency)));
-    if (request.silent) g_variant_builder_add(&hints, "{sv}", "suppress-sound", g_variant_new_boolean(TRUE));
+    if (request.silent) {
+        g_variant_builder_add(&hints, "{sv}", "suppress-sound", g_variant_new_boolean(TRUE));
+    }
     // -1: the service's own expiry.
     GVariant* const parameters =
         g_variant_new("(susssasa{sv}i)", program != nullptr ? program : "", 0U, "", summary.c_str(), body.c_str(),

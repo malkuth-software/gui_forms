@@ -2,6 +2,8 @@
 // program's anatomies and primitive descriptors, and the reader that
 // builds them again into storage of its own.
 
+#include "../../collections/array.hpp"
+#include "../../collections/vector.hpp"
 #include "gui_forms/engine/control_declarations/control_declarations.hpp"
 
 #include <algorithm>
@@ -12,6 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -274,7 +277,7 @@ std::string snake_of(const std::string_view kebab) {
 
 // The shortest text that reads back `value`.
 std::string number_text(const double value) {
-    std::array<char, 64> buffer{};
+    stx::Array<char, 64> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     std::string text(buffer.data(), written.ptr);
     return text;
@@ -503,7 +506,7 @@ void append_effect(std::string& text, const EffectEntry& entry) {
 // -- reading -------------------------------------------------------------------
 
 // The whitespace-separated words of one line, borrowed from it.
-void split_words(const std::string_view line, std::vector<std::string_view>& words) {
+void split_words(const std::string_view line, stx::Vector<std::string_view>& words) {
     words.clear();
     std::size_t at = 0U;
     while (at < line.size()) {
@@ -511,21 +514,27 @@ void split_words(const std::string_view line, std::vector<std::string_view>& wor
             ++at;
         }
         const std::size_t start = at;
-        while (at < line.size() && line[at] != ' ' && line[at] != '\t' && line[at] != '\r') ++at;
-        if (at > start) words.push_back(line.substr(start, at - start));
+        while (at < line.size() && line[at] != ' ' && line[at] != '\t' && line[at] != '\r') {
+            ++at;
+        }
+        if (at > start) {
+            words.append_or_throw(line.substr(start, at - start));
+        }
     }
 }
 
 // Splits a comma-separated list, borrowed from `text`; an empty text is no
 // item.
-void split_list(const std::string_view text, std::vector<std::string_view>& items) {
+void split_list(const std::string_view text, stx::Vector<std::string_view>& items) {
     items.clear();
     std::size_t start = 0U;
     while (start <= text.size() && !text.empty()) {
         const std::size_t comma = text.find(',', start);
         const std::size_t end = comma == std::string_view::npos ? text.size() : comma;
-        items.push_back(text.substr(start, end - start));
-        if (comma == std::string_view::npos) break;
+        items.append_or_throw(text.substr(start, end - start));
+        if (comma == std::string_view::npos) {
+            break;
+        }
         start = comma + 1U;
     }
 }
@@ -593,8 +602,8 @@ struct ControlDeclarationsReader final {
     ControlDeclarations& output;
     std::size_t line{};
     std::string error{};
-    std::vector<std::string_view> words{};
-    std::vector<std::string_view> items{};
+    stx::Vector<std::string_view> words{};
+    stx::Vector<std::string_view> items{};
     detail::DeclaredControl* control{};
     detail::DeclaredPrimitive* primitive{};
 
@@ -607,10 +616,27 @@ struct ControlDeclarationsReader final {
         return false;
     }
 
+    [[nodiscard]] std::string_view word_at(const std::size_t index) const {
+        const stx::Vector<std::string_view>::Read values = words.view();
+        if (index >= values.size()) {
+            throw std::out_of_range("control declaration token");
+        }
+        return *(values.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+
+    [[nodiscard]] std::string_view item_at(const std::size_t index) const {
+        const stx::Vector<std::string_view>::Read values = items.view();
+        if (index >= values.size()) {
+            throw std::out_of_range("control declaration token");
+        }
+        return *(values.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+
     // The value of `key=` among the words from `first`, or none.
     [[nodiscard]] std::optional<std::string_view> attribute(const std::size_t first, const std::string_view key) const {
-        for (std::size_t index = first; index < words.size(); ++index) {
-            const std::string_view word = words[index];
+        stx::Vector<std::string_view>::Read suffix = words.view();
+        static_cast<void>(suffix.take(std::min(first, suffix.size())));
+        for (const std::string_view word : suffix) {
             if (word.size() > key.size() && word.substr(0U, key.size()) == key && word[key.size()] == '=') {
                 return word.substr(key.size() + 1U);
             }
@@ -620,8 +646,9 @@ struct ControlDeclarationsReader final {
 
     // Every word from `first` is `key=value` with a key `admitted` lists.
     bool attributes_known(const std::size_t first, const std::span<const std::string_view> admitted) {
-        for (std::size_t index = first; index < words.size(); ++index) {
-            const std::string_view word = words[index];
+        stx::Vector<std::string_view>::Read suffix = words.view();
+        static_cast<void>(suffix.take(std::min(first, suffix.size())));
+        for (const std::string_view word : suffix) {
             const std::size_t equals = word.find('=');
             if (equals == std::string_view::npos) {
                 return fail("'" + std::string(word) + "' is not key=value");
@@ -644,7 +671,7 @@ struct ControlDeclarationsReader final {
             return true;
         }
         split_list(*list, items);
-        for (const std::string_view item : items) {
+        for (const std::string_view item : items.view()) {
             const stxlib::Optional<AnatomyState> state = anatomy_state_from_name(snake_of(item));
             if (state.absent()) {
                 return fail("unknown state '" + std::string(item) + "'");
@@ -655,12 +682,18 @@ struct ControlDeclarationsReader final {
     }
 
     bool read_part(const std::size_t first, detail::DeclaredPartText& part) {
-        constexpr std::array<std::string_view, 2> admitted{"composed-from", "states"};
-        if (words.size() < first + 2U) return fail("a part is `<name> <role>`");
-        if (!attributes_known(first + 2U, admitted)) return false;
-        part.name = snake_of(words[first]);
-        const stxlib::Optional<PartRole> role = part_role_from_name(snake_of(words[first + 1U]));
-        if (role.absent()) return fail("unknown part role '" + std::string(words[first + 1U]) + "'");
+        constexpr stx::Array<std::string_view, 2> admitted{"composed-from", "states"};
+        if (words.size() < first + 2U) {
+            return fail("a part is `<name> <role>`");
+        }
+        if (!attributes_known(first + 2U, admitted)) {
+            return false;
+        }
+        part.name = snake_of(word_at(first));
+        const stxlib::Optional<PartRole> role = part_role_from_name(snake_of(word_at(first + 1U)));
+        if (role.absent()) {
+            return fail("unknown part role '" + std::string(word_at(first + 1U)) + "'");
+        }
         part.role = *role.value();
         const std::optional<std::string_view> composed = attribute(first + 2U, "composed-from");
         if (composed) {
@@ -703,15 +736,25 @@ struct ControlDeclarationsReader final {
     }
 
     bool read_style() {
-        constexpr std::array<std::string_view, 6> admitted{"use", "minimum", "maximum", "initial", "choices", "animatable"};
-        if (control == nullptr) return fail("a style entry before any control");
-        if (words.size() < 4U) return fail("a style is `<--name> <part> <kind> use=<use> ...`");
-        if (!attributes_known(4U, admitted)) return false;
+        constexpr stx::Array<std::string_view, 6> admitted{"use", "minimum", "maximum", "initial", "choices", "animatable"};
+        if (control == nullptr) {
+            return fail("a style entry before any control");
+        }
+        if (words.size() < 4U) {
+            return fail("a style is `<--name> <part> <kind> use=<use> ...`");
+        }
+        if (!attributes_known(4U, admitted)) {
+            return false;
+        }
         detail::DeclaredStyleText style{};
-        style.name = std::string(words[1]);
-        if (words[2] != "-") style.part = snake_of(words[2]);
-        const stxlib::Optional<StylePropertyKind> kind = style_property_kind_from_name(words[3]);
-        if (kind.absent()) return fail("unknown style kind '" + std::string(words[3]) + "'");
+        style.name = std::string(word_at(1));
+        if (word_at(2) != "-") {
+            style.part = snake_of(word_at(2));
+        }
+        const stxlib::Optional<StylePropertyKind> kind = style_property_kind_from_name(word_at(3));
+        if (kind.absent()) {
+            return fail("unknown style kind '" + std::string(word_at(3)) + "'");
+        }
         style.kind = *kind.value();
         const std::optional<std::string_view> use = attribute(4U, "use");
         if (!use) {
@@ -754,7 +797,9 @@ struct ControlDeclarationsReader final {
                 return fail("a choice needs choices= and initial=");
             }
             split_list(*choices, items);
-            for (const std::string_view item : items) style.choices.push_back(std::string(item));
+            for (const std::string_view item : items.view()) {
+                style.choices.push_back(std::string(item));
+            }
             const std::vector<std::string>::const_iterator found =
                 std::find(style.choices.begin(), style.choices.end(), *initial);
             if (found == style.choices.end()) {
@@ -779,7 +824,7 @@ struct ControlDeclarationsReader final {
     }
 
     bool read_primitive() {
-        constexpr std::array<std::string_view, 7> admitted{"introduced", "roles",   "cost",    "states",
+        constexpr stx::Array<std::string_view, 7> admitted{"introduced", "roles",   "cost",    "states",
                                                            "inputs",     "outsets", "prepared"};
         if (words.size() < 2U) {
             return fail("a primitive is `<name> ...`");
@@ -790,7 +835,7 @@ struct ControlDeclarationsReader final {
         std::unique_ptr<detail::DeclaredPrimitive> made = std::make_unique<detail::DeclaredPrimitive>();
         detail::DeclaredPrimitive& declared = *made;
         declared.line = line;
-        declared.name = snake_of(words[1]);
+        declared.name = snake_of(word_at(1));
         const std::optional<std::string_view> introduced = attribute(2U, "introduced");
         const std::optional<std::string_view> roles = attribute(2U, "roles");
         const std::optional<std::string_view> cost = attribute(2U, "cost");
@@ -808,7 +853,7 @@ struct ControlDeclarationsReader final {
         }
         declared.introduced = EngineVersion{static_cast<std::uint16_t>(*major), static_cast<std::uint16_t>(*minor)};
         split_list(*roles, items);
-        for (const std::string_view item : items) {
+        for (const std::string_view item : items.view()) {
             const stxlib::Optional<PartRole> role = part_role_from_name(snake_of(item));
             if (role.absent()) {
                 return fail("unknown part role '" + std::string(item) + "'");
@@ -816,11 +861,15 @@ struct ControlDeclarationsReader final {
             declared.roles.push_back(*role.value());
         }
         split_list(*cost, items);
-        if (items.size() != 3U) return fail("cost is <per-pixel>,<fixed>,<preparation>");
-        const std::optional<std::uint32_t> per_pixel = read_unsigned(items[0]);
-        const std::optional<std::uint32_t> fixed = read_unsigned(items[1]);
-        const std::optional<std::uint32_t> preparation = read_unsigned(items[2]);
-        if (!per_pixel || !fixed || !preparation) return fail("cost is three whole numbers");
+        if (items.size() != 3U) {
+            return fail("cost is <per-pixel>,<fixed>,<preparation>");
+        }
+        const std::optional<std::uint32_t> per_pixel = read_unsigned(item_at(0));
+        const std::optional<std::uint32_t> fixed = read_unsigned(item_at(1));
+        const std::optional<std::uint32_t> preparation = read_unsigned(item_at(2));
+        if (!per_pixel || !fixed || !preparation) {
+            return fail("cost is three whole numbers");
+        }
         declared.cost = PrimitiveCost{*per_pixel, *fixed, *preparation};
         if (!read_states(attribute(2U, "states"), declared.states_read)) {
             return false;
@@ -828,7 +877,7 @@ struct ControlDeclarationsReader final {
         const std::optional<std::string_view> inputs = attribute(2U, "inputs");
         if (inputs) {
             split_list(*inputs, items);
-            for (const std::string_view item : items) {
+            for (const std::string_view item : items.view()) {
                 bool known = false;
                 for (std::size_t input = 0U; input < engine_input_count; ++input) {
                     const EngineInput named = static_cast<EngineInput>(input);
@@ -846,12 +895,16 @@ struct ControlDeclarationsReader final {
         const std::optional<std::string_view> outsets = attribute(2U, "outsets");
         if (outsets) {
             split_list(*outsets, items);
-            if (items.size() != 4U) return fail("outsets is <left>,<top>,<right>,<bottom>");
-            const std::optional<double> left = read_number(items[0]);
-            const std::optional<double> top = read_number(items[1]);
-            const std::optional<double> right = read_number(items[2]);
-            const std::optional<double> bottom = read_number(items[3]);
-            if (!left || !top || !right || !bottom) return fail("a malformed number");
+            if (items.size() != 4U) {
+                return fail("outsets is <left>,<top>,<right>,<bottom>");
+            }
+            const std::optional<double> left = read_number(item_at(0));
+            const std::optional<double> top = read_number(item_at(1));
+            const std::optional<double> right = read_number(item_at(2));
+            const std::optional<double> bottom = read_number(item_at(3));
+            if (!left || !top || !right || !bottom) {
+                return fail("a malformed number");
+            }
             declared.outsets = Insets{*left, *top, *right, *bottom};
         }
         const std::optional<std::string_view> prepared = attribute(2U, "prepared");
@@ -869,13 +922,17 @@ struct ControlDeclarationsReader final {
     }
 
     bool read_effect() {
-        constexpr std::array<std::string_view, 5> admitted{"parent", "version", "rate", "outsets", "backdrop"};
-        if (words.size() < 2U) return fail("an effect is `<name> parent=<type> version=<n> rate=<n> ...`");
-        if (!attributes_known(2U, admitted)) return false;
+        constexpr stx::Array<std::string_view, 5> admitted{"parent", "version", "rate", "outsets", "backdrop"};
+        if (words.size() < 2U) {
+            return fail("an effect is `<name> parent=<type> version=<n> rate=<n> ...`");
+        }
+        if (!attributes_known(2U, admitted)) {
+            return false;
+        }
         std::unique_ptr<detail::DeclaredEffect> made = std::make_unique<detail::DeclaredEffect>();
         detail::DeclaredEffect& declared = *made;
         declared.line = line;
-        declared.name = snake_of(words[1]);
+        declared.name = snake_of(word_at(1));
         const std::optional<std::string_view> parent = attribute(2U, "parent");
         const std::optional<std::string_view> version = attribute(2U, "version");
         const std::optional<std::string_view> rate = attribute(2U, "rate");
@@ -893,12 +950,16 @@ struct ControlDeclarationsReader final {
         const std::optional<std::string_view> outsets = attribute(2U, "outsets");
         if (outsets) {
             split_list(*outsets, items);
-            if (items.size() != 4U) return fail("outsets is <left>,<top>,<right>,<bottom>");
-            const std::optional<double> left = read_number(items[0]);
-            const std::optional<double> top = read_number(items[1]);
-            const std::optional<double> right = read_number(items[2]);
-            const std::optional<double> bottom = read_number(items[3]);
-            if (!left || !top || !right || !bottom) return fail("a malformed number");
+            if (items.size() != 4U) {
+                return fail("outsets is <left>,<top>,<right>,<bottom>");
+            }
+            const std::optional<double> left = read_number(item_at(0));
+            const std::optional<double> top = read_number(item_at(1));
+            const std::optional<double> right = read_number(item_at(2));
+            const std::optional<double> bottom = read_number(item_at(3));
+            if (!left || !top || !right || !bottom) {
+                return fail("a malformed number");
+            }
             declared.declaration.outsets = Insets{*left, *top, *right, *bottom};
         }
         const std::optional<std::string_view> backdrop = attribute(2U, "backdrop");
@@ -917,24 +978,30 @@ struct ControlDeclarationsReader final {
     }
 
     bool read_parameter() {
-        constexpr std::array<std::string_view, 5> admitted{"minimum", "maximum", "default", "choices", "animated"};
-        if (primitive == nullptr) return fail("a parameter before any primitive");
-        if (words.size() < 3U) return fail("a parameter is `<name> <kind> ...`");
-        if (!attributes_known(3U, admitted)) return false;
+        constexpr stx::Array<std::string_view, 5> admitted{"minimum", "maximum", "default", "choices", "animated"};
+        if (primitive == nullptr) {
+            return fail("a parameter before any primitive");
+        }
+        if (words.size() < 3U) {
+            return fail("a parameter is `<name> <kind> ...`");
+        }
+        if (!attributes_known(3U, admitted)) {
+            return false;
+        }
         detail::DeclaredParameterText parameter{};
-        parameter.name = snake_of(words[1]);
+        parameter.name = snake_of(word_at(1));
         const std::optional<std::string_view> animated = attribute(3U, "animated");
         if (animated && *animated != "yes" && *animated != "no") {
             return fail("animated is yes or no");
         }
         parameter.animated = animated && *animated == "yes";
         const std::optional<std::string_view> given = attribute(3U, "default");
-        if (words[2] == "number") {
+        if (word_at(2) == "number") {
             parameter.kind = PrimitiveParameterKind::number;
             if (!read_number_range(3U, parameter.minimum, parameter.maximum, parameter.default_number, "default")) {
                 return false;
             }
-        } else if (words[2] == "colour") {
+        } else if (word_at(2) == "colour") {
             parameter.kind = PrimitiveParameterKind::colour;
             if (!given) {
                 return fail("a colour needs default=");
@@ -944,14 +1011,16 @@ struct ControlDeclarationsReader final {
                 return fail("a malformed colour");
             }
             parameter.default_colour = *colour;
-        } else if (words[2] == "choice") {
+        } else if (word_at(2) == "choice") {
             parameter.kind = PrimitiveParameterKind::choice;
             const std::optional<std::string_view> choices = attribute(3U, "choices");
             if (!choices || !given) {
                 return fail("a choice needs choices= and default=");
             }
             split_list(*choices, items);
-            for (const std::string_view item : items) parameter.choices.push_back(snake_of(item));
+            for (const std::string_view item : items.view()) {
+                parameter.choices.push_back(snake_of(item));
+            }
             const std::string chosen = snake_of(*given);
             const std::vector<std::string>::const_iterator found =
                 std::find(parameter.choices.begin(), parameter.choices.end(), chosen);
@@ -960,21 +1029,21 @@ struct ControlDeclarationsReader final {
             }
             parameter.default_number = static_cast<double>(found - parameter.choices.begin());
         } else {
-            return fail("unknown parameter kind '" + std::string(words[2]) + "'");
+            return fail("unknown parameter kind '" + std::string(word_at(2)) + "'");
         }
         (*primitive).parameters.push_back(std::move(parameter));
         return true;
     }
 
     bool read_control_entry() {
-        const std::string_view category = words[0];
+        const std::string_view category = word_at(0);
         if (category == "control") {
             if (words.size() != 2U) {
                 return fail("a control is `control <type>`");
             }
             std::unique_ptr<detail::DeclaredControl> made = std::make_unique<detail::DeclaredControl>();
             (*made).line = line;
-            (*made).control_id = snake_of(words[1]);
+            (*made).control_id = snake_of(word_at(1));
             output.storage_.push_back(std::move(made));
             control = output.storage_.back().get();
             primitive = nullptr;
@@ -987,8 +1056,10 @@ struct ControlDeclarationsReader final {
             return read_effect();
         }
         if (category == "published-value") {
-            if (words.size() != 2U) return fail("`published-value <name>`");
-            const std::string name(words[1]);
+            if (words.size() != 2U) {
+                return fail("`published-value <name>`");
+            }
+            const std::string name(word_at(1));
             const bool repeated = std::find(output.published_values_.begin(), output.published_values_.end(), name) !=
                                   output.published_values_.end();
             if (repeated) {
@@ -1021,11 +1092,13 @@ struct ControlDeclarationsReader final {
                 return fail("`" + std::string(category) + " <state>`");
             }
             if (category == "state") {
-                (*control).custom_states.push_back(snake_of(words[1]));
+                (*control).custom_states.push_back(snake_of(word_at(1)));
                 return true;
             }
             std::vector<AnatomyState> one{};
-            if (!read_states(words[1], one)) return false;
+            if (!read_states(word_at(1), one)) {
+                return false;
+            }
             (*control).states.push_back(one[0]);
             return true;
         }
@@ -1034,14 +1107,18 @@ struct ControlDeclarationsReader final {
                 return fail("`item <system>`");
             }
             detail::DeclaredSystemText system{};
-            system.name = snake_of(words[1]);
+            system.name = snake_of(word_at(1));
             (*control).systems.push_back(std::move(system));
             return true;
         }
         if (category == "item-part" || category == "item-publish" || category == "item-state") {
-            if (words.size() < 3U) return fail("`" + std::string(category) + " <system> ...`");
-            detail::DeclaredSystemText* const system = system_named(words[1]);
-            if (system == nullptr) return fail("no item system '" + std::string(words[1]) + "'");
+            if (words.size() < 3U) {
+                return fail("`" + std::string(category) + " <system> ...`");
+            }
+            detail::DeclaredSystemText* const system = system_named(word_at(1));
+            if (system == nullptr) {
+                return fail("no item system '" + std::string(word_at(1)) + "'");
+            }
             if (category == "item-part") {
                 detail::DeclaredPartText part{};
                 if (!read_part(2U, part)) {
@@ -1054,11 +1131,13 @@ struct ControlDeclarationsReader final {
                 return fail("`" + std::string(category) + " <system> <state>`");
             }
             if (category == "item-state") {
-                (*system).custom_states.push_back(snake_of(words[2]));
+                (*system).custom_states.push_back(snake_of(word_at(2)));
                 return true;
             }
             std::vector<AnatomyState> one{};
-            if (!read_states(words[2], one)) return false;
+            if (!read_states(word_at(2), one)) {
+                return false;
+            }
             (*system).states.push_back(one[0]);
             return true;
         }
@@ -1187,7 +1266,9 @@ ControlDeclarationsRead read_control_declarations(const std::string_view text) {
             continue;
         }
         split_words(line, reader.words);
-        if (reader.words.empty() || reader.words[0].starts_with("#")) continue;
+        if (reader.words.empty() || reader.word_at(0).starts_with("#")) {
+            continue;
+        }
         if (!reader.read_control_entry()) {
             result.line = reader.line;
             result.error = reader.error;

@@ -377,12 +377,22 @@ private:
             const clang::UnaryOperator* unary = user.get<clang::UnaryOperator>();
             const clang::ArraySubscriptExpr* subscript = user.get<clang::ArraySubscriptExpr>();
             const clang::MemberExpr* member = user.get<clang::MemberExpr>();
-            if (unary != nullptr && (*unary).getOpcode() == clang::UO_Deref) write = written(*unary);
-            if (subscript != nullptr && (*subscript).getBase() == used) write = written(*subscript);
-            if (member != nullptr && (*member).isArrow()) write = written(*member);
+            if (unary != nullptr && (*unary).getOpcode() == clang::UO_Deref) {
+                write = written(*unary);
+            }
+            if (subscript != nullptr && (*subscript).getBase() == used) {
+                write = written(*subscript);
+            }
+            if (member != nullptr && (*member).isArrow()) {
+                write = written(*member);
+            }
         }
-        if (!write) return;
-        if (!seen_.insert(sources_.getExpansionLoc(cast.getBeginLoc()).getRawEncoding()).second) return;
+        if (!write) {
+            return;
+        }
+        if (!seen_.insert(sources_.getExpansionLoc(cast.getBeginLoc()).getRawEncoding()).second) {
+            return;
+        }
         diagnostics_.Report(cast.getBeginLoc(), constness_);
     }
 

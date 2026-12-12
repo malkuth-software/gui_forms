@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/binding.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -400,7 +401,7 @@ void Binding::on_dispose() noexcept {
 namespace {
 
 // The events Binding adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> binding_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> binding_interactions{{
     {.name = "format", .payload = "BindingConvertEvent", .mutable_payload = true},
     {.name = "parse", .payload = "BindingConvertEvent", .mutable_payload = true},
     {.name = "binding_complete", .payload = "BindingCompleteEvent", .mutable_payload = true},

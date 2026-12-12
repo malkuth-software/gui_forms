@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/help_book.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -157,11 +160,11 @@ struct LayoutRun final {
     return static_cast<char>(character - 'A' + 'a');
 }
 
-constexpr std::array<AnatomyState, 1> card_part_states{{AnatomyState::hot}};
+constexpr stx::Array<AnatomyState, 1> card_part_states{{AnatomyState::hot}};
 // The match find stands on is the find_match part in the current state.
-constexpr std::array<AnatomyState, 1> find_match_states{{AnatomyState::current}};
+constexpr stx::Array<AnatomyState, 1> find_match_states{{AnatomyState::current}};
 
-constexpr std::array<PartField<HelpBook::Parts>, 20> help_book_extra_fields{{
+constexpr stx::Array<PartField<HelpBook::Parts>, 20> help_book_extra_fields{{
     {.declaration = {.name = "paper", .role = PartRole::face, .composed_from = {}, .states = {}}, .member = &HelpBook::Parts::paper},
     {.declaration = {.name = "title", .role = PartRole::label, .composed_from = {}, .states = {}}, .member = &HelpBook::Parts::title},
     {.declaration = {.name = "rule", .role = PartRole::divider, .composed_from = {}, .states = {}}, .member = &HelpBook::Parts::rule},
@@ -184,28 +187,28 @@ constexpr std::array<PartField<HelpBook::Parts>, 20> help_book_extra_fields{{
     {.declaration = {.name = "directive", .role = PartRole::label, .composed_from = {}, .states = {}}, .member = &HelpBook::Parts::directive},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 20> help_book_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 20> help_book_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(help_book_extra_fields));
 
-constexpr std::array<AnatomyState, 4> topic_states{{AnatomyState::hot, AnatomyState::pressed, AnatomyState::open,
+constexpr stx::Array<AnatomyState, 4> topic_states{{AnatomyState::hot, AnatomyState::pressed, AnatomyState::open,
                                                     AnatomyState::closed}};
-constexpr std::array<AnatomyState, 3> link_states{{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 3> link_states{{AnatomyState::hot, AnatomyState::pressed,
                                                    AnatomyState::focus_visible}};
 
-constexpr std::array<PartField<HelpBook::TopicParts>, 2> topic_part_fields{{
+constexpr stx::Array<PartField<HelpBook::TopicParts>, 2> topic_part_fields{{
     {.declaration = {.name = "topic_bar", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &HelpBook::TopicParts::topic_bar},
     {.declaration = {.name = "expander", .role = PartRole::disclosure, .composed_from = {}, .states = {}},
      .member = &HelpBook::TopicParts::expander},
 }};
-constexpr std::array<PartField<HelpBook::LinkParts>, 1> link_part_fields{{
+constexpr stx::Array<PartField<HelpBook::LinkParts>, 1> link_part_fields{{
     {.declaration = {.name = "link_text", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &HelpBook::LinkParts::link_text},
 }};
-constexpr std::array<PartDeclaration, 2> topic_parts = part_declarations(topic_part_fields);
-constexpr std::array<PartDeclaration, 1> link_parts = part_declarations(link_part_fields);
+constexpr stx::Array<PartDeclaration, 2> topic_parts = part_declarations(topic_part_fields);
+constexpr stx::Array<PartDeclaration, 1> link_parts = part_declarations(link_part_fields);
 
-constexpr std::array<ItemSystemDeclaration, 2> help_book_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 2> help_book_item_systems{{
     {.name = "topic", .parts = topic_parts, .states = topic_states, .custom_states = {}},
     {.name = "link", .parts = link_parts, .states = link_states, .custom_states = {}},
 }};
@@ -220,7 +223,7 @@ constexpr ControlAnatomy help_book_anatomy{
 
 // The events HelpBook adds to those of ScrollableControl, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 4> help_book_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> help_book_interactions{{
     {.name = "link_activated", .payload = "HelpLinkActivation", .mutable_payload = true},
     {.name = "close_requested", .payload = "", .mutable_payload = false},
     {.name = "section_toggled", .payload = "HelpSectionToggle", .mutable_payload = false},
@@ -1515,7 +1518,7 @@ void HelpBook::lay_out(double width, LayoutMode mode, LaidOut& laid) const {
     laid.height = top + paper_top;
     // The focus stops in reading order: each section's bar and each link
     // (once, at its first piece).
-    std::vector<std::size_t> seen_links;
+    stx::Vector<std::size_t> seen_links;
     for (const LaidBlock& laid_block : laid.blocks) {
         const std::size_t* const section = laid_block.section.value();
         if (section != nullptr && !mode.print) {
@@ -1528,8 +1531,10 @@ void HelpBook::lay_out(double width, LayoutMode mode, LaidOut& laid) const {
                 continue;
             }
             const std::size_t link = (*page_.runs[laid_piece.run].link.value());
-            if (std::find(seen_links.begin(), seen_links.end(), link) != seen_links.end()) continue;
-            seen_links.push_back(link);
+            if (seen_links.contains(link)) {
+                continue;
+            }
+            seen_links.append_or_throw(link);
             laid.stops.push_back(FocusStop{false, link});
         }
     }
@@ -2698,7 +2703,7 @@ void HelpBook::publish_realized_item_geometry(std::size_t item, std::span<PartGe
         }
         record.topic_bar.drawn_states.set(drawn_topic_states);
         record.expander.drawn_states.set(drawn_topic_states);
-        write_item_parts(help_book_item_systems[0], topic_part_fields, record, geometry);
+        write_item_parts(help_book_item_systems.at<0>(), topic_part_fields, record, geometry);
         return;
     }
     LinkParts record;
@@ -2715,7 +2720,7 @@ void HelpBook::publish_realized_item_geometry(std::size_t item, std::span<PartGe
         drawn_link_states.insert(AnatomyState::pressed);
     }
     record.link_text.drawn_states.set(drawn_link_states);
-    write_item_parts(help_book_item_systems[1], link_part_fields, record, geometry);
+    write_item_parts(help_book_item_systems.at<1>(), link_part_fields, record, geometry);
 }
 
 void HelpBook::append_interactions(std::vector<InteractionDeclaration>& interactions) const {

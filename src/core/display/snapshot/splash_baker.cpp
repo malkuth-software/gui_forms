@@ -42,7 +42,7 @@ void SplashBaker::worker_main(const stxlib::StopSignal& stop, void* const contex
     // records after this returns.
     static_cast<void>(stop);
     // A thread's entry is an exception edge (STXC-EXC): a failure the bake
-    // loop lets out (an allocation publishing a result) is reported and ends
+    // loop lets out is reported and ends
     // the process instead of std::terminate without a report.
     call_failing_fast("splash_baker.worker", &SplashBaker::run, *static_cast<SplashBaker*>(context));
 }
@@ -53,19 +53,33 @@ bool SplashBaker::work_or_stop(const void* const context) noexcept {
 }
 
 SplashBakeTicket SplashBaker::submit(std::shared_ptr<const DisplaySnapshot> snapshot) {
-    if (!snapshot) throw std::invalid_argument("SplashBaker::submit requires a snapshot");
+    if (!snapshot) {
+        throw std::invalid_argument("SplashBaker::submit requires a snapshot");
+    }
+    // Zero means idle. Never give an old ticket a second identity.
+    if (next_ticket_ == UINT64_MAX) {
+        throw std::overflow_error("SplashBaker ticket space exhausted");
+    }
+    std::optional<Job> evicted{};
     const SplashBakeTicket ticket{next_ticket_};
     ++next_ticket_;
     {
         const stxlib::ScopedLock lock(mutex_);
-        if (waiting_.size() >= maximum_waiting_bakes) {
-            refused_.push_back(waiting_.front().ticket);
-            waiting_.pop_front();
+        if (waiting_.full()) {
+            // Record refusal before removing anything. Allocation failure
+            // preserves the queued jobs. Release the snapshot after unlock.
+            const std::optional<SplashBakeTicket> oldest = waiting_.oldest();
+            if (refused_.push_copy(*oldest).failed()) {
+                throw std::bad_alloc();
+            }
+            evicted = waiting_.pop();
         }
         Job job{};
         job.ticket = ticket;
         job.snapshot = std::move(snapshot);
-        waiting_.push_back(std::move(job));
+        if (!waiting_.push(std::move(job))) {
+            fail_fast("splash.submit", "reserved lane unavailable");
+        }
     }
     wake_.notify_one();
     return ticket;
@@ -74,16 +88,16 @@ SplashBakeTicket SplashBaker::submit(std::shared_ptr<const DisplaySnapshot> snap
 SplashBakeOutcome SplashBaker::take(const SplashBakeTicket ticket) {
     SplashBakeOutcome outcome{};
     const stxlib::ScopedLock lock(mutex_);
-    for (std::size_t index = 0U; index < finished_.size(); ++index) {
-        if (!(finished_[index].ticket == ticket)) continue;
-        outcome.raster = std::move(finished_[index].raster);
+    std::optional<Done> done = finished_.take(ticket);
+    if (done) {
+        outcome.raster = std::move((*done).raster);
         outcome.state = outcome.raster ? SplashBakeState::finished : SplashBakeState::refused;
-        finished_.erase(finished_.begin() + static_cast<std::ptrdiff_t>(index));
         return outcome;
     }
-    for (std::size_t index = 0U; index < refused_.size(); ++index) {
-        if (!(refused_[index] == ticket)) continue;
-        refused_.erase(refused_.begin() + static_cast<std::ptrdiff_t>(index));
+    const SplashBakeTicket* const found = std::find(refused_.begin(), refused_.end(), ticket);
+    if (found != refused_.end()) {
+        const std::size_t index = static_cast<std::size_t>(found - refused_.begin());
+        refused_.erase(index);
         outcome.state = SplashBakeState::refused;
         return outcome;
     }
@@ -91,17 +105,21 @@ SplashBakeOutcome SplashBaker::take(const SplashBakeTicket ticket) {
         outcome.state = SplashBakeState::pending;
         return outcome;
     }
-    for (const Job& job : waiting_) {
-        if (!(job.ticket == ticket)) continue;
+    if (waiting_.contains(ticket)) {
         outcome.state = SplashBakeState::pending;
-        return outcome;
     }
     return outcome;
 }
 
-void SplashBaker::publish_locked(Done done) {
-    if (finished_.size() >= maximum_finished_bakes) finished_.erase(finished_.begin());
-    finished_.push_back(std::move(done));
+std::optional<SplashBaker::Done> SplashBaker::publish_locked(Done done) {
+    std::optional<Done> retired{};
+    if (finished_.full()) {
+        retired = finished_.pop();
+    }
+    if (!finished_.push(std::move(done))) {
+        fail_fast("splash.publish", "reserved lane unavailable");
+    }
+    return retired;
 }
 
 std::shared_ptr<const PartRaster> SplashBaker::paint(SplashBakeRaster* raster, const Job& job) const {
@@ -143,24 +161,36 @@ void SplashBaker::run() {
             stxlib::ScopedLock lock(mutex_);
             wake_.wait(lock, &SplashBaker::work_or_stop, this);
             if (stopping_) {
-                // Dropped work reads refused; nothing waits on it after the
-                // join.
-                waiting_.clear();
                 break;
             }
-            job = std::move(waiting_.front());
-            waiting_.pop_front();
+            std::optional<Job> oldest = waiting_.pop();
+            if (!oldest) {
+                fail_fast("splash.worker", "wake predicate admitted an empty queue");
+            }
+            job = std::move(*oldest);
             painting_ = job.ticket.value;
         }
         std::shared_ptr<const PartRaster> baked = paint(raster.get(), job);
         // The snapshot is released here, off the lock.
         job.snapshot.reset();
-        const stxlib::ScopedLock lock(mutex_);
-        painting_ = 0U;
-        Done done{};
-        done.ticket = job.ticket;
-        done.raster = std::move(baked);
-        publish_locked(std::move(done));
+        std::optional<Done> retired{};
+        {
+            const stxlib::ScopedLock lock(mutex_);
+            painting_ = 0U;
+            retired = publish_locked(Done{job.ticket, std::move(baked)});
+        }
+    }
+    // Retire abandoned jobs on the worker. Release each snapshot without
+    // holding the mutex, just as for a completed bake.
+    while (true) {
+        std::optional<Job> dropped{};
+        {
+            const stxlib::ScopedLock lock(mutex_);
+            dropped = waiting_.pop();
+        }
+        if (!dropped) {
+            break;
+        }
     }
     raster.reset();
 }

@@ -6,6 +6,8 @@
 #include "gui_forms/layout/flex_solver/flex_solver.hpp"
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -41,8 +43,10 @@ bool main_physically_reversed(const FlexContainerInput& container) noexcept {
 
 // Whether cross-start is the physical bottom (a row) or right (a column).
 bool cross_physically_reversed(const FlexContainerInput& container) noexcept {
-    const bool wrap_reverse = container.wrap == FlexWrap::wrap_reverse;
-    if (horizontal_main(container.direction)) return wrap_reverse;
+    const bool wrap_reverse = reverses_lines(container.wrap);
+    if (horizontal_main(container.direction)) {
+        return wrap_reverse;
+    }
     return wrap_reverse != right_to_left(container);
 }
 
@@ -279,6 +283,87 @@ bool has_nonzero_order(std::span<const FlexItemInput> items) noexcept {
     return false;
 }
 
+// Flexbox 2, balancing. For each suffix store the best next break in
+// first and its remaining squared slack in main_extent. The normal line
+// and freeze passes have not started, so both scratch arrays already
+// belong to this solve. No additional per-panel storage.
+//
+// Nonnegative outer sizes make suffixes requiring k lines contiguous.
+// Their possible breaks are in the preceding (k - 1) band. In a band
+// the best end cannot move left as the start moves right: the difference
+// in squared slack between two ends is linear in the start coordinate,
+// and later starts admit at least as many ends. Solve the middle start
+// first, then restrict each half to its side of that optimum. Equal
+// costs choose the later break. O(n log n) work, no recursive calls.
+struct BreakRange final {
+    std::size_t begin;
+    std::size_t end;
+    std::size_t low;
+    std::size_t high;
+};
+
+void balance_lines(std::span<const double> suffix, double available, double gap,
+                   std::vector<FlexLine>& lines) {
+    const std::size_t n = suffix.size();
+    if (n == 0U) { return; }
+    if (suffix[0] - gap <= available + line_break_tolerance) {
+        lines.push_back(FlexLine{0U, static_cast<std::uint32_t>(n), suffix[0] - gap, 0.0, 0.0});
+        return;
+    }
+    lines.resize(n);
+    // Each split halves the remaining rows. One pending half per bit.
+    std::array<BreakRange, std::bit_width(maximum_flex_items) + 1U> work{};
+    std::size_t low = n;
+    std::size_t high = n;
+    double tail = 0;
+    while (low > 0U) {
+        std::size_t first = low - 1U;
+        while (first > 0U && suffix[first - 1U] - tail - gap <= available + line_break_tolerance) {
+            --first;
+        }
+        std::size_t pending = 1;
+        work[0] = {first, low, low, high};
+        while (pending > 0U) {
+            const BreakRange range = work[--pending];
+            const std::size_t start = range.begin + (range.end - range.begin) / 2U;
+            double best = std::numeric_limits<double>::infinity();
+            std::size_t next = range.low;
+            for (std::size_t end = range.low; end <= range.high; ++end) {
+                const double extent = suffix[start] - (end == n ? 0.0 : suffix[end]) - gap;
+                const double slack = available - extent;
+                if (slack < -line_break_tolerance && end > start + 1U) { break; }
+                // A zero-sized item stays on the preceding line if it fits.
+                if (end < n && slack + line_break_tolerance >= gap &&
+                    suffix[end] - (end + 1U == n ? 0.0 : suffix[end + 1U]) == gap) {
+                    continue;
+                }
+                const double cost = slack * slack + (end == n ? 0.0 : lines[end].main_extent);
+                if (cost <= best) {
+                    best = cost;
+                    next = end;
+                }
+            }
+            lines[start].first = static_cast<std::uint32_t>(next);
+            lines[start].main_extent = best;
+            if (start > range.begin) { work[pending++] = {range.begin, start, range.low, next}; }
+            if (start + 1U < range.end) { work[pending++] = {start + 1U, range.end, next, range.high}; }
+        }
+        high = low - 1U;
+        low = first;
+        tail = suffix[low];
+    }
+    // Compact in place. Every chosen line consumes at least one item,
+    // so the output cursor never overtakes an unread break.
+    std::size_t write = 0U;
+    for (std::size_t start = 0; start < n;) {
+        const std::uint32_t end = lines[start].first;
+        lines[write++] = FlexLine{static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(end - start),
+                                  0.0, 0.0, 0.0};
+        start = end;
+    }
+    lines.resize(write);
+}
+
 void clear_results(std::vector<FlexItemResult>& items, std::vector<FlexLine>& lines,
                    std::vector<std::uint32_t>& order) noexcept {
     items.clear();
@@ -338,20 +423,33 @@ FlexSolveOutcome resolve_flex_main_sizes(const FlexContainerInput& container, st
     const FlexAvailableExtent available = main_available(container);
     const double gap = main_gap(container);
     const bool single_line = container.wrap == FlexWrap::nowrap || !available.definite;
-    FlexLine line{};
-    for (std::size_t position = 0U; position < count; ++position) {
-        const std::uint32_t index = workspace.order_[position];
-        const FlowMargins margins = flow_margins(container, items[index].margin);
-        const double outer = workspace.items_[index].hypothetical_main + main_margins(margins);
-        const double extended = line.count == 0U ? outer : line.main_extent + gap + outer;
-        if (!single_line && line.count != 0U && extended > available.extent + line_break_tolerance) {
-            workspace.lines_.push_back(line);
-            line = FlexLine{static_cast<std::uint32_t>(position), 0U, 0.0, 0.0, 0.0};
+    if (!single_line && balances_lines(container.wrap)) {
+        double suffix = 0.0;
+        for (std::size_t i = count; i > 0U; --i) {
+            const std::uint32_t index = workspace.order_[i - 1U];
+            const FlowMargins margins = flow_margins(container, items[index].margin);
+            suffix += gap + std::max(0.0, workspace.items_[index].hypothetical_main + main_margins(margins));
+            workspace.unclamped_[i - 1U] = suffix;
         }
-        line.main_extent = line.count == 0U ? outer : line.main_extent + gap + outer;
-        ++line.count;
+        balance_lines(workspace.unclamped_, available.extent, gap, workspace.lines_);
+    } else {
+        FlexLine line{};
+        for (std::size_t position = 0U; position < count; ++position) {
+            const std::uint32_t index = workspace.order_[position];
+            const FlowMargins margins = flow_margins(container, items[index].margin);
+            const double outer = workspace.items_[index].hypothetical_main + main_margins(margins);
+            const double extended = line.count == 0U ? outer : line.main_extent + gap + outer;
+            if (!single_line && line.count != 0U && extended > available.extent + line_break_tolerance) {
+                workspace.lines_.push_back(line);
+                line = FlexLine{static_cast<std::uint32_t>(position), 0U, 0.0, 0.0, 0.0};
+            }
+            line.main_extent = line.count == 0U ? outer : line.main_extent + gap + outer;
+            ++line.count;
+        }
+        if (line.count != 0U) {
+            workspace.lines_.push_back(line);
+        }
     }
-    if (line.count != 0U) workspace.lines_.push_back(line);
 
     // Flexible lengths per line (9.7).
     for (std::size_t line_index = 0U; line_index < workspace.lines_.size(); ++line_index) {
@@ -506,7 +604,7 @@ FlexSolveOutcome place_flex_items(const FlexContainerInput& container, std::span
         return FlexSolveOutcome::refused_mismatched_input;
     }
     const bool horizontal = horizontal_main(container.direction);
-    const bool wrap_reverse = container.wrap == FlexWrap::wrap_reverse;
+    const bool wrap_reverse = reverses_lines(container.wrap);
     const FlexAvailableExtent main_space = main_available(container);
     const FlexAvailableExtent cross_space = cross_available(container);
     const double gap = main_gap(container);

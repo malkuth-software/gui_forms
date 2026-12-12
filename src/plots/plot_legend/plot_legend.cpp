@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/plots/plot_legend/plot_legend.hpp"
 
 #include <algorithm>
@@ -129,14 +130,14 @@ std::size_t layout_annotations(Rect plot, std::span<const AnnotationRequest> req
     for (std::size_t index = 0U; index < count; ++index) {
         const AnnotationRequest& request = requests[index];
         const Size size = request.size;
-        const std::array<Rect, 4> candidates{{
+        const stx::Array<Rect, 4> candidates{{
             {request.anchor.x + gap, request.anchor.y - gap - size.height, size.width, size.height},
             {request.anchor.x - gap - size.width, request.anchor.y - gap - size.height, size.width, size.height},
             {request.anchor.x + gap, request.anchor.y + gap, size.width, size.height},
             {request.anchor.x - gap - size.width, request.anchor.y + gap, size.width, size.height},
         }};
-        Rect chosen = clamp_inside(candidates[0], plot);
-        for (const Rect candidate : candidates) {
+        Rect chosen = clamp_inside(candidates.at<0>(), plot);
+        for (const Rect candidate : candidates.view()) {
             const Rect clamped = clamp_inside(candidate, plot);
             bool clear = true;
             for (std::size_t earlier = 0U; earlier < index; ++earlier) {

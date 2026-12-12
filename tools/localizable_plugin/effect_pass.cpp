@@ -1115,9 +1115,13 @@ std::optional<DeclaredEffect> read_declaration(const clang::CXXRecordDecl* effec
     const clang::VarDecl* variable = nullptr;
     for (const clang::NamedDecl* candidate : found) {
         variable = llvm::dyn_cast<clang::VarDecl>(candidate);
-        if (variable != nullptr) break;
+        if (variable != nullptr) {
+            break;
+        }
     }
-    if (variable == nullptr) return std::nullopt;
+    if (variable == nullptr) {
+        return std::nullopt;
+    }
     const clang::APValue* value = (*variable).evaluateValue();
     const clang::RecordDecl* record = (*(*variable).getType().getCanonicalType()).getAsRecordDecl();
     if (value == nullptr || record == nullptr || !(*value).isStruct()) {
@@ -1249,9 +1253,13 @@ std::vector<RegisteredEffect> registered_types(clang::ASTContext& context, const
                 }
                 bool seen = false;
                 for (const RegisteredEffect& known : found) {
-                    if (known.record == (*registered_record).getCanonicalDecl()) seen = true;
+                    if (known.record == (*registered_record).getCanonicalDecl()) {
+                        seen = true;
+                    }
                 }
-                if (seen) continue;
+                if (seen) {
+                    continue;
+                }
                 RegisteredEffect registered;
                 registered.record = (*registered_record).getCanonicalDecl();
                 registered.type = argument.getAsType().getCanonicalType();
@@ -1276,9 +1284,13 @@ std::optional<DeclaredSignal> read_signal_declaration(const clang::CXXRecordDecl
     const clang::VarDecl* variable = nullptr;
     for (const clang::NamedDecl* candidate : found) {
         variable = llvm::dyn_cast<clang::VarDecl>(candidate);
-        if (variable != nullptr) break;
+        if (variable != nullptr) {
+            break;
+        }
     }
-    if (variable == nullptr) return std::nullopt;
+    if (variable == nullptr) {
+        return std::nullopt;
+    }
     const clang::APValue* value = (*variable).evaluateValue();
     const clang::RecordDecl* record = (*(*variable).getType().getCanonicalType()).getAsRecordDecl();
     if (value == nullptr || record == nullptr || !(*value).isStruct()) {

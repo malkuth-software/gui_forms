@@ -2,6 +2,7 @@
 #import <UserNotifications/UserNotifications.h>
 
 #include <Block.h>
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "appkit_desktop_notifications.hpp"
@@ -66,8 +67,12 @@ struct CenterState final {
 // Made on first use and never destroyed: the center may answer until the
 // process ends, and no exit-time destructor runs (tools/check_exit_statics.py).
 CenterState& center_state() {
-    static CenterState* const state = new CenterState();
-    return *state;
+    // Destruction and withdrawal may be the first use. Neither may
+    // allocate a singleton while unwinding.
+    using HeldCenter = gui_forms::detail::ProcessStatic<CenterState>;
+    static_assert(std::is_trivially_destructible_v<HeldCenter>);
+    static HeldCenter state{};
+    return state.get();
 }
 
 // The delegate, the category and this run's identifier prefix, on the first

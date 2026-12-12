@@ -317,10 +317,16 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
         options.scope_directories.push_back(trimmed_directory(value));
     }
     if (options.scope_directories.empty()) {
-        for (const char* directory : default_scope) options.scope_directories.push_back(prefix + directory);
+        for (const char* directory : default_scope) {
+            options.scope_directories.push_back(prefix + directory);
+        }
     }
-    for (const char* directory : default_exclusions) options.scope_exclusions.push_back(prefix + directory);
-    for (const std::string& value : exclude_option) options.scope_exclusions.push_back(trimmed_directory(value));
+    for (const char* directory : default_exclusions) {
+        options.scope_exclusions.push_back(prefix + directory);
+    }
+    for (const std::string& value : exclude_option) {
+        options.scope_exclusions.push_back(trimmed_directory(value));
+    }
     bool no_evidence = false;
     for (const std::string& value : evidence_option) {
         if (value == "none") {
@@ -749,10 +755,16 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
             continue;
         }
         bool common = false;
-        for (const char* word : common_names) common = common || name == word;
-        if (!common) names.insert(name);
+        for (const char* word : common_names) {
+            common = common || name == word;
+        }
+        if (!common) {
+            names.insert(name);
+        }
     }
-    if (names.empty()) return;
+    if (names.empty()) {
+        return;
+    }
     for (const std::string& directory : options.scope_directories) {
         llvm::SmallString<512U> start(options.source_root);
         llvm::sys::path::append(start, directory);

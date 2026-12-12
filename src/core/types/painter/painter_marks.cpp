@@ -2,6 +2,7 @@
 // (painter.hpp, paint_marks.hpp). Each validates its whole input before it
 // draws anything, then draws through the minimal primitives (fill_rect,
 // draw_line, the rounded fills and clips), with fixed-size storage only.
+#include "../../collections/array.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -133,7 +134,7 @@ void scan_fill_contours(Painter& painter, std::span<const Point> points, std::sp
 
 // One closed polygon: scan_fill_contours with a single contour.
 void scan_fill_polygon(Painter& painter, std::span<const Point> points, Color color, PolygonFillRule rule) {
-    const std::array<std::size_t, 1> whole{points.size()};
+    const stx::Array<std::size_t, 1> whole{points.size()};
     scan_fill_contours(painter, points, whole, color, rule);
 }
 
@@ -347,8 +348,10 @@ void Painter::stroke_path(PaintPathView path, const StrokeStyle& style) {
 }
 
 void Painter::fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color) {
-    if (upper.size() < 2U || upper.size() != lower.size() || !all_finite(upper) || !all_finite(lower)) return;
-    std::array<Point, 4> quad{};
+    if (upper.size() < 2U || upper.size() != lower.size() || !all_finite(upper) || !all_finite(lower)) {
+        return;
+    }
+    stx::Array<Point, 4> quad{};
     for (std::size_t index = 0U; index + 1U < upper.size(); ++index) {
         quad = {upper[index], upper[index + 1U], lower[index + 1U], lower[index]};
         scan_fill_polygon(*this, quad, color, PolygonFillRule::nonzero);
@@ -467,7 +470,7 @@ void Painter::fill_conic_gradient(Rect rect, Point center, double start_degrees,
     constexpr double wedge_degrees = 360.0 / static_cast<double>(wedges);
     save();
     clip_rect(rect);
-    std::array<Point, 3> wedge{};
+    stx::Array<Point, 3> wedge{};
     for (std::uint32_t index = 0U; index < wedges; ++index) {
         const double first_angle = (start_degrees + static_cast<double>(index) * wedge_degrees) * degrees_to_radians;
         const double second_angle = first_angle + wedge_degrees * degrees_to_radians;

@@ -1137,9 +1137,13 @@ std::string AutomationRun::console_chain(std::string_view line, const CallStop* 
             quit = true;
             break;
         }
-        if (failed && parts[index].join == ChainJoin::on_success) run_next = false;
+        if (failed && parts[index].join == ChainJoin::on_success) {
+            run_next = false;
+        }
     }
-    if (!answer.empty() && answer.back() == '\n') answer.pop_back();
+    if (!answer.empty() && answer.back() == '\n') {
+        answer.pop_back();
+    }
     return answer;
 }
 

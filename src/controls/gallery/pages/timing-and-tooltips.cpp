@@ -80,11 +80,7 @@ TimingPage::TimingPage(const std::shared_ptr<Surface>& body,
 // the root shrinks.
 void TimingPage::mount_document(const std::shared_ptr<Surface>& body) {
     Control& root = *document_.gallery_timing_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
     status_ = document_.gallery_timing_tick_status;
     run_button_ = document_.gallery_timing_worker_run;
     work_progress_ = document_.gallery_timing_worker_progress;

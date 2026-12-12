@@ -10,6 +10,7 @@
 // high-integrity build, which reads XML only into fixed storage
 // (xml_reader.hpp, xml_located_reader.hpp).
 
+#include "../../collections/chunked.hpp"
 #include "gui_forms/xml/xml_reader/xml_reader.hpp"
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -63,12 +64,11 @@ struct ConvertStep final {
 XmlElement convert(const Document& document) {
     XmlElement root{};
     copy_fields(document, document.root(), root);
-    std::vector<ConvertStep> pending{};
-    pending.push_back(ConvertStep{document.root(), &root});
+    stx::Chunked<ConvertStep> pending{};
+    pending.append_or_throw(ConvertStep{document.root(), &root});
     std::vector<NodeRef> sources{};
     while (!pending.empty()) {
-        const ConvertStep step = pending.back();
-        pending.pop_back();
+        const ConvertStep step = pending.take_last();
         sources.clear();
         Optional<NodeRef> child = document.first_child(step.source);
         while (child.present()) {
@@ -89,8 +89,10 @@ XmlElement convert(const Document& document) {
             children.push_back(std::move(shallow));
         }
         for (std::size_t index = 0; index < sources.size(); ++index) {
-            if (document.child_count(sources[index]) == 0U) continue;
-            pending.push_back(ConvertStep{sources[index], &children[index]});
+            if (document.child_count(sources[index]) == 0U) {
+                continue;
+            }
+            pending.append_or_throw(ConvertStep{sources[index], &children[index]});
         }
     }
     return root;

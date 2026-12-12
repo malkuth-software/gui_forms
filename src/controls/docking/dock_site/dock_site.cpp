@@ -1,3 +1,5 @@
+#include "../../../core/anatomy/field_tables.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "dock_site_children.hpp"
@@ -21,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -61,15 +64,32 @@ constexpr double extent_tolerance = 1e-9;
 // fade in over about 100 ms (T2-4).
 constexpr std::chrono::milliseconds tile_fade_duration{100};
 
-// In DockPositionCommand's order.
-constexpr std::array<std::string_view, 9> position_names{
-    "float", "dock", "dock-as-document", "auto-hide", "hide", "close", "move", "close-all-documents",
-    "close-other-documents",
+struct PositionLabel final {
+    DockPositionCommand command;
+    std::string_view name;
+    std::string_view text;
 };
-constexpr std::array<std::string_view, 9> position_texts{
-    "Float", "Dock",  "Dock as Tabbed Document", "Auto Hide", "Hide", "Close", "Move", "Close All Documents",
-    "Close Other Documents",
-};
+
+constexpr stx::Array<PositionLabel, 9> position_labels{{
+    {DockPositionCommand::float_panel, "float", "Float"},
+    {DockPositionCommand::dock, "dock", "Dock"},
+    {DockPositionCommand::dock_as_document, "dock-as-document", "Dock as Tabbed Document"},
+    {DockPositionCommand::auto_hide, "auto-hide", "Auto Hide"},
+    {DockPositionCommand::hide, "hide", "Hide"},
+    {DockPositionCommand::close, "close", "Close"},
+    {DockPositionCommand::move, "move", "Move"},
+    {DockPositionCommand::close_all_documents, "close-all-documents", "Close All Documents"},
+    {DockPositionCommand::close_other_documents, "close-other-documents", "Close Other Documents"},
+}};
+
+// Menu storage is keyed by command. The visible order differs from that
+// storage order, so check each constant selection against its enum value.
+template <DockPositionCommand Command>
+constexpr const PositionLabel& position_label() noexcept {
+    constexpr std::size_t index = static_cast<std::size_t>(Command);
+    static_assert(position_labels.at<index>().command == Command);
+    return position_labels.at<index>();
+}
 
 using dock_site_detail::centred;
 using dock_site_detail::contains_node;
@@ -128,9 +148,10 @@ DockSite::DockSite(StableId stable_id, DockWorkspace& workspace, DockSiteId floa
         *this, Delegate<const MenuItemInvocation&>::bind<DockSite, &DockSite::on_menu_item_invoked>(*this));
     menu_changed_ = (*menu_).open_changed().subscribe(
         *this, Delegate<bool>::bind<DockSite, &DockSite::on_menu_open_changed>(*this));
-    for (std::size_t index = 0; index < menu_commands_.size(); ++index) {
-        menu_commands_[index] = gui_forms::detail::make_library_shared<Command>(prefix + ".position." + std::string(position_names[index]),
-                                                          std::string(position_texts[index]));
+    static_assert(std::tuple_size_v<decltype(menu_commands_)> == position_labels.size());
+    for (const PositionLabel& label : position_labels.view()) {
+        menu_commands_[command_index(label.command)] = gui_forms::detail::make_library_shared<Command>(
+            prefix + ".position." + std::string(label.name), std::string(label.text));
     }
     // The workspace tells the site of each layout change.
     (*workspace_).attach_site(*this);
@@ -165,9 +186,13 @@ DockSite::~DockSite() {
     }
     activation_token_.disconnect();
     for (StackSlot& slot : stacks_) {
-        if (slot.view) (*slot.view).release_site();
+        if (slot.view) {
+            (*slot.view).release_site();
+        }
     }
-    if (drag_layer_) (*drag_layer_).release_site();
+    if (drag_layer_) {
+        (*drag_layer_).release_site();
+    }
     frame_strip_token_.disconnect();
     for (FrameSlot& slot : frames_) {
         if (slot.frame) {
@@ -204,9 +229,13 @@ void DockSite::on_dispose() noexcept {
     }
     workspace_ = nullptr;
     for (StackSlot& slot : stacks_) {
-        if (slot.view) (*slot.view).release_site();
+        if (slot.view) {
+            (*slot.view).release_site();
+        }
     }
-    if (drag_layer_) (*drag_layer_).release_site();
+    if (drag_layer_) {
+        (*drag_layer_).release_site();
+    }
     Control::on_dispose();
 }
 
@@ -318,13 +347,20 @@ std::vector<DockNodeId> DockSite::collapsed_stacks() const {
 // before its second, the document area's content in place.
 namespace {
 
+void append_main_stack(stx::Vector<DockNodeId>& stacks, DockNodeId stack) {
+    const stxlib::OperationStatus pushed = stacks.push(std::move(stack));
+    if (pushed.failed()) {
+        throw std::bad_alloc();
+    }
+}
+
 // Recurses once per dock node level: a committed tree is at most
 // dock_maximum_depth (32) deep, refused beyond by the invariant check;
 // a few hundred bytes of stack per level.
 // With `frames`, the document area's content is left out: its documents
 // show in frames (dock_site_frames.cpp), not in stack views.
 // recursion-bound: dock_maximum_depth; stack 112 bytes per level
-void collect_main_stacks(const DockLayout& layout, DockNodeId node_id, std::vector<DockNodeId>& out, bool frames) {
+void collect_main_stacks(const DockLayout& layout, DockNodeId node_id, stx::Vector<DockNodeId>& out, bool frames) {
     const DockNode* const node = layout.find_node(node_id);
     if (node == nullptr) {
         return;
@@ -340,7 +376,7 @@ void collect_main_stacks(const DockLayout& layout, DockNodeId node_id, std::vect
         }
         return;
     }
-    out.push_back(node_id);
+    append_main_stack(out, node_id);
 }
 
 } // namespace
@@ -432,19 +468,23 @@ bool DockSite::realize_pass() {
     const DockLayout& layout = (*workspace_).layout();
     // Frames give their content back before any stack view takes it.
     const bool frames = document_frames_shown();
-    if (!frames && !frames_.empty()) release_frames();
-    std::vector<DockNodeId> order{};
+    if (!frames && !frames_.empty()) {
+        release_frames();
+    }
+    stx::Vector<DockNodeId> order;
     collect_main_stacks(layout, site_root(), order, frames);
     // In the main site the auto-hidden stacks follow the tree's, in layout
     // order.
     const std::size_t tree_count = order.size();
     if (!floating()) {
-        for (const DockAutoHideEntry& entry : layout.state().auto_hidden) order.push_back(entry.stack);
+        for (const DockAutoHideEntry& entry : layout.state().auto_hidden) {
+            append_main_stack(order, entry.stack);
+        }
     }
     std::vector<StackSlot> next{};
     next.reserve(order.size());
-    for (std::size_t position = 0; position < order.size(); ++position) {
-        const DockNodeId stack = order[position];
+    std::size_t position = 0U;
+    for (const DockNodeId stack : order.view()) {
         const bool auto_hidden = position >= tree_count;
         StackSlot* const existing = slot_for(stack);
         if (existing != nullptr) {
@@ -456,6 +496,7 @@ bool DockSite::realize_pass() {
                 next.back().side_tabbed = false;
                 next.back().edge = layout.state().auto_hidden[position - tree_count].edge;
             }
+            ++position;
             continue;
         }
         const DockNode& node = *layout.find_node(stack);
@@ -494,25 +535,33 @@ bool DockSite::realize_pass() {
             set_child_layout_collapsed(slot.view, true);
         }
         next.push_back(std::move(slot));
+        ++position;
     }
-    for (StackSlot& slot : stacks_) remove_slot(slot);
+    for (StackSlot& slot : stacks_) {
+        remove_slot(slot);
+    }
     stacks_ = std::move(next);
     std::size_t child_index = 0U;
-    std::vector<DockNodeId> realized{};
-    realized.reserve(stacks_.size());
+    stx::Vector<DockNodeId> realized(stacks_.size());
+    stx::Vector<DockNodeId>::Write::Iterator realized_slot = realized.mutable_view().begin();
     for (StackSlot& slot : stacks_) {
         if (!slot.in_flyout) {
             static_cast<void>(set_child_index_from_top((*slot.view).runtime_id(), child_index));
             ++child_index;
         }
-        realized.push_back(slot.stack);
+        *realized_slot = slot.stack;
+        ++realized_slot;
     }
     // Each stack by its node: syncing one raises its page set's events,
     // whose handlers are application code (audit M8).
-    for (const DockNodeId stack : realized) {
-        if (!sync_pages(stack)) return false;
+    for (const DockNodeId stack : realized.view()) {
+        if (!sync_pages(stack)) {
+            return false;
+        }
     }
-    if (workspace_ == nullptr) return true;
+    if (workspace_ == nullptr) {
+        return true;
+    }
     // The document frames stack below the stack views.
     if (frames) {
         realize_frames(child_index);
@@ -691,20 +740,27 @@ void DockSite::update_focus_regions() {
         regions.push_back(region);
     }
     const std::size_t at = insert_at.value_or(regions.size());
-    std::vector<Control::Ptr> ours{};
-    ours.reserve(stacks_.size() + sides_.size());
+    stx::Vector<Control::Ptr> ours{};
+    ours.reserve_or_throw(stacks_.size() + sides_.size());
     for (const StackSlot& slot : stacks_) {
-        if (slot.view && !slot.auto_hidden) ours.push_back(slot.view);
+        if (slot.view && !slot.auto_hidden) {
+            ours.append_or_throw(slot.view);
+        }
     }
     // Then each document frame, in tree order.
     for (const FrameSlot& slot : frames_) {
-        if (slot.frame) ours.push_back(slot.frame);
+        if (slot.frame) {
+            ours.append_or_throw(slot.frame);
+        }
     }
     // Then each side strip that has tabs.
     for (const SideStrip& entry : sides_) {
-        if (entry.strip && !entry.panels.empty()) ours.push_back(entry.strip);
+        if (entry.strip && !entry.panels.empty()) {
+            ours.append_or_throw(entry.strip);
+        }
     }
-    regions.insert(regions.begin() + static_cast<std::ptrdiff_t>(at), ours.begin(), ours.end());
+    const stx::Vector<Control::Ptr>::Read ours_view = ours.view();
+    regions.insert(regions.begin() + static_cast<std::ptrdiff_t>(at), ours_view.begin(), ours_view.end());
     try {
         (*host).set_focus_regions(std::move(regions));
     } catch (const std::invalid_argument&) {
@@ -713,7 +769,9 @@ void DockSite::update_focus_regions() {
         return;
     }
     registered_regions_.clear();
-    for (const Control::Ptr& view : ours) registered_regions_.push_back(view);
+    for (const Control::Ptr& view : ours.view()) {
+        registered_regions_.push_back(view);
+    }
 }
 
 namespace {
@@ -794,11 +852,15 @@ void DockSite::refocus_if_lost(bool focus_was_inside) {
         return;
     }
     Window* const host = attached_window();
-    if (host == nullptr || focus_within(*this, host)) return;
-    const std::array<stxlib::Optional<DockPanelId>, 2> candidates{(*workspace_).active_panel(),
+    if (host == nullptr || focus_within(*this, host)) {
+        return;
+    }
+    const stx::Array<stxlib::Optional<DockPanelId>, 2> candidates{(*workspace_).active_panel(),
                                                                   (*workspace_).active_document()};
-    for (const stxlib::Optional<DockPanelId>& held : candidates) {
-        if (held.absent()) continue;
+    for (const stxlib::Optional<DockPanelId>& held : candidates.view()) {
+        if (held.absent()) {
+            continue;
+        }
         const DockPanelId& candidate = (*held.value());
         if (frame_for(candidate) != nullptr) {
             static_cast<void>((*workspace_).activate_panel(candidate, DockActivationCause::fallback));
@@ -901,9 +963,13 @@ void DockSite::on_focus_moved(const FocusedControlChange&) {
     const bool in_flyout = focus_in_flyout();
     bool on_side_strip = false;
     for (const SideStrip& entry : sides_) {
-        if (focused && entry.strip && (*entry.strip).runtime_id() == (*focused).runtime_id()) on_side_strip = true;
+        if (focused && entry.strip && (*entry.strip).runtime_id() == (*focused).runtime_id()) {
+            on_side_strip = true;
+        }
     }
-    if (focused && !in_flyout && !on_side_strip) focus_outside_ = focused;
+    if (focused && !in_flyout && !on_side_strip) {
+        focus_outside_ = focused;
+    }
     if (flyout_presentation_.is_open()) {
         if (in_flyout) {
             flyout_focused_ = true;
@@ -1009,16 +1075,23 @@ void DockSite::focus_panel(const DockPanelId& panel) {
     // remembered list.
     const std::shared_ptr<StackView> view = (*slot).view;
     const PageId page{panel.value};
-    std::vector<Control::Ptr> remembered;
+    stx::Vector<Control::Ptr> remembered;
     for (const RememberedFocus& entry : remembered_focus_) {
         if (!(entry.panel == panel)) {
             continue;
         }
         Control::Ptr control = entry.control.lock();
-        if (control) remembered.push_back(std::move(control));
+        if (control) {
+            const stxlib::OperationStatus pushed = remembered.push(std::move(control));
+            if (pushed.failed()) {
+                throw std::bad_alloc();
+            }
+        }
     }
-    for (const Control::Ptr& control : remembered) {
-        if (focus_candidate(*control) && (*view).contains(*control) && (*host).request_focus(control)) return;
+    for (const Control::Ptr& control : remembered.view()) {
+        if (focus_candidate(*control) && (*view).contains(*control) && (*host).request_focus(control)) {
+            return;
+        }
     }
     const Control::Ptr content = (*view).page_content(page);
     if (content) {
@@ -1153,17 +1226,21 @@ void DockSite::on_detaching_from_window(SurfaceRoot& former_window) noexcept {
         for (const Control::Ptr& region : regions) {
             bool ours = false;
             for (const Control::WeakPtr& registered : registered_regions_) {
-                if (registered.lock() == region) ours = true;
+                if (registered.lock() == region) {
+                    ours = true;
+                }
             }
-            if (!ours) kept.push_back(region);
+            if (!ours) {
+                kept.push_back(region);
+            }
         }
         former_window.set_focus_regions(std::move(kept));
     } catch (...) {
     }
     registered_regions_.clear();
     // The workspace's targets leave the window with the site.
-    const std::array<CommandRouteStage, 2> stages{CommandRouteStage::active_panel, CommandRouteStage::active_document};
-    for (const CommandRouteStage stage : stages) {
+    const stx::Array<CommandRouteStage, 2> stages{CommandRouteStage::active_panel, CommandRouteStage::active_document};
+    for (const CommandRouteStage stage : stages.view()) {
         try {
             former_window.set_command_target(stage, {});
         } catch (...) {
@@ -1336,9 +1413,14 @@ Size DockSite::minimum_size() const {
 std::vector<DockNodeId> DockSite::plan_collapse(Size available) const {
     std::vector<DockNodeId> collapsed{};
     // A floating window keeps its minimum size instead (phase D4).
-    if (floating()) return collapsed;
-    std::vector<CollapseCandidate> candidates{};
-    candidates.reserve(stacks_.size());
+    if (floating()) {
+        return collapsed;
+    }
+    stx::Vector<CollapseCandidate> candidates;
+    const stxlib::OperationStatus reserved = candidates.reserve(stacks_.size());
+    if (reserved.failed()) {
+        throw std::bad_alloc();
+    }
     for (std::size_t order = 0; order < stacks_.size(); ++order) {
         const StackSlot& slot = stacks_[order];
         if (slot.kind != DockNodeKind::tool_stack || slot.auto_hidden) {
@@ -1357,7 +1439,10 @@ std::vector<DockNodeId> DockSite::plan_collapse(Size available) const {
             const std::int32_t priority = descriptor == nullptr ? 0 : (*descriptor).collapse_priority;
             candidate.priority = std::max(candidate.priority, priority);
         }
-        candidates.push_back(candidate);
+        const stxlib::OperationStatus pushed = candidates.push(std::move(candidate));
+        if (pushed.failed()) {
+            throw std::bad_alloc();
+        }
     }
     if (maximized_) {
         for (const StackSlot& slot : stacks_) {
@@ -1369,8 +1454,12 @@ std::vector<DockNodeId> DockSite::plan_collapse(Size available) const {
     }
     const DockNodeId root = (*workspace_).layout().state().main_root;
     Extent extent = extent_of(root, collapsed);
-    std::sort(candidates.begin(), candidates.end(), CollapsesEarlier{});
-    for (const CollapseCandidate& candidate : candidates) {
+    {
+        stx::Vector<CollapseCandidate>::Write candidate_view = candidates.mutable_view();
+        std::sort(candidate_view.begin(), candidate_view.end(), CollapsesEarlier{});
+    }
+    candidates.note_reordered();
+    for (const CollapseCandidate& candidate : candidates.view()) {
         const bool wide = extent.minimum.width > available.width + extent_tolerance;
         const bool tall = extent.minimum.height > available.height + extent_tolerance;
         if (!wide && !tall) {
@@ -1663,22 +1752,38 @@ void DockSite::finish_layout_pass(const PreviousPass& previous, Size surface, bo
     focusable = !seams_.empty() || drag_.phase != DockDragPhase::idle;
     // Over the stacks' node IDs, copied first: a factory's layout edit
     // replaces stacks_ (A-gf-controls-03-F2).
-    std::vector<DockNodeId> shown_stacks;
-    shown_stacks.reserve(stacks_.size());
-    for (const StackSlot& slot : stacks_) shown_stacks.push_back(slot.stack);
-    for (const DockNodeId stack : shown_stacks) {
-        if (!supply_content(stack)) return;
+    stx::Vector<DockNodeId> shown_stacks(stacks_.size());
+    stx::Vector<DockNodeId>::Write::Iterator shown_stack = shown_stacks.mutable_view().begin();
+    for (const StackSlot& slot : stacks_) {
+        *shown_stack = slot.stack;
+        ++shown_stack;
+    }
+    for (const DockNodeId stack : shown_stacks.view()) {
+        if (!supply_content(stack)) {
+            return;
+        }
     }
     // The frames' content likewise, over their documents copied first.
-    std::vector<DockPanelId> framed{};
-    framed.reserve(frames_.size());
-    for (const FrameSlot& slot : frames_) framed.push_back(slot.panel);
-    for (const DockPanelId& panel : framed) {
-        if (!supply_frame_content(panel)) return;
+    stx::Vector<DockPanelId> framed(frames_.size());
+    stx::Vector<DockPanelId>::Write::Iterator framed_panel = framed.mutable_view().begin();
+    for (const FrameSlot& slot : frames_) {
+        *framed_panel = slot.panel;
+        ++framed_panel;
     }
-    if (drag_layer_) set_child_layout(drag_layer_, Rect{0.0, 0.0, surface.width, surface.height});
-    if (drag_.phase == DockDragPhase::dragging) plan_drag_targets();
-    if (drag_.phase == DockDragPhase::settling) place_settle_target();
+    for (const DockPanelId& panel : framed.view()) {
+        if (!supply_frame_content(panel)) {
+            return;
+        }
+    }
+    if (drag_layer_) {
+        set_child_layout(drag_layer_, Rect{0.0, 0.0, surface.width, surface.height});
+    }
+    if (drag_.phase == DockDragPhase::dragging) {
+        plan_drag_targets();
+    }
+    if (drag_.phase == DockDragPhase::settling) {
+        place_settle_target();
+    }
     // During a drag the focus may stay lost; the drag's end puts it back.
     if (drag_.phase == DockDragPhase::idle) {
         refocus_if_lost(focus_was_inside);
@@ -2010,27 +2115,33 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     }
     // The buttons: flat at rest with a plate when hot (the menu-item family,
     // as the tool strip's).
-    const std::array<Zone, 3> zones{Zone::menu, Zone::pin, Zone::close};
-    const std::array<const PartGeometry*, 3> buttons{&declared.caption_menu, &declared.caption_pin,
-                                                     &declared.caption_close};
-    const std::array<const PartGeometry*, 3> glyphs{&declared.caption_menu_glyph, &declared.caption_pin_glyph,
-                                                    &declared.caption_close_glyph};
-    const std::array<PartMark, 3> marks{PartMark::chevron_down, PartMark::pin, PartMark::close};
-    const std::array<std::string_view, 3> button_names{"caption_menu", "caption_pin", "caption_close"};
-    const std::array<std::string_view, 3> glyph_names{"caption_menu_glyph", "caption_pin_glyph", "caption_close_glyph"};
+    struct CaptionButton final {
+        const PartGeometry& button;
+        const PartGeometry& glyph;
+        PartMark mark;
+        std::string_view name;
+        std::string_view glyph_name;
+    };
+    const stx::Array<CaptionButton, 3> buttons{{
+        {declared.caption_menu, declared.caption_menu_glyph, PartMark::chevron_down, "caption_menu", "caption_menu_glyph"},
+        {declared.caption_pin, declared.caption_pin_glyph, PartMark::pin, "caption_pin", "caption_pin_glyph"},
+        {declared.caption_close, declared.caption_close_glyph, PartMark::close, "caption_close", "caption_close_glyph"},
+    }};
     part.family = ControlVisualRole::menu_item;
-    for (std::size_t button = 0; button < zones.size(); ++button) {
-        if ((*buttons[button]).drawn_bounds().empty()) continue;
-        part.states = (*buttons[button]).drawn_state_set();
+    for (const CaptionButton& entry : buttons.view()) {
+        if (entry.button.drawn_bounds().empty()) {
+            continue;
+        }
+        part.states = entry.button.drawn_state_set();
         part.role = PartRole::actuator;
-        part.bounds = moved((*buttons[button]).drawn_bounds(), offset);
-        part.key.set(PartKey{button_names[button], item, {}});
+        part.bounds = moved(entry.button.drawn_bounds(), offset);
+        part.key.set(PartKey{entry.name, item, {}});
         paint_part(painter, surface, part);
         part.role = PartRole::glyph;
-        part.bounds = moved((*glyphs[button]).drawn_bounds(), offset);
-        part.states = (*glyphs[button]).drawn_state_set();
-        part.mark = marks[button];
-        part.key.set(PartKey{glyph_names[button], item, {}});
+        part.bounds = moved(entry.glyph.drawn_bounds(), offset);
+        part.states = entry.glyph.drawn_state_set();
+        part.mark = entry.mark;
+        part.key.set(PartKey{entry.glyph_name, item, {}});
         paint_part(painter, surface, part);
         part.mark = PartMark::none;
     }
@@ -2227,10 +2338,16 @@ void DockSite::on_pointer_preview(PointerEvent& event) {
     // the pointer.
     const FrameSlot* pressed = nullptr;
     for (const FrameSlot& slot : frames_) {
-        if (!slot.frame || !(*slot.frame).absolute_bounds().contains(event.position)) continue;
-        if (pressed == nullptr || slot.order >= (*pressed).order) pressed = &slot;
+        if (!slot.frame || !(*slot.frame).absolute_bounds().contains(event.position)) {
+            continue;
+        }
+        if (pressed == nullptr || slot.order >= (*pressed).order) {
+            pressed = &slot;
+        }
     }
-    if (pressed == nullptr) return;
+    if (pressed == nullptr) {
+        return;
+    }
     const DockPanelId panel = (*pressed).panel;
     const stxlib::Optional<DockPanelId>& active = (*workspace_).active_panel();
     if (!(active.present() && (*active.value()) == panel)) {
@@ -2636,20 +2753,50 @@ void DockSite::pass_key_to_main_window(KeyEvent& event) {
 // then the documents never active, in tab order.
 void DockSite::collect_document_steps(std::vector<DockPanelId>& out) const {
     out.clear();
-    std::vector<DockPanelId> documents{};
+    std::size_t document_count = frames_.size();
     for (const StackSlot& slot : stacks_) {
-        if (slot.kind != DockNodeKind::document_stack || slot.collapsed) continue;
+        if (slot.kind != DockNodeKind::document_stack || slot.collapsed) {
+            continue;
+        }
         const DockNode* const node = (*workspace_).layout().find_node(slot.stack);
-        if (node == nullptr) continue;
-        documents.insert(documents.end(), (*node).panels.begin(), (*node).panels.end());
+        if (node == nullptr) {
+            continue;
+        }
+        if ((*node).panels.size() > std::numeric_limits<std::size_t>::max() - document_count) {
+            throw std::bad_array_new_length();
+        }
+        document_count += (*node).panels.size();
     }
-    for (const FrameSlot& slot : frames_) documents.push_back(slot.panel);
+    stx::Vector<DockPanelId> documents(document_count);
+    stx::Vector<DockPanelId>::Write::Iterator document = documents.mutable_view().begin();
+    for (const StackSlot& slot : stacks_) {
+        if (slot.kind != DockNodeKind::document_stack || slot.collapsed) {
+            continue;
+        }
+        const DockNode* const node = (*workspace_).layout().find_node(slot.stack);
+        if (node == nullptr) {
+            continue;
+        }
+        for (const DockPanelId& panel : (*node).panels) {
+            *document = panel;
+            ++document;
+        }
+    }
+    for (const FrameSlot& slot : frames_) {
+        *document = slot.panel;
+        ++document;
+    }
+    const stx::Vector<DockPanelId>::Read document_view = documents.view();
     for (const DockPanelId& panel : (*workspace_).document_history()) {
-        if (std::find(documents.begin(), documents.end(), panel) == documents.end()) continue;
+        if (std::find(document_view.begin(), document_view.end(), panel) == document_view.end()) {
+            continue;
+        }
         out.push_back(panel);
     }
-    for (const DockPanelId& panel : documents) {
-        if (std::find(out.begin(), out.end(), panel) == out.end()) out.push_back(panel);
+    for (const DockPanelId& panel : document_view) {
+        if (std::find(out.begin(), out.end(), panel) == out.end()) {
+            out.push_back(panel);
+        }
     }
 }
 
@@ -2857,9 +3004,13 @@ bool DockSite::run_position_command(const DockPanelId& panel, DockPositionComman
         const StackSlot* const slot = slot_for(location.stack);
         if (!remembered && slot != nullptr && !(*slot).bounds.empty()) {
             const stxlib::Optional<Point> corner = to_desktop(Point{(*slot).bounds.x, (*slot).bounds.y});
-            if (corner.present()) frame = {((*corner.value())).x, ((*corner.value())).y, (*slot).bounds.width, (*slot).bounds.height};
+            if (corner.present()) {
+                frame = {((*corner.value())).x, ((*corner.value())).y, (*slot).bounds.width, (*slot).bounds.height};
+            }
         }
-        if (flyout_panel().present() && flyout_stack_id() == location.stack) close_flyout(DockFlyoutCause::pointer);
+        if (flyout_panel().present() && flyout_stack_id() == location.stack) {
+            close_flyout(DockFlyoutCause::pointer);
+        }
         result = (*workspace_).float_subject(DockSubject::of_panel(panel), frame);
         if (result) {
             static_cast<void>((*workspace_).activate_panel(panel, DockActivationCause::keyboard));
@@ -2980,38 +3131,47 @@ bool DockSite::show_position_menu(const DockPanelId& panel, MenuOpenMode mode) {
     (*menu_commands_[command_index(DockPositionCommand::auto_hide)]).set_checked(slot.auto_hidden);
     const std::string prefix(stable_id().value());
     std::vector<MenuItemSpec> items{};
-    const std::array<DockPositionCommand, 4> placing{DockPositionCommand::float_panel, DockPositionCommand::dock,
-                                                     DockPositionCommand::dock_as_document,
-                                                     DockPositionCommand::auto_hide};
-    for (const DockPositionCommand command : placing) {
-        if (!tool_panel && command != DockPositionCommand::float_panel) continue;
+    static constexpr stx::Array<PositionLabel, 4> placing{
+        position_label<DockPositionCommand::float_panel>(),
+        position_label<DockPositionCommand::dock>(),
+        position_label<DockPositionCommand::dock_as_document>(),
+        position_label<DockPositionCommand::auto_hide>(),
+    };
+    for (const PositionLabel& label : placing.view()) {
+        const DockPositionCommand command = label.command;
+        if (!tool_panel && command != DockPositionCommand::float_panel) {
+            continue;
+        }
         const std::size_t at = command_index(command);
         const bool checkable = command == DockPositionCommand::dock || command == DockPositionCommand::auto_hide;
         const MenuItemKind kind = checkable ? MenuItemKind::check : MenuItemKind::command;
-        items.emplace_back(prefix + ".position." + std::string(position_names[at]), kind, menu_commands_[at],
-                           std::string(position_texts[at]));
+        items.emplace_back(prefix + ".position." + std::string(label.name), kind, menu_commands_[at],
+                           std::string(label.text));
     }
     items.emplace_back(prefix + ".position.separator", MenuItemKind::separator);
     if (tool_panel) {
         const std::size_t hide = command_index(DockPositionCommand::hide);
         items.emplace_back(prefix + ".position.hide", MenuItemKind::command, menu_commands_[hide],
-                           std::string(position_texts[hide]));
+                           std::string(position_label<DockPositionCommand::hide>().text));
     }
     const std::size_t close = command_index(DockPositionCommand::close);
     items.emplace_back(prefix + ".position.close", MenuItemKind::command, menu_commands_[close],
-                       std::string(position_texts[close]));
+                       std::string(position_label<DockPositionCommand::close>().text));
     if (!tool_panel) {
-        const std::array<DockPositionCommand, 2> closing{DockPositionCommand::close_all_documents,
-                                                         DockPositionCommand::close_other_documents};
-        for (const DockPositionCommand command : closing) {
+        static constexpr stx::Array<PositionLabel, 2> closing{
+            position_label<DockPositionCommand::close_all_documents>(),
+            position_label<DockPositionCommand::close_other_documents>(),
+        };
+        for (const PositionLabel& label : closing.view()) {
+            const DockPositionCommand command = label.command;
             const std::size_t at = command_index(command);
-            items.emplace_back(prefix + ".position." + std::string(position_names[at]), MenuItemKind::command,
-                               menu_commands_[at], std::string(position_texts[at]));
+            items.emplace_back(prefix + ".position." + std::string(label.name), MenuItemKind::command,
+                               menu_commands_[at], std::string(label.text));
         }
     }
     const std::size_t move = command_index(DockPositionCommand::move);
     items.emplace_back(prefix + ".position.move", MenuItemKind::command, menu_commands_[move],
-                       std::string(position_texts[move]));
+                       std::string(position_label<DockPositionCommand::move>().text));
     (*menu_).set_items(std::move(items));
     const ScaleFrame local_frame = window_frame();
     Point anchor = frame_to_outer(local_frame, Point{slot.bounds.x, slot.bounds.y});
@@ -3077,14 +3237,16 @@ bool DockSite::menu_from_flyout() const noexcept {
 
 void DockSite::on_menu_item_invoked(const MenuItemInvocation& invocation) {
     const std::string prefix = std::string(stable_id().value()) + ".position.";
-    for (std::size_t command = 0; command < position_names.size(); ++command) {
-        if (invocation.item_id != prefix + std::string(position_names[command])) continue;
+    for (const PositionLabel& label : position_labels.view()) {
+        if (invocation.item_id != prefix + std::string(label.name)) {
+            continue;
+        }
         const PositionMenuTarget* const target = menu_presentation_.shown_state();
         if (target == nullptr) {
             return;
         }
         const DockPanelId panel = (*target).panel;
-        static_cast<void>(run_position_command(panel, static_cast<DockPositionCommand>(command)));
+        static_cast<void>(run_position_command(panel, label.command));
         return;
     }
 }
@@ -3120,16 +3282,29 @@ bool DockSite::open_navigator(DockNavigatorList list, std::int32_t direction, Mo
             continue;
         }
         const DockNode* const node = (*workspace_).layout().find_node(slot.stack);
-        if (node != nullptr) shown.insert(shown.end(), (*node).panels.begin(), (*node).panels.end());
+        if (node != nullptr) {
+            shown.insert(shown.end(), (*node).panels.begin(), (*node).panels.end());
+        }
     }
-    for (const FrameSlot& slot : frames_) shown.push_back(slot.panel);
-    const std::array<std::span<const DockPanelId>, 2> histories{(*workspace_).tool_history(),
-                                                                (*workspace_).document_history()};
-    for (std::size_t kind = 0; kind < histories.size(); ++kind) {
-        std::vector<DockNavigatorEntry>& entries = kind == 0U ? tools : documents;
-        const DockPanelKind wanted = kind == 0U ? DockPanelKind::tool : DockPanelKind::document;
-        for (const DockPanelId& panel : histories[kind]) {
-            if (std::find(shown.begin(), shown.end(), panel) == shown.end()) continue;
+    for (const FrameSlot& slot : frames_) {
+        shown.push_back(slot.panel);
+    }
+    struct History final {
+        std::span<const DockPanelId> panels;
+        std::vector<DockNavigatorEntry>& entries;
+        DockPanelKind kind;
+    };
+    const stx::Array<History, 2> histories{{
+        {(*workspace_).tool_history(), tools, DockPanelKind::tool},
+        {(*workspace_).document_history(), documents, DockPanelKind::document},
+    }};
+    for (const History& history : histories.view()) {
+        std::vector<DockNavigatorEntry>& entries = history.entries;
+        const DockPanelKind wanted = history.kind;
+        for (const DockPanelId& panel : history.panels) {
+            if (std::find(shown.begin(), shown.end(), panel) == shown.end()) {
+                continue;
+            }
             entries.push_back(DockNavigatorEntry{panel, (*workspace_).panel_title(panel)});
         }
         for (const DockPanelId& panel : shown) {
@@ -3139,9 +3314,13 @@ bool DockSite::open_navigator(DockNavigatorList list, std::int32_t direction, Mo
             }
             bool listed = false;
             for (const DockNavigatorEntry& entry : entries) {
-                if (entry.panel == panel) listed = true;
+                if (entry.panel == panel) {
+                    listed = true;
+                }
             }
-            if (!listed) entries.push_back(DockNavigatorEntry{panel, (*workspace_).panel_title(panel)});
+            if (!listed) {
+                entries.push_back(DockNavigatorEntry{panel, (*workspace_).panel_title(panel)});
+            }
         }
     }
     if (tools.empty() && documents.empty()) {
@@ -3493,12 +3672,12 @@ bool DockSite::caption_action(std::size_t index, std::string_view stable_id, Sem
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> drop_area_states{AnatomyState::drop_accepted};
-constexpr std::array<AnatomyState, 1> drop_cue_states{AnatomyState::drop_rejected};
+constexpr stx::Array<AnatomyState, 1> drop_area_states{AnatomyState::drop_accepted};
+constexpr stx::Array<AnatomyState, 1> drop_cue_states{AnatomyState::drop_rejected};
 // The flyout grip's own states.
-constexpr std::array<AnatomyState, 2> flyout_grip_states{AnatomyState::hot, AnatomyState::captured};
+constexpr stx::Array<AnatomyState, 2> flyout_grip_states{AnatomyState::hot, AnatomyState::captured};
 
-constexpr std::array<PartField<DockSite::Parts>, 11> site_part_fields{{
+constexpr stx::Array<PartField<DockSite::Parts>, 11> site_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DockSite::Parts::region},
     {.declaration = {.name = "document_area", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -3530,38 +3709,38 @@ constexpr std::array<PartField<DockSite::Parts>, 11> site_part_fields{{
     {.declaration = {.name = "flyout_grip", .role = PartRole::grip, .composed_from = {}, .states = flyout_grip_states},
      .member = &DockSite::Parts::flyout_grip},
 }};
-constexpr std::array<PartDeclaration, 11> site_parts = part_declarations(site_part_fields);
-constexpr std::array<AnatomyState, 5> site_states{
+constexpr stx::Array<PartDeclaration, 11> site_parts = part_declarations(site_part_fields);
+constexpr stx::Array<AnatomyState, 5> site_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
-constexpr std::array<PartField<DockSite::SeamParts>, 2> seam_part_fields{{
+constexpr stx::Array<PartField<DockSite::SeamParts>, 2> seam_part_fields{{
     {.declaration = {.name = "seam_bar", .role = PartRole::seam, .composed_from = {}, .states = {}},
      .member = &DockSite::SeamParts::seam_bar},
     {.declaration = {.name = "seam_grip", .role = PartRole::grip, .composed_from = {}, .states = {}},
      .member = &DockSite::SeamParts::seam_grip},
 }};
-constexpr std::array<PartDeclaration, 2> seam_parts_declared = part_declarations(seam_part_fields);
-constexpr std::array<StateField<DockSite::SeamStates>, 4> seam_state_fields{{
+constexpr stx::Array<PartDeclaration, 2> seam_parts_declared = part_declarations(seam_part_fields);
+constexpr stx::Array<StateField<DockSite::SeamStates>, 4> seam_state_fields{{
     {AnatomyState::hot, &DockSite::SeamStates::hot},
     {AnatomyState::captured, &DockSite::SeamStates::captured},
     {AnatomyState::focus_visible, &DockSite::SeamStates::focus_visible},
     {AnatomyState::disabled, &DockSite::SeamStates::disabled},
 }};
-constexpr std::array<AnatomyState, 4> seam_states_declared = state_declarations(seam_state_fields);
+constexpr stx::Array<AnatomyState, 4> seam_states_declared = state_declarations(seam_state_fields);
 
 // The caption buttons' own states, and their glyphs'.
-constexpr std::array<AnatomyState, 4> menu_button_states{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 4> menu_button_states{AnatomyState::hot, AnatomyState::pressed,
                                                          AnatomyState::open, AnatomyState::disabled};
-constexpr std::array<AnatomyState, 4> pin_button_states{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 4> pin_button_states{AnatomyState::hot, AnatomyState::pressed,
                                                         AnatomyState::checked, AnatomyState::disabled};
-constexpr std::array<AnatomyState, 3> close_button_states{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 3> close_button_states{AnatomyState::hot, AnatomyState::pressed,
                                                           AnatomyState::disabled};
-constexpr std::array<AnatomyState, 2> pin_glyph_states{AnatomyState::checked, AnatomyState::disabled};
-constexpr std::array<AnatomyState, 1> glyph_states{AnatomyState::disabled};
+constexpr stx::Array<AnatomyState, 2> pin_glyph_states{AnatomyState::checked, AnatomyState::disabled};
+constexpr stx::Array<AnatomyState, 1> glyph_states{AnatomyState::disabled};
 
-constexpr std::array<PartField<DockSite::StackParts>, 12> stack_part_fields{{
+constexpr stx::Array<PartField<DockSite::StackParts>, 12> stack_part_fields{{
     {.declaration = {.name = "stack_area", .role = PartRole::region, .composed_from = "page_view", .states = {}},
      .member = &DockSite::StackParts::stack_area},
     {.declaration = {.name = "caption", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -3598,31 +3777,31 @@ constexpr std::array<PartField<DockSite::StackParts>, 12> stack_part_fields{{
                      .states = glyph_states},
      .member = &DockSite::StackParts::caption_close_glyph},
 }};
-constexpr std::array<PartDeclaration, 12> stack_parts_declared = part_declarations(stack_part_fields);
-constexpr std::array<StateField<DockSite::StackStates>, 2> stack_state_fields{{
+constexpr stx::Array<PartDeclaration, 12> stack_parts_declared = part_declarations(stack_part_fields);
+constexpr stx::Array<StateField<DockSite::StackStates>, 2> stack_state_fields{{
     {AnatomyState::current, &DockSite::StackStates::current},
     {AnatomyState::disabled, &DockSite::StackStates::disabled},
 }};
-constexpr std::array<AnatomyState, 2> stack_states_declared = state_declarations(stack_state_fields);
+constexpr stx::Array<AnatomyState, 2> stack_states_declared = state_declarations(stack_state_fields);
 
 // A drop tile: its plate (lit while selected, disabled where the
 // restrictions refuse, expanding while the cross fades in) and its
 // dock-shape glyph (PartMark::dock_shape with the zone's region).
-constexpr std::array<PartField<DockSite::TileParts>, 2> tile_part_fields{{
+constexpr stx::Array<PartField<DockSite::TileParts>, 2> tile_part_fields{{
     {.declaration = {.name = "tile", .role = PartRole::actuator, .composed_from = {}, .states = {}},
      .member = &DockSite::TileParts::tile},
     {.declaration = {.name = "tile_glyph", .role = PartRole::glyph, .composed_from = {}, .states = {}},
      .member = &DockSite::TileParts::tile_glyph},
 }};
-constexpr std::array<PartDeclaration, 2> tile_parts_declared = part_declarations(tile_part_fields);
-constexpr std::array<StateField<DockSite::TileStates>, 3> tile_state_fields{{
+constexpr stx::Array<PartDeclaration, 2> tile_parts_declared = part_declarations(tile_part_fields);
+constexpr stx::Array<StateField<DockSite::TileStates>, 3> tile_state_fields{{
     {AnatomyState::selected, &DockSite::TileStates::selected},
     {AnatomyState::disabled, &DockSite::TileStates::disabled},
     {AnatomyState::expanding, &DockSite::TileStates::expanding},
 }};
-constexpr std::array<AnatomyState, 3> tile_states_declared = state_declarations(tile_state_fields);
+constexpr stx::Array<AnatomyState, 3> tile_states_declared = state_declarations(tile_state_fields);
 
-constexpr std::array<ItemSystemDeclaration, 3> site_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 3> site_item_systems{{
     {.name = "seam", .parts = seam_parts_declared, .states = seam_states_declared, .custom_states = {}},
     {.name = "stack", .parts = stack_parts_declared, .states = stack_states_declared, .custom_states = {}},
     {.name = "drop_tile", .parts = tile_parts_declared, .states = tile_states_declared, .custom_states = {}},
@@ -3788,9 +3967,13 @@ DockSite::StackParts DockSite::stack_parts(const StackSlot& slot, std::size_t in
 std::size_t DockSite::visible_stack_count() const {
     std::size_t count = 0U;
     for (const StackSlot& slot : stacks_) {
-        if (!slot.collapsed) ++count;
+        if (!slot.collapsed) {
+            ++count;
+        }
     }
-    if (flyout_slot_index() < stacks_.size()) ++count;
+    if (flyout_slot_index() < stacks_.size()) {
+        ++count;
+    }
     return count;
 }
 
@@ -3950,7 +4133,7 @@ std::vector<DockSite::Stack> DockSite::realized_stack_items() const {
 namespace {
 
 // The events DockSite adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> site_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> site_interactions{{
     {.name = "drag_ended", .payload = "DockDragOutcome", .mutable_payload = false},
     {.name = "flyout_changed", .payload = "DockFlyoutChange", .mutable_payload = false},
 }};

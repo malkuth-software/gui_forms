@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/backstage_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -565,7 +566,7 @@ bool BackstageView::on_semantic_child_action(std::string_view id, SemanticAction
 
 namespace {
 
-constexpr std::array<PartField<BackstageView::Parts>, 4> backstage_part_fields{{
+constexpr stx::Array<PartField<BackstageView::Parts>, 4> backstage_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &BackstageView::Parts::region},
     {.declaration = {.name = "column", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -576,7 +577,7 @@ constexpr std::array<PartField<BackstageView::Parts>, 4> backstage_part_fields{{
      .member = &BackstageView::Parts::focus},
 }};
 
-constexpr std::array<PartField<BackstageView::ItemParts>, 4> backstage_item_part_fields{{
+constexpr stx::Array<PartField<BackstageView::ItemParts>, 4> backstage_item_part_fields{{
     {.declaration = {.name = "item_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &BackstageView::ItemParts::item_face},
     {.declaration = {.name = "item_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -587,7 +588,7 @@ constexpr std::array<PartField<BackstageView::ItemParts>, 4> backstage_item_part
      .member = &BackstageView::ItemParts::item_focus},
 }};
 
-constexpr std::array<StateField<BackstageView::ItemStates>, 5> backstage_item_state_fields{{
+constexpr stx::Array<StateField<BackstageView::ItemStates>, 5> backstage_item_state_fields{{
     {.state = AnatomyState::hot, .member = &BackstageView::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &BackstageView::ItemStates::pressed},
     {.state = AnatomyState::selected, .member = &BackstageView::ItemStates::selected},
@@ -595,14 +596,14 @@ constexpr std::array<StateField<BackstageView::ItemStates>, 5> backstage_item_st
     {.state = AnatomyState::focus_visible, .member = &BackstageView::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 4> backstage_parts = part_declarations(backstage_part_fields);
-constexpr std::array<PartDeclaration, 4> backstage_item_parts = part_declarations(backstage_item_part_fields);
-constexpr std::array<AnatomyState, 5> backstage_item_states = state_declarations(backstage_item_state_fields);
-constexpr std::array<AnatomyState, 5> backstage_states{
+constexpr stx::Array<PartDeclaration, 4> backstage_parts = part_declarations(backstage_part_fields);
+constexpr stx::Array<PartDeclaration, 4> backstage_item_parts = part_declarations(backstage_item_part_fields);
+constexpr stx::Array<AnatomyState, 5> backstage_item_states = state_declarations(backstage_item_state_fields);
+constexpr stx::Array<AnatomyState, 5> backstage_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
-constexpr std::array<ItemSystemDeclaration, 1> backstage_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> backstage_item_systems{{
     {.name = "backstage_item", .parts = backstage_item_parts, .states = backstage_item_states, .custom_states = {}},
 }};
 
@@ -615,7 +616,7 @@ constexpr ControlAnatomy backstage_anatomy{
 };
 
 // The events BackstageView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> backstage_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> backstage_interactions{{
     {.name = "topic_changed", .payload = "BackstageTopicChange", .mutable_payload = false},
     {.name = "close_requested", .payload = "", .mutable_payload = false},
 }};

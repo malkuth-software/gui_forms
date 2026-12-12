@@ -3,6 +3,7 @@
 // form (src/core/engine/theme_rules/theme_rules.cpp, CompiledThemeRules):
 // theme data below the engine (intended layer order, 2026-12-05).
 
+#include "../../collections/array.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
@@ -287,7 +288,7 @@ std::string_view rule_diagnostic_name(RuleDiagnosticKind kind) noexcept {
 
 namespace {
 
-constexpr std::array<std::string_view, material_field_count> material_field_names{
+constexpr stx::Array<std::string_view, material_field_count> material_field_names{
     "background_colour",
     "fills",
     "fill_blend_modes",
@@ -408,8 +409,10 @@ ColourPosition material_field_colour_position(MaterialField field) noexcept {
 
 std::string_view material_field_name(MaterialField field) noexcept {
     const std::size_t position = static_cast<std::size_t>(field);
-    if (position >= material_field_names.size()) return {};
-    return material_field_names[position];
+    if (position >= material_field_names.size()) {
+        return {};
+    }
+    return *(material_field_names.begin() + static_cast<std::ptrdiff_t>(position));
 }
 
 namespace {
@@ -917,8 +920,11 @@ void assemble_edges(const SurfaceMaterial& floor,
     const std::array<const stxlib::Optional<MaterialBorder>*, 4> floor_edges{
         single ? &floor.border_edges.top : &floor.border, single ? &floor.border_edges.right : &floor.border,
         single ? &floor.border_edges.bottom : &floor.border, single ? &floor.border_edges.left : &floor.border};
-    std::array<stxlib::Optional<MaterialBorder>, 4> drawn{};
-    for (std::size_t edge_index = 0U; edge_index < drawn.size(); ++edge_index) {
+    stx::Array<stxlib::Optional<MaterialBorder>, 4> drawn{};
+    std::size_t next_drawn_position = 0;
+    for (stxlib::Optional<MaterialBorder>& drawn_item : drawn.mutable_view()) {
+        const std::size_t edge_index = next_drawn_position;
+        ++next_drawn_position;
         const stxlib::Optional<MaterialBorder>& base = *floor_edges[edge_index];
         AssembledEdge edge{};
         edge.drawn = base.present();
@@ -931,23 +937,25 @@ void assemble_edges(const SurfaceMaterial& floor,
                 apply_edge_declaration(*declaration, edge);
             }
         }
-        drawn[edge_index] = drawn_edge(edge);
-        if (drawn[edge_index].absent() || edge.lines == MaterialEdgeLines::single) continue;
-        append_edge_lines(static_cast<MaterialEdge>(edge_index), *drawn[edge_index].value(), edge.lines,
+        drawn_item = drawn_edge(edge);
+        if (drawn_item.absent() || edge.lines == MaterialEdgeLines::single) {
+            continue;
+        }
+        append_edge_lines(static_cast<MaterialEdge>(edge_index), *drawn_item.value(), edge.lines,
                           material.keylines);
-        drawn[edge_index].reset();
+        drawn_item.reset();
     }
-    const bool uniform = drawn[0] == drawn[1] && drawn[0] == drawn[2] && drawn[0] == drawn[3];
+    const bool uniform = drawn.at<0>() == drawn.at<1>() && drawn.at<0>() == drawn.at<2>() && drawn.at<0>() == drawn.at<3>();
     if (uniform) {
-        material.border = drawn[0];
+        material.border = drawn.at<0>();
         material.border_edges = MaterialBorderEdges{};
         return;
     }
     material.border.reset();
-    material.border_edges.top = drawn[0];
-    material.border_edges.right = drawn[1];
-    material.border_edges.bottom = drawn[2];
-    material.border_edges.left = drawn[3];
+    material.border_edges.top = drawn.at<0>();
+    material.border_edges.right = drawn.at<1>();
+    material.border_edges.bottom = drawn.at<2>();
+    material.border_edges.left = drawn.at<3>();
 }
 
 // The box an authored gradient is resolved for when it is checked: a part's
@@ -957,8 +965,8 @@ constexpr Size sample_box{100.0, 100.0};
 // A position the image fills admit: anchors within [0, 1], offsets of at
 // most 4096 logical units (valid_surface_material's bounds).
 bool image_position_admitted(const MaterialImagePosition& position) noexcept {
-    const std::array<BoxLength, 2> axes{position.across, position.down};
-    for (const BoxLength axis : axes) {
+    const stx::Array<BoxLength, 2> axes{position.across, position.down};
+    for (const BoxLength axis : axes.view()) {
         const bool anchored = std::isfinite(axis.fraction) && axis.fraction >= 0.0 && axis.fraction <= 1.0;
         const bool offset = std::isfinite(axis.units) && std::abs(axis.units) <= 4096.0;
         if (!anchored || !offset) {
@@ -1437,12 +1445,22 @@ void walk_material_colours(MaterialDeclaration& declaration, Walker& walk) noexc
     static_assert(noexcept(walk.visit(declaration.colour)), "a color walker's visit is noexcept");
     walk.visit(declaration.colour);
     for (AuthoredGradient& gradient : declaration.gradients) {
-        for (AuthoredGradientStop& stop : gradient.stops) walk.visit(stop.colour);
+        for (AuthoredGradientStop& stop : gradient.stops) {
+            walk.visit(stop.colour);
+        }
     }
-    for (MaterialShadow& shadow : declaration.shadows) walk.visit(shadow.color);
-    for (MaterialGlow& glow : declaration.glows) walk.visit(glow.color);
-    for (MaterialKeyline& keyline : declaration.keylines) walk.visit(keyline.color);
-    if (declaration.drop_shadow.present()) walk.visit((*declaration.drop_shadow.value()).color);
+    for (MaterialShadow& shadow : declaration.shadows) {
+        walk.visit(shadow.color);
+    }
+    for (MaterialGlow& glow : declaration.glows) {
+        walk.visit(glow.color);
+    }
+    for (MaterialKeyline& keyline : declaration.keylines) {
+        walk.visit(keyline.color);
+    }
+    if (declaration.drop_shadow.present()) {
+        walk.visit((*declaration.drop_shadow.value()).color);
+    }
 }
 
 } // namespace

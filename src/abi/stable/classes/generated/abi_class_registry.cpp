@@ -39,7 +39,7 @@
 #include "gui_forms/controls/up_down_base.hpp"
 #include "gui_forms/controls/user_control.hpp"
 
-#include <array>
+#include "../../../../core/collections/array.hpp"
 #include <cstdint>
 #include <span>
 
@@ -463,108 +463,108 @@ gf_status GF_CALL base_node_canvas_on_view_changed(gf_object self, gf_event* eve
 namespace {
 
 using ButtonBaseLayers = ControlHooksLayer<BridgeState<ButtonBase>>;
-constexpr std::array<gf_class_id, 1> button_base_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> button_base_segments{GF_CLASS_CONTROL};
 
 using ButtonLayers = ControlHooksLayer<BridgeState<Button>>;
-constexpr std::array<gf_class_id, 1> button_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> button_segments{GF_CLASS_CONTROL};
 
 using LinkLabelLayers = ControlHooksLayer<BridgeState<LinkLabel>>;
-constexpr std::array<gf_class_id, 1> link_label_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> link_label_segments{GF_CLASS_CONTROL};
 
 using LabelLayers = ControlHooksLayer<BridgeState<Label>>;
-constexpr std::array<gf_class_id, 1> label_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> label_segments{GF_CLASS_CONTROL};
 
 using PictureBoxLayers = PictureBoxHooksLayer<ControlHooksLayer<BridgeState<PictureBox>>>;
-constexpr std::array<gf_class_id, 2> picture_box_segments{GF_CLASS_CONTROL, GF_CLASS_PICTURE_BOX};
+constexpr stx::Array<gf_class_id, 2> picture_box_segments{GF_CLASS_CONTROL, GF_CLASS_PICTURE_BOX};
 
 using ProgressBarLayers = RangeControlHooksLayer<ControlHooksLayer<BridgeState<ProgressBar>>>;
-constexpr std::array<gf_class_id, 2> progress_bar_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
+constexpr stx::Array<gf_class_id, 2> progress_bar_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
 
 using SweepScopeLayers = RangeControlHooksLayer<ControlHooksLayer<BridgeState<SweepScope>>>;
-constexpr std::array<gf_class_id, 2> sweep_scope_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
+constexpr stx::Array<gf_class_id, 2> sweep_scope_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
 
 using ListBoxLayers = ControlHooksLayer<BridgeState<ListBox>>;
-constexpr std::array<gf_class_id, 1> list_box_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> list_box_segments{GF_CLASS_CONTROL};
 
 using CheckBoxLayers = CheckBoxHooksLayer<ControlHooksLayer<BridgeState<CheckBox>>>;
-constexpr std::array<gf_class_id, 2> check_box_segments{GF_CLASS_CONTROL, GF_CLASS_CHECK_BOX};
+constexpr stx::Array<gf_class_id, 2> check_box_segments{GF_CLASS_CONTROL, GF_CLASS_CHECK_BOX};
 
 using RadioButtonLayers = RadioButtonHooksLayer<ControlHooksLayer<BridgeState<RadioButton>>>;
-constexpr std::array<gf_class_id, 2> radio_button_segments{GF_CLASS_CONTROL, GF_CLASS_RADIO_BUTTON};
+constexpr stx::Array<gf_class_id, 2> radio_button_segments{GF_CLASS_CONTROL, GF_CLASS_RADIO_BUTTON};
 
 using RangeControlLayers = RangeControlHooksLayer<ControlHooksLayer<BridgeState<RangeControl>>>;
-constexpr std::array<gf_class_id, 2> range_control_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
+constexpr stx::Array<gf_class_id, 2> range_control_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
 
 using TrackBarLayers = RangeControlHooksLayer<ControlHooksLayer<BridgeState<TrackBar>>>;
-constexpr std::array<gf_class_id, 2> track_bar_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
+constexpr stx::Array<gf_class_id, 2> track_bar_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
 
 using PanelLayers = ControlHooksLayer<BridgeState<Panel>>;
-constexpr std::array<gf_class_id, 1> panel_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> panel_segments{GF_CLASS_CONTROL};
 
 using GroupBoxLayers = ControlHooksLayer<BridgeState<GroupBox>>;
-constexpr std::array<gf_class_id, 1> group_box_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> group_box_segments{GF_CLASS_CONTROL};
 
 using MaterialPanelLayers = ControlHooksLayer<BridgeState<MaterialPanel>>;
-constexpr std::array<gf_class_id, 1> material_panel_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> material_panel_segments{GF_CLASS_CONTROL};
 
 using CardLayers = ControlHooksLayer<BridgeState<Card>>;
-constexpr std::array<gf_class_id, 1> card_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> card_segments{GF_CLASS_CONTROL};
 
 using ContainerControlLayers = ControlHooksLayer<BridgeState<ContainerControl>>;
-constexpr std::array<gf_class_id, 1> container_control_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> container_control_segments{GF_CLASS_CONTROL};
 
 using UserControlLayers = ControlHooksLayer<BridgeState<UserControl>>;
-constexpr std::array<gf_class_id, 1> user_control_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> user_control_segments{GF_CLASS_CONTROL};
 
 using PageStripLayers = ControlHooksLayer<BridgeState<PageStrip>>;
-constexpr std::array<gf_class_id, 1> page_strip_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> page_strip_segments{GF_CLASS_CONTROL};
 
 using PageViewLayers = ControlHooksLayer<BridgeState<PageView>>;
-constexpr std::array<gf_class_id, 1> page_view_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> page_view_segments{GF_CLASS_CONTROL};
 
 using NavigationPaneLayers = ControlHooksLayer<BridgeState<NavigationPane>>;
-constexpr std::array<gf_class_id, 1> navigation_pane_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> navigation_pane_segments{GF_CLASS_CONTROL};
 
 using DockSiteLayers = ControlHooksLayer<BridgeState<DockSite>>;
-constexpr std::array<gf_class_id, 1> dock_site_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> dock_site_segments{GF_CLASS_CONTROL};
 
 using DockNavigatorLayers = ControlHooksLayer<BridgeState<DockNavigator>>;
-constexpr std::array<gf_class_id, 1> dock_navigator_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> dock_navigator_segments{GF_CLASS_CONTROL};
 
 using ScaledPanelLayers = ControlHooksLayer<BridgeState<ScaledPanel>>;
-constexpr std::array<gf_class_id, 1> scaled_panel_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> scaled_panel_segments{GF_CLASS_CONTROL};
 
 using ScrollableControlLayers = ControlHooksLayer<BridgeState<ScrollableControl>>;
-constexpr std::array<gf_class_id, 1> scrollable_control_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> scrollable_control_segments{GF_CLASS_CONTROL};
 
 using ScrollBarLayers = RangeControlHooksLayer<ControlHooksLayer<BridgeState<ScrollBar>>>;
-constexpr std::array<gf_class_id, 2> scroll_bar_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
+constexpr stx::Array<gf_class_id, 2> scroll_bar_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
 
 using ToolStripLayers = ControlHooksLayer<BridgeState<ToolStrip>>;
-constexpr std::array<gf_class_id, 1> tool_strip_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> tool_strip_segments{GF_CLASS_CONTROL};
 
 using GaugeBaseLayers = RangeControlHooksLayer<ControlHooksLayer<BridgeState<GaugeBase>>>;
-constexpr std::array<gf_class_id, 2> gauge_base_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
+constexpr stx::Array<gf_class_id, 2> gauge_base_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
 
 using DialLayers = RangeControlHooksLayer<ControlHooksLayer<BridgeState<Dial>>>;
-constexpr std::array<gf_class_id, 2> dial_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
+constexpr stx::Array<gf_class_id, 2> dial_segments{GF_CLASS_CONTROL, GF_CLASS_RANGE_CONTROL};
 
 using RasterCanvasLayers = ControlHooksLayer<BridgeState<RasterCanvas>>;
-constexpr std::array<gf_class_id, 1> raster_canvas_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> raster_canvas_segments{GF_CLASS_CONTROL};
 
 using TextBoxBaseLayers = ControlHooksLayer<BridgeState<TextBoxBase>>;
-constexpr std::array<gf_class_id, 1> text_box_base_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> text_box_base_segments{GF_CLASS_CONTROL};
 
 using ListControlLayers = ControlHooksLayer<BridgeState<ListControl>>;
-constexpr std::array<gf_class_id, 1> list_control_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> list_control_segments{GF_CLASS_CONTROL};
 
 using UpDownBaseLayers = ControlHooksLayer<BridgeState<UpDownBase>>;
-constexpr std::array<gf_class_id, 1> up_down_base_segments{GF_CLASS_CONTROL};
+constexpr stx::Array<gf_class_id, 1> up_down_base_segments{GF_CLASS_CONTROL};
 
 using NodeCanvasLayers = NodeCanvasHooksLayer<ControlHooksLayer<BridgeState<NodeCanvas>>>;
-constexpr std::array<gf_class_id, 2> node_canvas_segments{GF_CLASS_CONTROL, GF_CLASS_NODE_CANVAS};
+constexpr stx::Array<gf_class_id, 2> node_canvas_segments{GF_CLASS_CONTROL, GF_CLASS_NODE_CANVAS};
 
-constexpr std::array<gf_base_raiser, 44> control_base_raisers{
+constexpr stx::Array<gf_base_raiser, 44> control_base_raisers{
     &base_control_on_auto_size_changed,
     &base_control_on_back_color_changed,
     &base_control_on_causes_validation_changed,
@@ -611,19 +611,19 @@ constexpr std::array<gf_base_raiser, 44> control_base_raisers{
     &base_control_on_gesture,
 };
 
-constexpr std::array<gf_base_raiser, 1> masked_text_box_base_raisers{
+constexpr stx::Array<gf_base_raiser, 1> masked_text_box_base_raisers{
     &base_masked_text_box_on_mask_changed,
 };
 
-constexpr std::array<gf_base_raiser, 1> picture_box_base_raisers{
+constexpr stx::Array<gf_base_raiser, 1> picture_box_base_raisers{
     &base_picture_box_on_size_mode_changed,
 };
 
-constexpr std::array<gf_base_raiser, 1> combo_box_base_raisers{
+constexpr stx::Array<gf_base_raiser, 1> combo_box_base_raisers{
     &base_combo_box_on_drop_down_style_changed,
 };
 
-constexpr std::array<gf_base_raiser, 22> data_grid_view_base_raisers{
+constexpr stx::Array<gf_base_raiser, 22> data_grid_view_base_raisers{
     &base_data_grid_view_on_allow_user_to_delete_rows_changed,
     &base_data_grid_view_on_allow_user_to_order_columns_changed,
     &base_data_grid_view_on_allow_user_to_resize_columns_changed,
@@ -648,30 +648,30 @@ constexpr std::array<gf_base_raiser, 22> data_grid_view_base_raisers{
     &base_data_grid_view_on_rows_default_cell_style_changed,
 };
 
-constexpr std::array<gf_base_raiser, 3> check_box_base_raisers{
+constexpr stx::Array<gf_base_raiser, 3> check_box_base_raisers{
     &base_check_box_on_appearance_changed,
     &base_check_box_on_checked_changed,
     &base_check_box_on_check_state_changed,
 };
 
-constexpr std::array<gf_base_raiser, 1> radio_button_base_raisers{
+constexpr stx::Array<gf_base_raiser, 1> radio_button_base_raisers{
     &base_radio_button_on_checked_changed,
 };
 
-constexpr std::array<gf_base_raiser, 1> range_control_base_raisers{
+constexpr stx::Array<gf_base_raiser, 1> range_control_base_raisers{
     &base_range_control_on_value_changed,
 };
 
-constexpr std::array<gf_base_raiser, 1> numeric_up_down_base_raisers{
+constexpr stx::Array<gf_base_raiser, 1> numeric_up_down_base_raisers{
     &base_numeric_up_down_on_value_changed,
 };
 
-constexpr std::array<gf_base_raiser, 2> date_time_picker_base_raisers{
+constexpr stx::Array<gf_base_raiser, 2> date_time_picker_base_raisers{
     &base_date_time_picker_on_format_changed,
     &base_date_time_picker_on_value_changed,
 };
 
-constexpr std::array<gf_base_raiser, 6> node_canvas_base_raisers{
+constexpr stx::Array<gf_base_raiser, 6> node_canvas_base_raisers{
     &base_node_canvas_on_edit_ended,
     &base_node_canvas_on_graph_edited,
     &base_node_canvas_on_link_connected,
@@ -680,7 +680,7 @@ constexpr std::array<gf_base_raiser, 6> node_canvas_base_raisers{
     &base_node_canvas_on_view_changed,
 };
 
-constexpr std::array<ClassDescription, 34> descriptions{{
+constexpr stx::Array<ClassDescription, 34> descriptions{{
     {GF_CLASS_BUTTON_BASE, "button_base", std::span<const gf_class_id>(button_base_segments),
      &create_bridge<ButtonBaseLayers>},
     {GF_CLASS_BUTTON, "button", std::span<const gf_class_id>(button_segments),

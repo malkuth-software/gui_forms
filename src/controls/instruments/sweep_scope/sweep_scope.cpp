@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/sweep_scope.hpp"
 
 #include "gui_forms/controls/sweep_scope_effects.hpp"
@@ -48,7 +50,7 @@ Color with_alpha(Color color, std::uint8_t alpha) noexcept {
     return result;
 }
 
-constexpr std::array<PartField<SweepScope::Parts>, 6> sweep_scope_part_fields{{
+constexpr stx::Array<PartField<SweepScope::Parts>, 6> sweep_scope_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &SweepScope::Parts::region},
     {.declaration = {.name = "caption", .role = PartRole::caption, .composed_from = {}, .states = {}},
@@ -63,15 +65,15 @@ constexpr std::array<PartField<SweepScope::Parts>, 6> sweep_scope_part_fields{{
      .member = &SweepScope::Parts::activity},
 }};
 
-constexpr std::array<StateField<SweepScope::States>, 4> sweep_scope_state_fields{{
+constexpr stx::Array<StateField<SweepScope::States>, 4> sweep_scope_state_fields{{
     {.state = AnatomyState::normal, .member = &SweepScope::States::normal},
     {.state = AnatomyState::enabled, .member = &SweepScope::States::enabled},
     {.state = AnatomyState::disabled, .member = &SweepScope::States::disabled},
     {.state = AnatomyState::reduced_motion, .member = &SweepScope::States::reduced_motion},
 }};
 
-constexpr std::array<PartDeclaration, 6> sweep_scope_parts = part_declarations(sweep_scope_part_fields);
-constexpr std::array<AnatomyState, 4> sweep_scope_states = state_declarations(sweep_scope_state_fields);
+constexpr stx::Array<PartDeclaration, 6> sweep_scope_parts = part_declarations(sweep_scope_part_fields);
+constexpr stx::Array<AnatomyState, 4> sweep_scope_states = state_declarations(sweep_scope_state_fields);
 
 constexpr ControlAnatomy sweep_scope_anatomy{
     .control_id = "sweep_scope",
@@ -404,7 +406,7 @@ constexpr PropertySpec sweep_scope_sweep_period_spec{
 } // namespace
 
 const std::array<PropertyEntry, SweepScope::sweep_scope_property_count>& SweepScope::sweep_scope_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"caption", &describe_property<sweep_scope_caption_spec>,
          &read_cell_entry<SweepScope, decltype(&SweepScope::caption), &SweepScope::caption>,
          &write_cell_entry<SweepScope, decltype(&SweepScope::caption), &SweepScope::caption>,

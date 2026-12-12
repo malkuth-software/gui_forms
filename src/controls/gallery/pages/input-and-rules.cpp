@@ -271,11 +271,7 @@ void InputAndRulesPage::mount_document(const std::shared_ptr<Surface>& body) {
     // size. The copy of the child list keeps the iteration valid while the
     // root shrinks.
     Control& root = *document_.gallery_input_and_rules_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 // Copy and Paste, a separator, then Zoom, a submenu of three rows.

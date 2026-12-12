@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/checked_combo_box.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
@@ -60,7 +62,7 @@ constexpr double natural_height = 26.0;
 // The list's frame, added to its rows' height.
 constexpr double list_frame = 4.0;
 
-constexpr std::array<PartField<CheckedComboBox::Parts>, 6> checked_combo_part_fields{{
+constexpr stx::Array<PartField<CheckedComboBox::Parts>, 6> checked_combo_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &CheckedComboBox::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -75,9 +77,9 @@ constexpr std::array<PartField<CheckedComboBox::Parts>, 6> checked_combo_part_fi
      .member = &CheckedComboBox::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 6> checked_combo_parts = part_declarations(checked_combo_part_fields);
+constexpr stx::Array<PartDeclaration, 6> checked_combo_parts = part_declarations(checked_combo_part_fields);
 
-constexpr std::array<AnatomyState, 9> checked_combo_states{
+constexpr stx::Array<AnatomyState, 9> checked_combo_states{
     AnatomyState::normal,  AnatomyState::hot,     AnatomyState::enabled,
     AnatomyState::disabled, AnatomyState::focused, AnatomyState::focus_visible,
     AnatomyState::open,    AnatomyState::closed,  AnatomyState::pressed,
@@ -93,7 +95,7 @@ constexpr ControlAnatomy checked_combo_anatomy{
 
 // The events CheckedComboBox adds to those of Control, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 2> checked_combo_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> checked_combo_interactions{{
     {.name = "item_check_changed", .payload = "CheckedComboItemChange", .mutable_payload = false},
     {.name = "drop_down_changed", .payload = "bool", .mutable_payload = false},
 }};
@@ -621,7 +623,7 @@ constexpr PropertySpec checked_combo_box_max_drop_down_items_spec{
 } // namespace
 
 const std::array<PropertyEntry, CheckedComboBox::checked_combo_box_property_count>& CheckedComboBox::checked_combo_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"separator", &describe_property<checked_combo_box_separator_spec>,
          &read_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::separator), &CheckedComboBox::separator>,
          &write_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::separator), &CheckedComboBox::separator>,

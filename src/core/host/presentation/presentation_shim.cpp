@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "presentation_shim.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -349,7 +350,7 @@ std::optional<PresentReport> PresentationShim::present_direct(const PresentFrame
     // for an older one also what the frames since changed; all of it for
     // contents unknown. write_rects_ is rewritten from a copy, since
     // accumulate must not read the array it writes.
-    std::array<PresentRect, maximum_frame_rects> current{};
+    stx::Array<PresentRect, maximum_frame_rects> current{};
     std::copy(write_rects_.begin(), write_rects_.begin() + static_cast<std::ptrdiff_t>(needed_count),
               current.begin());
     const std::span<const PresentRect> current_rects(current.data(), needed_count);

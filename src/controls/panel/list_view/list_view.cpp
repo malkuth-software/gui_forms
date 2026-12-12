@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/list_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -220,11 +222,11 @@ std::shared_ptr<const PropertyEnumDescriptor> list_view_view_enum() {
     return value;
 }
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> list_view_activation_enum_choices{{{"standard", 0}, {"one_click", 1}, {"two_click", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> list_view_activation_enum_choices{{{"standard", 0}, {"one_click", 1}, {"two_click", 2}}};
 constexpr PropertyEnumerationSpec list_view_activation_enum_spec{"list_view_activation", list_view_activation_enum_choices, false};
 constexpr PropertyEnumerationSource list_view_activation_enum = &property_enumeration<list_view_activation_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> list_view_header_style_enum_choices{{{"clickable", 0}, {"nonclickable", 1}, {"none", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> list_view_header_style_enum_choices{{{"clickable", 0}, {"nonclickable", 1}, {"none", 2}}};
 constexpr PropertyEnumerationSpec list_view_header_style_enum_spec{"list_view_header_style", list_view_header_style_enum_choices, false};
 constexpr PropertyEnumerationSource list_view_header_style_enum = &property_enumeration<list_view_header_style_enum_spec>;
 
@@ -436,9 +438,13 @@ void ListView::set_items(std::vector<ListViewItem> items) {
     // An edit in progress is cancelled once the items have changed.
     if (label_edit_index_.present()) {
         cancel_label_edit();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (selection_changed) publish_selection();
+    if (selection_changed) {
+        publish_selection();
+    }
 }
 
 void ListView::reset_after_model_change(std::size_t count) {
@@ -465,9 +471,13 @@ void ListView::reset_after_model_change(std::size_t count) {
     // An edit in progress is cancelled once the items have changed.
     if (label_edit_index_.present()) {
         cancel_label_edit();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (selection_changed) publish_selection();
+    if (selection_changed) {
+        publish_selection();
+    }
 }
 
 void ListView::set_virtual_source(std::shared_ptr<ListViewItemSource> source) {
@@ -825,10 +835,14 @@ void ListView::select_all() {
     if (!multi_select.read()) {
         // One item at most: the focused one, or the first.
         const std::size_t only = focused_index_.value_or(0U);
-        if (select_only(only)) publish_selection();
+        if (select_only(only)) {
+            publish_selection();
+        }
         return;
     }
-    if (selected_count_ == count) return;
+    if (selected_count_ == count) {
+        return;
+    }
     std::fill(selected_.begin(), selected_.end(), static_cast<std::uint8_t>(1U));
     selected_count_ = count;
     publish_selection();
@@ -1151,9 +1165,13 @@ void ListView::sort_items(std::size_t column, ListViewSortOrder order) {
     // An edit in progress is cancelled once the items have changed.
     if (label_edit_index_.present()) {
         cancel_label_edit();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (moved) publish_selection();
+    if (moved) {
+        publish_selection();
+    }
 }
 
 // -- images and font -----------------------------------------------------------
@@ -2562,9 +2580,13 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
             return hit;
         }
         index = line * placed.per_line + position;
-        if (index >= placed.shown_count) return hit;
+        if (index >= placed.shown_count) {
+            return hit;
+        }
     }
-    if (!item_bounds(placed, index).contains(local)) return hit;
+    if (!item_bounds(placed, index).contains(local)) {
+        return hit;
+    }
     hit.index = index;
     hit.zone = HitZone::item;
     if (check_boxes.read()) {
@@ -3462,10 +3484,16 @@ bool ListView::begin_label_edit(std::size_t index) {
     if (label_edit_index_.present()) {
         end_label_edit();
         // The commit's handlers may change or end the view, or begin an edit.
-        if (!is_alive() || !label_edit.read() || index >= item_count()) return false;
-        if (label_edit_index_.present()) return *label_edit_index_.value() == index;
+        if (!is_alive() || !label_edit.read() || index >= item_count()) {
+            return false;
+        }
+        if (label_edit_index_.present()) {
+            return *label_edit_index_.value() == index;
+        }
     }
-    if (index >= layout().shown_count) return false;
+    if (index >= layout().shown_count) {
+        return false;
+    }
     ListViewItem scratch;
     const std::string item_id = item_at(index, scratch).stable_id;
     ListViewLabelEdit request;
@@ -3843,9 +3871,9 @@ bool ListView::on_semantic_child_action(std::string_view id, SemanticAction acti
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
+constexpr stx::Array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
 
-constexpr std::array<PartField<ListView::Parts>, 9> list_view_part_fields{{
+constexpr stx::Array<PartField<ListView::Parts>, 9> list_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -3870,7 +3898,7 @@ constexpr std::array<PartField<ListView::Parts>, 9> list_view_part_fields{{
      .member = &ListView::Parts::label_editor},
 }};
 
-constexpr std::array<PartField<ListView::ItemParts>, 7> list_view_item_part_fields{{
+constexpr stx::Array<PartField<ListView::ItemParts>, 7> list_view_item_part_fields{{
     {.declaration = {.name = "cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::ItemParts::cell},
     {.declaration = {.name = "item_face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -3887,7 +3915,7 @@ constexpr std::array<PartField<ListView::ItemParts>, 7> list_view_item_part_fiel
      .member = &ListView::ItemParts::cell_focus},
 }};
 
-constexpr std::array<StateField<ListView::ItemStates>, 6> list_view_item_state_fields{{
+constexpr stx::Array<StateField<ListView::ItemStates>, 6> list_view_item_state_fields{{
     {.state = AnatomyState::selected, .member = &ListView::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &ListView::ItemStates::hot},
     {.state = AnatomyState::current, .member = &ListView::ItemStates::current},
@@ -3896,19 +3924,19 @@ constexpr std::array<StateField<ListView::ItemStates>, 6> list_view_item_state_f
     {.state = AnatomyState::focus_visible, .member = &ListView::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartField<ListView::SubItemParts>, 2> list_view_sub_item_part_fields{{
+constexpr stx::Array<PartField<ListView::SubItemParts>, 2> list_view_sub_item_part_fields{{
     {.declaration = {.name = "sub_item_cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::SubItemParts::sub_item_cell},
     {.declaration = {.name = "sub_item_text", .role = PartRole::content, .composed_from = {}, .states = {}},
      .member = &ListView::SubItemParts::sub_item_text},
 }};
 
-constexpr std::array<StateField<ListView::SubItemStates>, 2> list_view_sub_item_state_fields{{
+constexpr stx::Array<StateField<ListView::SubItemStates>, 2> list_view_sub_item_state_fields{{
     {.state = AnatomyState::selected, .member = &ListView::SubItemStates::selected},
     {.state = AnatomyState::disabled, .member = &ListView::SubItemStates::disabled},
 }};
 
-constexpr std::array<PartField<ListView::ColumnParts>, 5> list_view_column_part_fields{{
+constexpr stx::Array<PartField<ListView::ColumnParts>, 5> list_view_column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ListView::ColumnParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -3921,18 +3949,18 @@ constexpr std::array<PartField<ListView::ColumnParts>, 5> list_view_column_part_
      .member = &ListView::ColumnParts::column_grip},
 }};
 
-constexpr std::array<StateField<ListView::ColumnStates>, 3> list_view_column_state_fields{{
+constexpr stx::Array<StateField<ListView::ColumnStates>, 3> list_view_column_state_fields{{
     {.state = AnatomyState::hot, .member = &ListView::ColumnStates::hot},
     {.state = AnatomyState::pressed, .member = &ListView::ColumnStates::pressed},
     {.state = AnatomyState::captured, .member = &ListView::ColumnStates::captured},
 }};
 
-constexpr std::array<CustomStateDeclaration, 2> list_view_column_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> list_view_column_custom_states{{
     {.name = "sorted_ascending"},
     {.name = "sorted_descending"},
 }};
 
-constexpr std::array<PartField<ListView::GroupParts>, 3> list_view_group_part_fields{{
+constexpr stx::Array<PartField<ListView::GroupParts>, 3> list_view_group_part_fields{{
     {.declaration = {.name = "group_band", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::GroupParts::group_band},
     {.declaration = {.name = "group_caption", .role = PartRole::caption, .composed_from = {}, .states = {}},
@@ -3941,22 +3969,22 @@ constexpr std::array<PartField<ListView::GroupParts>, 3> list_view_group_part_fi
      .member = &ListView::GroupParts::group_divider},
 }};
 
-constexpr std::array<StateField<ListView::GroupStates>, 1> list_view_group_state_fields{{
+constexpr stx::Array<StateField<ListView::GroupStates>, 1> list_view_group_state_fields{{
     {.state = AnatomyState::disabled, .member = &ListView::GroupStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 9> list_view_parts = part_declarations(list_view_part_fields);
-constexpr std::array<PartDeclaration, 7> list_view_item_parts = part_declarations(list_view_item_part_fields);
-constexpr std::array<AnatomyState, 6> list_view_item_states = state_declarations(list_view_item_state_fields);
-constexpr std::array<PartDeclaration, 2> list_view_sub_item_parts =
+constexpr stx::Array<PartDeclaration, 9> list_view_parts = part_declarations(list_view_part_fields);
+constexpr stx::Array<PartDeclaration, 7> list_view_item_parts = part_declarations(list_view_item_part_fields);
+constexpr stx::Array<AnatomyState, 6> list_view_item_states = state_declarations(list_view_item_state_fields);
+constexpr stx::Array<PartDeclaration, 2> list_view_sub_item_parts =
     part_declarations(list_view_sub_item_part_fields);
-constexpr std::array<AnatomyState, 2> list_view_sub_item_states =
+constexpr stx::Array<AnatomyState, 2> list_view_sub_item_states =
     state_declarations(list_view_sub_item_state_fields);
-constexpr std::array<PartDeclaration, 5> list_view_column_parts = part_declarations(list_view_column_part_fields);
-constexpr std::array<AnatomyState, 3> list_view_column_states = state_declarations(list_view_column_state_fields);
-constexpr std::array<PartDeclaration, 3> list_view_group_parts = part_declarations(list_view_group_part_fields);
-constexpr std::array<AnatomyState, 1> list_view_group_states = state_declarations(list_view_group_state_fields);
-constexpr std::array<AnatomyState, 5> list_view_states{
+constexpr stx::Array<PartDeclaration, 5> list_view_column_parts = part_declarations(list_view_column_part_fields);
+constexpr stx::Array<AnatomyState, 3> list_view_column_states = state_declarations(list_view_column_state_fields);
+constexpr stx::Array<PartDeclaration, 3> list_view_group_parts = part_declarations(list_view_group_part_fields);
+constexpr stx::Array<AnatomyState, 1> list_view_group_states = state_declarations(list_view_group_state_fields);
+constexpr stx::Array<AnatomyState, 5> list_view_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -3966,7 +3994,7 @@ constexpr ItemSystemIndex sub_item_system{1U};
 constexpr ItemSystemIndex column_system{2U};
 constexpr ItemSystemIndex group_system{3U};
 
-constexpr std::array<ItemSystemDeclaration, 4> list_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 4> list_view_item_systems{{
     {.name = "item", .parts = list_view_item_parts, .states = list_view_item_states, .custom_states = {}},
     {.name = "sub_item", .parts = list_view_sub_item_parts, .states = list_view_sub_item_states,
      .custom_states = {}},
@@ -4264,7 +4292,7 @@ std::vector<ListView::Group> ListView::realized_groups() const {
 namespace {
 
 // The events ListView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 9> list_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 9> list_view_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "selection_changed", .payload = "ListViewSelectionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "ListViewItemActivation", .mutable_payload = false},
@@ -4461,7 +4489,7 @@ ListViewHeaderStyle PropertyValueTraits<ListViewHeaderStyle>::from_binding(const
 }
 
 const std::array<PropertyEntry, ListView::list_view_property_count>& ListView::list_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 11U> own{{
+    static constexpr stx::Array<PropertyEntry, 11U> own{{
         {"view", &describe_property<list_view_view_spec>,
          &read_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,
          &write_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,

@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/empty_state.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -27,7 +29,7 @@ constexpr double image_side = 48.0;
 constexpr double gap = 12.0;
 constexpr double line_gap = 4.0;
 
-constexpr std::array<PartField<EmptyState::Parts>, 5> empty_state_part_fields{{
+constexpr stx::Array<PartField<EmptyState::Parts>, 5> empty_state_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &EmptyState::Parts::region},
     {.declaration = {.name = "icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -40,9 +42,9 @@ constexpr std::array<PartField<EmptyState::Parts>, 5> empty_state_part_fields{{
      .member = &EmptyState::Parts::content},
 }};
 
-constexpr std::array<PartDeclaration, 5> empty_state_parts = part_declarations(empty_state_part_fields);
+constexpr stx::Array<PartDeclaration, 5> empty_state_parts = part_declarations(empty_state_part_fields);
 
-constexpr std::array<AnatomyState, 3> empty_state_states{
+constexpr stx::Array<AnatomyState, 3> empty_state_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -353,7 +355,7 @@ constexpr PropertySpec empty_state_description_spec{
 } // namespace
 
 const std::array<PropertyEntry, EmptyState::empty_state_property_count>& EmptyState::empty_state_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"image", &describe_property<empty_state_image_spec>,
          &read_cell_entry<EmptyState, decltype(&EmptyState::image), &EmptyState::image>,
          &write_cell_entry<EmptyState, decltype(&EmptyState::image), &EmptyState::image>,

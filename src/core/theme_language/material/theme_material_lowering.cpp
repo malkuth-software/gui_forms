@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "theme_material_lowering.hpp"
 
 #include "../source_text/theme_source_text.hpp"
@@ -48,7 +50,7 @@ struct NamedMaterialProperty final {
 };
 
 // Sorted by name.
-constexpr std::array<NamedMaterialProperty, 105> material_properties{{
+constexpr stx::Array<NamedMaterialProperty, 105> material_properties{{
     {.name = "background", .property = MaterialProperty::background},
     {.name = "background-blend-mode", .property = MaterialProperty::background_blend_mode},
     {.name = "background-color", .property = MaterialProperty::background_color},
@@ -162,7 +164,7 @@ struct RecipeLonghand final {
     RecipeField field{RecipeField::text};
 };
 
-constexpr std::array<RecipeLonghand, 42> recipe_longhands{{
+constexpr stx::Array<RecipeLonghand, 42> recipe_longhands{{
     {.property = MaterialProperty::height, .field = RecipeField::block_size},
     {.property = MaterialProperty::min_width, .field = RecipeField::minimum_inline_size},
     {.property = MaterialProperty::padding_inline, .field = RecipeField::padding_inline},
@@ -211,12 +213,12 @@ constexpr std::array<RecipeLonghand, 42> recipe_longhands{{
 // Sorted.
 // The non-separable modes and the plus- modes are left out; the separable
 // ones are admitted (capability review, owner 2026-11-16).
-constexpr std::array<std::string_view, 6> blend_modes_not_admitted{
+constexpr stx::Array<std::string_view, 6> blend_modes_not_admitted{
     "color", "hue", "luminosity", "plus-darker", "plus-lighter", "saturation",
 };
 
 // The CSS names of MaterialBlendMode, in its order.
-constexpr std::array<std::string_view, 12> material_blend_names{
+constexpr stx::Array<std::string_view, 12> material_blend_names{
     "normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion",
 };
 static_assert(std::is_sorted(blend_modes_not_admitted.begin(), blend_modes_not_admitted.end()),
@@ -231,7 +233,7 @@ struct NamedGradient final {
     bool reflecting{};
 };
 
-constexpr std::array<NamedGradient, 9> gradient_functions{{
+constexpr stx::Array<NamedGradient, 9> gradient_functions{{
     {.name = "linear-gradient", .kind = MaterialFillKind::linear_gradient, .repeating = false},
     {.name = "radial-gradient", .kind = MaterialFillKind::radial_gradient, .repeating = false},
     {.name = "conic-gradient", .kind = MaterialFillKind::conic_gradient, .repeating = false},
@@ -256,7 +258,7 @@ struct NamedPattern final {
     HatchStyle hatch_style{HatchStyle::horizontal};
 };
 
-constexpr std::array<NamedPattern, 13> pattern_names{{
+constexpr stx::Array<NamedPattern, 13> pattern_names{{
     {.name = "checker", .pattern = ProceduralPattern::checker, .tile = 2.0},
     {.name = "felt", .pattern = ProceduralPattern::felt, .tile = 64.0},
     {.name = "wood-grain", .pattern = ProceduralPattern::wood_grain, .tile = 64.0},
@@ -287,7 +289,7 @@ struct NamedFinish final {
     GlintPreset glint{GlintPreset::sand_blast};
 };
 
-constexpr std::array<NamedFinish, 15> finish_names{{
+constexpr stx::Array<NamedFinish, 15> finish_names{{
     {.name = "dusty-matte", .kind = FinishKind::dusty_matte},
     {.name = "orange-peel", .kind = FinishKind::orange_peel},
     {.name = "hammertone", .kind = FinishKind::hammertone},
@@ -370,19 +372,23 @@ enum class SvgPathProblem : std::uint8_t {
     clip.points.clear();
     const stxlib::View<char> view(text.data(), text.size());
     const stxlib::path_data::Result measured = stxlib::path_data::measure(view);
-    if (!measured.succeeded() || measured.verb_count == 0U) return SvgPathProblem::syntax;
-    if (measured.point_count > MaterialClipPath::maximum_points) return SvgPathProblem::too_large;
-    std::vector<stxlib::path_data::Verb> verbs(measured.verb_count);
-    std::vector<stxlib::path_data::Point> points(measured.point_count);
-    const stxlib::MutableView<stxlib::path_data::Verb> verb_view(verbs.data(), verbs.size());
-    const stxlib::MutableView<stxlib::path_data::Point> point_view(points.data(), points.size());
+    if (!measured.succeeded() || measured.verb_count == 0U) {
+        return SvgPathProblem::syntax;
+    }
+    if (measured.point_count > MaterialClipPath::maximum_points) {
+        return SvgPathProblem::too_large;
+    }
+    stx::Vector<stxlib::path_data::Verb> verbs(measured.verb_count);
+    stx::Vector<stxlib::path_data::Point> points(measured.point_count);
+    const stxlib::MutableView<stxlib::path_data::Verb> verb_view(verbs.mutable_view().peek(), verbs.size());
+    const stxlib::MutableView<stxlib::path_data::Point> point_view(points.mutable_view().peek(), points.size());
     const stxlib::path_data::Result read = stxlib::path_data::read(view, verb_view, point_view);
     if (!read.succeeded()) {
         return SvgPathProblem::syntax;
     }
     const bool boxed = box_width > 0.0 && box_height > 0.0;
     clip.verbs.reserve(verbs.size());
-    for (const stxlib::path_data::Verb verb : verbs) {
+    for (const stxlib::path_data::Verb verb : verbs.view()) {
         MaterialClipVerb written = MaterialClipVerb::close;
         switch (verb) {
         case stxlib::path_data::Verb::move: written = MaterialClipVerb::move; break;
@@ -395,7 +401,7 @@ enum class SvgPathProblem : std::uint8_t {
         clip.verbs.push_back(written);
     }
     clip.points.reserve(points.size());
-    for (const stxlib::path_data::Point& point : points) {
+    for (const stxlib::path_data::Point& point : points.view()) {
         MaterialClipPoint written{};
         if (boxed) {
             written.x_fraction = point.x / box_width;
@@ -434,7 +440,7 @@ struct CanvasTextureKind final {
     HatchStyle hatch_style{HatchStyle::horizontal};
 };
 
-constexpr std::array<CanvasTextureKind, 13> canvas_texture_kinds{{
+constexpr stx::Array<CanvasTextureKind, 13> canvas_texture_kinds{{
     {.name = "felt", .pattern = ProceduralPattern::felt},
     {.name = "wood-grain", .pattern = ProceduralPattern::wood_grain},
     {.name = "paper-fibre", .pattern = ProceduralPattern::paper_fibre},
@@ -458,8 +464,10 @@ constexpr std::string_view procedural_function_name = "procedural";
 constexpr double maximum_texture_seed = 4294967295.0;
 
 [[nodiscard]] const NamedGradient* gradient_function(std::string_view name) noexcept {
-    for (const NamedGradient& gradient : gradient_functions) {
-        if (equals_ascii_folded(name, gradient.name)) return &gradient;
+    for (const NamedGradient& gradient : gradient_functions.view()) {
+        if (equals_ascii_folded(name, gradient.name)) {
+            return &gradient;
+        }
     }
     return nullptr;
 }
@@ -487,7 +495,7 @@ struct NamedFilter final {
     FilterFunction function{FilterFunction::blur};
 };
 
-constexpr std::array<NamedFilter, 13> filter_functions{{
+constexpr stx::Array<NamedFilter, 13> filter_functions{{
     {.name = "blur", .function = FilterFunction::blur},
     {.name = "brightness", .function = FilterFunction::brightness},
     {.name = "contrast", .function = FilterFunction::contrast},
@@ -504,8 +512,10 @@ constexpr std::array<NamedFilter, 13> filter_functions{{
 }};
 
 [[nodiscard]] const NamedFilter* filter_function(std::string_view name) noexcept {
-    for (const NamedFilter& filter : filter_functions) {
-        if (equals_ascii_folded(name, filter.name)) return &filter;
+    for (const NamedFilter& filter : filter_functions.view()) {
+        if (equals_ascii_folded(name, filter.name)) {
+            return &filter;
+        }
     }
     return nullptr;
 }
@@ -1217,10 +1227,16 @@ bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGra
             const char* const expected = gradient.circle ? "one length for a circle" : "two radii for an ellipse";
             return fail(DiagnosticCode::value_syntax, value_.components[lengths[0]].token, expected);
         }
-        if (!read_length(lengths[0], !gradient.circle, false, gradient.radius_x)) return false;
-        if (length_count == 2U && !read_length(lengths[1], true, false, gradient.radius_y)) return false;
+        if (!read_length(lengths[0], !gradient.circle, false, gradient.radius_x)) {
+            return false;
+        }
+        if (length_count == 2U && !read_length(lengths[1], true, false, gradient.radius_y)) {
+            return false;
+        }
     }
-    if (index >= range.end) return true;
+    if (index >= range.end) {
+        return true;
+    }
     std::size_t focus = index;
     if (keyword(index, "at")) {
         focus = next(index);
@@ -1228,9 +1244,13 @@ bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGra
             focus = next(focus);
         }
         const ComponentRange position{next(index), focus};
-        if (!read_position(position, gradient.centre_x, gradient.centre_y)) return false;
+        if (!read_position(position, gradient.centre_x, gradient.centre_y)) {
+            return false;
+        }
     }
-    if (focus >= range.end) return true;
+    if (focus >= range.end) {
+        return true;
+    }
     const ComponentRange focus_position{next(focus), range.end};
     if (focus_position.first >= focus_position.end) {
         return fail(DiagnosticCode::value_syntax, value_.components[focus].token, "a position");
@@ -1387,8 +1407,10 @@ bool MaterialReader::read_pattern(std::size_t index, MaterialFillLayer& layer) {
         }
     }
     const NamedPattern* named = nullptr;
-    for (const NamedPattern& candidate : pattern_names) {
-        if (keyword(arguments[0].first, candidate.name)) named = &candidate;
+    for (const NamedPattern& candidate : pattern_names.view()) {
+        if (keyword(arguments[0].first, candidate.name)) {
+            named = &candidate;
+        }
     }
     if (named == nullptr) {
         return fail(DiagnosticCode::value_wrong_kind, value_.components[arguments[0].first].token,
@@ -1443,8 +1465,10 @@ bool MaterialReader::read_finish(std::size_t index, MaterialFillLayer& layer) {
         }
     }
     const NamedFinish* named = nullptr;
-    for (const NamedFinish& candidate : finish_names) {
-        if (keyword(arguments[0].first, candidate.name)) named = &candidate;
+    for (const NamedFinish& candidate : finish_names.view()) {
+        if (keyword(arguments[0].first, candidate.name)) {
+            named = &candidate;
+        }
     }
     if (named == nullptr) {
         return fail(DiagnosticCode::value_wrong_kind, value_.components[arguments[0].first].token,
@@ -1596,9 +1620,11 @@ bool MaterialReader::push_fills(std::span<const WrittenLayer> written) {
 // values, its percentages within [0, 100%] of the room the box leaves
 // around the image and its lengths at most 4096 px.
 bool MaterialReader::read_image_position(ComponentRange range, MaterialImagePosition& position) {
-    if (!read_position(range, position.across, position.down)) return false;
-    const std::array<BoxLength, 2> axes{position.across, position.down};
-    for (const BoxLength axis : axes) {
+    if (!read_position(range, position.across, position.down)) {
+        return false;
+    }
+    const stx::Array<BoxLength, 2> axes{position.across, position.down};
+    for (const BoxLength axis : axes.view()) {
         const bool anchored = axis.fraction >= 0.0 && axis.fraction <= 1.0;
         const bool offset = axis.units >= -4096.0 && axis.units <= 4096.0;
         if (!anchored || !offset) {
@@ -1772,10 +1798,12 @@ bool MaterialReader::lower_repeats(MaterialField field, std::size_t maximum_laye
 // -- borders, radii and shadows --------------------------------------------------
 
 bool MaterialReader::style_word(std::size_t index) const noexcept {
-    constexpr std::array<std::string_view, 10> styles{"none",   "hidden", "solid", "dashed", "dotted",
+    constexpr stx::Array<std::string_view, 10> styles{"none",   "hidden", "solid", "dashed", "dotted",
                                                       "double", "groove", "ridge", "inset",  "outset"};
-    for (const std::string_view style : styles) {
-        if (keyword(index, style)) return true;
+    for (const std::string_view style : styles.view()) {
+        if (keyword(index, style)) {
+            return true;
+        }
     }
     return false;
 }
@@ -2470,10 +2498,16 @@ bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& 
         }
         coloured = true;
         lengths_done = length_count > 0U;
-        if (!read_colour(index, shadow.color)) return false;
+        if (!read_colour(index, shadow.color)) {
+            return false;
+        }
     }
-    if (length_count < 2U) return fail(DiagnosticCode::value_syntax, written.token, "two or three lengths");
-    if (!coloured) shadow.color = current_colour();
+    if (length_count < 2U) {
+        return fail(DiagnosticCode::value_syntax, written.token, "two or three lengths");
+    }
+    if (!coloured) {
+        shadow.color = current_colour();
+    }
     shadow.offset = Point{lengths[0], lengths[1]};
     shadow.blur_radius = lengths[2];
     return true;
@@ -2880,8 +2914,13 @@ bool MaterialReader::lower_overlay_image() {
     if (index < whole.end) {
         const ValueComponent& mode = value_.components[index];
         std::optional<MaterialBlendMode> named{};
-        for (std::size_t named_position = 0U; named_position < material_blend_names.size(); ++named_position) {
-            if (!keyword(index, material_blend_names[named_position])) continue;
+        std::size_t next_material_blend_names_position = 0;
+        for (const std::string_view& material_blend_names_item : material_blend_names.view()) {
+            const std::size_t named_position = next_material_blend_names_position;
+            ++next_material_blend_names_position;
+            if (!keyword(index, material_blend_names_item)) {
+                continue;
+            }
             named = static_cast<MaterialBlendMode>(static_cast<std::uint8_t>(named_position));
         }
         if (named) {
@@ -3030,8 +3069,8 @@ bool MaterialReader::read_polygon(std::size_t function, MaterialClipPath& clip) 
         }
         const std::size_t across_index = part.first;
         const std::size_t down_index = next(part.first);
-        const std::array<std::size_t, 2> indices{across_index, down_index};
-        for (const std::size_t index : indices) {
+        const stx::Array<std::size_t, 2> indices{across_index, down_index};
+        for (const std::size_t index : indices.view()) {
             const ValueComponent& component = value_.components[index];
             if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::em) {
                 return fail(DiagnosticCode::value_form_not_admitted, component.token, "an em length in a clip path");
@@ -3079,11 +3118,16 @@ bool MaterialReader::read_svg_path(std::size_t function, MaterialClipPath& clip)
         const std::size_t height_index = width_index < box.end ? next(width_index) : box.end;
         const bool shaped = count(box) == 3U && value_.components[box.first].kind == ValueComponentKind::keyword &&
                             keyword(box.first, "box");
-        if (!shaped) return fail(DiagnosticCode::value_syntax, written.token, "box <width> <height>");
-        const std::array<std::size_t, 2> sides{width_index, height_index};
+        if (!shaped) {
+            return fail(DiagnosticCode::value_syntax, written.token, "box <width> <height>");
+        }
+        const stx::Array<std::size_t, 2> sides{width_index, height_index};
         std::array<double, 2> sizes{};
-        for (std::size_t side = 0U; side < sides.size(); ++side) {
-            const ValueComponent& component = value_.components[sides[side]];
+        std::size_t next_sides_position = 0;
+        for (const std::size_t& sides_item : sides.view()) {
+            const std::size_t side = next_sides_position;
+            ++next_sides_position;
+            const ValueComponent& component = value_.components[sides_item];
             const bool plain = component.kind == ValueComponentKind::number &&
                                (component.unit == ValueUnit::none || component.unit == ValueUnit::px);
             if (!plain || !std::isfinite(component.number) || component.number <= 0.0 ||
@@ -3609,8 +3653,13 @@ bool MaterialReader::lower_blend_modes() {
         }
         const ValueComponent& component = value_.components[mode.first];
         std::optional<MaterialBlendMode> named{};
-        for (std::size_t position = 0U; position < material_blend_names.size(); ++position) {
-            if (!keyword(mode.first, material_blend_names[position])) continue;
+        std::size_t next_material_blend_names_position_position = 0;
+        for (const std::string_view& material_blend_names_item : material_blend_names.view()) {
+            const std::size_t position = next_material_blend_names_position_position;
+            ++next_material_blend_names_position_position;
+            if (!keyword(mode.first, material_blend_names_item)) {
+                continue;
+            }
             named = static_cast<MaterialBlendMode>(static_cast<std::uint8_t>(position));
         }
         if (named) {
@@ -4439,8 +4488,10 @@ bool MaterialReader::read_procedural(std::size_t index, CanvasTextureLayer& laye
         }
     }
     const CanvasTextureKind* named = nullptr;
-    for (const CanvasTextureKind& candidate : canvas_texture_kinds) {
-        if (keyword(arguments[0].first, candidate.name)) named = &candidate;
+    for (const CanvasTextureKind& candidate : canvas_texture_kinds.view()) {
+        if (keyword(arguments[0].first, candidate.name)) {
+            named = &candidate;
+        }
     }
     if (named == nullptr) {
         return fail(DiagnosticCode::value_wrong_kind, value_.components[arguments[0].first].token,
@@ -4507,9 +4558,13 @@ bool MaterialReader::lower_part_shape(RecipeField length_field, RecipeField colo
             return fail(DiagnosticCode::value_syntax, component.token, "one color");
         }
         coloured = true;
-        if (!read_colour(index, colour.colour)) return false;
+        if (!read_colour(index, colour.colour)) {
+            return false;
+        }
     }
-    if (!sized) return fail(DiagnosticCode::value_syntax, after_first_token(), "a length");
+    if (!sized) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "a length");
+    }
     if (colour_required && !coloured) {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "a length and a color");
     }
@@ -4628,9 +4683,13 @@ bool MaterialReader::lower_font_family() {
         }
         bool listed = false;
         for (std::size_t index = 0U; index < available_count; ++index) {
-            if (available[index] == family) listed = true;
+            if (available[index] == family) {
+                listed = true;
+            }
         }
-        if (listed) continue;
+        if (listed) {
+            continue;
+        }
         available[available_count] = family;
         available_count = available_count + 1U;
     }
@@ -4819,10 +4878,16 @@ bool MaterialReader::lower_text_shadow() {
         }
         coloured = true;
         lengths_done = length_count > 0U;
-        if (!read_colour(index, declaration.colour)) return false;
+        if (!read_colour(index, declaration.colour)) {
+            return false;
+        }
     }
-    if (length_count < 2U) return fail(DiagnosticCode::value_syntax, start_, "two or three lengths");
-    if (!coloured) declaration.colour = current_colour();
+    if (length_count < 2U) {
+        return fail(DiagnosticCode::value_syntax, start_, "two or three lengths");
+    }
+    if (!coloured) {
+        declaration.colour = current_colour();
+    }
     declaration.shadowed = true;
     declaration.shadow_offset = Point{lengths[0], lengths[1]};
     declaration.shadow_blur = lengths[2];
@@ -5011,8 +5076,10 @@ void MaterialReader::lower(MaterialProperty property) {
 } // namespace
 
 std::optional<MaterialProperty> material_property(std::string_view name) noexcept {
-    for (const NamedMaterialProperty& named : material_properties) {
-        if (named.name == name) return named.property;
+    for (const NamedMaterialProperty& named : material_properties.view()) {
+        if (named.name == name) {
+            return named.property;
+        }
     }
     return std::nullopt;
 }
@@ -5020,8 +5087,10 @@ std::optional<MaterialProperty> material_property(std::string_view name) noexcep
 // Compares without folding into a string (the list is short and lower
 // case), so the test allocates nothing (STXC A5).
 bool css_blend_mode_not_admitted(std::string_view name) noexcept {
-    for (const std::string_view listed : blend_modes_not_admitted) {
-        if (listed.size() != name.size()) continue;
+    for (const std::string_view listed : blend_modes_not_admitted.view()) {
+        if (listed.size() != name.size()) {
+            continue;
+        }
         bool same = true;
         for (std::size_t index = 0U; index < name.size() && same; ++index) {
             char character = name[index];
@@ -5282,8 +5351,10 @@ RecipePropertyFields recipe_property_fields(MaterialProperty property) noexcept 
         result.count = 1U;
         return result;
     }
-    for (const RecipeLonghand& longhand : recipe_longhands) {
-        if (longhand.property != property) continue;
+    for (const RecipeLonghand& longhand : recipe_longhands.view()) {
+        if (longhand.property != property) {
+            continue;
+        }
         result.fields[0] = longhand.field;
         result.count = 1U;
     }
@@ -5431,9 +5502,13 @@ bool FilterRuleReader::colour_matrix() {
             matrix.values[written] = number;
             written = written + 1U;
         }
-        if (written != matrix.values.size()) return fail(DiagnosticCode::value_syntax, start_, "20 numbers");
+        if (written != matrix.values.size()) {
+            return fail(DiagnosticCode::value_syntax, start_, "20 numbers");
+        }
     }
-    if (!valid_colour_matrix(matrix)) return fail(DiagnosticCode::value_out_of_range, start_, "a color matrix");
+    if (!valid_colour_matrix(matrix)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a color matrix");
+    }
     filter_.stages.matrix = filter_.stages.matrix.then(matrix);
     return true;
 }
@@ -5487,15 +5562,20 @@ bool FilterRuleReader::component_transfer() {
     const std::vector<ValueComponent>& components = value_.components;
     std::array<MaterialTransferFunction, 4> functions{};
     std::array<bool, 4> named{};
-    constexpr std::array<std::string_view, 4> channel_names{"red", "green", "blue", "alpha"};
+    constexpr stx::Array<std::string_view, 4> channel_names{"red", "green", "blue", "alpha"};
     std::size_t index = 0U;
     while (index < components.size()) {
         const ValueComponent& channel = components[index];
         std::size_t position = channel_names.size();
-        for (std::size_t candidate = 0U; candidate < channel_names.size(); ++candidate) {
+        std::size_t next_channel_names_position = 0;
+        for (const std::string_view& channel_names_item : channel_names.view()) {
+            const std::size_t candidate = next_channel_names_position;
+            ++next_channel_names_position;
             const bool matches =
-                channel.kind == ValueComponentKind::keyword && equals_ascii_folded(channel.text, channel_names[candidate]);
-            if (matches) position = candidate;
+                channel.kind == ValueComponentKind::keyword && equals_ascii_folded(channel.text, channel_names_item);
+            if (matches) {
+                position = candidate;
+            }
         }
         if (position == channel_names.size()) {
             return fail(DiagnosticCode::value_wrong_kind, channel.token, "red, green, blue or alpha");

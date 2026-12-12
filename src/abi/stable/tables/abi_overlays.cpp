@@ -366,6 +366,16 @@ struct AnchoredRevoked final {
     }
 };
 
+// Until the close subscription is installed, revocation is visible only
+// through the token. A subscription made after close would never run.
+Window& opening_window(const AnchoredSession& session) {
+    Window* const window = session.window.get();
+    if (window == nullptr || !session.token.connected()) {
+        throw std::logic_error("the anchored overlay closed while opening");
+    }
+    return *window;
+}
+
 gf_status open_anchored_overlay(gf_object anchor, gf_object content, const gf_anchored_overlay_options* options) {
     if (options == nullptr || (*options).struct_size < anchored_options_size_1_1 ||
         ((*options).flags & ~known_anchored_flags) != 0U || !std::isfinite((*options).width) ||
@@ -443,27 +453,28 @@ gf_status open_anchored_overlay(gf_object anchor, gf_object content, const gf_an
         // pattern, A-gf-abi-03-F3).
         held.window = (*window).window_ref();
         held.token = (*window).open_overlay(anchor_control, held.layer);
-        Window* const opened_in = held.window.get();
-        if (opened_in == nullptr) {
-            throw std::logic_error("the anchor's window closed while the overlay opened");
-        }
         if (measures) {
+            static_cast<void>(opening_window(held));
             // Held: the session holds the content and the layer; the window
             // is read again through held.window after.
             const Size measured = gui_forms::detail::call_out_held_to(&Control::measure, *content_control, client);
+            static_cast<void>(opening_window(held));
             AnchoredOverlayPlacement attached = placement;
             attached.preferred_size = {requested.width == 0.0 ? measured.width : requested.width,
                                        requested.height == 0.0 ? measured.height : requested.height};
             (*held.layer).placement = attached;
         }
         if ((flags & GF_ANCHORED_OVERLAY_TAKE_FOCUS) != 0U) {
-            held.scope = (*opened_in).begin_focus_scope(held.layer, content_control);
+            held.scope = opening_window(held).begin_focus_scope(held.layer, content_control);
         }
+        static_cast<void>(opening_window(held));
         held.dismiss = (*held.layer).dismiss_requested().subscribe(AnchoredDismissRequested{session});
         if (Event<>* closed = held.token.closed_event()) {
             held.revoked = (*closed).subscribe(AnchoredRevoked{session});
         }
-        anchored_overlays().insert_or_assign(content, session);
+        if (!anchored_overlays().emplace(content, session).second) {
+            throw std::logic_error("the content was opened by a callback");
+        }
     } catch (...) {
         // Nothing stays open, and the caller keeps its callback.
         if (held.events) {
@@ -478,8 +489,10 @@ gf_status open_anchored_overlay(gf_object anchor, gf_object content, const gf_an
         held.dismiss.disconnect();
         held.revoked.disconnect();
         held.token.disconnect();
-        if (held.layer) (*held.layer).clear_content();
-        anchored_overlays().erase(content);
+        if (held.layer) {
+            (*held.layer).clear_content();
+        }
+        // Publication is the last step. A reentrant open may own the key.
         throw;
     }
     return GF_STATUS_OK;

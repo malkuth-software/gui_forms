@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/text_block.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -384,16 +386,16 @@ SemanticDescriptor TextBlock::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<TextBlock::Parts>, 2> text_block_part_fields{{
+constexpr stx::Array<PartField<TextBlock::Parts>, 2> text_block_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TextBlock::Parts::region},
     {.declaration = {.name = "text", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &TextBlock::Parts::text},
 }};
 
-constexpr std::array<PartDeclaration, 2> text_block_parts = part_declarations(text_block_part_fields);
+constexpr stx::Array<PartDeclaration, 2> text_block_parts = part_declarations(text_block_part_fields);
 
-constexpr std::array<AnatomyState, 5> text_block_states{
+constexpr stx::Array<AnatomyState, 5> text_block_states{
     AnatomyState::normal,
     AnatomyState::enabled,
     AnatomyState::disabled,
@@ -410,7 +412,7 @@ constexpr ControlAnatomy text_block_anatomy{
 };
 
 // The events TextBlock adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> text_block_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> text_block_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
 }};
 
@@ -517,7 +519,7 @@ TextAlignment PropertyValueTraits<TextAlignment>::from_binding(const BindingValu
 }
 
 const std::array<PropertyEntry, TextBlock::text_block_property_count>& TextBlock::text_block_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> overrides{{
+    static constexpr stx::Array<PropertyEntry, 1U> overrides{{
         {"fore_color", &describe_property<text_block_fore_color_spec>,
          &read_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_value), &TextBlock::fore_color_property_value>,
          &write_member_entry<TextBlock, decltype(&TextBlock::write_fore_color_property), &TextBlock::write_fore_color_property>,
@@ -526,7 +528,7 @@ const std::array<PropertyEntry, TextBlock::text_block_property_count>& TextBlock
          &origin_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_origin), &TextBlock::fore_color_property_origin>,
          nullptr},
     }};
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"text", &describe_property<text_block_text_spec>,
          &read_cell_entry<TextBlock, decltype(&TextBlock::text), &TextBlock::text>,
          &write_cell_entry<TextBlock, decltype(&TextBlock::text), &TextBlock::text>,

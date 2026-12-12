@@ -1,3 +1,5 @@
+#include "../../collections/bounded.hpp"
+#include "../../collections/array.hpp"
 // A form document's editor (stage FD, phase FD4; XML since cp34; binding
 // elements since 2026-11-21). Each edit is a few splices of the text,
 // worked out from where the XML reader found each element and attribute,
@@ -224,16 +226,17 @@ struct DocumentElement final {
     elements.reserve(document.element_count());
     // The position of the open element at each walk depth (1 for the root),
     // reserved to the reader's bound.
-    std::vector<std::uint32_t> open{};
-    open.reserve(static_cast<std::size_t>(form_xml_maximum_depth) + 1U);
+    stx::Bounded<std::uint32_t, form_xml_maximum_depth + 1U> open{};
     stxlib::xml::Walk walk(document, document.root());
     for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
          step = walk.next()) {
         if (step.event == stxlib::xml::WalkEvent::end_element) {
-            open.pop_back();
+            open.take_last();
             continue;
         }
-        if (step.event != stxlib::xml::WalkEvent::start_element) continue;
+        if (step.event != stxlib::xml::WalkEvent::start_element) {
+            continue;
+        }
         DocumentElement element{};
         element.name = std::string(detail::xml_name(document, step.node));
         const std::size_t attribute_count = document.attribute_count(step.node);
@@ -258,8 +261,10 @@ struct DocumentElement final {
         element.location.end_offset = where.end_offset;
         element.location.empty_element_tag = where.empty_element_tag;
         element.index = static_cast<std::uint32_t>(elements.size());
-        if (!open.empty()) element.parent = open.back();
-        open.push_back(element.index);
+        if (!open.empty()) {
+            element.parent = open.last();
+        }
+        open.append_or_throw(element.index);
         elements.push_back(std::move(element));
     }
     return elements;
@@ -585,10 +590,16 @@ void remove_attributes(const TextLayout& layout, std::uint32_t element, const st
     const std::vector<std::uint32_t> children = layout.children(object, false);
     std::optional<std::uint32_t> last_bind{};
     for (const std::uint32_t child : children) {
-        if (layout.element(child).name == form_bind_type_name) last_bind = child;
+        if (layout.element(child).name == form_bind_type_name) {
+            last_bind = child;
+        }
     }
-    if (last_bind) return insert_after(layout, *last_bind, item);
-    if (!children.empty()) return insert_before(layout, children.front(), item);
+    if (last_bind) {
+        return insert_after(layout, *last_bind, item);
+    }
+    if (!children.empty()) {
+        return insert_before(layout, children.front(), item);
+    }
     return insert_first(layout, object, item);
 }
 
@@ -601,8 +612,8 @@ struct BindAttributeText final {
 
 // The attributes set_form_binding writes, in the order a new element
 // writes them after `property`.
-[[nodiscard]] std::array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText& binding) noexcept {
-    const std::array<BindAttributeText, 4> texts{{
+[[nodiscard]] stx::Array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText& binding) noexcept {
+    const stx::Array<BindAttributeText, 4> texts{{
         {form_bind_source_attribute, binding.to},
         {form_bind_field_attribute, binding.field},
         {form_bind_mode_attribute, binding.mode},
@@ -610,15 +621,17 @@ struct BindAttributeText final {
     }};
     return texts;
 }
-std::array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText&& binding) = delete;
+stx::Array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText&& binding) = delete;
 
 // A new `bind` element of `property` writing `binding`.
 [[nodiscard]] std::string bind_element_text(std::string_view property, const FormBindingText& binding) {
     std::string item = "<" + std::string(form_bind_type_name) + " " + std::string(form_bind_property_attribute) +
                        "=\"" + attribute_text(property, '"') + "\"";
-    const std::array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
-    for (const BindAttributeText& text : texts) {
-        if (text.value.empty()) continue;
+    const stx::Array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
+    for (const BindAttributeText& text : texts.view()) {
+        if (text.value.empty()) {
+            continue;
+        }
         item += " " + std::string(text.name) + "=\"" + attribute_text(text.value, '"') + "\"";
     }
     item += "/>";
@@ -636,8 +649,8 @@ void rewrite_bind(const FormDocument& document, const TextLayout& layout, std::u
     Splice appended{};
     appended.begin = attribute_end(where.attributes.back());
     appended.end = appended.begin;
-    const std::array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
-    for (const BindAttributeText& text : texts) {
+    const stx::Array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
+    for (const BindAttributeText& text : texts.view()) {
         const std::optional<std::uint32_t> found = layout.find_attribute(bind, text.name);
         if (!found) {
             if (text.value.empty()) {

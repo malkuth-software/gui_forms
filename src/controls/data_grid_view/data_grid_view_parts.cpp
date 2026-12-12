@@ -1,6 +1,8 @@
 // DataGridView layout, part geometry, painting and anatomy. Every part has
 // one geometry function, used both by on_paint and by the published anatomy.
 
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/data_grid_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "data_grid_view_cells_control.hpp"
@@ -2399,17 +2401,24 @@ void DataGridView::on_paint(Painter& painter, Rect) {
         // pass under the frozen ones: scrolling rows and columns, frozen
         // columns, frozen rows, and both frozen. Without frozen columns or
         // rows only the first has cells and it is the whole data area.
-        const std::array<PaneRange, 4> panes{{
+        const stx::Array<PaneRange, 4> panes{{
             {rows.first, rows.end, displays.first, displays.end, false, false},
             {rows.first, rows.end, 0U, displays.frozen_end, false, true},
             {0U, rows.frozen_end, displays.first, displays.end, true, false},
             {0U, rows.frozen_end, 0U, displays.frozen_end, true, true},
         }};
         bool unchanged = true;
-        for (std::size_t pane_index = 0U; pane_index < panes.size(); ++pane_index) {
-            const PaneRange& pane = panes[pane_index];
-            if (!unchanged) break;
-            if (pane.row_begin >= pane.row_end || pane.display_begin >= pane.display_end) continue;
+        std::size_t next_panes_position = 0;
+        for (const PaneRange& panes_item : panes.view()) {
+            const std::size_t pane_index = next_panes_position;
+            ++next_panes_position;
+            const PaneRange& pane = panes_item;
+            if (!unchanged) {
+                break;
+            }
+            if (pane.row_begin >= pane.row_end || pane.display_begin >= pane.display_end) {
+                continue;
+            }
             painter.save();
             const Rect pane_clip = row_pane(pane.rows_frozen, column_pane(pane.columns_frozen, layout.data, layout), layout);
             painter.clip_rect(pane_clip);
@@ -2509,7 +2518,7 @@ void DataGridView::on_paint(Painter& painter, Rect) {
 
 namespace {
 
-constexpr std::array<PartField<DataGridView::Parts>, 12> grid_part_fields{{
+constexpr stx::Array<PartField<DataGridView::Parts>, 12> grid_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DataGridView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -2536,7 +2545,7 @@ constexpr std::array<PartField<DataGridView::Parts>, 12> grid_part_fields{{
      .member = &DataGridView::Parts::column_drop_indicator},
 }};
 
-constexpr std::array<StateField<DataGridView::States>, 6> grid_state_fields{{
+constexpr stx::Array<StateField<DataGridView::States>, 6> grid_state_fields{{
     {.state = AnatomyState::normal, .member = &DataGridView::States::normal},
     {.state = AnatomyState::enabled, .member = &DataGridView::States::enabled},
     {.state = AnatomyState::disabled, .member = &DataGridView::States::disabled},
@@ -2545,7 +2554,7 @@ constexpr std::array<StateField<DataGridView::States>, 6> grid_state_fields{{
     {.state = AnatomyState::read_only, .member = &DataGridView::States::read_only},
 }};
 
-constexpr std::array<PartField<DataGridView::RowParts>, 6> row_part_fields{{
+constexpr stx::Array<PartField<DataGridView::RowParts>, 6> row_part_fields{{
     {.declaration = {.name = "row_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &DataGridView::RowParts::row_header},
     {.declaration = {.name = "row_header_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -2560,7 +2569,7 @@ constexpr std::array<PartField<DataGridView::RowParts>, 6> row_part_fields{{
      .member = &DataGridView::RowParts::row_grip},
 }};
 
-constexpr std::array<StateField<DataGridView::RowStates>, 5> row_state_fields{{
+constexpr stx::Array<StateField<DataGridView::RowStates>, 5> row_state_fields{{
     {.state = AnatomyState::selected, .member = &DataGridView::RowStates::selected},
     {.state = AnatomyState::current, .member = &DataGridView::RowStates::current},
     {.state = AnatomyState::read_only, .member = &DataGridView::RowStates::read_only},
@@ -2568,7 +2577,7 @@ constexpr std::array<StateField<DataGridView::RowStates>, 5> row_state_fields{{
     {.state = AnatomyState::captured, .member = &DataGridView::RowStates::captured},
 }};
 
-constexpr std::array<PartField<DataGridView::CellParts>, 16> cell_part_fields{{
+constexpr stx::Array<PartField<DataGridView::CellParts>, 16> cell_part_fields{{
     {.declaration = {.name = "cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DataGridView::CellParts::cell},
     {.declaration = {.name = "cell_selection", .role = PartRole::selection, .composed_from = {}, .states = {}},
@@ -2603,7 +2612,7 @@ constexpr std::array<PartField<DataGridView::CellParts>, 16> cell_part_fields{{
      .member = &DataGridView::CellParts::cell_error},
 }};
 
-constexpr std::array<StateField<DataGridView::CellStates>, 9> cell_state_fields{{
+constexpr stx::Array<StateField<DataGridView::CellStates>, 9> cell_state_fields{{
     {.state = AnatomyState::selected, .member = &DataGridView::CellStates::selected},
     {.state = AnatomyState::current, .member = &DataGridView::CellStates::current},
     {.state = AnatomyState::read_only, .member = &DataGridView::CellStates::read_only},
@@ -2615,7 +2624,7 @@ constexpr std::array<StateField<DataGridView::CellStates>, 9> cell_state_fields{
     {.state = AnatomyState::focus_visible, .member = &DataGridView::CellStates::focus_visible},
 }};
 
-constexpr std::array<PartField<DataGridView::ColumnParts>, 5> column_part_fields{{
+constexpr stx::Array<PartField<DataGridView::ColumnParts>, 5> column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &DataGridView::ColumnParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -2628,7 +2637,7 @@ constexpr std::array<PartField<DataGridView::ColumnParts>, 5> column_part_fields
      .member = &DataGridView::ColumnParts::column_grip},
 }};
 
-constexpr std::array<StateField<DataGridView::ColumnStates>, 3> column_state_fields{{
+constexpr stx::Array<StateField<DataGridView::ColumnStates>, 3> column_state_fields{{
     {.state = AnatomyState::hot, .member = &DataGridView::ColumnStates::hot},
     {.state = AnatomyState::pressed, .member = &DataGridView::ColumnStates::pressed},
     {.state = AnatomyState::captured, .member = &DataGridView::ColumnStates::captured},
@@ -2636,29 +2645,29 @@ constexpr std::array<StateField<DataGridView::ColumnStates>, 3> column_state_fie
 
 // "visited" has no counterpart in the design language's state set, so a
 // link cell declares it as the grid's own, as LinkLabel does.
-constexpr std::array<CustomStateDeclaration, 1> cell_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> cell_custom_states{{
     {.name = "visited"},
 }};
 
-constexpr std::array<CustomStateDeclaration, 2> column_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> column_custom_states{{
     {.name = "sorted_ascending"},
     {.name = "sorted_descending"},
 }};
 
-constexpr std::array<PartDeclaration, 12> grid_parts_declared = part_declarations(grid_part_fields);
-constexpr std::array<AnatomyState, 6> grid_states_declared = state_declarations(grid_state_fields);
-constexpr std::array<PartDeclaration, 6> row_parts_declared = part_declarations(row_part_fields);
-constexpr std::array<AnatomyState, 5> row_states_declared = state_declarations(row_state_fields);
-constexpr std::array<PartDeclaration, 16> cell_parts_declared = part_declarations(cell_part_fields);
-constexpr std::array<AnatomyState, 9> cell_states_declared = state_declarations(cell_state_fields);
-constexpr std::array<PartDeclaration, 5> column_parts_declared = part_declarations(column_part_fields);
-constexpr std::array<AnatomyState, 3> column_states_declared = state_declarations(column_state_fields);
+constexpr stx::Array<PartDeclaration, 12> grid_parts_declared = part_declarations(grid_part_fields);
+constexpr stx::Array<AnatomyState, 6> grid_states_declared = state_declarations(grid_state_fields);
+constexpr stx::Array<PartDeclaration, 6> row_parts_declared = part_declarations(row_part_fields);
+constexpr stx::Array<AnatomyState, 5> row_states_declared = state_declarations(row_state_fields);
+constexpr stx::Array<PartDeclaration, 16> cell_parts_declared = part_declarations(cell_part_fields);
+constexpr stx::Array<AnatomyState, 9> cell_states_declared = state_declarations(cell_state_fields);
+constexpr stx::Array<PartDeclaration, 5> column_parts_declared = part_declarations(column_part_fields);
+constexpr stx::Array<AnatomyState, 3> column_states_declared = state_declarations(column_state_fields);
 
 constexpr ItemSystemIndex row_system{0U};
 constexpr ItemSystemIndex cell_system{1U};
 constexpr ItemSystemIndex column_system{2U};
 
-constexpr std::array<ItemSystemDeclaration, 3> grid_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 3> grid_item_systems{{
     {.name = "row", .parts = row_parts_declared, .states = row_states_declared, .custom_states = {}},
     {.name = "cell", .parts = cell_parts_declared, .states = cell_states_declared,
      .custom_states = cell_custom_states},
@@ -2863,7 +2872,7 @@ std::vector<DataGridView::Column> DataGridView::realized_columns() const {
 namespace {
 
 // The events DataGridView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 53> data_grid_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 53> data_grid_view_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "selection_changed", .payload = "", .mutable_payload = false},
     {.name = "current_cell_changed", .payload = "stxlib::Optional<DataGridViewCellAddress>", .mutable_payload = false},

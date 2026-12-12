@@ -135,9 +135,13 @@ void SpatialIndex::build(std::span<const SpatialEntry> entries, const SpatialInd
         columns = std::floor((right - left) / cell) + 1.0;
         rows = std::floor((bottom - top) / cell) + 1.0;
         fits = columns * rows <= static_cast<double>(options.maximum_cells);
-        if (!fits) cell *= 2.0;
+        if (!fits) {
+            cell *= 2.0;
+        }
     }
-    if (!fits || !std::isfinite(cell)) throw std::length_error("SpatialIndex grid does not fit its cap");
+    if (!fits || !std::isfinite(cell)) {
+        throw std::length_error("SpatialIndex grid does not fit its cap");
+    }
 
     // A dry run of the placement against the new grid sizes the cell lists
     // before anything changes, so a refusal leaves the index as it was.

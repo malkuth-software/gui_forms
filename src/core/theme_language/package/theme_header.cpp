@@ -62,9 +62,13 @@ ThemeHeaderOutcome read_theme_header(const ThemeSource& source, const ThemeToken
     // anywhere else).
     std::size_t at = 0U;
     for (std::size_t index = 1U; index < nodes.size() && at == 0U; index = nodes[index].subtree_end.value) {
-        if (nodes[index].kind == SyntaxNodeKind::theme_header) at = index;
+        if (nodes[index].kind == SyntaxNodeKind::theme_header) {
+            at = index;
+        }
     }
-    if (at == 0U) return ThemeHeaderOutcome::read;
+    if (at == 0U) {
+        return ThemeHeaderOutcome::read;
+    }
     header.present = true;
     SourcePositionCursor cursor(lines, source.text);
     const std::vector<Token>& all = tokens.tokens;

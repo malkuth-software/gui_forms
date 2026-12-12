@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/callout.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
@@ -41,9 +43,9 @@ constexpr double beak_width = 16.0;
 constexpr double target_gap = 2.0;
 constexpr double title_size_increase = 1.0;
 
-constexpr std::array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<Callout::Parts>, 5> callout_part_fields{{
+constexpr stx::Array<PartField<Callout::Parts>, 5> callout_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Callout::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -56,9 +58,9 @@ constexpr std::array<PartField<Callout::Parts>, 5> callout_part_fields{{
      .member = &Callout::Parts::actuator},
 }};
 
-constexpr std::array<PartDeclaration, 5> callout_parts = part_declarations(callout_part_fields);
+constexpr stx::Array<PartDeclaration, 5> callout_parts = part_declarations(callout_part_fields);
 
-constexpr std::array<AnatomyState, 3> callout_states{
+constexpr stx::Array<AnatomyState, 3> callout_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -765,7 +767,7 @@ constexpr PropertySpec callout_prefers_above_spec{
 } // namespace
 
 const std::array<PropertyEntry, Callout::callout_property_count>& Callout::callout_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"title", &describe_property<callout_title_spec>,
          &read_cell_entry<Callout, decltype(&Callout::title), &Callout::title>,
          &write_cell_entry<Callout, decltype(&Callout::title), &Callout::title>,
@@ -824,7 +826,7 @@ void Callout::written(const decltype(prefers_above)&) {
 namespace {
 
 // The events Callout adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> callout_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> callout_interactions{{
     {.name = "closed", .payload = "CalloutCloseReason", .mutable_payload = false},
     {.name = "action_clicked", .payload = "", .mutable_payload = false},
 }};

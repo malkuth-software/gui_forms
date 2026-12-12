@@ -102,6 +102,10 @@ void perform_forced_first_paint_on_main(void* context) {
 }
 
 - (void)collectDamage {
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::lifecycle];
+}
+
+- (void)collectDamageForTurn:(gui_forms::detail::FrameTurn)turn {
     std::optional<MacCpuScope> cpuScope{};
     if (_cpuAttribution.enabled) {
         cpuScope.emplace(_cpuAttribution, 2U);
@@ -113,17 +117,23 @@ void perform_forced_first_paint_on_main(void* context) {
     if (!_model) {
         return;
     }
-    const gui_forms::FrameTime pollTime = std::chrono::steady_clock::now();
-    // The first-frame show's deadline rides on this view's wake
-    // (armWakeTimer). Past it, one complete frame is forced; that paint and
-    // the show are posted, never performed here.
-    if (_firstShow.waiting()) {
-        const gui_forms::FirstFrameShowStep firstShowStep = _firstShow.poll(pollTime);
-        if (firstShowStep.force_paint) [self postForcedFirstPaint];
-    }
-    const gui_forms::FramePollResult pollResult = (*_model).poll_frame_schedule(pollTime);
-    if (_causalTrace && (*_causalTrace).enabled) {
-        (*_causalTrace).record_poll(pollTime, pollResult.deadlines_fired, pollResult.next_wake);
+    const bool poll = gui_forms::detail::advances_frame_schedule(turn, _wakeSource != nil);
+    if (poll) {
+        const gui_forms::FrameTime pollTime = std::chrono::steady_clock::now();
+        // The first-frame show's deadline rides on this view's wake
+        // (armWakeTimer). Past it, one complete frame is forced; that paint and
+        // the show are posted, never performed here.
+        if (_firstShow.waiting()) {
+            const gui_forms::FirstFrameShowStep firstShowStep = _firstShow.poll(pollTime);
+            if (firstShowStep.force_paint) {
+                [self postForcedFirstPaint];
+            }
+        }
+        const gui_forms::FramePollResult pollResult = (*_model).poll_frame_schedule(pollTime);
+        if (_causalTrace && (*_causalTrace).enabled) {
+            (*_causalTrace).record_poll(pollTime, pollResult.deadlines_fired, pollResult.ui_timer_ticks,
+                                        pollResult.next_wake);
+        }
     }
     const std::uint64_t semanticGeneration = (*_model).semantic_generation();
     const gui_forms::Control::Ptr focusedControl = (*_model).focused_control();
@@ -168,7 +178,9 @@ void perform_forced_first_paint_on_main(void* context) {
             NSMakeRect(rect.x, rect.y, rect.width, rect.height)];
     }
     [self startDisplayLinkIfNeeded];
-    [self armWakeTimer];
+    if (poll) {
+        [self armWakeTimer];
+    }
     // While the first show waits, the window is off screen, where AppKit
     // displays nothing on its own: the damage just requested is drawn and
     // presented now. A present there leaves the show due; it is posted.
@@ -286,7 +298,9 @@ void perform_forced_first_paint_on_main(void* context) {
     // drawn for targetTimestamp). The wake timer stays armed as well; a
     // poll that finds nothing due does nothing.
     [self reportDisplayTiming];
-    if ((*_model).wants_display_frames()) [self collectDamage];
+    if ((*_model).wants_display_frames()) {
+        [self collectDamageForTurn:gui_forms::detail::FrameTurn::schedule];
+    }
     // No live surface: the frames alone keep the link, which pauses on
     // the first tick that finds none wanted.
     if (!(*_model).has_live_surface_presentations()) {
@@ -513,9 +527,15 @@ void perform_forced_first_paint_on_main(void* context) {
     }
     // first-frame-show: the first-frame gate releases this show after the
     // painted frame's commit (noteFramePresentedForFirstShow).
-    if (_firstShowTakesKey == YES) [window makeKeyAndOrderFront:nil];
-    else [window orderFront:nil];
-    if (_firstShowActivates == YES) [NSApp activateIgnoringOtherApps:YES];
+    if (_firstShowTakesKey == YES) {
+        [window makeKeyAndOrderFront:nil];
+    } else {
+        // first-frame-show: the same committed first frame, without taking key.
+        [window orderFront:nil];
+    }
+    if (_firstShowActivates == YES) {
+        [NSApp activateIgnoringOtherApps:YES];
+    }
 }
 
 - (gui_forms::FirstFrameShowSnapshot)firstShowSnapshot {

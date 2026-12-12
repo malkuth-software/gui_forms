@@ -1,3 +1,5 @@
+#include "../../../../core/binding/property_table/local_entries.hpp"
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/table_layout_panel_compat.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -29,11 +31,11 @@ namespace ic = detail::ic::table_layout_panel_compat;
 namespace {
 constexpr std::size_t maximum_layout_tracks = 64U;
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> grow_style_enum_choices{{{"fixed_size", 0}, {"add_rows", 1}, {"add_columns", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> grow_style_enum_choices{{{"fixed_size", 0}, {"add_rows", 1}, {"add_columns", 2}}};
 constexpr PropertyEnumerationSpec grow_style_enum_spec{"table_layout_grow_style", grow_style_enum_choices, false};
 constexpr PropertyEnumerationSource grow_style_enum = &property_enumeration<grow_style_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> cell_border_style_enum_choices{{{"none", 0}, {"single", 1}, {"inset", 2}, {"outset", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> cell_border_style_enum_choices{{{"none", 0}, {"single", 1}, {"inset", 2}, {"outset", 3}}};
 constexpr PropertyEnumerationSpec cell_border_style_enum_spec{"table_cell_border_style", cell_border_style_enum_choices, false};
 constexpr PropertyEnumerationSource cell_border_style_enum = &property_enumeration<cell_border_style_enum_spec>;
 
@@ -57,7 +59,7 @@ std::string style_text(TableLayoutStyle style) {
         text = "auto";
         return text;
     }
-    std::array<char, 32U> buffer{};
+    stx::Array<char, 32U> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), style.size);
     text.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
     return text;
@@ -1112,12 +1114,12 @@ SemanticDescriptor TableLayoutPanelCompat::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<TableLayoutPanelCompat::Parts>, 1> table_layout_panel_compat_extra_fields{{
+constexpr stx::Array<PartField<TableLayoutPanelCompat::Parts>, 1> table_layout_panel_compat_extra_fields{{
     {.declaration = {.name = "cell_grid", .role = PartRole::divider, .composed_from = {}, .states = {}},
      .member = &TableLayoutPanelCompat::Parts::cell_grid},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 1>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 1>
     table_layout_panel_compat_parts = joined_declarations(
         scrollable_detail::parts, part_declarations(table_layout_panel_compat_extra_fields));
 
@@ -1295,7 +1297,7 @@ TableCellBorderStyle PropertyValueTraits<TableCellBorderStyle>::from_binding(con
 }
 
 const std::array<PropertyEntry, TableLayoutPanelCompat::table_layout_panel_compat_property_count>& TableLayoutPanelCompat::table_layout_panel_compat_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 7U> own{{
+    static constexpr stx::Array<PropertyEntry, 7U> own{{
         {"grow_style", &describe_property<table_layout_panel_compat_grow_style_spec>,
          &read_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::grow_style), &TableLayoutPanelCompat::grow_style>,
          &write_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::grow_style), &TableLayoutPanelCompat::grow_style>,

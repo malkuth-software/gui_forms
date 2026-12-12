@@ -1,5 +1,7 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/raster_canvas.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
+#include "../../core/collections/vector.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/window.hpp"
@@ -15,7 +17,6 @@
 #include <limits>
 #include <span>
 #include <stdexcept>
-#include <vector>
 
 namespace gui_forms {
 namespace ic = detail::ic::raster_canvas;
@@ -209,7 +210,7 @@ bool RasterCanvas::publish_full_bitmap() {
     const std::size_t count = static_cast<std::size_t>((width + side - 1) / side) *
                               static_cast<std::size_t>((height + side - 1) / side);
     tiles_.reserve(count);
-    std::vector<std::byte> packed;
+    stx::Vector<std::byte> packed;
     try {
         for (std::int32_t y = 0; y < height; y += side) {
             for (std::int32_t x = 0; x < width; x += side) {
@@ -228,12 +229,18 @@ bool RasterCanvas::publish_full_bitmap() {
                 // A load owns complete, tightly packed rows. The source is a
                 // subrectangle of the document with its larger stride.
                 const std::size_t tight_row = static_cast<std::size_t>(storage.width) * 4U;
-                packed.resize(tight_row * static_cast<std::size_t>(storage.height));
-                for (std::int32_t row = 0; row < storage.height; ++row) {
-                    std::copy_n(pixels.data() + static_cast<std::size_t>(row) * snapshot.row_bytes(),
-                                tight_row, packed.data() + static_cast<std::size_t>(row) * tight_row);
+                packed.resize_or_throw(tight_row * static_cast<std::size_t>(storage.height));
+                {
+                    const stx::Vector<std::byte>::Write packed_bytes = packed.mutable_view();
+                    for (std::int32_t row = 0; row < storage.height; ++row) {
+                        std::copy_n(
+                            pixels.data() + static_cast<std::size_t>(row) * snapshot.row_bytes(), tight_row,
+                            packed_bytes.begin() +
+                                static_cast<std::ptrdiff_t>(static_cast<std::size_t>(row) * tight_row));
+                    }
                 }
-                pixels = packed;
+                const stx::Vector<std::byte>::Read packed_loan = packed.view();
+                pixels = packed_loan.unchecked_span();
                 const std::uint64_t stride = static_cast<std::uint64_t>(storage.width) * 4U;
                 const ImageLoadResult loaded = (*owner).load_bgra32_premultiplied(
                     static_cast<std::uint32_t>(storage.width), static_cast<std::uint32_t>(storage.height),
@@ -519,7 +526,7 @@ void RasterCanvas::on_dispose() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<RasterCanvas::Parts>, 4> raster_canvas_part_fields{{
+constexpr stx::Array<PartField<RasterCanvas::Parts>, 4> raster_canvas_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RasterCanvas::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -530,7 +537,7 @@ constexpr std::array<PartField<RasterCanvas::Parts>, 4> raster_canvas_part_field
      .member = &RasterCanvas::Parts::focus},
 }};
 
-constexpr std::array<StateField<RasterCanvas::States>, 5> raster_canvas_state_fields{{
+constexpr stx::Array<StateField<RasterCanvas::States>, 5> raster_canvas_state_fields{{
     {.state = AnatomyState::normal, .member = &RasterCanvas::States::normal},
     {.state = AnatomyState::enabled, .member = &RasterCanvas::States::enabled},
     {.state = AnatomyState::disabled, .member = &RasterCanvas::States::disabled},
@@ -538,9 +545,9 @@ constexpr std::array<StateField<RasterCanvas::States>, 5> raster_canvas_state_fi
     {.state = AnatomyState::focus_visible, .member = &RasterCanvas::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 4> raster_canvas_parts =
+constexpr stx::Array<PartDeclaration, 4> raster_canvas_parts =
     part_declarations(raster_canvas_part_fields);
-constexpr std::array<AnatomyState, 5> raster_canvas_states =
+constexpr stx::Array<AnatomyState, 5> raster_canvas_states =
     state_declarations(raster_canvas_state_fields);
 
 constexpr ControlAnatomy raster_canvas_anatomy{

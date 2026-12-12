@@ -1,0 +1,19 @@
+:root {
+  color-roles: helm-text from ink-on-paper, helm-edge from ordinary-line, helm-accent from selection-line;
+  helm-text: #0c2535 on #fafdfE;
+  helm-edge: #93abba;
+  helm-accent: #006887;
+}
+panel::part(face) { background: #ffffff; border: none; keylines: none; box-shadow: none; }
+label { color: role(helm-text); }
+button { font-size: 16px; font-weight: 600; color: role(helm-text); }
+button::part(face) {
+  background: #fafdfE; border: 1px solid role(helm-edge); border-radius: 9px;
+  keylines: none; box-shadow: none;
+}
+button::part(face):hover { background: #dfeef3; border-color: role(helm-accent); }
+button.primary { color: #ffffff; }
+button.primary::part(face) { background: #006887; border-color: #006887; }
+button::part(face):active { background: #995000; }
+button:active { color: #ffffff; }
+button:focus-visible { outline: 2px solid role(helm-accent); outline-offset: 2px; }

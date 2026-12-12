@@ -101,11 +101,7 @@ void HelpBookPage::mount_document(const std::shared_ptr<Surface>& body) {
     // into the shell's page body. The copy of the child list keeps the
     // iteration valid while the root shrinks.
     Control& root = *document_.gallery_help_book_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void HelpBookPage::on_external_link(HelpLinkActivation& activation) {

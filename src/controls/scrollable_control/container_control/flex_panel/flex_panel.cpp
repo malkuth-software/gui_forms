@@ -5,13 +5,19 @@
 // publishes the slots. Measurements go through measure_for_layout, so a
 // child whose constraint is unchanged answers from its cache.
 
+#include "../../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/flex_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
+#include "../../../../core/layout/style_reader/panel_gaps.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 #include "../out_of_flow.hpp"
+#include "flex_rules.hpp"
+#include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/types/painter/painter.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
 
@@ -180,6 +186,7 @@ constexpr ControlAnatomy flex_panel_anatomy{
     .states = scrollable_detail::states,
     .custom_states = {},
     .item_systems = {},
+    .style_properties = panel_gap_properties,
 };
 
 // The item_style child property: a child's flex item settings as one CSS
@@ -266,6 +273,10 @@ BindingValue FlexPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
+    style.theme_row_gap = theme_row_gap_;
+    style.theme_column_gap = theme_column_gap_;
+    style.row_rule_width = row_rule_width_;
+    style.column_rule_width = column_rule_width_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -284,9 +295,13 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
+    kept.theme_row_gap = read.theme_row_gap;
+    kept.theme_column_gap = read.theme_column_gap;
+    kept.row_rule_width = read.row_rule_width;
+    kept.column_rule_width = read.column_rule_width;
     layout_style_property::require_admitted(read, kept, name, "");
     const bool admitted = read.flex.direction <= FlexDirection::column_reverse &&
-                          read.flex.wrap <= FlexWrap::wrap_reverse &&
+                          read.flex.wrap <= FlexWrap::balance_reverse &&
                           admitted_content_alignment(read.alignment.justify_content) &&
                           read.alignment.justify_content <= LayoutAlignment::space_evenly &&
                           admitted_content_alignment(read.alignment.align_content) &&
@@ -301,8 +316,22 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     justify_content = read.alignment.justify_content;
     align_content = read.alignment.align_content;
     align_items = read.alignment.align_items;
-    row_gap = read.row_gap;
-    column_gap = read.column_gap;
+    if (!theme_row_gap_ || !read.theme_row_gap) {
+        row_gap = read.row_gap;
+    }
+    if (!theme_column_gap_ || !read.theme_column_gap) {
+        column_gap = read.column_gap;
+    }
+    if (theme_row_gap_ != read.theme_row_gap || theme_column_gap_ != read.theme_column_gap) {
+        theme_row_gap_ = read.theme_row_gap;
+        theme_column_gap_ = read.theme_column_gap;
+        invalidate(invalidation::bounds);
+    }
+    if (row_rule_width_ != read.row_rule_width || column_rule_width_ != read.column_rule_width) {
+        row_rule_width_ = read.row_rule_width;
+        column_rule_width_ = read.column_rule_width;
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
 }
 
 void FlexPanel::set_item_layout(const Control& child, const FlexItemLayout& layout) {
@@ -386,15 +415,17 @@ void FlexPanel::gather_children() {
     }
 }
 
-FlexContainerInput FlexPanel::container_input(const SolveRequest& request) const noexcept {
+FlexContainerInput FlexPanel::container_input(const SolveRequest& request) const {
     FlexContainerInput container{};
     container.direction = flex_direction.read();
     container.wrap = flex_wrap.read();
     container.justify_content = justify_content.read();
     container.align_content = align_content.read();
     container.align_items = align_items.read();
-    container.row_gap = resolve_length_percentage(row_gap.read(), request.height);
-    container.column_gap = resolve_length_percentage(column_gap.read(), request.width);
+    container.row_gap = theme_row_gap_ ? product::part_value(*this, "", "--row-gap").number :
+                                          resolve_length_percentage(row_gap.read(), request.height);
+    container.column_gap = theme_column_gap_ ? product::part_value(*this, "", "--column-gap").number :
+                                          resolve_length_percentage(column_gap.read(), request.width);
     container.width = request.width;
     container.height = request.height;
     const LayoutDirection direction = effective_layout_direction();
@@ -638,7 +669,10 @@ Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspac
         children_.clear();
         // The arranged workspace was cleared by the solver: its IDs go with
         // it, so layout_snapshot() and laid_out_children() stay parallel.
-        if (request.assign) arranged_ids_.clear();
+        if (request.assign) {
+            arranged_ids_.clear();
+            gap_rules_.clear();
+        }
         return {};
     }
     resolve_item_inputs(request);
@@ -651,7 +685,17 @@ Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspac
         return {};
     }
     static_cast<void>(place_flex_items(container, inputs_, crosses_, workspace));
-    if (request.assign) publish_slots(workspace, Size{request.width.extent, request.height.extent});
+    if (request.assign) {
+        if (row_rule_width_.value() > 0.0 || column_rule_width_.value() > 0.0) {
+            flex_rules::arrange(container, workspace, inputs_, row_rule_width_.value(),
+                                column_rule_width_.value(), gap_rules_);
+            invalidate(Dirty::paint);
+        } else if (!gap_rules_.empty()) {
+            gap_rules_.clear();
+            invalidate(Dirty::paint);
+        }
+        publish_slots(workspace, Size{request.width.extent, request.height.extent});
+    }
     const bool horizontal = horizontal_main(flex_direction.read());
     const FlexAvailableExtent& main_space = horizontal ? request.width : request.height;
     const FlexAvailableExtent& cross_space = horizontal ? request.height : request.width;
@@ -665,7 +709,8 @@ double FlexPanel::intrinsic_content_width(bool minimum) {
     gather_children();
     const bool horizontal = horizontal_main(flex_direction.read());
     const FlexAvailableExtent indefinite{};
-    const double gap = resolve_length_percentage(column_gap.read(), indefinite);
+    const double gap = theme_column_gap_ ? product::part_value(*this, "", "--column-gap").number :
+                                           resolve_length_percentage(column_gap.read(), indefinite);
     double sum = 0.0;
     double largest = 0.0;
     std::size_t counted = 0U;
@@ -844,6 +889,29 @@ void FlexPanel::arrange(Rect final_bounds) {
     place_absolute_children(client);
 }
 
+void FlexPanel::on_paint(Painter& painter, Rect local_damage) {
+    ScrollableControl::on_paint(painter, local_damage);
+    if (gap_rules_.empty()) {
+        return;
+    }
+    const ControlVisualContext context = visual_context();
+    const ResolvedControlRecipe resolved = effective_theme().resolve(*this, ControlVisualRole::panel, context);
+    Color ink = resolved.recipe().text;
+    if (!context.high_contrast && !resolved.important_text()) {
+        ink = ambient_fore_color().value_or(ink);
+    }
+    const Insets inset = padding.read();
+    const Point scroll = scroll_position();
+    const Point offset{inset.left + overflow_shift_.x - scroll.x, inset.top + overflow_shift_.y - scroll.y};
+    const Rect viewport = scroll_snapshot().viewport_rectangle;
+    painter.save();
+    painter.clip_rect(viewport);
+    for (const Rect& rule : gap_rules_) {
+        painter.fill_rect({offset.x + rule.x, offset.y + rule.y, rule.width, rule.height}, ink);
+    }
+    painter.restore();
+}
+
 void FlexPanel::place_absolute_children(Size client) {
     if (absolute_children_.empty()) {
         if (registered_dependencies_) {
@@ -913,7 +981,7 @@ constexpr PropertySpec flex_panel_style_spec{
     .name = "style",
     .kind = BindingValueKind::text,
     .category = "Layout",
-    .description = "The flex container's settings as a CSS inline style: flex-direction, flex-wrap, justify-content, align-content, align-items and the gaps.",
+    .description = "CSS inline layout with flex direction, wrapping, alignment, gaps and solid row and column rules.",
     .default_value = PropertyDefault::text(""),
     .effects = invalidation::bounds,
     .bindable = false,
@@ -924,7 +992,7 @@ constexpr PropertySpec flex_panel_style_spec{
 // property_codemod begin FlexPanel (tools/property_families/flex_panel.json; generated, do not edit)
 
 const std::array<PropertyEntry, FlexPanel::flex_panel_property_count>& FlexPanel::flex_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"style", &describe_property<flex_panel_style_spec>,
          &read_member_entry<FlexPanel, decltype(&FlexPanel::style_property), &FlexPanel::style_property>,
          &write_member_entry<FlexPanel, decltype(&FlexPanel::set_style_property), &FlexPanel::set_style_property>,
@@ -955,7 +1023,9 @@ void FlexPanel::written(const decltype(flex_direction)&) {
 
 void FlexPanel::prepare_write(const decltype(flex_wrap)&, FlexWrap& incoming) {
     require_mutable();
-    if (incoming > FlexWrap::wrap_reverse) throw std::invalid_argument("FlexPanel flex wrap is unknown");
+    if (incoming > FlexWrap::balance_reverse) {
+        throw std::invalid_argument("FlexPanel flex wrap is unknown");
+    }
 }
 
 void FlexPanel::written(const decltype(flex_wrap)&) {
@@ -997,7 +1067,13 @@ void FlexPanel::written(const decltype(align_items)&) {
 
 void FlexPanel::prepare_write(const decltype(row_gap)&, LengthPercentage& incoming) {
     require_mutable();
-    if (!admitted_gap(incoming)) throw std::invalid_argument("FlexPanel row gap must be finite and nonnegative");
+    if (!admitted_gap(incoming)) {
+        throw std::invalid_argument("FlexPanel row gap must be finite and nonnegative");
+    }
+    if (theme_row_gap_) {
+        theme_row_gap_ = false;
+        invalidate(invalidation::bounds);
+    }
 }
 
 void FlexPanel::written(const decltype(row_gap)&) {
@@ -1006,7 +1082,13 @@ void FlexPanel::written(const decltype(row_gap)&) {
 
 void FlexPanel::prepare_write(const decltype(column_gap)&, LengthPercentage& incoming) {
     require_mutable();
-    if (!admitted_gap(incoming)) throw std::invalid_argument("FlexPanel column gap must be finite and nonnegative");
+    if (!admitted_gap(incoming)) {
+        throw std::invalid_argument("FlexPanel column gap must be finite and nonnegative");
+    }
+    if (theme_column_gap_) {
+        theme_column_gap_ = false;
+        invalidate(invalidation::bounds);
+    }
 }
 
 void FlexPanel::written(const decltype(column_gap)&) {

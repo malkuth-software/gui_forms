@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "gui_forms/docking/dock_layout/dock_layout.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -338,14 +339,13 @@ void DockLayout::arrange(DockNodeId root, Rect bounds, double seam, std::vector<
     out.clear();
     // Each entry is a node still to lay out, with its rectangle; the list
     // is processed in tree order (a node, then its first subtree).
-    std::vector<DockArrangedNode> pending{};
+    stx::Vector<DockArrangedNode> pending{};
     DockArrangedNode start{};
     start.node = root;
     start.bounds = bounds;
-    pending.push_back(start);
+    pending.append_or_throw(start);
     while (!pending.empty()) {
-        DockArrangedNode current = pending.back();
-        pending.pop_back();
+        DockArrangedNode current = pending.take_last();
         const DockNode* node = find_node(current.node);
         if (node == nullptr) {
             continue;
@@ -356,7 +356,7 @@ void DockLayout::arrange(DockNodeId root, Rect bounds, double seam, std::vector<
                 DockArrangedNode content{};
                 content.node = (*node).first;
                 content.bounds = current.bounds;
-                pending.push_back(content);
+                pending.append_or_throw(content);
             }
             continue;
         }
@@ -392,8 +392,8 @@ void DockLayout::arrange(DockNodeId root, Rect bounds, double seam, std::vector<
             second.bounds.height = sizes.second;
         }
         // Pushed second first so the first subtree is laid out first.
-        pending.push_back(second);
-        pending.push_back(first);
+        pending.append_or_throw(second);
+        pending.append_or_throw(first);
     }
 }
 

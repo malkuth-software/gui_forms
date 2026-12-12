@@ -443,9 +443,13 @@ HostServiceStatus HostWindowing::destroy_window(HostWindowId window) {
     }
     // A closed callback may have opened another window over this one.
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index].owner == window) return reject(HostServiceError::invalid_argument);
+        if (windows_[index].owner == window) {
+            return reject(HostServiceError::invalid_argument);
+        }
     }
-    if (record(window) == nullptr) return reject(HostServiceError::after_shutdown);
+    if (record(window) == nullptr) {
+        return reject(HostServiceError::after_shutdown);
+    }
     status = destroy_window_impl(window);
     if (!status.accepted()) {
         ++snapshot_.rejected_requests;

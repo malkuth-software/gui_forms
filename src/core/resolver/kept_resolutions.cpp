@@ -1,3 +1,4 @@
+#include "../collections/array.hpp"
 #include "kept_resolutions.hpp"
 
 #include "style_place.hpp"
@@ -141,7 +142,7 @@ void note_fresh_resolution(const Control& control, const std::string_view kind, 
     const std::int32_t type_shown = static_cast<std::int32_t>(std::min<std::size_t>(control_type.size(), 96U));
     const std::uint64_t standard = states.standard_bits();
     const std::uint32_t custom = states.custom_bits();
-    std::array<char, 320U> key{};
+    stx::Array<char, 320U> key{};
     const std::int32_t written =
         std::snprintf(key.data(), key.size(), "part=%.*s;type=%.*s;states=%016" PRIx64 ".%04" PRIx32, part_shown,
                       part.data(), type_shown, control_type.data(), standard, custom);

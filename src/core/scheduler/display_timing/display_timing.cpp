@@ -195,10 +195,16 @@ stxlib::Optional<DisplayTiming> DisplayTimingEstimator::take(FrameTime completed
     const FrameInterval period = median();
     std::size_t agreeing = 0U;
     for (std::size_t index = 0U; index < count_; ++index) {
-        if (within_a_tenth(intervals_[index], period)) agreeing = agreeing + 1U;
+        if (within_a_tenth(intervals_[index], period)) {
+            agreeing = agreeing + 1U;
+        }
     }
-    if (agreeing < agreeing_intervals) return result;
-    if (period < minimum_refresh_period || period > maximum_refresh_period) return result;
+    if (agreeing < agreeing_intervals) {
+        return result;
+    }
+    if (period < minimum_refresh_period || period > maximum_refresh_period) {
+        return result;
+    }
     result.set(DisplayTiming::reported(DisplayTimingSource::measured, period, completed));
     return result;
 }

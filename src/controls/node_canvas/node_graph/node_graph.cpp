@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/node_graph.hpp"
 
 #include "node_graph_room.hpp"
@@ -112,9 +113,13 @@ GraphStatus check_spec(const NodeSpec& spec) noexcept {
         return GraphStatus::capacity;
     }
     for (const PortRecord& port : spec.ports) {
-        if (!valid_port(port)) return GraphStatus::invalid_argument;
+        if (!valid_port(port)) {
+            return GraphStatus::invalid_argument;
+        }
     }
-    if (!node_graph_text::valid_key(spec.key)) return GraphStatus::invalid_argument;
+    if (!node_graph_text::valid_key(spec.key)) {
+        return GraphStatus::invalid_argument;
+    }
     if (spec.kind.size() > maximum_graph_text_bytes || spec.title.size() > maximum_graph_text_bytes) {
         return GraphStatus::invalid_argument;
     }
@@ -1073,9 +1078,13 @@ GraphResult NodeGraph::set_property(NodeId node, std::string_view name, std::str
         require_room(properties, 1U, "node_graph.set_property");
         properties.push_back(std::move(kept));
         // An empty placeholder: undo moves the property here.
-        if (records) text_payload_.emplace_back();
+        if (records) {
+            text_payload_.emplace_back();
+        }
     }
-    if (records) commit_record(undo, bytes);
+    if (records) {
+        commit_record(undo, bytes);
+    }
     advance();
     return result;
 }
@@ -1184,7 +1193,7 @@ GraphResult NodeGraph::connect(PortRef from, PortRef to) {
     std::string key{};
     while (true) {
         key.assign("l.");
-        std::array<char, 24> digits{};
+        stx::Array<char, 24> digits{};
         const std::to_chars_result written =
             std::to_chars(digits.data(), digits.data() + digits.size(), next_link_number_);
         key.append(digits.data(), static_cast<std::size_t>(written.ptr - digits.data()));

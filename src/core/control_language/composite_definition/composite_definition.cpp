@@ -4,6 +4,7 @@
 // run time cannot run yet (E999), and the children's document if the form
 // front end refuses it.
 
+#include "../../collections/array.hpp"
 #include "composite_definition.hpp"
 
 #include "../../failure/proven_calls.hpp"
@@ -103,7 +104,7 @@ struct NamedKey final {
     std::uint32_t key;
 };
 
-constexpr std::array<NamedKey, 17> named_keys{{
+constexpr stx::Array<NamedKey, 17> named_keys{{
     {"space", PhysicalKey::space},
     {"enter", PhysicalKey::enter},
     {"escape", PhysicalKey::escape},
@@ -597,9 +598,13 @@ void DefinitionCompiler::compile_parts() {
                 continue;
             }
             const ExpressionNode& argument = made.box.parsed.nodes[made.box.parsed.arguments[node.first_argument].value];
-            if (argument.kind == ExpressionNodeKind::word) made.text_property = property_index(argument.text);
+            if (argument.kind == ExpressionNodeKind::word) {
+                made.text_property = property_index(argument.text);
+            }
         }
-        if (!written.drag) continue;
+        if (!written.drag) {
+            continue;
+        }
         const ControlDrag& drag = model_.drags[*written.drag];
         if (drag.kind != ControlDragKind::value) {
             refuse(drag.source, written.name, "placement and reorder drags are not run yet");
@@ -737,9 +742,13 @@ void DefinitionCompiler::compile_children() {
     std::optional<stxlib::xml::NodeRef> written{};
     for (std::optional<stxlib::xml::NodeRef> element = detail::xml_first_element(document, document.root());
          element.has_value(); element = detail::xml_next_element(document, *element)) {
-        if (detail::xml_name(document, *element) == "children") written = *element;
+        if (detail::xml_name(document, *element) == "children") {
+            written = *element;
+        }
     }
-    if (!written.has_value() || !detail::xml_has_element_children(document, *written)) return;
+    if (!written.has_value() || !detail::xml_has_element_children(document, *written)) {
+        return;
+    }
     // The children's document, written straight from the control document
     // by one Walk (no recursion, no tree): a container of the base type
     // around the children, each with its local ID prefixed, its bindings
@@ -994,11 +1003,13 @@ void DefinitionCompiler::compile_focus_and_semantics() {
 void DefinitionCompiler::build_anatomy() {
     // The states the composite shows: every control's, hot and pressed for
     // its parts, captured for a drag, then the published ones.
-    const std::array<AnatomyState, 8> shown{AnatomyState::normal,  AnatomyState::enabled,   AnatomyState::disabled,
+    const stx::Array<AnatomyState, 8> shown{AnatomyState::normal,  AnatomyState::enabled,   AnatomyState::disabled,
                                             AnatomyState::focused, AnatomyState::focus_visible, AnatomyState::hot,
                                             AnatomyState::pressed, AnatomyState::captured};
-    for (const AnatomyState state : shown) {
-        if (state == AnatomyState::captured && definition_.drags.empty()) continue;
+    for (const AnatomyState state : shown.view()) {
+        if (state == AnatomyState::captured && definition_.drags.empty()) {
+            continue;
+        }
         definition_.anatomy_states.push_back(state);
     }
     for (const CompositeStateDefinition& state : definition_.states) {
@@ -1232,7 +1243,7 @@ std::optional<CompositeKeyGesture> composite_key_gesture(const std::string_view 
         rest = text_slice(rest, plus + 1U);
         plus = rest.find('+');
     }
-    for (const NamedKey& named : named_keys) {
+    for (const NamedKey& named : named_keys.view()) {
         if (named.name == rest) {
             made.key = named.key;
             return made;

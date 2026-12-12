@@ -1,0 +1,103 @@
+#pragma once
+
+#include "array.hpp"
+#include <bit>
+#include <cstdint>
+#include <optional>
+#include <type_traits>
+
+namespace stx {
+
+// Bounded inventory under the caller's lock. One record per lane.
+// The free mask and the logical FIFO partition the lanes. Four bits
+// per entry fit sixteen indices in one word, oldest at the low end.
+// Arbitrary ticket removal shifts only the index bits. The records
+// never move between lanes. No reference escapes a locked operation.
+//
+// The caller supplies unique, non-reused tickets and serializes every
+// method. Moves, comparisons and destruction must not reenter. Claim
+// and publish are one no-fail transition under the same lock, so there
+// is no pending ticket to abandon and no second atomic synchronization.
+template <typename T, std::size_t Count>
+class TicketLanes final {
+    static_assert(Count > 0 && Count <= 16);
+    static_assert(std::is_nothrow_move_constructible_v<T> && std::is_nothrow_destructible_v<T>);
+    using Slot = std::optional<T>;
+    using Ticket = decltype(T::ticket);
+    static_assert(std::is_nothrow_copy_constructible_v<Ticket>);
+    static_assert(noexcept(std::declval<const Ticket&>() == std::declval<const Ticket&>()));
+    static constexpr unsigned all = (1U << Count) - 1U;
+    Array<Slot, Count> slots_{};
+    std::uint64_t order_{};
+    unsigned free_{all};
+
+    [[nodiscard]] std::size_t size() const noexcept {
+        return Count - static_cast<std::size_t>(std::popcount(free_));
+    }
+    [[nodiscard]] unsigned lane(std::size_t position) const noexcept {
+        return static_cast<unsigned>((order_ >> (position * 4U)) & 15U);
+    }
+    [[nodiscard]] std::size_t find(const Ticket& ticket) const noexcept {
+        const std::size_t count = size();
+        for (std::size_t position = 0; position < count; ++position) {
+            const Slot& slot = *(slots_.data() + lane(position));
+            if ((*slot).ticket == ticket) {
+                return position;
+            }
+        }
+        return count;
+    }
+    // position < size <= 16. Shift by four before shifting by the
+    // position, so erasing the last lane never shifts by 64.
+    [[nodiscard]] T remove(std::size_t position) noexcept {
+        const unsigned index = lane(position);
+        Slot& slot = *(slots_.data() + index);
+        T result(std::move(*slot));
+        slot.reset();
+        const std::uint64_t low = (std::uint64_t{1} << (4U * position)) - 1U;
+        order_ = (order_ & low) | ((order_ >> 4U) & ~low);
+        free_ |= 1U << index;
+        return result;
+    }
+
+public:
+    TicketLanes() = default;
+    TicketLanes(const TicketLanes&) = delete;
+    TicketLanes& operator=(const TicketLanes&) = delete;
+    [[nodiscard]] bool empty() const noexcept { return free_ == all; }
+    [[nodiscard]] bool full() const noexcept { return free_ == 0; }
+    [[nodiscard]] bool contains(const Ticket& ticket) const noexcept { return find(ticket) < size(); }
+    [[nodiscard]] std::optional<Ticket> oldest() const noexcept {
+        if (empty()) {
+            return {};
+        }
+        const Slot& slot = *(slots_.data() + lane(0));
+        return (*slot).ticket;
+    }
+    [[nodiscard]] bool push(T&& value) noexcept {
+        if (full()) {
+            return false;
+        }
+        const unsigned index = static_cast<unsigned>(std::countr_zero(free_));
+        Slot& slot = *(slots_.data() + index);
+        slot.emplace(std::move(value));
+        order_ |= static_cast<std::uint64_t>(index) << (size() * 4U);
+        free_ ^= 1U << index;
+        return true;
+    }
+    [[nodiscard]] Slot pop() noexcept {
+        if (empty()) {
+            return {};
+        }
+        return remove(0);
+    }
+    [[nodiscard]] Slot take(const Ticket& ticket) noexcept {
+        const std::size_t position = find(ticket);
+        if (position == size()) {
+            return {};
+        }
+        return remove(position);
+    }
+};
+
+} // namespace stx

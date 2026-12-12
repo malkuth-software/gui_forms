@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/binding/number_format/number_format.hpp"
 #include "gui_forms/types/string/string.hpp"
 #include "../../failure/proven_calls.hpp"
@@ -111,7 +112,7 @@ DecimalDigits digits_from_chars(std::string_view text) {
 
 DecimalDigits digits_from_magnitude(bool negative, std::uint64_t magnitude) {
     // 20 digits hold the largest uint64.
-    std::array<char, 20> buffer{};
+    stx::Array<char, 20> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), magnitude);
     DecimalDigits result{};
     result.negative = negative;
@@ -194,7 +195,7 @@ void append_scientific(std::string& output, const DecimalDigits& value, std::uin
     output.push_back(upper_case ? 'E' : 'e');
     output.push_back(exponent < 0 ? '-' : '+');
     const std::uint32_t magnitude = static_cast<std::uint32_t>(exponent < 0 ? -exponent : exponent);
-    std::array<char, 10> buffer{};
+    stx::Array<char, 10> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), magnitude);
     const std::size_t written_count = static_cast<std::size_t>(written.ptr - buffer.data());
     if (written_count < exponent_digits) {
@@ -358,7 +359,7 @@ void append_formatted_number(std::string& output, double value, const NumberForm
         output.append(value < 0.0 ? "-Infinity" : "Infinity");
         return;
     }
-    std::array<char, chars_capacity> buffer{};
+    stx::Array<char, chars_capacity> buffer{};
     char* const first = buffer.data();
     char* const last = first + chars_capacity;
     const NumberFormatKind kind = format.kind;

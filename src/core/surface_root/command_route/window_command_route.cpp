@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/window.hpp"
 
 #include "gui_forms/commands/command_route/command_route.hpp"
@@ -59,9 +60,9 @@ CommandRouteMatch find_command_handler(const SurfaceRoot& window, std::string_vi
         }
         control = (*control).parent();
     }
-    const std::array<CommandRouteStage, 3> stages{CommandRouteStage::active_panel, CommandRouteStage::active_document,
+    const stx::Array<CommandRouteStage, 3> stages{CommandRouteStage::active_panel, CommandRouteStage::active_document,
                                                   CommandRouteStage::main_window};
-    for (const CommandRouteStage stage : stages) {
+    for (const CommandRouteStage stage : stages.view()) {
         const std::shared_ptr<CommandTarget> named = window.command_target(stage);
         if (!named || !(*named).handles(command_id)) {
             continue;

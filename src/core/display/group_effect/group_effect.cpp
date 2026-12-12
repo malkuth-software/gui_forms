@@ -207,12 +207,22 @@ GroupEffectStatus apply_group_effect(const std::shared_ptr<const PaintGroupEffec
     if (stages.vector_mask) {
         const bool drawn =
             draw_group_mask(stages.vector_mask, image.width, image.height, vector_mask_frame(placement), work.vector_mask);
-        if (!drawn) return GroupEffectStatus::refused;
+        if (!drawn) {
+            return GroupEffectStatus::refused;
+        }
     }
-    if (stages.colour_filter) filter_colours(stages.colour_filter, image);
-    if (half != 0U) blur_image(work.blur, image, half);
-    if (mask) apply_mask(*mask, image, placement);
-    if (stages.vector_mask) apply_weights(work.vector_mask.weights, image);
+    if (stages.colour_filter) {
+        filter_colours(stages.colour_filter, image);
+    }
+    if (half != 0U) {
+        blur_image(work.blur, image, half);
+    }
+    if (mask) {
+        apply_mask(*mask, image, placement);
+    }
+    if (stages.vector_mask) {
+        apply_weights(work.vector_mask.weights, image);
+    }
     return GroupEffectStatus::applied;
 }
 

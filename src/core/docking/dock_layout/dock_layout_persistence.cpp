@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "gui_forms/docking/dock_layout/dock_layout.hpp"
 
 #include "dock_layout_internal.hpp"
@@ -57,7 +59,7 @@ using detail::DockRegion;
 // The shortest form that reads back to the same double; locale-free.
 [[nodiscard]] std::string format_double(double value) {
     const double normalized = value == 0.0 ? 0.0 : value;
-    std::array<char, 64> buffer{};
+    stx::Array<char, 64> buffer{};
     const std::to_chars_result written =
         std::to_chars(buffer.data(), buffer.data() + buffer.size(), normalized);
     const std::string text(buffer.data(), written.ptr);
@@ -1090,7 +1092,10 @@ private:
     bool load_main_site(const stxlib::xml::NodeRef element) {
         const DockUnknownOwner owner = owner_of(DockUnknownOwnerKind::main_site);
         check_attributes(element, {}, owner);
-        std::vector<DockNodeId> roots{};
+        // Keep parsing after a second root so a later malformed node
+        // still reports its own diagnostic before the cardinality check.
+        DockNodeId root{};
+        bool multiple = false;
         std::size_t known = 0U;
         for (std::optional<stxlib::xml::NodeRef> child = first_child(element); child.has_value();
              child = next_sibling(*child)) {
@@ -1116,12 +1121,19 @@ private:
                 continue;
             }
             DockNodeId node{};
-            if (!load_node(*child, node)) return false;
-            if (!(node == DockNodeId{})) roots.push_back(node);
+            if (!load_node(*child, node)) {
+                return false;
+            }
+            if (!(node == DockNodeId{})) {
+                multiple = multiple || !(root == DockNodeId{});
+                root = node;
+            }
             ++known;
         }
-        if (roots.size() != 1U) return structure("the main site does not hold exactly one root");
-        state_.main_root = roots[0];
+        if (multiple || root == DockNodeId{}) {
+            return structure("the main site does not hold exactly one root");
+        }
+        state_.main_root = root;
         return true;
     }
 
@@ -1632,10 +1644,14 @@ DockRestoreResult DockLayout::restore_xml(std::string_view xml, const DockRestor
 
     // 4. Panel identities: an unregistered panel, or one whose registered
     // kind no longer fits its stack, becomes a placeholder.
-    std::vector<DockPanelId> placed{};
+    stx::Vector<DockPanelId> placed{};
     for (const DockNode& node : state.nodes) {
-        if (!detail::is_dock_stack(node.kind)) continue;
-        for (const DockPanelId& panel : node.panels) placed.push_back(panel);
+        if (!detail::is_dock_stack(node.kind)) {
+            continue;
+        }
+        for (const DockPanelId& panel : node.panels) {
+            placed.append_or_throw(panel);
+        }
     }
     for (DockPanelRecord& record : state.panels) {
         const DockPanelDescriptor* descriptor = find_descriptor(record.id);
@@ -1643,7 +1659,7 @@ DockRestoreResult DockLayout::restore_xml(std::string_view xml, const DockRestor
             record.kind = (*descriptor).kind;
         }
     }
-    for (const DockPanelId& panel : placed) {
+    for (const DockPanelId& panel : placed.view()) {
         const DockPanelDescriptor* descriptor = find_descriptor(panel);
         if (descriptor == nullptr) {
             detail::detach_dock_panel(state, panel);

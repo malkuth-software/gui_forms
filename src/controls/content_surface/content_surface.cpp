@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/content_surface.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -51,11 +52,11 @@ constexpr double content_caption_inset = 8.0;
 constexpr FrameInterval content_worker_check_period = std::chrono::milliseconds(100);
 
 // The events ContentSurface adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> content_surface_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> content_surface_interactions{{
     {.name = "status_changed", .payload = "ContentSurfaceStatus", .mutable_payload = false},
 }};
 
-constexpr std::array<PartField<ContentSurface::Parts>, 5> content_surface_part_fields{{
+constexpr stx::Array<PartField<ContentSurface::Parts>, 5> content_surface_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ContentSurface::Parts::region},
     {.declaration = {.name = "content", .role = PartRole::image, .composed_from = {}, .states = {}},
@@ -68,7 +69,7 @@ constexpr std::array<PartField<ContentSurface::Parts>, 5> content_surface_part_f
      .member = &ContentSurface::Parts::focus},
 }};
 
-constexpr std::array<StateField<ContentSurface::States>, 6> content_surface_state_fields{{
+constexpr stx::Array<StateField<ContentSurface::States>, 6> content_surface_state_fields{{
     {.state = AnatomyState::normal, .member = &ContentSurface::States::normal},
     {.state = AnatomyState::enabled, .member = &ContentSurface::States::enabled},
     {.state = AnatomyState::disabled, .member = &ContentSurface::States::disabled},
@@ -77,8 +78,8 @@ constexpr std::array<StateField<ContentSurface::States>, 6> content_surface_stat
     {.state = AnatomyState::interrupted, .member = &ContentSurface::States::interrupted},
 }};
 
-constexpr std::array<PartDeclaration, 5> content_surface_parts = part_declarations(content_surface_part_fields);
-constexpr std::array<AnatomyState, 6> content_surface_states = state_declarations(content_surface_state_fields);
+constexpr stx::Array<PartDeclaration, 5> content_surface_parts = part_declarations(content_surface_part_fields);
+constexpr stx::Array<AnatomyState, 6> content_surface_states = state_declarations(content_surface_state_fields);
 
 constexpr ControlAnatomy content_surface_anatomy{
     .control_id = "content_surface",

@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/anchored_overlay_placement.hpp"
@@ -61,15 +62,16 @@ private:
     }
 
     void build_stage() {
-        const std::array<std::shared_ptr<Button>, 3> anchors{document_.gallery_overlays_anchor_0,
+        const stx::Array<std::shared_ptr<Button>, 3> anchors{{document_.gallery_overlays_anchor_0,
                                                              document_.gallery_overlays_anchor_1,
-                                                             document_.gallery_overlays_anchor_2};
-        for (std::size_t index = 0; index < anchors.size(); ++index) {
-            const std::shared_ptr<Button>& anchor = anchors[index];
+                                                             document_.gallery_overlays_anchor_2}};
+        std::size_t index = 0U;
+        for (const std::shared_ptr<Button>& anchor : anchors.view()) {
             (*anchor).expanded_state = stxlib::Optional<bool>::of(false);
             on((*anchor).clicked(), *this, &AnchoredOverlaysPage::on_anchor_clicked,
                static_cast<std::int32_t>(index));
             anchors_[index] = anchor;
+            ++index;
         }
     }
 

@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "automation_help.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -490,7 +491,9 @@ std::string pair_value(const std::string& json) {
         return json;
     }
     const char first = inner.front();
-    if ((first >= '0' && first <= '9') || first == '-' || first == '{' || first == '[') return json;
+    if ((first >= '0' && first <= '9') || first == '-' || first == '{' || first == '[') {
+        return json;
+    }
     for (const char letter : inner) {
         const bool plain = (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') ||
                            (letter >= '0' && letter <= '9') || letter == '_' || letter == '-' || letter == '.' ||
@@ -678,15 +681,17 @@ std::vector<std::string> tool_groups(const std::vector<ToolSpec>& tools) {
 
 // `help <group>`: its tools as dotted paths, one line each.
 std::string group_list(std::string_view group, const std::vector<ToolSpec>& tools) {
-    std::vector<const ToolSpec*> members{};
+    stx::Vector<const ToolSpec*> members{};
     std::size_t width = 0U;
     for (const ToolSpec& spec : tools) {
-        if (tool_group(spec.name, tools) != group) continue;
-        members.push_back(&spec);
+        if (tool_group(spec.name, tools) != group) {
+            continue;
+        }
+        members.append_or_throw(&spec);
         width = std::max(width, tool_path(spec, tools).size());
     }
     std::string text{};
-    for (const ToolSpec* const spec : members) {
+    for (const ToolSpec* const spec : members.view()) {
         const std::string path = tool_path(*spec, tools);
         text += path + std::string(width - path.size() + 2U, ' ');
         text += (*spec).description.empty() ? std::string("(not documented)") : first_sentence((*spec).description);
@@ -879,19 +884,35 @@ std::vector<std::string> undocumented_tools(const std::vector<ToolSpec>& tools) 
 }
 
 std::size_t help_distance(std::string_view left, std::string_view right) {
-    std::vector<std::size_t> row(right.size() + 1U);
-    for (std::size_t column = 0U; column <= right.size(); ++column) row[column] = column;
-    for (std::size_t line = 1U; line <= left.size(); ++line) {
-        std::size_t diagonal = row[0];
-        row[0] = line;
-        for (std::size_t column = 1U; column <= right.size(); ++column) {
-            const std::size_t above = row[column];
-            const std::size_t substitution = diagonal + (left[line - 1U] == right[column - 1U] ? 0U : 1U);
-            row[column] = std::min({above + 1U, row[column - 1U] + 1U, substitution});
+    if (right.size() == SIZE_MAX || left.size() == SIZE_MAX) {
+        throw std::bad_array_new_length();
+    }
+    stx::Vector<std::size_t> row(right.size() + 1U);
+    const stx::Vector<std::size_t>::Write cells = row.mutable_view();
+    std::size_t initial = 0;
+    for (std::size_t& cell : cells) {
+        cell = initial;
+        ++initial;
+    }
+    std::size_t line = 0;
+    std::size_t distance = right.size();
+    for (const char source : left) {
+        ++line;
+        stx::Vector<std::size_t>::Write::Iterator current = cells.begin();
+        std::size_t diagonal = *current;
+        *current = line;
+        distance = line;
+        // There is exactly one remaining cell per character of right.
+        for (const char target : right) {
+            ++current;
+            const std::size_t above = *current;
+            const std::size_t substitution = diagonal + (source == target ? 0U : 1U);
+            distance = std::min({above + 1U, distance + 1U, substitution});
+            *current = distance;
             diagonal = above;
         }
     }
-    return row[right.size()];
+    return distance;
 }
 
 std::string help_text(std::string_view topic, const std::vector<ToolSpec>& tools, const HelpContext& context) {
@@ -934,23 +955,35 @@ std::string help_text(std::string_view topic, const std::vector<ToolSpec>& tools
         }
     }
     // The nearest path the help knows.
-    std::vector<std::string> known{"mcp", "tools", "gui.forms"};
-    for (const SectionTopic& entry : section_topics) known.push_back("mcp." + std::string(entry.topic));
-    for (const std::string& group : tool_groups(tools)) known.push_back(group);
-    // A tool answers to its name as well as its path, so both are near.
-    for (const ToolSpec& spec : tools) {
-        known.push_back(tool_path(spec, tools));
-        known.push_back(spec.name);
-    }
-    std::string nearest{};
-    std::size_t best = 0U;
-    for (const std::string& name : known) {
-        const std::size_t distance = help_distance(wanted, lowered(name));
-        if (nearest.empty() || distance < best) {
-            nearest = name;
-            best = distance;
+    // Consider candidates in display order. Strict improvement preserves
+    // the first match on ties without retaining every spelling.
+    struct Nearest final {
+        std::string_view target;
+        std::string name{};
+        std::size_t best{};
+        void consider(std::string_view candidate) {
+            const std::size_t distance = help_distance(target, lowered(candidate));
+            if (name.empty() || distance < best) {
+                name = candidate;
+                best = distance;
+            }
         }
+    };
+    Nearest match{wanted};
+    match.consider("mcp");
+    match.consider("tools");
+    match.consider("gui.forms");
+    for (const SectionTopic& entry : section_topics) {
+        match.consider("mcp." + std::string(entry.topic));
     }
+    for (const std::string& group : tool_groups(tools)) {
+        match.consider(group);
+    }
+    for (const ToolSpec& spec : tools) {
+        match.consider(tool_path(spec, tools));
+        match.consider(spec.name);
+    }
+    const std::string& nearest = match.name;
     std::string text = "no help on \"" + std::string(trimmed(topic)) + "\"";
     if (!nearest.empty()) {
         text += "; the nearest is `help " + nearest + "`";

@@ -299,10 +299,16 @@ void drop_unused_standard_includes(std::string& text, const Stage stage) {
         }
         bool used = false;
         for (const char* token : header.tokens) {
-            if (token == nullptr) break;
-            if (text.find(token) != std::string::npos) used = true;
+            if (token == nullptr) {
+                break;
+            }
+            if (text.find(token) != std::string::npos) {
+                used = true;
+            }
         }
-        if (used) continue;
+        if (used) {
+            continue;
+        }
         const std::size_t start = starts.front();
         const std::size_t end = line_end_after(text, start);
         text.erase(start, end - start);
@@ -584,9 +590,13 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
         }
         std::set<std::string> refused;
         for (std::size_t index = 0U; index < merged.size(); ++index) {
-            if (conflicting[index]) refused.insert(groups.root(merged[index].group));
+            if (conflicting[index]) {
+                refused.insert(groups.root(merged[index].group));
+            }
         }
-        for (const std::string& group : doubled) refused.insert(groups.root(group));
+        for (const std::string& group : doubled) {
+            refused.insert(groups.root(group));
+        }
         if (refused.empty()) {
             edits = merged;
             continue;

@@ -23,6 +23,7 @@
 }
 .heading { color: role(ink-on-paper); }
 .muted { color: role(muted-ink-on-paper); }
+flex-panel.divided { --row-gap: 6px; --column-gap: 8px; }
 .positive { color: role(success-on-paper); }
 .ink { color: role(ink-on-soft-paper); }
 .accent-text { color: role(command-link-ink-on-paper); }

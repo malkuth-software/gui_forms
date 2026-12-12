@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "gui_forms/text/localizable/localizable.hpp"
 
 #include "gui_forms_notes.hpp"
@@ -103,7 +104,7 @@ bool parse_description(std::span<const std::byte> description, std::vector<Local
 // malformed.
 bool parse_notes(std::span<const std::byte> bytes, std::size_t alignment, bool others_allowed, std::uint32_t type,
                  std::vector<std::span<const std::byte>>& out) {
-    std::vector<std::span<const std::byte>> found;
+    stx::Vector<std::span<const std::byte>> found;
     std::size_t offset = 0U;
     while (offset < bytes.size()) {
         Reader header(bytes.subspan(offset));
@@ -135,13 +136,14 @@ bool parse_notes(std::span<const std::byte> bytes, std::size_t alignment, bool o
         const bool named_ours = *name_size == note_name_size &&
                                 std::memcmp(name.data(), note_name.data(), note_name.size()) == 0;
         if (named_ours && *note_type == type) {
-            found.push_back(bytes.subspan(name_end, *description_size));
+            found.append_or_throw(bytes.subspan(name_end, *description_size));
         } else if (!named_ours && !others_allowed) {
             return false;
         }
         offset = std::min(bytes.size(), padded(description_end, alignment));
     }
-    out.insert(out.end(), found.begin(), found.end());
+    const stx::Vector<std::span<const std::byte>>::Read found_view = found.view();
+    out.insert(out.end(), found_view.begin(), found_view.end());
     return true;
 }
 

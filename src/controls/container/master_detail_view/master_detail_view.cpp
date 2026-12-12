@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/master_detail_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
@@ -356,7 +357,7 @@ const ControlAnatomy& MasterDetailView::anatomy() const noexcept {
 namespace {
 
 // The events MasterDetailView adds to those of ContainerControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> master_detail_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> master_detail_view_interactions{{
     {.name = "presentation_changed", .payload = "MasterDetailPresentationChange", .mutable_payload = false},
 }};
 

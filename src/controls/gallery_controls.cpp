@@ -1,3 +1,4 @@
+#include "../core/collections/vector.hpp"
 #include "gallery_controls.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/button_base.hpp"
@@ -33,7 +34,7 @@ namespace {
 
 // The collection's rows, by item index: their stable IDs are the model's
 // row identities.
-constexpr std::array<std::string_view, 4> collection_row_ids{
+constexpr stx::Array<std::string_view, 4> collection_row_ids{
     "gallery.collection.alpha", "gallery.collection.beta",
     "gallery.collection.gamma", "gallery.collection.delta"};
 
@@ -105,10 +106,12 @@ constexpr Color backplane_wash_dark = Color::rgba(34, 42, 50);
 // most four levels deep.
 void apply_relief_style(const std::vector<Control::Ptr>& roots, const BasicControlStyle& style, bool quiet)
 {
-    std::vector<Control::Ptr> pending(roots.begin(), roots.end());
+    stx::Vector<Control::Ptr> pending{};
+    if (pending.append(roots).failed()) {
+        throw std::bad_alloc();
+    }
     while (!pending.empty()) {
-        const Control::Ptr control = std::move(pending.back());
-        pending.pop_back();
+        const Control::Ptr control = pending.take_last();
         if (const std::shared_ptr<ButtonBase> button = std::dynamic_pointer_cast<ButtonBase>(control)) {
             if (quiet) {
                 (*button).set_style(style);
@@ -119,26 +122,36 @@ void apply_relief_style(const std::vector<Control::Ptr>& roots, const BasicContr
                        std::dynamic_pointer_cast<RangeControl>(control)) {
             (*range).set_style(style);
         }
-        for (const Control::Ptr& child : (*control).children()) pending.push_back(child);
+        for (const Control::Ptr& child : (*control).children()) {
+            pending.append_or_throw(child);
+        }
     }
 }
 
 // Invalidates the paint and semantics of every control under `roots`.
 void invalidate_subtrees(const std::vector<Control::Ptr>& roots)
 {
-    std::vector<Control::Ptr> pending(roots.begin(), roots.end());
+    stx::Vector<Control::Ptr> pending{};
+    if (pending.append(roots).failed()) {
+        throw std::bad_alloc();
+    }
     while (!pending.empty()) {
-        const Control::Ptr control = std::move(pending.back());
-        pending.pop_back();
+        const Control::Ptr control = pending.take_last();
         (*control).invalidate(Dirty::paint | Dirty::semantics);
-        for (const Control::Ptr& child : (*control).children()) pending.push_back(child);
+        for (const Control::Ptr& child : (*control).children()) {
+            pending.append_or_throw(child);
+        }
     }
 }
 
 [[nodiscard]] stxlib::Optional<std::size_t> collection_row_index(std::string_view row_id) noexcept
 {
-    for (std::size_t index = 0; index < collection_row_ids.size(); ++index) {
-        if (collection_row_ids[index] == row_id) return stxlib::Optional<std::size_t>::of(index);
+    std::size_t index = 0;
+    for (const std::string_view candidate : collection_row_ids.view()) {
+        if (candidate == row_id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
+        ++index;
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -318,8 +331,10 @@ void GalleryContext::collection_selection_changed(GalleryContext& context, const
     // The collection selects one row at a time: its selected row is the
     // one the change made active.
     const stxlib::Optional<std::size_t> selected = (*context.pages.gallery_collection).selected_index();
-    if (selected.absent() || *selected.value() >= collection_row_ids.size()) return;
-    const std::string_view row_id = collection_row_ids[*selected.value()];
+    if (selected.absent() || *selected.value() >= collection_row_ids.size()) {
+        return;
+    }
+    const std::string_view row_id = *(collection_row_ids.begin() + static_cast<std::ptrdiff_t>(*selected.value()));
     // synchronize() selecting the model's row is no activation.
     if (context.model.state().selected_collection_row == row_id) {
         return;
@@ -377,7 +392,9 @@ void GalleryContext::attach(GalleryWindow& gallery_window)
     (*gallery.gallery_diagnostics).set_paint_plane(PaintPlane::overlay);
     std::vector<std::string> row_ids;
     row_ids.reserve(collection_row_ids.size());
-    for (const std::string_view row_id : collection_row_ids) row_ids.emplace_back(row_id);
+    for (const std::string_view row_id : collection_row_ids.view()) {
+        row_ids.emplace_back(row_id);
+    }
     (*pages.gallery_collection).set_item_stable_ids(std::move(row_ids));
     (*pages.gallery_collection).select_index(0U);
     follow_colour_scheme(gallery.presentation_settings());

@@ -61,12 +61,14 @@
 
 #include <stxlib/detail/batch_list.hpp>
 #include <stxlib/optional.hpp>
+#include <stxlib/thread_safety.hpp>
 #include <stxlib/unique.hpp>
 #include <stxlib/vector.hpp>
 #include <stxlib/view.hpp>
 
 namespace gui_forms {
 
+class STXLIB_CAPABILITY("UI thread") SurfaceRoot;
 class UpdateScope;
 class Timer;
 class BackgroundWorker;
@@ -2276,7 +2278,9 @@ protected:
     // detail::SurfaceFrameAccess instead.
     // std::logic_error naming `operation`, counted as a wrong-thread
     // rejection, off the root's thread.
-    void require_root_thread(std::string_view operation);
+    // Returning from this identity check proves affinity to this root
+    // only. A check on another window cannot authorize these accesses.
+    void require_root_thread(std::string_view operation) STXLIB_ASSERT_CAPABILITY(this);
     void add_damage_all_planes(Rect damage);
     // A live surface's new frame damaging the share of a cover above it
     // (Window::take_live_surface_presentations): add_damage_all_planes,
@@ -4671,8 +4675,8 @@ private:
     // Owned here so a poll allocates nothing once warm; both are emptied
     // when the poll ends (the copy's shared pointers are released), and
     // FramePhase::frame_poll keeps a nested poll from reusing them.
-    FrameRequestList frame_poll_requests_;
-    std::unordered_set<std::uint64_t> frame_poll_invalidated_;
+    FrameRequestList frame_poll_requests_ STXLIB_GUARDED_BY(this);
+    std::unordered_set<std::uint64_t> frame_poll_invalidated_ STXLIB_GUARDED_BY(this);
     // Counts cancel_frame_requests calls, so that work which holds no
     // request while it waits (AnimationTimer) can tell it was cancelled.
     std::uint64_t frame_request_cancellations_{};

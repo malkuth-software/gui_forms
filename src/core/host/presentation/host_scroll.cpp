@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "host_scroll.hpp"
 
 #include <algorithm>
@@ -26,21 +27,23 @@ bool whole_device_value(const double value) noexcept {
 } // namespace
 
 bool device_present_scroll(const ScrollCopy& copy, const double scale, PresentScroll& scroll) noexcept {
-    const std::array<double, 6> values{copy.clip.x * scale,       copy.clip.y * scale,
+    const stx::Array<double, 6> values{copy.clip.x * scale,       copy.clip.y * scale,
                                        copy.clip.right() * scale, copy.clip.bottom() * scale,
                                        copy.offset.x * scale,     copy.offset.y * scale};
-    for (std::size_t index = 0U; index < values.size(); ++index) {
-        if (!whole_device_value(values[index])) return false;
+    for (const double& values_item : values.view()) {
+        if (!whole_device_value(values_item)) {
+            return false;
+        }
     }
     // Every value is a whole number of at most maximum_present_side in
     // magnitude, so each lround is exact and fits an int32_t.
     PresentScroll made{};
-    made.area.left = std::max(static_cast<std::int32_t>(std::lround(values[0])), 0);
-    made.area.top = std::max(static_cast<std::int32_t>(std::lround(values[1])), 0);
-    made.area.right = std::max(static_cast<std::int32_t>(std::lround(values[2])), made.area.left);
-    made.area.bottom = std::max(static_cast<std::int32_t>(std::lround(values[3])), made.area.top);
-    made.dx = static_cast<std::int32_t>(std::lround(values[4]));
-    made.dy = static_cast<std::int32_t>(std::lround(values[5]));
+    made.area.left = std::max(static_cast<std::int32_t>(std::lround(values.at<0>())), 0);
+    made.area.top = std::max(static_cast<std::int32_t>(std::lround(values.at<1>())), 0);
+    made.area.right = std::max(static_cast<std::int32_t>(std::lround(values.at<2>())), made.area.left);
+    made.area.bottom = std::max(static_cast<std::int32_t>(std::lround(values.at<3>())), made.area.top);
+    made.dx = static_cast<std::int32_t>(std::lround(values.at<4>()));
+    made.dy = static_cast<std::int32_t>(std::lround(values.at<5>()));
     scroll = made;
     return true;
 }

@@ -1,6 +1,7 @@
 // The composite control's expression evaluator (cp34, phase 2). See
 // composite_evaluator.hpp for the value model and the name order.
 
+#include "../../core/collections/array.hpp"
 #include "composite_evaluator.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -113,11 +114,17 @@ bool values_equal(const CompositeValue& left, const CompositeValue& right) {
 // for the block axis with y and height.
 double placed(const CompositeValue& position, const double start, const double extent, const double size) {
     if (position.kind == CompositeValueKind::word) {
-        if (position.text == "end") return start + extent - size;
-        if (position.text == "center") return start + (extent - size) * 0.5;
+        if (position.text == "end") {
+            return start + extent - size;
+        }
+        if (position.text == "center") {
+            return start + (extent - size) * 0.5;
+        }
         return start;
     }
-    if (position.kind != CompositeValueKind::number) return start;
+    if (position.kind != CompositeValueKind::number) {
+        return start;
+    }
     const double centred = position.number - size * 0.5;
     const double last = start + extent - size;
     const double clamped = last >= start ? std::clamp(centred, start, last) : start;
@@ -282,10 +289,12 @@ CompositeValue CompositeEvaluator::evaluate_word(const std::string_view word) co
     }
     // A keyword or another name: one of the control's own properties when
     // it has one (accessible-name), else the word.
-    static constexpr std::array<std::string_view, 9> keywords{"start", "end",   "center", "inline", "block",
+    static constexpr stx::Array<std::string_view, 9> keywords{"start", "end",   "center", "inline", "block",
                                                               "first", "second", "self",  "none"};
-    for (const std::string_view keyword : keywords) {
-        if (keyword == word) return word_value(word);
+    for (const std::string_view keyword : keywords.view()) {
+        if (keyword == word) {
+            return word_value(word);
+        }
     }
     const std::string registered = control_language::composite_registered_name(word);
     const std::optional<BindingValue> own = control_.property_value(registered);

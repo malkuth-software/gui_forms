@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "theme_media_query.hpp"
 
 #include "../../failure/proven_calls.hpp"
@@ -27,11 +28,13 @@ enum class MediaFeature : std::uint8_t {
 // Whether `name` is a media feature that tests a size (the size rule, stage
 // B 2.9): refused, not an unknown feature skipped with a warning.
 bool size_feature(std::string_view name) noexcept {
-    constexpr std::array<std::string_view, 12> sized{{"width", "height", "min-width", "max-width", "min-height",
+    constexpr stx::Array<std::string_view, 12> sized{{"width", "height", "min-width", "max-width", "min-height",
                                                      "max-height", "aspect-ratio", "min-aspect-ratio",
                                                      "max-aspect-ratio", "orientation", "inline-size", "block-size"}};
-    for (const std::string_view feature : sized) {
-        if (equals_ascii_folded(name, feature)) return true;
+    for (const std::string_view feature : sized.view()) {
+        if (equals_ascii_folded(name, feature)) {
+            return true;
+        }
     }
     return false;
 }

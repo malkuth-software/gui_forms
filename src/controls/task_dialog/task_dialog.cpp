@@ -1,3 +1,5 @@
+#include "../../core/collections/vector.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/task_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../frame_chrome/frame_chrome.hpp"
@@ -139,7 +141,7 @@ struct StandardButtonName final {
     std::string_view segment{};
 };
 
-constexpr std::array<StandardButtonName, 11> standard_buttons{{
+constexpr stx::Array<StandardButtonName, 11> standard_buttons{{
     {TaskDialogStandardButton::ok, "ok", "OK", "ok"},
     {TaskDialogStandardButton::cancel, "cancel", "Cancel", "cancel"},
     {TaskDialogStandardButton::yes, "yes", "Yes", "yes"},
@@ -156,15 +158,19 @@ constexpr std::array<StandardButtonName, 11> standard_buttons{{
 // The stable-ID segment of the control for a button named `button_id`: a
 // standard name's segment, otherwise the name itself.
 std::string_view button_segment(std::string_view button_id) noexcept {
-    for (const StandardButtonName& name : standard_buttons) {
-        if (name.stable_id == button_id) return name.segment;
+    for (const StandardButtonName& name : standard_buttons.view()) {
+        if (name.stable_id == button_id) {
+            return name.segment;
+        }
     }
     return button_id;
 }
 
 const StandardButtonName* standard_name(TaskDialogStandardButton standard) noexcept {
-    for (const StandardButtonName& name : standard_buttons) {
-        if (name.standard == standard) return &name;
+    for (const StandardButtonName& name : standard_buttons.view()) {
+        if (name.standard == standard) {
+            return &name;
+        }
     }
     return nullptr;
 }
@@ -324,9 +330,13 @@ void TaskDialog::set_page(TaskDialogPage page) {
         if (!valid_stable_id(radio.stable_id)) {
             throw std::invalid_argument("TaskDialog radio button IDs must be stable-ID segments ([a-z0-9] runs joined by '-' or '.')");
         }
-        if (radio.checked) ++checked;
+        if (radio.checked) {
+            ++checked;
+        }
     }
-    if (checked > 1U) throw std::invalid_argument("TaskDialog checks at most one radio button");
+    if (checked > 1U) {
+        throw std::invalid_argument("TaskDialog checks at most one radio button");
+    }
     if (!page.default_button.empty()) {
         bool found = false;
         for (const TaskDialogButton& button : page.buttons) {
@@ -713,9 +723,13 @@ void TaskDialog::on_key_preview(KeyEvent& event) {
     Window* const host = attached_window();
     const Control::Ptr focused = host != nullptr ? (*host).focused_control() : nullptr;
     for (const std::shared_ptr<Button>& candidate : (*state_).buttons_) {
-        if (focused == candidate) return;
+        if (focused == candidate) {
+            return;
+        }
     }
-    if (focused && focused == (*state_).expander_button_) return;
+    if (focused && focused == (*state_).expander_button_) {
+        return;
+    }
     static_cast<void>(click(State::default_button_id(*this)));
     event.handled = true;
 }
@@ -1013,22 +1027,26 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
     parts.button_band = PartGeometry::from_bounds({0.0, y, width, band_height});
     parts.button_divider = PartGeometry::from_bounds({0.0, y, width, 1.0});
     const FontSpec font = text_font(font_);
-    std::vector<double> widths(state.buttons_.size(), 0.0);
+    stx::Vector<double> widths(state.buttons_.size());
     double total = 0.0;
-    for (std::size_t index = 0; index < state.buttons_.size(); ++index) {
-        const ResolvedTextLayout label = resolve_text_layout_utf8(page_.buttons[index].text, font);
+    std::size_t button_index = 0;
+    for (double& measured_width : widths.mutable_view()) {
+        const ResolvedTextLayout label = resolve_text_layout_utf8(page_.buttons.at(button_index).text, font);
+        ++button_index;
         const double measured = label.logical_size.width;
-        widths[index] = std::max(minimum_button_width * scale, measured + button_text_padding * scale);
-        total += widths[index];
+        measured_width = std::max(minimum_button_width * scale, measured + button_text_padding * scale);
+        total += measured_width;
     }
-    if (!state.buttons_.empty()) total += button_gap * scale * static_cast<double>(state.buttons_.size() - 1U);
+    if (!state.buttons_.empty()) {
+        total += button_gap * scale * static_cast<double>(state.buttons_.size() - 1U);
+    }
     double x = std::max(inset, width - inset - total);
     Rect button_row{};
-    for (std::size_t index = 0; index < state.buttons_.size(); ++index) {
-        const Rect slot{x, y + band_inset, widths[index], row};
+    for (const double measured_width : widths.view()) {
+        const Rect slot{x, y + band_inset, measured_width, row};
         result.buttons.push_back(slot);
         button_row = bounds_union(button_row, slot);
-        x += widths[index] + button_gap * scale;
+        x += measured_width + button_gap * scale;
     }
     parts.button_row = PartGeometry::from_bounds(button_row);
     y += band_height;
@@ -1211,9 +1229,9 @@ SemanticDescriptor TaskDialog::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> expander_glyph_states{{AnatomyState::open}};
+constexpr stx::Array<AnatomyState, 1> expander_glyph_states{{AnatomyState::open}};
 
-constexpr std::array<PartField<TaskDialog::Parts>, 22> task_dialog_part_fields{{
+constexpr stx::Array<PartField<TaskDialog::Parts>, 22> task_dialog_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TaskDialog::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -1261,8 +1279,8 @@ constexpr std::array<PartField<TaskDialog::Parts>, 22> task_dialog_part_fields{{
      .member = &TaskDialog::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 22> task_dialog_parts = part_declarations(task_dialog_part_fields);
-constexpr std::array<AnatomyState, 5> task_dialog_states{
+constexpr stx::Array<PartDeclaration, 22> task_dialog_parts = part_declarations(task_dialog_part_fields);
+constexpr stx::Array<AnatomyState, 5> task_dialog_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -1276,7 +1294,7 @@ constexpr ControlAnatomy task_dialog_anatomy{
 };
 
 // The events TaskDialog adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> task_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> task_dialog_interactions{{
     {.name = "button_clicked", .payload = "TaskDialogButtonClick", .mutable_payload = true},
     {.name = "closed", .payload = "TaskDialogResult", .mutable_payload = false},
     {.name = "navigated", .payload = "", .mutable_payload = false},

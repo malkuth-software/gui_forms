@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tree_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -261,9 +262,13 @@ void TreeView::apply_expansion(std::span<const std::size_t> indices, bool value)
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
     for (std::size_t position = 0U; position < changed_ids.size(); ++position) {
         publish_change(expansion_changed_, TreeExpansionChange{changed_ids[position], value});
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (!reselect.empty() && item_index(reselect).present()) selected_id = reselect;
+    if (!reselect.empty() && item_index(reselect).present()) {
+        selected_id = reselect;
+    }
 }
 
 void TreeView::set_top_row(std::size_t row) {
@@ -990,7 +995,7 @@ bool TreeView::on_semantic_child_action(std::string_view id,
 
 namespace {
 
-constexpr std::array<PartField<TreeView::Parts>, 3> tree_view_extra_part_fields{{
+constexpr stx::Array<PartField<TreeView::Parts>, 3> tree_view_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TreeView::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -999,7 +1004,7 @@ constexpr std::array<PartField<TreeView::Parts>, 3> tree_view_extra_part_fields{
      .member = &TreeView::Parts::content},
 }};
 
-constexpr std::array<PartField<TreeView::ItemParts>, 5> tree_view_item_part_fields{{
+constexpr stx::Array<PartField<TreeView::ItemParts>, 5> tree_view_item_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TreeView::ItemParts::row},
     {.declaration = {.name = "expander", .role = PartRole::disclosure, .composed_from = {}, .states = {}},
@@ -1012,7 +1017,7 @@ constexpr std::array<PartField<TreeView::ItemParts>, 5> tree_view_item_part_fiel
      .member = &TreeView::ItemParts::row_focus},
 }};
 
-constexpr std::array<StateField<TreeView::ItemStates>, 6> tree_view_item_state_fields{{
+constexpr stx::Array<StateField<TreeView::ItemStates>, 6> tree_view_item_state_fields{{
     {.state = AnatomyState::selected, .member = &TreeView::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &TreeView::ItemStates::hot},
     {.state = AnatomyState::current, .member = &TreeView::ItemStates::current},
@@ -1021,16 +1026,16 @@ constexpr std::array<StateField<TreeView::ItemStates>, 6> tree_view_item_state_f
     {.state = AnatomyState::disabled, .member = &TreeView::ItemStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 5> tree_view_item_parts =
+constexpr stx::Array<PartDeclaration, 5> tree_view_item_parts =
     part_declarations(tree_view_item_part_fields);
-constexpr std::array<AnatomyState, 6> tree_view_item_states =
+constexpr stx::Array<AnatomyState, 6> tree_view_item_states =
     state_declarations(tree_view_item_state_fields);
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3>
     tree_view_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(tree_view_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 1> tree_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> tree_view_item_systems{{
     {.name = "item", .parts = tree_view_item_parts, .states = tree_view_item_states,
      .custom_states = {}},
 }};
@@ -1250,7 +1255,7 @@ std::vector<TreeView::Item> TreeView::realized_items() const {
 namespace {
 
 // The events TreeView adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> tree_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> tree_view_interactions{{
     {.name = "selection_changed", .payload = "TreeSelectionChange", .mutable_payload = false},
     {.name = "expansion_changed", .payload = "TreeExpansionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "std::string", .mutable_payload = false},

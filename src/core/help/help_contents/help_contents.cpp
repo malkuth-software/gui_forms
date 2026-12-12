@@ -1,3 +1,4 @@
+#include "../../collections/chunked.hpp"
 #include "gui_forms/help/help_contents/help_contents.hpp"
 
 #include "gui_forms/control/control/control.hpp"
@@ -75,9 +76,13 @@ void open_slot(HelpContentsTree& tree, std::size_t position, HelpContentsNode no
         }
     }
     for (HelpContentsLine& line : tree.lines) {
-        if (line.page >= slot) ++line.page;
+        if (line.page >= slot) {
+            ++line.page;
+        }
     }
-    if (node.parent != help_no_parent && node.parent >= slot) ++node.parent;
+    if (node.parent != help_no_parent && node.parent >= slot) {
+        ++node.parent;
+    }
     tree.nodes.insert(tree.nodes.begin() + static_cast<std::ptrdiff_t>(position), std::move(node));
 }
 
@@ -225,13 +230,14 @@ void put_topic_records(std::span<const HelpTopicRecord> records, LocaleLayer& la
 
 void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer) {
     const Control::Ptr root = window.root();
-    if (!root) return;
-    std::vector<SkeletonVisit> pending;
-    pending.push_back(SkeletonVisit{root, 0U});
+    if (!root) {
+        return;
+    }
+    stx::Chunked<SkeletonVisit> pending;
+    pending.append_or_throw(SkeletonVisit{root, 0U});
     std::vector<LocaleRecord> found;
     while (!pending.empty()) {
-        const SkeletonVisit visit = std::move(pending.back());
-        pending.pop_back();
+        const SkeletonVisit visit = pending.take_last();
         const Control& control = *visit.control;
         LocaleRecord record{};
         std::string line = control.help_line.read();
@@ -253,7 +259,9 @@ void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer) {
         const Control::ChildView children = control.children();
         for (std::size_t index = children.size(); index > 0U; --index) {
             const Control::Ptr& child = children[index - 1U];
-            if (child) pending.push_back(SkeletonVisit{child, visit.depth + 1U});
+            if (child) {
+                pending.append_or_throw(SkeletonVisit{child, visit.depth + 1U});
+            }
         }
     }
     // Stable IDs are unique within a window; a repeated one (a defect
@@ -275,11 +283,10 @@ void append_help_skeleton(const SurfaceRoot& window, std::vector<HelpSkeletonNod
     // Depth first with an explicit stack, children pushed in reverse so they
     // come off in order; the tree's depth is bounded by the window's own
     // nesting limit, not by the call stack.
-    std::vector<SkeletonVisit> pending;
-    pending.push_back(SkeletonVisit{root, 0U});
+    stx::Chunked<SkeletonVisit> pending;
+    pending.append_or_throw(SkeletonVisit{root, 0U});
     while (!pending.empty()) {
-        const SkeletonVisit visit = std::move(pending.back());
-        pending.pop_back();
+        const SkeletonVisit visit = pending.take_last();
         const Control& control = *visit.control;
         const Control::ChildView children = control.children();
         HelpSkeletonNode node{};
@@ -296,7 +303,9 @@ void append_help_skeleton(const SurfaceRoot& window, std::vector<HelpSkeletonNod
         nodes.push_back(std::move(node));
         for (std::size_t index = children.size(); index > 0U; --index) {
             const Control::Ptr& child = children[index - 1U];
-            if (child) pending.push_back(SkeletonVisit{child, visit.depth + 1U});
+            if (child) {
+                pending.append_or_throw(SkeletonVisit{child, visit.depth + 1U});
+            }
         }
     }
 }

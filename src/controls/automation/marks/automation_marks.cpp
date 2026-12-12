@@ -374,10 +374,16 @@ bool set_mcp_identity(const char* identity) {
     }
     bool dotted = false;
     for (const char character : text) {
-        if (!valid_identity_character(character)) return false;
-        if (character == '.') dotted = true;
+        if (!valid_identity_character(character)) {
+            return false;
+        }
+        if (character == '.') {
+            dotted = true;
+        }
     }
-    if (!dotted) return false;
+    if (!dotted) {
+        return false;
+    }
     MarkTable& table = marks();
     const stxlib::ScopedLock lock(table.mutex);
     table.identity = std::string(text);

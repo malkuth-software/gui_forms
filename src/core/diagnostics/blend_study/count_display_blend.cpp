@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "count_display_blend.hpp"
 #include "../../display/extent/display_extent.hpp"
 
@@ -156,14 +157,16 @@ private:
             return;
         }
         charge_copy(inner);
-        const std::array<DevicePixelRect, 4> bands{{
+        const stx::Array<DevicePixelRect, 4> bands{{
             {bounds.left, bounds.top, bounds.right, inner.top},
             {bounds.left, inner.bottom, bounds.right, bounds.bottom},
             {bounds.left, inner.top, inner.left, inner.bottom},
             {inner.right, inner.top, bounds.right, inner.bottom},
         }};
-        for (const DevicePixelRect band : bands) {
-            if (!device_empty(band)) planes_.layer(band, BlendWrite::blended);
+        for (const DevicePixelRect band : bands.view()) {
+            if (!device_empty(band)) {
+                planes_.layer(band, BlendWrite::blended);
+            }
         }
     }
 

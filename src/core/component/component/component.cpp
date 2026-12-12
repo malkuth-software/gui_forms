@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/component/component/component.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
@@ -94,7 +95,7 @@ void Component::verify_dispose_thread() {}
 // address and the code, so the report says which object's storage changed
 // and to what.
 void Component::fail_lifecycle_code(const ComponentState code) const noexcept {
-    std::array<char, 160> text{};
+    stx::Array<char, 160> text{};
     constexpr std::string_view destroyed = "component used after its destruction (debug poison): code 0x";
     constexpr std::string_view corrupted = "component lifecycle code is no state (corrupted storage): code 0x";
     const std::string_view lead = code == ComponentState::destroyed ? destroyed : corrupted;

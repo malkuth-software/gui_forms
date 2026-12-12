@@ -525,16 +525,28 @@ RuleRefusal RuleSet::validate(const Rule& rule) const {
     }
     for (const RuleCondition& condition : rule.conditions) {
         const RuleRefusal refused = validate_condition(condition);
-        if (refused != RuleRefusal::none) return refused;
+        if (refused != RuleRefusal::none) {
+            return refused;
+        }
     }
-    if (rule.actions.empty()) return RuleRefusal::no_actions;
-    if (rule.actions.size() > maximum_rule_actions) return RuleRefusal::too_many_actions;
+    if (rule.actions.empty()) {
+        return RuleRefusal::no_actions;
+    }
+    if (rule.actions.size() > maximum_rule_actions) {
+        return RuleRefusal::too_many_actions;
+    }
     for (const RuleAction& action : rule.actions) {
         const RuleRefusal refused = validate_action(action);
-        if (refused != RuleRefusal::none) return refused;
+        if (refused != RuleRefusal::none) {
+            return refused;
+        }
     }
-    if (armed_ >= maximum_rules) return RuleRefusal::limit_reached;
-    if (duplicates(rule)) return RuleRefusal::duplicate;
+    if (armed_ >= maximum_rules) {
+        return RuleRefusal::limit_reached;
+    }
+    if (duplicates(rule)) {
+        return RuleRefusal::duplicate;
+    }
     return RuleRefusal::none;
 }
 

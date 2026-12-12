@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "skia_raster.hpp"
 #include "../../frame/frame_generate.hpp"
 #include "paint_product_maker_skia.hpp"
@@ -2166,9 +2167,13 @@ bool SkiaRaster::register_bundled_fonts(std::shared_ptr<gui_forms::detail::Bundl
         if (face != nullptr) {
             const std::span<const std::byte> bytes = (*(*face)).bytes();
             registered = (*impl_).register_font_bytes(use.role, use.weight, use.italic, bytes, *face);
-            if (registered && !use.role && use.language.tag != 0U) (*impl_).mark_last_face_language(use.language);
+            if (registered && !use.role && use.language.tag != 0U) {
+                (*impl_).mark_last_face_language(use.language);
+            }
         }
-        if (!registered && use.required) return false;
+        if (!registered && use.required) {
+            return false;
+        }
     }
     // The faces of the families with faces of their own (font-family: Selawik), each read the
     // first time text names its family; a role's family draws through the role's faces above.
@@ -2193,6 +2198,12 @@ public:
     // Stamps pixels(): the raster's buffer keeps its place for the
     // framebuffer's life, so only the framebuffer's death ends the views.
     gui_forms::detail::BorrowLender lender;
+#if GUI_FORMS_CHECKED_BORROWS
+    // Allocate the check record during construction, where allocation
+    // failure can reach the factory's caller. The buffer is never resized
+    // after publication. Keep querying the raster for its current address.
+    gui_forms::detail::BorrowStamp pixel_stamp{lender.stamp()};
+#endif
     bool begin(const ImageRegistry& images, Rect damage) override {
         if (!raster.synchronize_images(images)) {
             return false;
@@ -2206,7 +2217,11 @@ public:
     Painter& painter() noexcept override { return raster; }
     BorrowedMutableSpan<std::byte> pixels() noexcept override {
         std::byte* const bytes = static_cast<std::byte*>(const_cast<void*>(raster.pixels()));
+#if GUI_FORMS_CHECKED_BORROWS
+        BorrowedMutableSpan<std::byte> view(bytes, raster.byte_size(), pixel_stamp);
+#else
         BorrowedMutableSpan<std::byte> view = gui_forms::detail::lend_mutable_view(bytes, raster.byte_size(), lender);
+#endif
         return view;
     }
     std::size_t row_bytes() const noexcept override { return raster.row_bytes(); }
@@ -2763,15 +2778,23 @@ void SkiaRaster::decode_ahead(const ImageRegistry& registry, const std::vector<I
         job.bytes = *bytes;
         jobs.push_back(std::move(job));
     }
-    std::vector<ImageId> named{};
+    stx::Vector<ImageId> named{};
     for (const ImageId id : bundled) {
-        if (!(*impl_).images.contains(id.value)) named.push_back(id);
+        if (!(*impl_).images.contains(id.value)) {
+            named.append_or_throw(id);
+        }
     }
-    if (jobs.size() + named.size() < 2U) return;
+    if (jobs.size() + named.size() < 2U) {
+        return;
+    }
     std::vector<AtomicTask> tasks{};
     tasks.reserve(jobs.size() + named.size());
-    for (DecodeAhead& job : jobs) tasks.push_back(AtomicTask{&decode_ahead_task, &job});
-    for (ImageId& id : named) tasks.push_back(AtomicTask{&decode_bundled_task, &id});
+    for (DecodeAhead& job : jobs) {
+        tasks.push_back(AtomicTask{&decode_ahead_task, &job});
+    }
+    for (ImageId& id : named.mutable_view()) {
+        tasks.push_back(AtomicTask{&decode_bundled_task, &id});
+    }
     static_cast<void>((*(*impl_).generator()).run_between_frames(tasks));
 }
 
@@ -4082,9 +4105,13 @@ bool SkiaRaster::Impl::composite_run(SkCanvas& target, const text::ShapedText& s
         const text::GlyphRunWindow window = run_window(target, placement.pixel_x, placement.pixel_y);
         fresh = (*glyph_runs).rasterize(shaped, font, device_scale, placement.phase_x, {}, window);
         note_coverage(fresh);
-        if (kept != nullptr) retained_misses = retained_misses + 1U;
+        if (kept != nullptr) {
+            retained_misses = retained_misses + 1U;
+        }
     }
-    if ((*coverage).pixels.empty()) return true;
+    if ((*coverage).pixels.empty()) {
+        return true;
+    }
     const detail::TextCoverage source{.pixels = (*coverage).pixels, .width = (*coverage).width,
                                       .height = (*coverage).height,
                                       .left = placement.pixel_x + (*coverage).left,

@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "gui_forms/text/locale_file/locale_file.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
@@ -29,7 +31,7 @@ namespace {
 
 // The fields written as `<control>` attributes, in the order the writer
 // puts them. `help` and `keywords` belong to the `<help>` child.
-constexpr std::array<LocaleField, 9U> attribute_fields{
+constexpr stx::Array<LocaleField, 9U> attribute_fields{
     LocaleField::text,         LocaleField::tool_tip,        LocaleField::access_key,
     LocaleField::title,        LocaleField::placeholder,     LocaleField::header,
     LocaleField::accessible_name, LocaleField::accessible_description, LocaleField::help_line,
@@ -710,9 +712,13 @@ bool valid_language_tag(std::string_view tag) noexcept {
         for (const char character : subtag) {
             const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
             const bool digit = character >= '0' && character <= '9';
-            if (!letter && !(digit && !first)) return false;
+            if (!letter && !(digit && !first)) {
+                return false;
+            }
         }
-        if (end == tag.size()) break;
+        if (end == tag.size()) {
+            break;
+        }
         first = false;
         begin = end + 1U;
     }
@@ -874,14 +880,16 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
     detail::xml_start(writer, "controls");
 
     const std::span<const LocaleRecord> entries = records.entries();
-    std::vector<const LocaleRecord*> ordered;
-    ordered.reserve(entries.size());
-    for (const LocaleRecord& record : entries) ordered.push_back(&record);
-    std::sort(ordered.begin(), ordered.end(), SegmentOrder{});
+    stx::Vector<const LocaleRecord*> ordered;
+    ordered.reserve_or_throw(entries.size());
+    for (const LocaleRecord& record : entries) {
+        ordered.append_or_throw(&record);
+    }
+    std::sort(ordered.mutable_view().begin(), ordered.mutable_view().end(), SegmentOrder{});
 
     std::vector<std::string_view> segments;
     std::vector<std::string_view> open_segments;
-    for (const LocaleRecord* record : ordered) {
+    for (const LocaleRecord* record : ordered.view()) {
         split_segments((*record).stable_id, segments);
         std::size_t shared = 0U;
         while (shared < segments.size() && shared < open_segments.size() &&
@@ -900,7 +908,7 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
         // The record's element is the one just opened (IDs are unique), so
         // its fields follow its name and its help element comes before
         // every nested control.
-        for (const LocaleField field : attribute_fields) {
+        for (const LocaleField field : attribute_fields.view()) {
             const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
             if (value.present()) {
                 detail::xml_attribute(writer, locale_field_name(field), (*value.value()));

@@ -119,11 +119,7 @@ void GuidedTasksPage::mount_document(const std::shared_ptr<Surface>& body) {
     static_cast<void>(root.remove_child((*document_.gallery_guided_popup_calendar).runtime_id()));
     Control& side = *document_.gallery_guided_side;
     static_cast<void>(side.remove_child((*document_.gallery_guided_callout).runtime_id()));
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void GuidedTasksPage::on_agree_changed(bool agreed) {

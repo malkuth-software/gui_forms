@@ -50,11 +50,7 @@ private:
         // design coordinates. The copy of the child list keeps the iteration
         // valid while the root shrinks.
         Control& root = *document_.gallery_choices_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
         ring_row_ = document_.gallery_choices_ring;
         ring_status_ = document_.gallery_choices_ring_status;
         sections_ = document_.gallery_choices_sections;

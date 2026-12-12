@@ -1,3 +1,5 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "gui_forms/controls/material_panel.hpp"
 #include "gui_forms/window.hpp"
 #include "../panel_anatomy.hpp"
@@ -5,6 +7,8 @@
 
 #include <stxlib/optional.hpp>
 #include <array>
+#include <limits>
+#include <new>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -28,11 +32,21 @@ void MaterialPanel::validate_window_images(
         return;
     }
     // The fills, then the mask's layers (E9.6).
-    std::vector<const MaterialFillLayer*> layers{};
-    layers.reserve(recipe.fills.size() + recipe.masks.size());
-    for (const MaterialFillLayer& fill : recipe.fills) layers.push_back(&fill);
-    for (const MaterialMaskLayer& mask : recipe.masks) layers.push_back(&mask.source);
-    for (const MaterialFillLayer* layer : layers) {
+    if (recipe.masks.size() > std::numeric_limits<std::size_t>::max() - recipe.fills.size()) {
+        throw std::bad_array_new_length();
+    }
+    const std::size_t layer_count = recipe.fills.size() + recipe.masks.size();
+    stx::Vector<const MaterialFillLayer*> layers(layer_count);
+    stx::Vector<const MaterialFillLayer*>::Write::Iterator layer_slot = layers.mutable_view().begin();
+    for (const MaterialFillLayer& fill : recipe.fills) {
+        *layer_slot = &fill;
+        ++layer_slot;
+    }
+    for (const MaterialMaskLayer& mask : recipe.masks) {
+        *layer_slot = &mask.source;
+        ++layer_slot;
+    }
+    for (const MaterialFillLayer* layer : layers.view()) {
         const MaterialFillLayer& fill = *layer;
         if (fill.kind != MaterialFillKind::image) {
             continue;
@@ -93,7 +107,7 @@ void MaterialPanel::publish_part_geometry(std::span<PartGeometry> geometry) cons
 namespace {
 
 // The events MaterialPanel adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> material_panel_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> material_panel_interactions{{
     {.name = "material_changed", .payload = "SurfaceMaterial", .mutable_payload = false},
 }};
 

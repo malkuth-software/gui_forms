@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "gui_forms/image_list.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -542,7 +543,7 @@ void ImageList::on_dispose() noexcept {
 namespace {
 
 // The events ImageList adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> image_list_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> image_list_interactions{{
     {.name = "changed", .payload = "ImageListChange", .mutable_payload = false},
 }};
 

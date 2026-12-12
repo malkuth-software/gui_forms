@@ -1,3 +1,5 @@
+#include "../../core/collections/vector.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/ribbon.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
@@ -231,9 +233,11 @@ void Ribbon::follow_theme() {
 // overlay keeps the window's theme.
 void Ribbon::sync_overlay_themes() {
     const std::shared_ptr<const Theme> theme = nearest_theme_override();
-    const std::array<Control*, 3> overlays{group_layer_.get(), application_overlay_.get(), plane_layer_.get()};
-    for (Control* const overlay : overlays) {
-        if (overlay == nullptr) continue;
+    const stx::Array<Control*, 3> overlays{group_layer_.get(), application_overlay_.get(), plane_layer_.get()};
+    for (Control* const overlay : overlays.view()) {
+        if (overlay == nullptr) {
+            continue;
+        }
         try {
             if (theme) {
                 (*overlay).set_theme_override(theme);
@@ -350,9 +354,13 @@ std::vector<stxlib::Optional<std::size_t>> validate_tab_sets(const std::vector<R
         }
         stxlib::Optional<std::size_t> set{};
         for (std::size_t candidate = 0; candidate < sets.size(); ++candidate) {
-            if (sets[candidate].stable_id == tab.tab_set) set.set(candidate);
+            if (sets[candidate].stable_id == tab.tab_set) {
+                set.set(candidate);
+            }
         }
-        if (set.absent()) throw std::invalid_argument("Ribbon tab names an undeclared tab set");
+        if (set.absent()) {
+            throw std::invalid_argument("Ribbon tab names an undeclared tab set");
+        }
         const std::size_t set_index = *set.value();
         if (current_set.present() && set_index < *current_set.value()) {
             throw std::invalid_argument("Ribbon contextual tabs come together, in their sets' order");
@@ -506,9 +514,13 @@ Ribbon::PreparedTabs Ribbon::prepare_tabs(const std::vector<RibbonTabSpec>& tabs
             std::size_t group_galleries = 0U;
             for (const RibbonCommandSpec& command : group.commands) {
                 validate_command(command, identities, authored, this, group_overlay_.get());
-                if (command.gallery) ++group_galleries;
+                if (command.gallery) {
+                    ++group_galleries;
+                }
             }
-            if (group_galleries > 1U) throw std::invalid_argument("Ribbon group holds more than one gallery");
+            if (group_galleries > 1U) {
+                throw std::invalid_argument("Ribbon group holds more than one gallery");
+            }
             if (!group.commands.empty() && group.commands.front().beside_previous) {
                 throw std::invalid_argument("A Ribbon group's first command has no command to stand beside");
             }
@@ -654,33 +666,43 @@ void Ribbon::abandon_draft(TabsDraft& draft) noexcept {
 // no record, which nothing reaches. Never throws.
 void Ribbon::release_retired(const std::vector<RibbonTabSpec>& retired_tabs,
                              const std::vector<std::vector<std::vector<CommandRecord>>>& retired_records) noexcept {
-    std::vector<const Control*> kept{};
-    std::vector<Control::Ptr> retired{};
+    stx::Vector<const Control*> kept{};
+    stx::Vector<Control::Ptr> retired{};
     try {
         for (const RibbonTabSpec& tab : tabs_) {
-            if (tab.panel) kept.push_back(tab.panel.get());
+            if (tab.panel) {
+                kept.append_or_throw(tab.panel.get());
+            }
         }
         for (const std::vector<std::vector<CommandRecord>>& tab : records_) {
             for (const std::vector<CommandRecord>& group : tab) {
                 for (const CommandRecord& record : group) {
-                    if (record.hosted) kept.push_back(record.hosted.get());
+                    if (record.hosted) {
+                        kept.append_or_throw(record.hosted.get());
+                    }
                 }
             }
         }
         for (const RibbonTabSpec& tab : retired_tabs) {
-            if (tab.panel) retired.push_back(tab.panel);
+            if (tab.panel) {
+                retired.append_or_throw(tab.panel);
+            }
         }
         for (const std::vector<std::vector<CommandRecord>>& tab : retired_records) {
             for (const std::vector<CommandRecord>& group : tab) {
                 for (const CommandRecord& record : group) {
-                    if (record.hosted) retired.push_back(record.hosted);
+                    if (record.hosted) {
+                        retired.append_or_throw(record.hosted);
+                    }
                 }
             }
         }
     } catch (...) {
     }
-    for (const Control::Ptr& control : retired) {
-        if (std::find(kept.begin(), kept.end(), control.get()) != kept.end()) continue;
+    for (const Control::Ptr& control : retired.view()) {
+        if (kept.contains(control.get())) {
+            continue;
+        }
         try {
             if ((*control).parent().get() == this) {
                 static_cast<void>(remove_child((*control).runtime_id()));
@@ -745,10 +767,16 @@ void Ribbon::set_tabs(std::vector<RibbonTabSpec> tabs, std::vector<RibbonTabSetS
     retired_records.clear();
     refresh_accents();
     for (std::size_t tab = 0; tab < tabs_.size(); ++tab) {
-        if (tabs_[tab].stable_id == selected_id && selectable(tab)) selected_tab_.set(tab);
+        if (tabs_[tab].stable_id == selected_id && selectable(tab)) {
+            selected_tab_.set(tab);
+        }
     }
-    if (selected_tab_.absent()) selected_tab_ = fallback_tab();
-    if (selected_tab_.present() && tab_set_of_[*selected_tab_.value()].absent()) last_core_tab_ = selected_tab_;
+    if (selected_tab_.absent()) {
+        selected_tab_ = fallback_tab();
+    }
+    if (selected_tab_.present() && tab_set_of_[*selected_tab_.value()].absent()) {
+        last_core_tab_ = selected_tab_;
+    }
     advance_layout_revision();
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
@@ -850,9 +878,13 @@ void Ribbon::select_tab(std::size_t tab, SelectionCause cause) {
     const stxlib::Optional<std::size_t> set = tab_set_of_[tab];
     if (cause == SelectionCause::user) {
         for (std::size_t other = 0; other < set_states_.size(); ++other) {
-            if (set.absent() || other != *set.value()) set_states_[other].remembered_tab.reset();
+            if (set.absent() || other != *set.value()) {
+                set_states_[other].remembered_tab.reset();
+            }
         }
-        if (set.present()) set_states_[*set.value()].remembered_tab.set(tab);
+        if (set.present()) {
+            set_states_[*set.value()].remembered_tab.set(tab);
+        }
         advance_layout_revision();
     }
     if (set.absent()) {
@@ -2480,10 +2512,14 @@ void Ribbon::release(const Hit& hit, PointerEvent& event) {
         help_pressed_ = false;
         event.handled = true;
         repaint_part(Hit::Kind::help, 0U, {});
-        if (hit.kind == Hit::Kind::help && effectively_enabled()) request_help();
+        if (hit.kind == Hit::Kind::help && effectively_enabled()) {
+            request_help();
+        }
         return;
     }
-    if (pressed == nullptr && launcher == nullptr && !group && !scroll) return;
+    if (pressed == nullptr && launcher == nullptr && !group && !scroll) {
+        return;
+    }
     pressed_command_.reset();
     pressed_zone_ = CommandZone::none;
     pressed_launcher_.reset();
@@ -2640,9 +2676,13 @@ std::vector<Ribbon::Stop> Ribbon::stops_for(const Layout& placed) const {
     std::vector<Stop> result;
     result.push_back(Stop{StopKind::application, 0U, {}});
     for (std::size_t tab = 0; tab < tabs_.size(); ++tab) {
-        if (selectable(tab)) result.push_back(Stop{StopKind::tab, tab, {}});
+        if (selectable(tab)) {
+            result.push_back(Stop{StopKind::tab, tab, {}});
+        }
     }
-    if (minimized.read() || plane_hidden_ || selected_tab_.absent() || placed.plane.empty()) return result;
+    if (minimized.read() || plane_hidden_ || selected_tab_.absent() || placed.plane.empty()) {
+        return result;
+    }
     const std::vector<RibbonGroupSpec>& groups = tabs_[*selected_tab_.value()].groups;
     for (std::size_t group = 0; group < groups.size(); ++group) {
         if (!group_shown(*selected_tab_.value(), group)) {
@@ -2944,9 +2984,13 @@ bool Ribbon::mnemonic_matches(char32_t character) const noexcept {
         return true;
     }
     for (std::size_t tab = 0; tab < tabs_.size(); ++tab) {
-        if (selectable(tab) && is_mnemonic(character, tabs_[tab].text)) return true;
+        if (selectable(tab) && is_mnemonic(character, tabs_[tab].text)) {
+            return true;
+        }
     }
-    if (minimized.read() || plane_hidden_ || selected_tab_.absent()) return false;
+    if (minimized.read() || plane_hidden_ || selected_tab_.absent()) {
+        return false;
+    }
     for (const RibbonGroupSpec& group : tabs_[*selected_tab_.value()].groups) {
         for (const RibbonCommandSpec& command : group.commands) {
             if (hosted(command.kind) || text_only(command.kind)) {
@@ -3449,13 +3493,19 @@ void Ribbon::move_hosted_to_ribbon(const Control::Ptr& source) noexcept {
     }
     try {
         const Control::Ptr overlay = source;
-        std::vector<Control::Ptr> returning;
-        for (const Control::Ptr& child : (*overlay).children()) returning.push_back(child);
-        for (const Control::Ptr& child : returning) {
-            Control::Ptr moved = (*overlay).remove_child((*child).runtime_id());
-            if (moved && is_alive()) add_child(std::move(moved));
+        stx::Vector<Control::Ptr> returning;
+        for (const Control::Ptr& child : (*overlay).children()) {
+            returning.append_or_throw(child);
         }
-        if (!is_alive()) return;
+        for (const Control::Ptr& child : returning.view()) {
+            Control::Ptr moved = (*overlay).remove_child((*child).runtime_id());
+            if (moved && is_alive()) {
+                add_child(std::move(moved));
+            }
+        }
+        if (!is_alive()) {
+            return;
+        }
         std::size_t position = 0U;
         for (const std::vector<std::vector<CommandRecord>>& tab : records_) {
             for (const std::vector<CommandRecord>& group : tab) {
@@ -4102,15 +4152,15 @@ bool Ribbon::on_semantic_child_action(std::string_view id, SemanticAction action
 
 namespace {
 
-constexpr std::array<AnatomyState, 4> application_states{
+constexpr stx::Array<AnatomyState, 4> application_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::open, AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 3> launcher_states{
+constexpr stx::Array<AnatomyState, 3> launcher_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 2> arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
-constexpr std::array<AnatomyState, 4> group_button_part_states{
+constexpr stx::Array<AnatomyState, 2> arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 4> group_button_part_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::open, AnatomyState::focus_visible}};
 
-constexpr std::array<PartField<Ribbon::Parts>, 12> ribbon_part_fields{{
+constexpr stx::Array<PartField<Ribbon::Parts>, 12> ribbon_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Ribbon::Parts::region},
     {.declaration = {.name = "tab_rail", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -4147,7 +4197,7 @@ constexpr std::array<PartField<Ribbon::Parts>, 12> ribbon_part_fields{{
      .member = &Ribbon::Parts::focus},
 }};
 
-constexpr std::array<PartField<Ribbon::TabParts>, 4> ribbon_tab_part_fields{{
+constexpr stx::Array<PartField<Ribbon::TabParts>, 4> ribbon_tab_part_fields{{
     {.declaration = {.name = "tab", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &Ribbon::TabParts::tab},
     {.declaration = {.name = "tab_hover", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -4158,14 +4208,14 @@ constexpr std::array<PartField<Ribbon::TabParts>, 4> ribbon_tab_part_fields{{
      .member = &Ribbon::TabParts::tab_focus},
 }};
 
-constexpr std::array<StateField<Ribbon::TabStates>, 4> ribbon_tab_state_fields{{
+constexpr stx::Array<StateField<Ribbon::TabStates>, 4> ribbon_tab_state_fields{{
     {.state = AnatomyState::hot, .member = &Ribbon::TabStates::hot},
     {.state = AnatomyState::selected, .member = &Ribbon::TabStates::selected},
     {.state = AnatomyState::focus_visible, .member = &Ribbon::TabStates::focus_visible},
     {.state = AnatomyState::disabled, .member = &Ribbon::TabStates::disabled},
 }};
 
-constexpr std::array<PartField<Ribbon::GroupParts>, 11> ribbon_group_part_fields{{
+constexpr stx::Array<PartField<Ribbon::GroupParts>, 11> ribbon_group_part_fields{{
     {.declaration = {.name = "group_region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Ribbon::GroupParts::group_region},
     {.declaration = {.name = "group_caption", .role = PartRole::caption, .composed_from = {}, .states = {}},
@@ -4198,7 +4248,7 @@ constexpr std::array<PartField<Ribbon::GroupParts>, 11> ribbon_group_part_fields
      .member = &Ribbon::GroupParts::group_button_focus},
 }};
 
-constexpr std::array<PartField<Ribbon::CommandParts>, 13> ribbon_command_part_fields{{
+constexpr stx::Array<PartField<Ribbon::CommandParts>, 13> ribbon_command_part_fields{{
     {.declaration = {.name = "command_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &Ribbon::CommandParts::command_face},
     {.declaration = {.name = "command_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -4230,7 +4280,7 @@ constexpr std::array<PartField<Ribbon::CommandParts>, 13> ribbon_command_part_fi
      .member = &Ribbon::CommandParts::command_color_picker},
 }};
 
-constexpr std::array<StateField<Ribbon::CommandStates>, 6> ribbon_command_state_fields{{
+constexpr stx::Array<StateField<Ribbon::CommandStates>, 6> ribbon_command_state_fields{{
     {.state = AnatomyState::hot, .member = &Ribbon::CommandStates::hot},
     {.state = AnatomyState::pressed, .member = &Ribbon::CommandStates::pressed},
     {.state = AnatomyState::checked, .member = &Ribbon::CommandStates::checked},
@@ -4239,13 +4289,13 @@ constexpr std::array<StateField<Ribbon::CommandStates>, 6> ribbon_command_state_
     {.state = AnatomyState::focus_visible, .member = &Ribbon::CommandStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 12> ribbon_parts = part_declarations(ribbon_part_fields);
-constexpr std::array<PartDeclaration, 4> ribbon_tab_parts = part_declarations(ribbon_tab_part_fields);
-constexpr std::array<AnatomyState, 4> ribbon_tab_states = state_declarations(ribbon_tab_state_fields);
-constexpr std::array<PartDeclaration, 11> ribbon_group_parts = part_declarations(ribbon_group_part_fields);
-constexpr std::array<PartDeclaration, 13> ribbon_command_parts = part_declarations(ribbon_command_part_fields);
-constexpr std::array<AnatomyState, 6> ribbon_command_states = state_declarations(ribbon_command_state_fields);
-constexpr std::array<AnatomyState, 5> ribbon_states{
+constexpr stx::Array<PartDeclaration, 12> ribbon_parts = part_declarations(ribbon_part_fields);
+constexpr stx::Array<PartDeclaration, 4> ribbon_tab_parts = part_declarations(ribbon_tab_part_fields);
+constexpr stx::Array<AnatomyState, 4> ribbon_tab_states = state_declarations(ribbon_tab_state_fields);
+constexpr stx::Array<PartDeclaration, 11> ribbon_group_parts = part_declarations(ribbon_group_part_fields);
+constexpr stx::Array<PartDeclaration, 13> ribbon_command_parts = part_declarations(ribbon_command_part_fields);
+constexpr stx::Array<AnatomyState, 6> ribbon_command_states = state_declarations(ribbon_command_state_fields);
+constexpr stx::Array<AnatomyState, 5> ribbon_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -4254,7 +4304,7 @@ constexpr ItemSystemIndex tab_system{0U};
 constexpr ItemSystemIndex group_system{1U};
 constexpr ItemSystemIndex command_system{2U};
 
-constexpr std::array<ItemSystemDeclaration, 3> ribbon_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 3> ribbon_item_systems{{
     {.name = "tab", .parts = ribbon_tab_parts, .states = ribbon_tab_states, .custom_states = {}},
     {.name = "group", .parts = ribbon_group_parts, .states = {}, .custom_states = {}},
     {.name = "command", .parts = ribbon_command_parts, .states = ribbon_command_states, .custom_states = {}},
@@ -4509,7 +4559,7 @@ std::vector<Ribbon::CommandItem> Ribbon::realized_overlay_commands() const {
 namespace {
 
 // The events Ribbon adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 9> ribbon_interactions{{
+constexpr stx::Array<InteractionDeclaration, 9> ribbon_interactions{{
     {.name = "command_clicked", .payload = "RibbonCommandClick", .mutable_payload = false},
     {.name = "drop_down_item_invoked", .payload = "RibbonDropDownInvocation", .mutable_payload = false},
     {.name = "dialog_launcher_clicked", .payload = "RibbonDialogLaunch", .mutable_payload = false},

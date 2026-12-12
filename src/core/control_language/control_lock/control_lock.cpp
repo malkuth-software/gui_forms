@@ -94,9 +94,13 @@ bool read_version(const std::string_view text, std::uint32_t& major, std::uint32
         return false;
     }
     for (const char character : text) {
-        if (character != '.' && (character < '0' || character > '9')) return false;
+        if (character != '.' && (character < '0' || character > '9')) {
+            return false;
+        }
     }
-    if (text.find('.', dot + 1U) != std::string_view::npos) return false;
+    if (text.find('.', dot + 1U) != std::string_view::npos) {
+        return false;
+    }
     major = static_cast<std::uint32_t>(std::strtoul(std::string(major_text).c_str(), nullptr, 10));
     minor = static_cast<std::uint32_t>(std::strtoul(std::string(minor_text).c_str(), nullptr, 10));
     return true;

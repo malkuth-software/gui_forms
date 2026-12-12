@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "../application/linux_host_internal.hpp"
 #include "x11_foreign_window.hpp"
 #include <X11/Xatom.h>
@@ -349,23 +350,25 @@ DragEffect action_effect(Runtime &runtime, Atom action) {
 std::vector<Runtime::DragOfferTarget> drag_offer(Runtime &runtime, const HostDragSourceRequest &request) {
   std::vector<Runtime::DragOfferTarget> offer;
   for (const DragDataItem &item : request.items) {
-    std::vector<Runtime::DragOfferTarget> made;
+    stx::Vector<Runtime::DragOfferTarget> made;
     if (const DragFileListData *files = std::get_if<DragFileListData>(&item)) {
-      made.push_back({runtime.atom("text/uri-list"), xdnd_uri_list(*files)});
+      made.append_or_throw({runtime.atom("text/uri-list"), xdnd_uri_list(*files)});
     } else if (const DragTextData *text = std::get_if<DragTextData>(&item)) {
       std::vector<std::byte> bytes((*text).text_utf8.size());
-      if (!bytes.empty())
-        std::memcpy(bytes.data(), (*text).text_utf8.data(), bytes.size());
-      made.push_back({runtime.atom("UTF8_STRING"), bytes});
-      made.push_back({runtime.atom("text/plain;charset=utf-8"), std::move(bytes)});
+      if (!bytes.empty()) {
+                std::memcpy(bytes.data(), (*text).text_utf8.data(), bytes.size());
+            }
+            made.append_or_throw({runtime.atom("UTF8_STRING"), bytes});
+      made.append_or_throw({runtime.atom("text/plain;charset=utf-8"), std::move(bytes)});
     } else if (const DragBinaryData *binary = std::get_if<DragBinaryData>(&item)) {
       std::vector<std::byte> bytes((*binary).bytes.size());
-      if (!bytes.empty())
-        std::memcpy(bytes.data(), (*binary).bytes.data(), bytes.size());
-      // HostServices::start_drag validated the media type: UTF-8, no NUL.
-      made.push_back({runtime.atom((*binary).media_type.c_str()), std::move(bytes)});
+      if (!bytes.empty()) {
+                std::memcpy(bytes.data(), (*binary).bytes.data(), bytes.size());
+            }
+            // HostServices::start_drag validated the media type: UTF-8, no NUL.
+      made.append_or_throw({runtime.atom((*binary).media_type.c_str()), std::move(bytes)});
     }
-    for (Runtime::DragOfferTarget &target : made) {
+    for (Runtime::DragOfferTarget &target : made.mutable_view()) {
       bool offered = false;
       for (const Runtime::DragOfferTarget &existing : offer) {
                 offered = offered || existing.target == target.target;

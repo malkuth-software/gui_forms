@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/settings.hpp"
 
 #include "gui_forms/component.hpp"
@@ -576,18 +577,22 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
 [[nodiscard]] stxlib::OperationResult<bool> reload_state(SettingsState& state) noexcept {
     bool adopted = false;
     const stxlib::ErrorRecord* first = nullptr;
-    std::array<stxlib::OperationResult<bool>, part_count> results{
+    stx::Array<stxlib::OperationResult<bool>, part_count> results{
         state.stores[0].reload_if_changed(), state.stores[1].reload_if_changed(), state.stores[2].reload_if_changed()};
-    for (const stxlib::OperationResult<bool>& result : results) {
+    for (const stxlib::OperationResult<bool>& result : results.view()) {
         if (result.failed()) {
             if (first == nullptr) {
                 first = result.error();
             }
             continue;
         }
-        if (*result.value()) adopted = true;
+        if (*result.value()) {
+            adopted = true;
+        }
     }
-    if (first != nullptr) return stxlib::OperationResult<bool>::failure(*first);
+    if (first != nullptr) {
+        return stxlib::OperationResult<bool>::failure(*first);
+    }
     return stxlib::OperationResult<bool>::success(adopted);
 }
 
@@ -619,9 +624,13 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
                                                     const stxlib::settings::Resolution resolution) noexcept {
     for (stxlib::settings::Store& store : state.stores) {
         const stxlib::OperationStatus resolved = resolve_store(store, resolution);
-        if (resolved.failed()) return resolved;
+        if (resolved.failed()) {
+            return resolved;
+        }
     }
-    if (resolution == stxlib::settings::Resolution::keep_theirs) return stxlib::OperationStatus::success();
+    if (resolution == stxlib::settings::Resolution::keep_theirs) {
+        return stxlib::OperationStatus::success();
+    }
     const stxlib::OperationStatus result = save_state(state);
     return result;
 }
@@ -658,10 +667,10 @@ private:
 // -- window placement ---------------------------------------------------------
 
 std::string window_placement_text(const WindowPlacement& placement) {
-    const std::array<double, 4> numbers{placement.bounds.x, placement.bounds.y, placement.bounds.width,
+    const stx::Array<double, 4> numbers{placement.bounds.x, placement.bounds.y, placement.bounds.width,
                                         placement.bounds.height};
     std::string text("1");
-    for (const double number : numbers) {
+    for (const double number : numbers.view()) {
         text.push_back(' ');
         text.append(real_text(number));
     }
@@ -674,19 +683,25 @@ std::string window_placement_text(const WindowPlacement& placement) {
 
 stxlib::Optional<WindowPlacement> parse_window_placement(const std::string_view text) {
     std::string_view rest = text;
-    std::array<std::string_view, 6> fields{};
-    for (std::size_t index = 0; index < fields.size(); ++index) {
-        if (!next_field(rest, fields[index])) return stxlib::Optional<WindowPlacement>::none();
+    stx::Array<std::string_view, 6> fields{};
+    for (std::string_view& fields_item : fields.mutable_view()) {
+        if (!next_field(rest, fields_item)) {
+            return stxlib::Optional<WindowPlacement>::none();
+        }
     }
-    if (fields[0] != "1") return stxlib::Optional<WindowPlacement>::none();
+    if (fields.at<0>() != "1") {
+        return stxlib::Optional<WindowPlacement>::none();
+    }
     WindowPlacement placement{};
-    const bool numbers = parse_real(fields[1], placement.bounds.x) && parse_real(fields[2], placement.bounds.y) &&
-                         parse_real(fields[3], placement.bounds.width) &&
-                         parse_real(fields[4], placement.bounds.height);
+    const bool numbers = parse_real(fields.at<1>(), placement.bounds.x) && parse_real(fields.at<2>(), placement.bounds.y) &&
+                         parse_real(fields.at<3>(), placement.bounds.width) &&
+                         parse_real(fields.at<4>(), placement.bounds.height);
     if (!numbers || placement.bounds.width <= 0.0 || placement.bounds.height <= 0.0) {
         return stxlib::Optional<WindowPlacement>::none();
     }
-    if (!parse_state(fields[5], placement.state)) return stxlib::Optional<WindowPlacement>::none();
+    if (!parse_state(fields.at<5>(), placement.state)) {
+        return stxlib::Optional<WindowPlacement>::none();
+    }
     placement.monitor_id = std::string(rest);
     return stxlib::Optional<WindowPlacement>::of(std::move(placement));
 }

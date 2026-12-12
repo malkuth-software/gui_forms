@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -55,9 +57,9 @@ PartMark severity_mark(NoticeSeverity severity) noexcept {
     return PartMark::information;
 }
 
-constexpr std::array<AnatomyState, 2> actuator_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> actuator_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<InfoBanner::Parts>, 8> info_banner_part_fields{{
+constexpr stx::Array<PartField<InfoBanner::Parts>, 8> info_banner_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &InfoBanner::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -77,16 +79,16 @@ constexpr std::array<PartField<InfoBanner::Parts>, 8> info_banner_part_fields{{
      .member = &InfoBanner::Parts::content},
 }};
 
-constexpr std::array<PartDeclaration, 8> info_banner_parts = part_declarations(info_banner_part_fields);
+constexpr stx::Array<PartDeclaration, 8> info_banner_parts = part_declarations(info_banner_part_fields);
 
-constexpr std::array<AnatomyState, 5> info_banner_states{
+constexpr stx::Array<AnatomyState, 5> info_banner_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled, AnatomyState::focused,
     AnatomyState::focus_visible,
 };
 
 // One custom state per severity, in NoticeSeverity's order, so a
 // severity's number is its state's index (`:family(notice):state(error)`).
-constexpr std::array<CustomStateDeclaration, 4> info_banner_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 4> info_banner_custom_states{{
     {.name = "information"},
     {.name = "warning"},
     {.name = "success"},
@@ -94,7 +96,7 @@ constexpr std::array<CustomStateDeclaration, 4> info_banner_custom_states{{
 }};
 
 // The event InfoBanner adds to those of Control.
-constexpr std::array<InteractionDeclaration, 1> info_banner_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> info_banner_interactions{{
     {.name = "closed", .payload = "", .mutable_payload = false},
 }};
 
@@ -446,10 +448,16 @@ void InfoBanner::publish_part_geometry(std::span<PartGeometry> geometry) const {
     }
     if (closable.read()) {
         record.actuator = PartGeometry::from_bounds(placed.actuator);
-        if (hot_close_) record.actuator.states.insert(AnatomyState::hot);
-        if (pressed_close_) record.actuator.states.insert(AnatomyState::pressed);
+        if (hot_close_) {
+            record.actuator.states.insert(AnatomyState::hot);
+        }
+        if (pressed_close_) {
+            record.actuator.states.insert(AnatomyState::pressed);
+        }
     }
-    if (action_) record.content = PartGeometry::from_bounds(placed.content);
+    if (action_) {
+        record.content = PartGeometry::from_bounds(placed.content);
+    }
     const AnatomyStateSet drawn_states = anatomy_states();
     record.face.drawn_states.set(drawn_states);
     record.keyline.drawn_states.set(drawn_states);
@@ -552,7 +560,7 @@ NoticeSeverity PropertyValueTraits<NoticeSeverity>::from_binding(const BindingVa
 }
 
 const std::array<PropertyEntry, InfoBanner::info_banner_property_count>& InfoBanner::info_banner_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"severity", &describe_property<info_banner_severity_spec>,
          &read_cell_entry<InfoBanner, decltype(&InfoBanner::severity), &InfoBanner::severity>,
          &write_cell_entry<InfoBanner, decltype(&InfoBanner::severity), &InfoBanner::severity>,

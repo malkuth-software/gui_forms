@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/plots/plot3d_scene/plot3d_scene.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -699,7 +700,7 @@ void append_panes(State& state) {
             corners[corner].position = position;
             corners[corner].normal = normal;
         }
-        const std::array<std::uint32_t, 6> indices{0U, 1U, 2U, 0U, 2U, 3U};
+        const stx::Array<std::uint32_t, 6> indices{0U, 1U, 2U, 0U, 2U, 3U};
         static_cast<void>(state.mesh.append_triangles(corners, indices, static_cast<std::uint32_t>(axis)));
     }
 }
@@ -1410,14 +1411,14 @@ Plot3DHit Plot3DScene::hit(Point point) const {
             const stx_raster3d::Status settled =
                 stx_raster3d::refine_surface_pick(item.conv, state.view, x, y, refined_u, refined_v, refined);
             if (settled == stx_raster3d::Status::ok) {
-                std::array<double, 4> channels{};
+                stx::Array<double, 4> channels{};
                 const stxlib::OperationStatus evaluated =
                     item.conv.evaluate(refined_u, refined_v, stxlib::MutableView<double>(channels.data(), channels.size()));
                 if (evaluated.succeeded()) {
                     u = refined_u;
                     v = refined_v;
                     position = refined;
-                    height = channels[3];
+                    height = channels.at<3>();
                 }
             }
         }
@@ -1493,8 +1494,10 @@ Plot3DHit Plot3DScene::hit(Point point) const {
 }
 
 std::string Plot3DScene::readout(const Plot3DHit& hit) const {
-    if (hit.kind == Plot3DHitKind::none) return std::string{};
-    std::array<char, 128> text{};
+    if (hit.kind == Plot3DHitKind::none) {
+        return std::string{};
+    }
+    stx::Array<char, 128> text{};
     const std::int32_t written = std::snprintf(text.data(), text.size(), "x=%.6g, y=%.6g, z=%.6g", hit.data_point[0],
                                       hit.data_point[1], hit.data_point[2]);
     const std::size_t length = written > 0 ? std::min(static_cast<std::size_t>(written), text.size() - 1U) : 0U;

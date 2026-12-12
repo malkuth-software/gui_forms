@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include "gui_forms/integrity/sha256/sha256.hpp"
@@ -283,9 +285,13 @@ void check_coverage(const VerifiedThemePack& pack, std::span<const ControlAnatom
         const std::string registered = theme_language::registered_name_from_kebab(name);
         bool known = false;
         for (const ControlAnatomy& anatomy : controls) {
-            if (!registered.empty() && anatomy.control_id == registered) known = true;
+            if (!registered.empty() && anatomy.control_id == registered) {
+                known = true;
+            }
         }
-        if (known) continue;
+        if (known) {
+            continue;
+        }
         diagnostics.push_back(
             public_diagnostic(problem_of(DiagnosticCode::unknown_selector_name, manifest_file(pack), name)));
     }
@@ -565,7 +571,7 @@ std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& op
 constexpr std::size_t maximum_relation_diagnostics = 32U;
 
 std::string relation_detail(const ThemeRelationRow& row) {
-    std::array<char, 96> numbers{};
+    stx::Array<char, 96> numbers{};
     // A diagnostic's detail: a cut one is harmless, so the count is not read.
     static_cast<void>(std::snprintf(numbers.data(), numbers.size(), " %.3f, outside [%.3f, %.3f]", row.measured,
                                     row.minimum, row.maximum));
@@ -1294,8 +1300,8 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
     }
     std::size_t total = 0U;
     std::vector<UserSheet> subs{};
-    std::vector<const ThemePackageFile*> resources{};
-    std::vector<const ThemePackageFile*> icon_files{};
+    stx::Vector<const ThemePackageFile*> resources{};
+    stx::Vector<const ThemePackageFile*> icon_files{};
     for (std::size_t index = 0U; index < files.files.size(); ++index) {
         const ThemePackageFile& file = files.files[index];
         const std::string where = files.name + "/" + file.path;
@@ -1320,8 +1326,12 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
         if (kind == UserThemeFileKind::resource && !theme_language::package_resource_name_valid(file.path)) {
             return refusal(problem_of(DiagnosticCode::manifest_invalid, where, "a resource name the rules refuse"));
         }
-        if (kind == UserThemeFileKind::resource) resources.push_back(&file);
-        if (kind == UserThemeFileKind::icon) icon_files.push_back(&file);
+        if (kind == UserThemeFileKind::resource) {
+            resources.append_or_throw(&file);
+        }
+        if (kind == UserThemeFileKind::icon) {
+            icon_files.append_or_throw(&file);
+        }
         if (kind == UserThemeFileKind::sub_sheet) {
             subs.push_back(UserSheet{.name = where,
                                      .path = file.path,
@@ -1369,7 +1379,7 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
     main.manifest.version = read.version;
     main.manifest.author = read.author;
     main.manifest.provenance = read.provenance;
-    for (const ThemePackageFile* const file : resources) {
+    for (const ThemePackageFile* const file : resources.view()) {
         theme_language::ThemeManifestResource resource{};
         resource.name = (*file).path;
         resource.file.path = (*file).path;
@@ -1438,7 +1448,7 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
     // The icon overrides, each naming an icon the program lets it replace;
     // any other is a warning and is ignored.
     std::vector<UserIcon> icons{};
-    for (const ThemePackageFile* const file : icon_files) {
+    for (const ThemePackageFile* const file : icon_files.view()) {
         const std::string where = files.name + "/" + (*file).path;
         constexpr std::string_view icons_folder = "icons/";
         // ".png" and ".svg" are one length.
@@ -1697,9 +1707,13 @@ bool append_theme_readers(const ThemeRecompile& recompile, const ControlAnatomy&
     std::vector<ControlAnatomy> controls = record.controls;
     bool listed = false;
     for (const ControlAnatomy& control : controls) {
-        if (control.control_id == anatomy.control_id) listed = true;
+        if (control.control_id == anatomy.control_id) {
+            listed = true;
+        }
     }
-    if (!listed) controls.push_back(anatomy);
+    if (!listed) {
+        controls.push_back(anatomy);
+    }
     // Borrows of the record's strings, which outlive the compilation.
     std::vector<std::string_view> names{};
     std::vector<theme_language::ThemeImageResource> images{};
@@ -1921,9 +1935,13 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
     for (const ControlAnatomy& own : controls) {
         bool listed = false;
         for (const ControlAnatomy& control : record.controls) {
-            if (control.control_id == own.control_id) listed = true;
+            if (control.control_id == own.control_id) {
+                listed = true;
+            }
         }
-        if (!listed) vocabulary.push_back(own);
+        if (!listed) {
+            vocabulary.push_back(own);
+        }
     }
     // Borrows of the record's strings, which outlive the compilation.
     std::vector<std::string_view> names{};

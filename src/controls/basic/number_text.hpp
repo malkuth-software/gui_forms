@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/collections/array.hpp"
 #include "../../core/failure/proven_calls.hpp"
 
 #include <charconv>
@@ -45,9 +46,13 @@ namespace gui_forms::number_text {
     // from_chars accepts '-' but not '+'; a '+' followed by another sign is refused.
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);
-        if (!rest.empty() && (rest.front() == '+' || rest.front() == '-')) return false;
+        if (!rest.empty() && (rest.front() == '+' || rest.front() == '-')) {
+            return false;
+        }
     }
-    if (rest.empty()) return false;
+    if (rest.empty()) {
+        return false;
+    }
     const char* const first = rest.data();
     const char* const last = first + rest.size();
     double parsed{};
@@ -76,9 +81,13 @@ namespace gui_forms::number_text {
     // from_chars accepts '-' but not '+'; a '+' followed by another sign reads nothing.
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);
-        if (!rest.empty() && rest.front() == '-') return 0.0;
+        if (!rest.empty() && rest.front() == '-') {
+            return 0.0;
+        }
     }
-    if (rest.empty()) return 0.0;
+    if (rest.empty()) {
+        return 0.0;
+    }
     double parsed{};
     const std::from_chars_result result =
         std::from_chars(rest.data(), rest.data() + rest.size(), parsed, std::chars_format::general);
@@ -122,7 +131,7 @@ namespace gui_forms::number_text {
 // fit 64 bytes, which no general form and no fixed form of a value below 1e40
 // reaches.
 inline void append_number_text(std::string& out, double value, std::chars_format format, std::int32_t precision) {
-    std::array<char, 64> text{};
+    stx::Array<char, 64> text{};
     char* const first = text.data();
     char* const last = first + text.size();
     const std::to_chars_result written = std::to_chars(first, last, value, format, precision);
@@ -136,7 +145,7 @@ inline void append_number_text(std::string& out, double value, std::chars_format
 // std::hex writes it in the classic locale: a negative value is written as
 // its two's complement bits (the stream formats it unsigned).
 inline void append_hexadecimal_integer(std::string& out, std::int64_t value) {
-    std::array<char, 32> text{};
+    stx::Array<char, 32> text{};
     char* const first = text.data();
     char* const last = first + text.size();
     const std::uint64_t bits = static_cast<std::uint64_t>(value);

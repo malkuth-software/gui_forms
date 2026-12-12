@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/domain_up_down.hpp"
 
 #include "../up_down/spin_buttons.hpp"
@@ -62,9 +64,13 @@ struct SortedItemOrder final {
         for (std::size_t index = 0; index < shared; ++index) {
             const unsigned char a = folded(static_cast<unsigned char>(left[index]));
             const unsigned char b = folded(static_cast<unsigned char>(right[index]));
-            if (a != b) return a < b;
+            if (a != b) {
+                return a < b;
+            }
         }
-        if (left.size() != right.size()) return left.size() < right.size();
+        if (left.size() != right.size()) {
+            return left.size() < right.size();
+        }
         return left < right;
     }
 };
@@ -442,9 +448,9 @@ bool DomainUpDown::on_semantic_action(SemanticAction action, std::string_view va
 namespace {
 
 // The spin arrows are hot under the pointer and pressed while held.
-constexpr std::array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<DomainUpDown::Parts>, 7> domain_up_down_extra_part_fields{{
+constexpr stx::Array<PartField<DomainUpDown::Parts>, 7> domain_up_down_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &DomainUpDown::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -465,7 +471,7 @@ constexpr std::array<PartField<DomainUpDown::Parts>, 7> domain_up_down_extra_par
      .member = &DomainUpDown::Parts::down_glyph},
 }};
 
-constexpr std::array<StateField<DomainUpDown::States>, 10> domain_up_down_state_fields{{
+constexpr stx::Array<StateField<DomainUpDown::States>, 10> domain_up_down_state_fields{{
     {.state = AnatomyState::normal, .member = &DomainUpDown::States::normal},
     {.state = AnatomyState::pressed, .member = &DomainUpDown::States::pressed},
     {.state = AnatomyState::captured, .member = &DomainUpDown::States::captured},
@@ -478,9 +484,9 @@ constexpr std::array<StateField<DomainUpDown::States>, 10> domain_up_down_state_
     {.state = AnatomyState::pending, .member = &DomainUpDown::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 7> domain_up_down_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 7> domain_up_down_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(domain_up_down_extra_part_fields));
-constexpr std::array<AnatomyState, 10> domain_up_down_states =
+constexpr stx::Array<AnatomyState, 10> domain_up_down_states =
     state_declarations(domain_up_down_state_fields);
 
 constexpr ControlAnatomy domain_up_down_anatomy{
@@ -553,7 +559,7 @@ AnatomyStateSet DomainUpDown::anatomy_states() const {
 namespace {
 
 // The events DomainUpDown adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> domain_up_down_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> domain_up_down_interactions{{
     {.name = "selected_index_changed", .payload = "stxlib::Optional<std::size_t>", .mutable_payload = false},
 }};
 
@@ -585,7 +591,7 @@ const PropertyDescriptor& describe_domain_up_down_items() {
 // property_codemod begin DomainUpDown (tools/property_families/domain_up_down.json; generated, do not edit)
 
 const std::array<PropertyEntry, DomainUpDown::domain_up_down_property_count>& DomainUpDown::domain_up_down_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"items", &describe_domain_up_down_items,
          &read_member_entry<DomainUpDown, decltype(&DomainUpDown::items_property_value), &DomainUpDown::items_property_value>,
          &write_member_entry<DomainUpDown, decltype(&DomainUpDown::set_items_property), &DomainUpDown::set_items_property>,

@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/sparkline.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -35,7 +38,7 @@ constexpr AccentIndex line_accent{5U};
 constexpr std::uint8_t band_alpha = 72U;
 // The admitted capacities.
 
-constexpr std::array<PartField<Sparkline::Parts>, 4> sparkline_part_fields{{
+constexpr stx::Array<PartField<Sparkline::Parts>, 4> sparkline_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Sparkline::Parts::region},
     {.declaration = {.name = "plot", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -46,14 +49,14 @@ constexpr std::array<PartField<Sparkline::Parts>, 4> sparkline_part_fields{{
      .member = &Sparkline::Parts::marker},
 }};
 
-constexpr std::array<StateField<Sparkline::States>, 3> sparkline_state_fields{{
+constexpr stx::Array<StateField<Sparkline::States>, 3> sparkline_state_fields{{
     {.state = AnatomyState::normal, .member = &Sparkline::States::normal},
     {.state = AnatomyState::enabled, .member = &Sparkline::States::enabled},
     {.state = AnatomyState::disabled, .member = &Sparkline::States::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 4> sparkline_parts = part_declarations(sparkline_part_fields);
-constexpr std::array<AnatomyState, 3> sparkline_states = state_declarations(sparkline_state_fields);
+constexpr stx::Array<PartDeclaration, 4> sparkline_parts = part_declarations(sparkline_part_fields);
+constexpr stx::Array<AnatomyState, 3> sparkline_states = state_declarations(sparkline_state_fields);
 
 constexpr ControlAnatomy sparkline_anatomy{
     .control_id = "sparkline",
@@ -162,7 +165,7 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
                                                  plots::LineDecimation::envelope, nullptr));
     const stxlib::Optional<double> newest = newest_finite(values);
     if (newest.present() && style.newest_marker_size > 0.0) {
-        const std::array<Point, 1> centre{made.transform.to_device(x_axis.range.maximum, *newest.value())};
+        const stx::Array<Point, 1> centre{made.transform.to_device(x_axis.range.maximum, *newest.value())};
         MarkerStyle marker{};
         marker.size = style.newest_marker_size;
         marker.fill = style.line;
@@ -184,7 +187,7 @@ Sparkline::Sparkline(StableId stable_id)
 // -- values ----------------------------------------------------------------------------
 
 void Sparkline::push(double value) {
-    const std::array<double, 1> one{value};
+    const stx::Array<double, 1> one{value};
     push_values(one);
 }
 
@@ -383,7 +386,7 @@ constexpr PropertySpec sparkline_fill_spec{
 } // namespace
 
 const std::array<PropertyEntry, Sparkline::sparkline_property_count>& Sparkline::sparkline_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"capacity", &describe_property<sparkline_capacity_spec>,
          &read_cell_entry<Sparkline, decltype(&Sparkline::capacity), &Sparkline::capacity>,
          &write_cell_entry<Sparkline, decltype(&Sparkline::capacity), &Sparkline::capacity>,

@@ -142,9 +142,13 @@ void Ribbon::set_tab_set_availability(std::string_view set_id, RibbonTabSetAvail
             target = state.remembered_tab;
         }
         for (std::size_t tab = state.first_tab; target.absent() && tab < state.first_tab + state.tab_count; ++tab) {
-            if (selectable(tab)) target.set(tab);
+            if (selectable(tab)) {
+                target.set(tab);
+            }
         }
-        if (target.present()) select_tab(*target.value(), SelectionCause::rule);
+        if (target.present()) {
+            select_tab(*target.value(), SelectionCause::rule);
+        }
     }
     tabs_shown_changed();
 }
@@ -228,9 +232,13 @@ void Ribbon::refresh_accents() {
             chosen = (*state.last_accent.value()).value % ramp;
         }
         for (std::size_t index = 0; !chosen && index < ramp; ++index) {
-            if (!used[index]) chosen = index;
+            if (!used[index]) {
+                chosen = index;
+            }
         }
-        if (!chosen) chosen = shown_sets % ramp;
+        if (!chosen) {
+            chosen = shown_sets % ramp;
+        }
         state.accent.set(AccentIndex{static_cast<std::uint8_t>(*chosen)});
         used[*chosen] = true;
         ++shown_sets;

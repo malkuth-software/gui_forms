@@ -3,6 +3,7 @@
 // drag layer and the keyboard move mode. The targets' geometry and their
 // plan are DockLayout's neighbours in the core (dock_drop_targets).
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "dock_site_children.hpp"
 #include "../../drag_gesture/drag_gesture.hpp"
@@ -97,7 +98,7 @@ struct ZoneStep final {
     DockDropZone away{DockDropZone::center};
 };
 
-constexpr std::array<ZoneStep, 4> zone_steps{{
+constexpr stx::Array<ZoneStep, 4> zone_steps{{
     {PhysicalKey::left, DockDropZone::left, DockDropZone::right},
     {PhysicalKey::right, DockDropZone::right, DockDropZone::left},
     {PhysicalKey::up, DockDropZone::top, DockDropZone::bottom},
@@ -701,9 +702,13 @@ void DockSite::end_drag(DockDragEnd end) {
         }
     } else if (float_frame.present()) {
         result = (*workspace_).float_subject(subject, (*float_frame.value()));
-        if (result.applied) ending = DockDragEnd::floated;
+        if (result.applied) {
+            ending = DockDragEnd::floated;
+        }
     }
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     if (workspace_ == nullptr) {
         // The drop's transaction took the workspace away; with no layout to
         // settle into, the session ends now instead of staying in settling
@@ -843,12 +848,20 @@ void DockSite::on_window_active(bool active) {
         // The window became key: the panel focus is in there is the active
         // one again (focus did not move inside the window, phase D4).
         const stxlib::Optional<DockPanelId> panel = focused_panel();
-        if (panel.present() && workspace_ != nullptr) (*workspace_).note_active((*panel.value()), DockActivationCause::focus);
+        if (panel.present() && workspace_ != nullptr) {
+            (*workspace_).note_active((*panel.value()), DockActivationCause::focus);
+        }
         return;
     }
-    if (drag_.guest || window_move_.active) return;
-    if (drag_.phase == DockDragPhase::armed) reset_drag();
-    if (drag_.phase == DockDragPhase::dragging) end_drag(DockDragEnd::deactivated);
+    if (drag_.guest || window_move_.active) {
+        return;
+    }
+    if (drag_.phase == DockDragPhase::armed) {
+        reset_drag();
+    }
+    if (drag_.phase == DockDragPhase::dragging) {
+        end_drag(DockDragEnd::deactivated);
+    }
 }
 
 // -- motion --------------------------------------------------------------------
@@ -1262,8 +1275,10 @@ void DockSite::step_keyboard_zone(std::uint32_t key) {
     const DockDropZone zone = ((*current.value())).zone;
     std::array<DockDropZone, 2> wanted{zone, zone};
     std::size_t count = 0U;
-    for (const ZoneStep& step : zone_steps) {
-        if (step.key != key) continue;
+    for (const ZoneStep& step : zone_steps.view()) {
+        if (step.key != key) {
+            continue;
+        }
         if (zone == step.away) {
             wanted = {DockDropZone::center, step.toward};
             count = 2U;

@@ -1,8 +1,8 @@
 // A window's chrome properties through the C ABI. See abi_window_properties.hpp.
 
 #include "abi_window_properties.hpp"
+#include "../../../core/collections/array.hpp"
 
-#include <array>
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
@@ -12,7 +12,7 @@
 namespace gui_forms::abi1 {
 namespace {
 
-constexpr std::array<WindowPropertyChoice, 7> border_style_choices{{
+constexpr stx::Array<WindowPropertyChoice, 7> border_style_choices{{
     {"none", 0},
     {"fixed_single", 1},
     {"fixed_3d", 2},
@@ -22,13 +22,13 @@ constexpr std::array<WindowPropertyChoice, 7> border_style_choices{{
     {"sizable_tool_window", 6},
 }};
 
-constexpr std::array<WindowPropertyChoice, 3> window_state_choices{{
+constexpr stx::Array<WindowPropertyChoice, 3> window_state_choices{{
     {"normal", 0},
     {"minimized", 1},
     {"maximized", 2},
 }};
 
-constexpr std::array<WindowPropertyChoice, 5> start_position_choices{{
+constexpr stx::Array<WindowPropertyChoice, 5> start_position_choices{{
     {"manual", 0},
     {"center_screen", 1},
     {"windows_default_location", 2},
@@ -37,20 +37,20 @@ constexpr std::array<WindowPropertyChoice, 5> start_position_choices{{
 }};
 
 // Windows Forms' categories for the same Form properties.
-constexpr std::array<WindowPropertyEntry, 12> entries{{
+constexpr stx::Array<WindowPropertyEntry, 12> entries{{
     {"text", WindowChromeField::text, GF_VALUE_KIND_TEXT, "appearance", {}, {}},
     {"icon", WindowChromeField::icon, GF_VALUE_KIND_IMAGE, "window_style", {}, {}},
     {"form_border_style", WindowChromeField::form_border_style, GF_VALUE_KIND_ENUMERATION, "appearance",
-     "form_border_style", border_style_choices},
+     "form_border_style", std::span<const WindowPropertyChoice>(border_style_choices)},
     {"minimize_box", WindowChromeField::minimize_box, GF_VALUE_KIND_BOOLEAN, "window_style", {}, {}},
     {"maximize_box", WindowChromeField::maximize_box, GF_VALUE_KIND_BOOLEAN, "window_style", {}, {}},
     {"control_box", WindowChromeField::control_box, GF_VALUE_KIND_BOOLEAN, "window_style", {}, {}},
     {"window_state", WindowChromeField::window_state, GF_VALUE_KIND_ENUMERATION, "layout", "form_window_state",
-     window_state_choices},
+     std::span<const WindowPropertyChoice>(window_state_choices)},
     {"top_most", WindowChromeField::top_most, GF_VALUE_KIND_BOOLEAN, "window_style", {}, {}},
     {"opacity", WindowChromeField::opacity, GF_VALUE_KIND_NUMBER, "window_style", {}, {}},
     {"start_position", WindowChromeField::start_position, GF_VALUE_KIND_ENUMERATION, "layout",
-     "form_start_position", start_position_choices},
+     "form_start_position", std::span<const WindowPropertyChoice>(start_position_choices)},
     {"show_in_taskbar", WindowChromeField::show_in_taskbar, GF_VALUE_KIND_BOOLEAN, "window_style", {}, {}},
     {"minimum_size", WindowChromeField::minimum_size, GF_VALUE_KIND_SIZE, "layout", {}, {}},
 }};
@@ -203,12 +203,14 @@ bool write_property(Window& window, const WindowPropertyEntry& property, const B
 } // namespace
 
 std::span<const WindowPropertyEntry> window_properties() noexcept {
-    return entries;
+    return std::span<const WindowPropertyEntry>(entries);
 }
 
 const WindowPropertyEntry* find_window_property(std::string_view name) noexcept {
-    for (const WindowPropertyEntry& entry : entries) {
-        if (entry.name == name) return &entry;
+    for (const WindowPropertyEntry& entry : entries.view()) {
+        if (entry.name == name) {
+            return &entry;
+        }
     }
     return nullptr;
 }

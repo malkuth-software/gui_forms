@@ -696,9 +696,13 @@ void FramePlanList::compute_hidden() {
                 break;
             }
             ++settle_checks_;
-            if (hides(items_[other], item)) hidden = true;
+            if (hides(items_[other], item)) {
+                hidden = true;
+            }
         }
-        if (!hidden) continue;
+        if (!hidden) {
+            continue;
+        }
         item.flags = static_cast<std::uint8_t>(item.flags | static_cast<std::uint8_t>(PlanItemFlag::hidden));
         ++hidden_;
     }

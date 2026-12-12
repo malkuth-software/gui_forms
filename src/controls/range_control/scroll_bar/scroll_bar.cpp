@@ -1,3 +1,4 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/scroll_bar.hpp"
 
 #include "../range_control_rendering.hpp"
@@ -645,7 +646,7 @@ constexpr PropertySpec scroll_bar_large_change_spec{
 // property_codemod begin ScrollBar (tools/property_families/scroll_bar.json; generated, do not edit)
 
 const std::array<PropertyEntry, ScrollBar::scroll_bar_property_count>& ScrollBar::scroll_bar_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"large_change", &describe_property<scroll_bar_large_change_spec>,
          &read_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,
          &write_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,

@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "../../basic/basic_control_rendering.hpp"
@@ -23,7 +25,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> check_state_enum_choices{{{"unchecked", 0}, {"checked", 1}, {"indeterminate", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> check_state_enum_choices{{{"unchecked", 0}, {"checked", 1}, {"indeterminate", 2}}};
 constexpr PropertyEnumerationSpec check_state_enum_spec{"check_state", check_state_enum_choices, false};
 constexpr PropertyEnumerationSource check_state_enum = &property_enumeration<check_state_enum_spec>;
 
@@ -158,7 +160,7 @@ void CheckBox::written(const decltype(three_state)&) {
 
 namespace {
 
-constexpr std::array<PartField<CheckBox::Parts>, 7> check_box_part_fields{{
+constexpr stx::Array<PartField<CheckBox::Parts>, 7> check_box_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &CheckBox::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -175,7 +177,7 @@ constexpr std::array<PartField<CheckBox::Parts>, 7> check_box_part_fields{{
      .member = &CheckBox::Parts::focus},
 }};
 
-constexpr std::array<StateField<CheckBox::States>, 11> check_box_state_fields{{
+constexpr stx::Array<StateField<CheckBox::States>, 11> check_box_state_fields{{
     {.state = AnatomyState::normal, .member = &CheckBox::States::normal},
     {.state = AnatomyState::hot, .member = &CheckBox::States::hot},
     {.state = AnatomyState::pressed, .member = &CheckBox::States::pressed},
@@ -189,9 +191,9 @@ constexpr std::array<StateField<CheckBox::States>, 11> check_box_state_fields{{
     {.state = AnatomyState::closed, .member = &CheckBox::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 7> check_box_parts =
+constexpr stx::Array<PartDeclaration, 7> check_box_parts =
     part_declarations(check_box_part_fields);
-constexpr std::array<AnatomyState, 11> check_box_states =
+constexpr stx::Array<AnatomyState, 11> check_box_states =
     state_declarations(check_box_state_fields);
 
 constexpr ControlAnatomy check_box_anatomy{
@@ -445,7 +447,7 @@ SemanticDescriptor CheckBox::semantic_descriptor() const {
 namespace {
 
 // The events CheckBox adds to those of ButtonBase, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> check_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> check_box_interactions{{
     {.name = "check_state_changed", .payload = "CheckState", .mutable_payload = false},
     {.name = "checked_changed", .payload = "bool", .mutable_payload = false},
 }};
@@ -526,7 +528,7 @@ CheckState PropertyValueTraits<CheckState>::from_binding(const BindingValue& val
 }
 
 const std::array<PropertyEntry, CheckBox::check_box_property_count>& CheckBox::check_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"check_state", &describe_property<check_box_check_state_spec>,
          &read_cell_entry<CheckBox, decltype(&CheckBox::check_state), &CheckBox::check_state>,
          &write_cell_entry<CheckBox, decltype(&CheckBox::check_state), &CheckBox::check_state>,

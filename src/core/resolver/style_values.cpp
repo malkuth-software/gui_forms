@@ -509,9 +509,13 @@ bool answers_moved(const Control& control) {
     const ControlAnatomy& anatomy = control.anatomy();
     bool registers = false;
     for (const StylePropertyDeclaration& property : anatomy.style_properties) {
-        if (property.use == StylePropertyUse::arrangement) registers = true;
+        if (property.use == StylePropertyUse::arrangement) {
+            registers = true;
+        }
     }
-    if (!registers) return false;
+    if (!registers) {
+        return false;
+    }
     KeptResolutions* const existing = writable_existing_kept_storage(control);
     if (existing == nullptr) {
         return false;

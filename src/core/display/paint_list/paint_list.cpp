@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "paint_list.hpp"
 
 #include "gui_forms/types/linear_light/linear_light.hpp"
@@ -14,13 +15,13 @@
 namespace gui_forms::detail {
 
 Rect PaintMap::bounds_of(const Rect rect) const noexcept {
-    const std::array<Point, 4> corners{apply(Point{rect.x, rect.y}), apply(Point{rect.right(), rect.y}),
+    const stx::Array<Point, 4> corners{apply(Point{rect.x, rect.y}), apply(Point{rect.right(), rect.y}),
                               apply(Point{rect.x, rect.bottom()}), apply(Point{rect.right(), rect.bottom()})};
-    double left = corners[0].x;
-    double top = corners[0].y;
-    double right = corners[0].x;
-    double bottom = corners[0].y;
-    for (const Point& corner : corners) {
+    double left = corners.at<0>().x;
+    double top = corners.at<0>().y;
+    double right = corners.at<0>().x;
+    double bottom = corners.at<0>().y;
+    for (const Point& corner : corners.view()) {
         left = std::min(left, corner.x);
         top = std::min(top, corner.y);
         right = std::max(right, corner.x);

@@ -24,6 +24,7 @@
 // The reference stays: index_agrees compares the two for one part, and
 // use_reference_matching runs every cascade on the reference.
 
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 
 #include <algorithm>
@@ -371,10 +372,16 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
     const std::span<const NameNumber> held(indexed.classes.data(), indexed.class_count);
     for (std::size_t offset = 0U; offset < numbers.class_count; ++offset) {
         const NameNumber wanted = index_classes_[static_cast<std::size_t>(numbers.classes_begin) + offset];
-        if (!holds_number(held, wanted)) return false;
+        if (!holds_number(held, wanted)) {
+            return false;
+        }
     }
-    if (numbers.family != 0U && numbers.family != indexed.family) return false;
-    if (numbers.item_id != 0U && numbers.item_id != indexed.item_id) return false;
+    if (numbers.family != 0U && numbers.family != indexed.family) {
+        return false;
+    }
+    if (numbers.item_id != 0U && numbers.item_id != indexed.item_id) {
+        return false;
+    }
     const std::span<const NameNumber> item_held(indexed.item_classes.data(), indexed.item_class_count);
     const std::size_t item_classes_begin = static_cast<std::size_t>(numbers.classes_begin) + numbers.class_count;
     for (std::size_t offset = 0U; offset < numbers.item_class_count; ++offset) {
@@ -386,10 +393,16 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
         const std::size_t place = static_cast<std::size_t>(numbers.exclusions_begin) + offset;
         const IndexedExclusion& exclusion = index_exclusions_[place];
         // An argument that names states excludes in some states only.
-        if (!states && (exclusion.standard_states != 0U || exclusion.custom_states != 0U)) continue;
-        if (indexed_exclusion_matches(exclusion, indexed, facts)) return false;
+        if (!states && (exclusion.standard_states != 0U || exclusion.custom_states != 0U)) {
+            continue;
+        }
+        if (indexed_exclusion_matches(exclusion, indexed, facts)) {
+            return false;
+        }
     }
-    if (!selector.ancestors.empty() && !ancestors_hold(rule, facts, source)) return false;
+    if (!selector.ancestors.empty() && !ancestors_hold(rule, facts, source)) {
+        return false;
+    }
     return true;
 }
 
@@ -401,12 +414,18 @@ bool CompiledThemeRules::gather_candidates(const IndexedFacts& indexed,
                                            std::array<std::uint32_t, candidate_capacity>& candidates,
                                            std::size_t& count) const noexcept {
     count = 0U;
-    if (!take_filed(index_filed_begin_, index_filed_, 0U, candidates, count)) return false;
-    const std::array<NameNumber, 5> single{indexed.stable_id, indexed.control_type, indexed.part, indexed.family,
+    if (!take_filed(index_filed_begin_, index_filed_, 0U, candidates, count)) {
+        return false;
+    }
+    const stx::Array<NameNumber, 5> single{indexed.stable_id, indexed.control_type, indexed.part, indexed.family,
                                            indexed.item_id};
-    for (const NameNumber number : single) {
-        if (number == 0U) continue;
-        if (!take_filed(index_filed_begin_, index_filed_, number, candidates, count)) return false;
+    for (const NameNumber number : single.view()) {
+        if (number == 0U) {
+            continue;
+        }
+        if (!take_filed(index_filed_begin_, index_filed_, number, candidates, count)) {
+            return false;
+        }
     }
     for (std::size_t index = 0U; index < indexed.class_count; ++index) {
         if (!take_filed(index_filed_begin_, index_filed_, indexed.classes[index], candidates, count)) {
@@ -558,10 +577,16 @@ bool CompiledThemeRules::index_agrees(const PartFacts& facts) const noexcept {
         for (std::size_t position = 0U; position < (*set).rules_.size(); ++position) {
             const bool by_reference = matches((*set).rules_[position], facts, source);
             const bool by_index = next < picked.count && picked.picks[next] == position;
-            if (by_reference != by_index) return false;
-            if (by_index) next = next + 1U;
+            if (by_reference != by_index) {
+                return false;
+            }
+            if (by_index) {
+                next = next + 1U;
+            }
         }
-        if (next != picked.count) return false;
+        if (next != picked.count) {
+            return false;
+        }
     }
     return true;
 }

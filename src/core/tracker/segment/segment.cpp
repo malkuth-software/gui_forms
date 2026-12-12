@@ -151,10 +151,12 @@ void Segment::release(Slot slot) noexcept {
     runtime_ids_[slot.index] = 0U;
     responses_[slot.index] = ResizeAxes::none;
     touches_[slot.index] = PendingTouch{};
-    // A generation that wraps reuses an old one only after 2^32 reuses of
-    // this one index.
-    ++generations_[slot.index];
     --live_;
+    // Retire an exhausted index. Wrapping would revive generation zero.
+    if (generations_[slot.index] == std::numeric_limits<std::uint32_t>::max()) {
+        return;
+    }
+    ++generations_[slot.index];
     // assign() reserved room for every index, so this does not allocate.
     push_within_capacity(free_, slot.index, "segment.release");
 }

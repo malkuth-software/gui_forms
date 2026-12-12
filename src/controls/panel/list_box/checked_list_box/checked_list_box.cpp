@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/checked_list_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../list_box_anatomy.hpp"
@@ -331,7 +332,7 @@ bool CheckedListBox::on_semantic_child_action(std::string_view stable_id,
 
 namespace {
 
-constexpr std::array<PartField<CheckedListBox::ItemParts>, 5> checked_item_part_fields{{
+constexpr stx::Array<PartField<CheckedListBox::ItemParts>, 5> checked_item_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &CheckedListBox::ItemParts::row},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -344,7 +345,7 @@ constexpr std::array<PartField<CheckedListBox::ItemParts>, 5> checked_item_part_
      .member = &CheckedListBox::ItemParts::check},
 }};
 
-constexpr std::array<StateField<CheckedListBox::ItemStates>, 5> checked_item_state_fields{{
+constexpr stx::Array<StateField<CheckedListBox::ItemStates>, 5> checked_item_state_fields{{
     {.state = AnatomyState::selected, .member = &CheckedListBox::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &CheckedListBox::ItemStates::hot},
     {.state = AnatomyState::current, .member = &CheckedListBox::ItemStates::current},
@@ -352,12 +353,12 @@ constexpr std::array<StateField<CheckedListBox::ItemStates>, 5> checked_item_sta
     {.state = AnatomyState::indeterminate, .member = &CheckedListBox::ItemStates::indeterminate},
 }};
 
-constexpr std::array<PartDeclaration, 5> checked_item_parts_declared =
+constexpr stx::Array<PartDeclaration, 5> checked_item_parts_declared =
     part_declarations(checked_item_part_fields);
-constexpr std::array<AnatomyState, 5> checked_item_states_declared =
+constexpr stx::Array<AnatomyState, 5> checked_item_states_declared =
     state_declarations(checked_item_state_fields);
 
-constexpr std::array<ItemSystemDeclaration, 1> checked_list_box_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> checked_list_box_item_systems{{
     {.name = "item", .parts = checked_item_parts_declared, .states = checked_item_states_declared,
      .custom_states = {}},
 }};
@@ -475,7 +476,7 @@ std::vector<CheckedListBox::Item> CheckedListBox::realized_items() const {
 namespace {
 
 // The events CheckedListBox adds to those of ListBox, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> checked_list_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> checked_list_box_interactions{{
     {.name = "item_checking", .payload = "ItemCheckEvent", .mutable_payload = true},
     {.name = "item_check_state_changed", .payload = "std::size_t, CheckState", .mutable_payload = false},
 }};

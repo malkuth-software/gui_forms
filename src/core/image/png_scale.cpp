@@ -1,3 +1,4 @@
+#include "../collections/array.hpp"
 #include "png_scale.hpp"
 
 #include "stx_zlib/checksum.hpp"
@@ -12,7 +13,7 @@ namespace gui_forms::image {
 
 namespace {
 
-constexpr std::array<std::uint8_t, 8> png_signature{0x89U, 0x50U, 0x4EU, 0x47U, 0x0DU, 0x0AU, 0x1AU, 0x0AU};
+constexpr stx::Array<std::uint8_t, 8> png_signature{0x89U, 0x50U, 0x4EU, 0x47U, 0x0DU, 0x0AU, 0x1AU, 0x0AU};
 constexpr double metres_per_inch = 0.0254;
 // The signature, then IHDR: length, type, 13 bytes, CRC.
 constexpr std::size_t ihdr_end = 8U + 4U + 4U + 13U + 4U;
@@ -27,9 +28,16 @@ void put_u32(std::array<std::byte, phys_chunk_length>& chunk, std::size_t at, st
 }
 
 bool starts_with_ihdr(const std::vector<std::byte>& png) noexcept {
-    if (png.size() < ihdr_end) return false;
-    for (std::size_t index = 0U; index < png_signature.size(); ++index) {
-        if (std::to_integer<std::uint8_t>(png[index]) != png_signature[index]) return false;
+    if (png.size() < ihdr_end) {
+        return false;
+    }
+    std::size_t next_png_signature_position = 0;
+    for (const std::uint8_t& png_signature_item : png_signature.view()) {
+        const std::size_t index = next_png_signature_position;
+        ++next_png_signature_position;
+        if (std::to_integer<std::uint8_t>(png[index]) != png_signature_item) {
+            return false;
+        }
     }
     const bool ihdr = png[12] == std::byte{'I'} && png[13] == std::byte{'H'} && png[14] == std::byte{'D'} &&
                       png[15] == std::byte{'R'};

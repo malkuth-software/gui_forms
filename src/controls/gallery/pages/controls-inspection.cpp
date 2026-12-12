@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/controls/domain_up_down.hpp"
 #include "gui_forms/controls/h_scroll_bar.hpp"
@@ -268,7 +269,7 @@ void add_controls_inspection(const std::shared_ptr<Surface>& page,
     body.add_at(heading, {grid_left, 8.0, 980.0, 18.0});
     // Each row's top: the previous row's top, caption, gap, control and
     // the gap between rows.
-    std::array<InspectionRow, 12> grid{{
+    stx::Array<InspectionRow, 12> grid{{
         {"button", "Button", 0.0, 24.0},
         {"check-box", "CheckBox", 0.0, 20.0},
         {"radio-button", "RadioButton", 0.0, 20.0},
@@ -283,7 +284,7 @@ void add_controls_inspection(const std::shared_ptr<Surface>& page,
         {"label", "Label, LinkLabel", 0.0, 18.0},
     }};
     double top = grid_top;
-    for (InspectionRow& row : grid) {
+    for (InspectionRow& row : grid.mutable_view()) {
         row.top = top;
         top = top + caption_height + caption_gap + row.control_height + row_gap;
     }
@@ -292,21 +293,23 @@ void add_controls_inspection(const std::shared_ptr<Surface>& page,
     // Gallery's page ground.
     const std::shared_ptr<Panel> ground = make_control<Panel>(StableId("gallery.inspection.ground"));
     body.add_at(ground, {0.0, grid_top - 6.0, 1000.0, top - grid_top + 6.0});
-    const InspectionRow& buttons = grid[0];
-    const InspectionRow& checks = grid[1];
-    const InspectionRow& radios = grid[2];
-    const InspectionRow& texts = grid[3];
-    const InspectionRow& combos = grid[4];
-    const InspectionRow& lists = grid[5];
-    const InspectionRow& spinners = grid[6];
-    const InspectionRow& tracks = grid[7];
-    const InspectionRow& progress = grid[8];
-    const InspectionRow& scrolls = grid[9];
-    const InspectionRow& groups = grid[10];
-    const InspectionRow& labels = grid[11];
-    const std::array<const InspectionRow*, 12> rows{&buttons, &checks, &radios, &texts, &combos, &lists,
-                                                    &spinners, &tracks, &progress, &scrolls, &groups, &labels};
-    for (const InspectionRow* row : rows) add_row_title(body, *row);
+    const InspectionRow& buttons = grid.at<0>();
+    const InspectionRow& checks = grid.at<1>();
+    const InspectionRow& radios = grid.at<2>();
+    const InspectionRow& texts = grid.at<3>();
+    const InspectionRow& combos = grid.at<4>();
+    const InspectionRow& lists = grid.at<5>();
+    const InspectionRow& spinners = grid.at<6>();
+    const InspectionRow& tracks = grid.at<7>();
+    const InspectionRow& progress = grid.at<8>();
+    const InspectionRow& scrolls = grid.at<9>();
+    const InspectionRow& groups = grid.at<10>();
+    const InspectionRow& labels = grid.at<11>();
+    const stx::Array<const InspectionRow*, 12> rows{{&buttons, &checks, &radios, &texts, &combos, &lists,
+                                                    &spinners, &tracks, &progress, &scrolls, &groups, &labels}};
+    for (const InspectionRow* row : rows.view()) {
+        add_row_title(body, *row);
+    }
     add_buttons(body, buttons);
     add_check_boxes(body, checks);
     add_radio_buttons(body, radios);

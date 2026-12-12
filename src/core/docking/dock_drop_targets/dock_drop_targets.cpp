@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/docking/dock_drop_targets/dock_drop_targets.hpp"
 
 #include <stxlib/optional.hpp>
@@ -8,9 +9,9 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<DockDropZone, dock_drop_zone_count> cross_order{
+constexpr stx::Array<DockDropZone, dock_drop_zone_count> cross_order{
     DockDropZone::top, DockDropZone::left, DockDropZone::center, DockDropZone::right, DockDropZone::bottom};
-constexpr std::array<DockDropZone, 4> edge_order{DockDropZone::top, DockDropZone::left, DockDropZone::right,
+constexpr stx::Array<DockDropZone, 4> edge_order{DockDropZone::top, DockDropZone::left, DockDropZone::right,
                                                  DockDropZone::bottom};
 
 [[nodiscard]] std::size_t zone_index(DockDropZone zone) noexcept {
@@ -138,8 +139,10 @@ DockDropHit hit_dock_drop(Point point, Rect site, std::span<const DockDropPane> 
     hit.over_site = true;
     if (edges == DockDropEdges::global) {
         const std::array<Rect, dock_drop_zone_count> edge_tiles = dock_edge_tiles(site, scale);
-        for (const DockDropZone zone : edge_order) {
-            if (!within_tile(edge_tiles[zone_index(zone)], point)) continue;
+        for (const DockDropZone zone : edge_order.view()) {
+            if (!within_tile(edge_tiles[zone_index(zone)], point)) {
+                continue;
+            }
             hit.edge = true;
             hit.zone = zone;
             return hit;
@@ -174,8 +177,10 @@ DockDropHit hit_dock_drop(Point point, Rect site, std::span<const DockDropPane> 
         hit.pane.set(index);
         hit.zone = dock_zone_at(bounds, point);
         const std::array<Rect, dock_drop_zone_count> tiles = dock_cross_tiles(bounds, scale);
-        for (const DockDropZone zone : cross_order) {
-            if (within_tile(tiles[zone_index(zone)], point)) hit.zone = zone;
+        for (const DockDropZone zone : cross_order.view()) {
+            if (within_tile(tiles[zone_index(zone)], point)) {
+                hit.zone = zone;
+            }
         }
         return hit;
     }
@@ -203,8 +208,10 @@ void plan_dock_drop_targets(const DockLayout& layout, const DockSubject& subject
     trial.origin = DockEditOrigin::user;
     trial.edits.resize(1U);
     for (const DockDropPane& pane : panes) {
-        for (const DockDropZone zone : cross_order) {
-            if (zone == DockDropZone::center && pane.node == own_stack) continue;
+        for (const DockDropZone zone : cross_order.view()) {
+            if (zone == DockDropZone::center && pane.node == own_stack) {
+                continue;
+            }
             trial.edits[0] = dock_drop_edit(subject, DockDropTargetKind::pane, pane.node, zone);
             Rect area = pane.bounds;
             bool accepted = layout.check(trial).applied;
@@ -226,8 +233,10 @@ void plan_dock_drop_targets(const DockLayout& layout, const DockSubject& subject
             out.push_back(target);
         }
     }
-    if (edges == DockDropEdges::none) return;
-    for (const DockDropZone zone : edge_order) {
+    if (edges == DockDropEdges::none) {
+        return;
+    }
+    for (const DockDropZone zone : edge_order.view()) {
         trial.edits[0] = dock_drop_edit(subject, DockDropTargetKind::edge, DockNodeId{}, zone);
         if (!layout.check(trial).applied) {
             continue;

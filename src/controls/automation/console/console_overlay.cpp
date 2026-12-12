@@ -1,4 +1,5 @@
 #include "console_overlay.hpp"
+#include "../../../core/collections/history_ring.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -218,15 +219,12 @@ public:
     // New lines from the record: queued to type.
     void take_lines(const std::vector<ConsoleLine>& lines) {
         for (const ConsoleLine& line : lines) {
-            lines_.push_back(line);
+            lines_.append_or_throw(line);
             if (columns_ > 0U) {
                 std::vector<ConsoleGlyphRow> rows{};
                 console_wrap(line, columns_, rows);
                 screen_.queue_line(std::move(rows), begins_entry(line));
             }
-        }
-        if (lines_.size() > kept_lines) {
-            lines_.erase(lines_.begin(), lines_.begin() + static_cast<std::ptrdiff_t>(lines_.size() - kept_lines));
         }
         start_motion();
     }
@@ -375,10 +373,12 @@ public:
             glyphs_.reset(cell_width, cell_height, std::round(baseline_ * density_), density_);
         }
         make_atlas();
-        for (const ConsoleLine& line : lines_) {
-            std::vector<ConsoleGlyphRow> rows{};
-            console_wrap(line, columns_, rows);
-            screen_.queue_line(std::move(rows), false);
+        for (const History::Read& run : lines_.runs()) {
+            for (const ConsoleLine& line : run) {
+                std::vector<ConsoleGlyphRow> rows{};
+                console_wrap(line, columns_, rows);
+                screen_.queue_line(std::move(rows), false);
+            }
         }
         screen_.show_all();
         sync();
@@ -607,7 +607,8 @@ private:
     std::size_t wanted_columns_{};
     std::size_t wanted_rows_{};
     double wanted_density_{1.0};
-    std::vector<ConsoleLine> lines_{};
+    using History = stx::HistoryRing<ConsoleLine, kept_lines>;
+    History lines_{};
     ConsoleScreen screen_{};
     ConsoleGlyphs glyphs_{};
     std::unique_ptr<ImageAtlas> atlas_{};

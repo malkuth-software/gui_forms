@@ -1046,9 +1046,13 @@ PatternGeneration EnginePartTable::generate_pattern(const std::uint64_t paint_se
         statistics_.procedural_queued = pattern_queue_.size();
         bool held = false;
         for (const HeldImageVariant& variant : image_variants_) {
-            if (same_variant(variant.request, asked)) held = true;
+            if (same_variant(variant.request, asked)) {
+                held = true;
+            }
         }
-        if (held) continue;
+        if (held) {
+            continue;
+        }
         const std::shared_ptr<PartRaster> made =
             engine_primitives::make_procedural_pattern((*asked.procedural.value()), asked.scale.value, asked.extent);
         if (!made) {
@@ -1125,15 +1129,23 @@ std::shared_ptr<const PartRaster> EnginePartTable::finish_tile(const FinishTileK
     }
     bool queued = false;
     for (const FinishTileKey& waiting : finish_tile_queue_) {
-        if (waiting == key) queued = true;
+        if (waiting == key) {
+            queued = true;
+        }
     }
-    if (!queued && finish_tile_queue_.size() < maximum_queued_finish_tiles) finish_tile_queue_.push_back(key);
+    if (!queued && finish_tile_queue_.size() < maximum_queued_finish_tiles) {
+        finish_tile_queue_.push_back(key);
+    }
     statistics_.finish_tiles_queued = finish_tile_queue_.size();
     bool noted = false;
     for (const PartRecordHandle noted_waiter : finish_tile_waiters_) {
-        if (noted_waiter == waiter) noted = true;
+        if (noted_waiter == waiter) {
+            noted = true;
+        }
     }
-    if (!noted && finish_tile_waiters_.size() < maximum_finish_tile_waiters) finish_tile_waiters_.push_back(waiter);
+    if (!noted && finish_tile_waiters_.size() < maximum_finish_tile_waiters) {
+        finish_tile_waiters_.push_back(waiter);
+    }
     return nullptr;
 }
 
@@ -1191,9 +1203,13 @@ bool EnginePartTable::generate_finish_tiles(const std::uint64_t paint_sequence) 
         statistics_.finish_tiles_queued = finish_tile_queue_.size();
         bool held = false;
         for (const HeldFinishTile& tile : finish_tiles_) {
-            if (tile.key == key) held = true;
+            if (tile.key == key) {
+                held = true;
+            }
         }
-        if (held) continue;
+        if (held) {
+            continue;
+        }
         const std::size_t incoming = bytes * (batch.bakes.size() + 1U);
         if (!make_finish_tile_room(incoming, paint_sequence)) {
             statistics_.finish_tile_refusals = statistics_.finish_tile_refusals + 1U;
@@ -1429,9 +1445,13 @@ bool EnginePartTable::bake_idle_keyframe(const ImageRegistry* images, const std:
         }
         bool held = false;
         for (const SharedBake& bake : shared_bakes_) {
-            if (answers(bake.cached, request)) held = true;
+            if (answers(bake.cached, request)) {
+                held = true;
+            }
         }
-        if (held) continue;
+        if (held) {
+            continue;
+        }
         stxlib::Optional<std::uint64_t> awaited{};
         static_cast<void>(shared_bake(request, paint_sequence, false, SharedUse::idle_keyframe, awaited));
         break;

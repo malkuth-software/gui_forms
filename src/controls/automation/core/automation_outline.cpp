@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/collections/array.hpp"
 #include "automation_internal.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -99,7 +101,7 @@ void mark_deepest(std::vector<FlatNode>& nodes, std::size_t control_index, Point
 }
 
 void append_number(double value, std::string& text) {
-    std::array<char, 32> buffer{};
+    stx::Array<char, 32> buffer{};
     const std::to_chars_result result = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     if (result.ec != std::errc{}) {
         text += "?";
@@ -154,7 +156,7 @@ struct StateName final {
     SemanticState state{SemanticState::none};
     const char* name{};
 };
-constexpr std::array<StateName, 11> listed_states{{
+constexpr stx::Array<StateName, 11> listed_states{{
     {SemanticState::selected, "selected"},
     {SemanticState::checked, "checked"},
     {SemanticState::mixed, "mixed"},
@@ -176,9 +178,13 @@ void append_states(const FlatNode& node, std::string& text) {
         text += " hidden";
     }
     // Whether a password field has focus is never exposed (study 9.1).
-    if (has_semantic_state(node.states, SemanticState::focused) && !node.protected_content()) text += " focused";
-    for (const StateName& entry : listed_states) {
-        if (!has_semantic_state(node.states, entry.state)) continue;
+    if (has_semantic_state(node.states, SemanticState::focused) && !node.protected_content()) {
+        text += " focused";
+    }
+    for (const StateName& entry : listed_states.view()) {
+        if (!has_semantic_state(node.states, entry.state)) {
+            continue;
+        }
         text += ' ';
         text += entry.name;
     }
@@ -372,19 +378,18 @@ void flatten_snapshot(const SemanticSnapshot& snapshot, const InteractionSnapsho
                       std::vector<FlatNode>& nodes) {
     nodes.clear();
     nodes.reserve(snapshot.node_count);
-    std::vector<FlattenFrame> work{};
+    stx::Vector<FlattenFrame> work{};
     for (std::size_t index = snapshot.roots.size(); index > 0U; --index) {
-        work.push_back(FlattenFrame{&snapshot.roots[index - 1U], 0U, no_parent, 0U});
+        work.append_or_throw(FlattenFrame{&snapshot.roots[index - 1U], 0U, no_parent, 0U});
     }
     while (!work.empty()) {
-        const FlattenFrame frame = work.back();
-        work.pop_back();
+        const FlattenFrame frame = work.take_last();
         const std::size_t position = nodes.size();
         nodes.push_back(flat_node_of(*frame.node, frame.depth, frame.parent, frame.control_runtime_id));
         const std::uint64_t control = nodes[position].control_runtime_id;
         const std::vector<SemanticNode>& children = (*frame.node).children;
         for (std::size_t index = children.size(); index > 0U; --index) {
-            work.push_back(FlattenFrame{&children[index - 1U], frame.depth + 1U, position, control});
+            work.append_or_throw(FlattenFrame{&children[index - 1U], frame.depth + 1U, position, control});
         }
     }
     // Preorder: a parent comes before its children, so one backward pass

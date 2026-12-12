@@ -117,9 +117,16 @@ void MacCausalTrace::record_wake(const gui_forms::FrameTime now) noexcept {
     append(row);
 }
 
-void MacCausalTrace::record_poll(const gui_forms::FrameTime now, const std::uint64_t fired,
+void MacCausalTrace::record_poll(const gui_forms::FrameTime now, const std::uint64_t deadlines,
+                                 const std::uint64_t timer_ticks,
                                  const stxlib::Optional<gui_forms::FrameTime>& next) noexcept {
-    if (!enabled) return;
+    if (!enabled) {
+        return;
+    }
+    // In this controlled workload the only UI timer is the caret. Keep
+    // multiple causes ambiguous. The scheduler bounds both counts by
+    // the number of requests in its snapshot.
+    const std::uint64_t fired = deadlines + timer_ticks;
     advance(poll_serial);
     if (fired != 0U) {
         if (pending != 0U || fired != 1U) {
@@ -135,6 +142,9 @@ void MacCausalTrace::record_poll(const gui_forms::FrameTime now, const std::uint
     }
     MacCausalRow row = make_row(MacCausalKind::poll, now);
     row.fired = fired;
+    if (timer_ticks != 0U) {
+        row.flags |= causal_ui_timer;
+    }
     if (next.present()) {
         row.next_ns = timestamp(*next.value());
         row.flags |= causal_has_next;

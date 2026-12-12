@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "theme_motion_lowering.hpp"
 
 #include "../source_text/theme_source_text.hpp"
@@ -34,7 +36,7 @@ struct NamedTransitionProperty final {
     TransitionProperty property{TransitionProperty::transition};
 };
 
-constexpr std::array<NamedTransitionProperty, 5> transition_properties{{
+constexpr stx::Array<NamedTransitionProperty, 5> transition_properties{{
     {.name = "transition", .property = TransitionProperty::transition},
     {.name = "transition-delay", .property = TransitionProperty::delay},
     {.name = "transition-duration", .property = TransitionProperty::duration},
@@ -47,7 +49,7 @@ struct NamedAnimationProperty final {
     AnimationProperty property{AnimationProperty::animation};
 };
 
-constexpr std::array<NamedAnimationProperty, 11> animation_properties{{
+constexpr stx::Array<NamedAnimationProperty, 11> animation_properties{{
     {.name = "animation", .property = AnimationProperty::animation},
     {.name = "animation-delay", .property = AnimationProperty::delay},
     {.name = "animation-direction", .property = AnimationProperty::direction},
@@ -71,7 +73,7 @@ struct AnimationKeyword final {
     bool initial{};
 };
 
-constexpr std::array<AnimationKeyword, 10> animation_keywords{{
+constexpr stx::Array<AnimationKeyword, 10> animation_keywords{{
     {.name = "normal", .group = AnimationKeywordGroup::direction, .initial = true},
     {.name = "reverse", .group = AnimationKeywordGroup::direction, .initial = false},
     {.name = "alternate", .group = AnimationKeywordGroup::direction, .initial = false},
@@ -85,8 +87,10 @@ constexpr std::array<AnimationKeyword, 10> animation_keywords{{
 }};
 
 [[nodiscard]] const AnimationKeyword* animation_keyword(std::string_view name) noexcept {
-    for (const AnimationKeyword& keyword : animation_keywords) {
-        if (equals_ascii_folded(name, keyword.name)) return &keyword;
+    for (const AnimationKeyword& keyword : animation_keywords.view()) {
+        if (equals_ascii_folded(name, keyword.name)) {
+            return &keyword;
+        }
     }
     return nullptr;
 }
@@ -105,7 +109,7 @@ struct TimingKeyword final {
     MotionStepPosition step_position{MotionStepPosition::end};
 };
 
-constexpr std::array<TimingKeyword, 7> timing_keywords{{
+constexpr stx::Array<TimingKeyword, 7> timing_keywords{{
     {.name = "linear", .easing = MotionEasing::linear, .bezier = {0.0, 0.0, 1.0, 1.0},
      .step_position = MotionStepPosition::end},
     {.name = "ease", .easing = MotionEasing::ease, .bezier = {0.0, 0.0, 1.0, 1.0},
@@ -123,8 +127,10 @@ constexpr std::array<TimingKeyword, 7> timing_keywords{{
 }};
 
 [[nodiscard]] const TimingKeyword* timing_keyword(std::string_view name) noexcept {
-    for (const TimingKeyword& keyword : timing_keywords) {
-        if (equals_ascii_folded(name, keyword.name)) return &keyword;
+    for (const TimingKeyword& keyword : timing_keywords.view()) {
+        if (equals_ascii_folded(name, keyword.name)) {
+            return &keyword;
+        }
     }
     return nullptr;
 }
@@ -137,7 +143,7 @@ struct NamedTimingFunction final {
     TimingFunctionName function{TimingFunctionName::cubic_bezier};
 };
 
-constexpr std::array<NamedTimingFunction, 5> timing_functions{{
+constexpr stx::Array<NamedTimingFunction, 5> timing_functions{{
     {.name = "cubic-bezier", .function = TimingFunctionName::cubic_bezier},
     {.name = "steps", .function = TimingFunctionName::steps},
     {.name = "follow", .function = TimingFunctionName::follow},
@@ -146,8 +152,10 @@ constexpr std::array<NamedTimingFunction, 5> timing_functions{{
 }};
 
 [[nodiscard]] const NamedTimingFunction* timing_function(std::string_view name) noexcept {
-    for (const NamedTimingFunction& function : timing_functions) {
-        if (equals_ascii_folded(name, function.name)) return &function;
+    for (const NamedTimingFunction& function : timing_functions.view()) {
+        if (equals_ascii_folded(name, function.name)) {
+            return &function;
+        }
     }
     return nullptr;
 }
@@ -1382,8 +1390,10 @@ bool rule_empty(const ThemeRule& rule) noexcept {
 } // namespace
 
 std::optional<TransitionProperty> transition_property(std::string_view name) noexcept {
-    for (const NamedTransitionProperty& named : transition_properties) {
-        if (named.name == name) return named.property;
+    for (const NamedTransitionProperty& named : transition_properties.view()) {
+        if (named.name == name) {
+            return named.property;
+        }
     }
     return std::nullopt;
 }
@@ -1433,8 +1443,10 @@ void reset_transition_lists(TransitionProperty property, WrittenTransitions& wri
 }
 
 std::optional<AnimationProperty> animation_property(std::string_view name) noexcept {
-    for (const NamedAnimationProperty& named : animation_properties) {
-        if (named.name == name) return named.property;
+    for (const NamedAnimationProperty& named : animation_properties.view()) {
+        if (named.name == name) {
+            return named.property;
+        }
     }
     return std::nullopt;
 }
@@ -1748,7 +1760,7 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
                                         MotionLoweringProblem& problem) {
     std::vector<bool> absorbed(origins.size(), false);
     std::vector<DeclarationPosition> absorbed_declarations{};
-    std::vector<Refinement> refinements{};
+    stx::Vector<Refinement> refinements{};
     for (const MachineOrigin& host : origins) {
         if (!host.curved) {
             continue;
@@ -1784,7 +1796,7 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
             refinement.rule = candidate.rule;
             refinement.origin = index;
             refinement.state = refining.states[0];
-            refinements.push_back(std::move(refinement));
+            refinements.append_or_throw(std::move(refinement));
         }
         // A parameter's static values are declarations of rules selecting
         // the same primitive.
@@ -1806,7 +1818,7 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
                 refinement.position = position;
                 refinement.state.target = declaration.number;
                 refinement.state.target_em = declaration.number_em;
-                refinements.push_back(std::move(refinement));
+                refinements.append_or_throw(std::move(refinement));
             }
         }
         PropertyTransition& machine = sheet.rules[host.rule].transitions[host.machine];
@@ -1816,10 +1828,10 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
             problem.detail = std::to_string(maximum_presentation_states) + " states of one transition";
             return MotionLoweringOutcome::refused;
         }
-        std::sort(refinements.begin(), refinements.end(), MorePrecedent{});
+        std::sort(refinements.mutable_view().begin(), refinements.mutable_view().end(), MorePrecedent{});
         std::vector<PresentationState> states{};
         states.reserve(refinements.size() + machine.states.size());
-        for (Refinement& refinement : refinements) {
+        for (Refinement& refinement : refinements.mutable_view()) {
             PresentationState state = std::move(refinement.state);
             state.when = sheet.rules[refinement.rule].selector.states;
             states.push_back(std::move(state));

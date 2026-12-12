@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
@@ -612,7 +613,7 @@ void paint_speaker(Painter& painter, Rect box, Color ink, bool waves) {
     const MarkFrame frame = mark_frame(box);
     const double side = frame.side;
     painter.fill_rect({frame.centre.x - side * 0.32, frame.centre.y - side * 0.1, side * 0.14, side * 0.2}, ink);
-    const std::array<Point, 4> cone{frame.at(-0.2, -0.1), frame.at(0.02, -0.3), frame.at(0.02, 0.3),
+    const stx::Array<Point, 4> cone{frame.at(-0.2, -0.1), frame.at(0.02, -0.3), frame.at(0.02, 0.3),
                                     frame.at(-0.2, 0.1)};
     painter.fill_polygon(cone, ink, PolygonFillRule::nonzero);
     if (!waves) {
@@ -637,10 +638,10 @@ void paint_motion(Painter& painter, Rect box, Color ink) {
 void paint_gear(Painter& painter, Rect box, Color ink) {
     const MarkFrame frame = mark_frame(box);
     constexpr double diagonal = 0.70710678118654752;
-    constexpr std::array<Point, 8> directions{{{1.0, 0.0}, {diagonal, diagonal}, {0.0, 1.0}, {-diagonal, diagonal},
+    constexpr stx::Array<Point, 8> directions{{{1.0, 0.0}, {diagonal, diagonal}, {0.0, 1.0}, {-diagonal, diagonal},
                                                {-1.0, 0.0}, {-diagonal, -diagonal}, {0.0, -1.0},
                                                {diagonal, -diagonal}}};
-    for (const Point direction : directions) {
+    for (const Point direction : directions.view()) {
         const Point root = frame.at(direction.x * 0.2, direction.y * 0.2);
         const Point tip = frame.at(direction.x * 0.36, direction.y * 0.36);
         painter.draw_line(root, tip, ink, frame.side * 0.13);
@@ -1076,8 +1077,8 @@ Color material_face_colour(const SurfaceMaterial& material, bool top) noexcept {
 // allocated here (a painter's trim reuses its own scratch).
 void stroke_circle_arc(Painter& painter, Point centre, double radius, double start, double sweep, Color colour,
                        double width) {
-    const std::array<PaintPathVerb, 2> verbs{{PaintPathVerb::arc_to, PaintPathVerb::close}};
-    const std::array<Point, 3> points{{centre, Point{radius, radius}, Point{-90.0, 360.0}}};
+    const stx::Array<PaintPathVerb, 2> verbs{{PaintPathVerb::arc_to, PaintPathVerb::close}};
+    const stx::Array<Point, 3> points{{centre, Point{radius, radius}, Point{-90.0, 360.0}}};
     PaintPathView circle{};
     circle.verbs = verbs;
     circle.points = points;
@@ -1624,7 +1625,7 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
     if (falloff > 0.0) {
         const Color clear = Color::rgba(profile.edge_shadow_colour.red, profile.edge_shadow_colour.green,
                                         profile.edge_shadow_colour.blue, 0);
-        const std::array<GradientStop, 2> stops{GradientStop{0.0, profile.edge_shadow_colour}, GradientStop{1.0, clear}};
+        const stx::Array<GradientStop, 2> stops{GradientStop{0.0, profile.edge_shadow_colour}, GradientStop{1.0, clear}};
         for (std::size_t index = 0U; index < row_count; ++index) {
             const ProfileRow& row = rows[index];
             const double middle = (row.top + row.bottom) * 0.5;
@@ -2059,9 +2060,13 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     if (opaque_face) {
         // Through the root's presenting services (stage C, 2.7).
         detail::RecordingServices* const services = detail::recording_services_of(control);
-        if (services != nullptr) (*services).recording_report_cover(control, painter, part.bounds);
+        if (services != nullptr) {
+            (*services).recording_report_cover(control, painter, part.bounds);
+        }
     }
-    if (part.accent.absent() || !surface_role(part.role)) return;
+    if (part.accent.absent() || !surface_role(part.role)) {
+        return;
+    }
     // Provisional accent (design language §8.5): the ramp colour, which
     // carries its own translucency, laid over the part's material in the
     // part's shape. T4 replaces this with the engine's tint.

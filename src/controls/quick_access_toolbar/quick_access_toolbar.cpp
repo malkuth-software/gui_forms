@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/quick_access_toolbar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -490,9 +491,9 @@ bool QuickAccessToolbar::on_semantic_child_action(std::string_view id, SemanticA
 
 namespace {
 
-constexpr std::array<AnatomyState, 2> end_button_states{{AnatomyState::hot, AnatomyState::open}};
+constexpr stx::Array<AnatomyState, 2> end_button_states{{AnatomyState::hot, AnatomyState::open}};
 
-constexpr std::array<PartField<QuickAccessToolbar::Parts>, 8> quick_access_toolbar_part_fields{{
+constexpr stx::Array<PartField<QuickAccessToolbar::Parts>, 8> quick_access_toolbar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &QuickAccessToolbar::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -515,16 +516,16 @@ constexpr std::array<PartField<QuickAccessToolbar::Parts>, 8> quick_access_toolb
      .member = &QuickAccessToolbar::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 8> quick_access_toolbar_parts =
+constexpr stx::Array<PartDeclaration, 8> quick_access_toolbar_parts =
     part_declarations(quick_access_toolbar_part_fields);
-constexpr std::array<AnatomyState, 5> quick_access_toolbar_states{
+constexpr stx::Array<AnatomyState, 5> quick_access_toolbar_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
 // The events QuickAccessToolbar adds to those of ToolStrip, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 2> quick_access_toolbar_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> quick_access_toolbar_interactions{{
     {.name = "customized", .payload = "QuickAccessToolbarCustomization", .mutable_payload = false},
     {.name = "placement_changed", .payload = "QuickAccessToolbarPlacementChange", .mutable_payload = false},
 }};

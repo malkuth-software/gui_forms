@@ -1,4 +1,5 @@
 #include "demo_parts.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
@@ -96,9 +97,9 @@ constexpr double press_threshold = 4.0;
 
 [[nodiscard]] std::string hex_colour(Color colour) {
     constexpr std::string_view digits = "0123456789ABCDEF";
-    const std::array<std::uint8_t, 3> channels{colour.red, colour.green, colour.blue};
+    const stx::Array<std::uint8_t, 3> channels{{colour.red, colour.green, colour.blue}};
     std::string text = "#";
-    for (const std::uint8_t channel : channels) {
+    for (const std::uint8_t channel : channels.view()) {
         text += digits[static_cast<std::size_t>(channel >> 4U)];
         text += digits[static_cast<std::size_t>(channel & 0x0FU)];
     }
@@ -328,7 +329,7 @@ public:
         for (std::size_t stop = 0; stop < state.stops.size(); ++stop) {
             const double x = bar.x + state.stops[stop].offset * bar.width;
             const bool selected = stop == state.selected;
-            const std::array<Point, 3> tip{Point{x, bar.bottom() + 1.0}, Point{x - 6.0, bar.bottom() + 9.0},
+            const stx::Array<Point, 3> tip{Point{x, bar.bottom() + 1.0}, Point{x - 6.0, bar.bottom() + 9.0},
                                            Point{x + 6.0, bar.bottom() + 9.0}};
             const Color edge = selected ? (state.removing ? orange : accent) : muted;
             painter.fill_polygon(tip, edge, PolygonFillRule::nonzero);
@@ -517,10 +518,16 @@ constexpr std::array<std::string_view, 30> menu_commands{
     for (const std::string& wanted : query) {
         std::int32_t best = 0;
         for (const std::string& word : words) {
-            if (word.starts_with(wanted)) best = 2;
+            if (word.starts_with(wanted)) {
+                best = 2;
+            }
         }
-        if (best == 0 && lowered.find(wanted) != std::string::npos) best = 1;
-        if (best == 0) return 0;
+        if (best == 0 && lowered.find(wanted) != std::string::npos) {
+            best = 1;
+        }
+        if (best == 0) {
+            return 0;
+        }
         total += best;
     }
     return total;
@@ -594,11 +601,11 @@ public:
         }
         const double arrow = bounds.right() - 11.0 * x_scale;
         if (state.open[panel_]) {
-            const std::array<Point, 3> down{Point{arrow - 4.0, middle - 2.0}, Point{arrow + 4.0, middle - 2.0},
+            const stx::Array<Point, 3> down{Point{arrow - 4.0, middle - 2.0}, Point{arrow + 4.0, middle - 2.0},
                                             Point{arrow, middle + 3.0}};
             painter.fill_polygon(down, ink, PolygonFillRule::nonzero);
         } else {
-            const std::array<Point, 3> right{Point{arrow - 2.0, middle - 4.0}, Point{arrow - 2.0, middle + 4.0},
+            const stx::Array<Point, 3> right{Point{arrow - 2.0, middle - 4.0}, Point{arrow - 2.0, middle + 4.0},
                                              Point{arrow + 3.0, middle}};
             painter.fill_polygon(right, ink, PolygonFillRule::nonzero);
         }
@@ -647,16 +654,36 @@ struct EyedropperState final {
     const double low = value - chroma;
     const double falling = value - chroma * fraction;
     const double rising = value - chroma * (1.0 - fraction);
-    std::array<double, 3> rgb{value, rising, low};
+    stx::Array<double, 3> rgb{{value, rising, low}};
     const std::int32_t part = static_cast<std::int32_t>(sector) % 6;
-    if (part == 1) rgb = {falling, value, low};
-    if (part == 2) rgb = {low, value, rising};
-    if (part == 3) rgb = {low, falling, value};
-    if (part == 4) rgb = {rising, low, value};
-    if (part == 5) rgb = {value, low, falling};
-    const Color colour = Color::rgba(static_cast<std::uint8_t>(std::lround(rgb[0] * 255.0)),
-                                     static_cast<std::uint8_t>(std::lround(rgb[1] * 255.0)),
-                                     static_cast<std::uint8_t>(std::lround(rgb[2] * 255.0)));
+    if (part == 1) {
+        rgb.at<0>() = falling;
+        rgb.at<1>() = value;
+        rgb.at<2>() = low;
+    }
+    if (part == 2) {
+        rgb.at<0>() = low;
+        rgb.at<1>() = value;
+        rgb.at<2>() = rising;
+    }
+    if (part == 3) {
+        rgb.at<0>() = low;
+        rgb.at<1>() = falling;
+        rgb.at<2>() = value;
+    }
+    if (part == 4) {
+        rgb.at<0>() = rising;
+        rgb.at<1>() = low;
+        rgb.at<2>() = value;
+    }
+    if (part == 5) {
+        rgb.at<0>() = value;
+        rgb.at<1>() = low;
+        rgb.at<2>() = falling;
+    }
+    const Color colour = Color::rgba(static_cast<std::uint8_t>(std::lround(rgb.at<0>() * 255.0)),
+                                     static_cast<std::uint8_t>(std::lround(rgb.at<1>() * 255.0)),
+                                     static_cast<std::uint8_t>(std::lround(rgb.at<2>() * 255.0)));
     return colour;
 }
 
@@ -836,10 +863,10 @@ public:
         const Color colour = decorator_colours[state];
         const Point centre{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
         const double reach = std::min(bounds.width, bounds.height) * 0.3;
-        const std::array<Point, 4> diamond{Point{centre.x, centre.y - reach}, Point{centre.x + reach, centre.y},
+        const stx::Array<Point, 4> diamond{Point{centre.x, centre.y - reach}, Point{centre.x + reach, centre.y},
                                            Point{centre.x, centre.y + reach}, Point{centre.x - reach, centre.y}};
         if (state == 0U) {
-            const std::array<Point, 5> outline{diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]};
+            const stx::Array<Point, 5> outline{diamond.at<0>(), diamond.at<1>(), diamond.at<2>(), diamond.at<3>(), diamond.at<0>()};
             StrokeStyle style{};
             style.color = colour;
             style.width = 1.5;
@@ -872,7 +899,7 @@ public:
         const double radius = std::max(1.0, std::min(bounds.width, bounds.height) * 0.5 - 4.0);
         const Point centre{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
         const Rect square{centre.x - radius, centre.y - radius, radius * 2.0, radius * 2.0};
-        const std::array<GradientStop, 3> shade{GradientStop{0.0, Color::rgba(250, 252, 255)},
+        const stx::Array<GradientStop, 3> shade{GradientStop{0.0, Color::rgba(250, 252, 255)},
                                                 GradientStop{0.45, Color::rgba(150, 168, 186)},
                                                 GradientStop{1.0, Color::rgba(46, 60, 76)}};
         painter.save();

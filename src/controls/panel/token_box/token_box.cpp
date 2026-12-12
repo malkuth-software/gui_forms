@@ -4,6 +4,7 @@
 // the editor's field, and every reader of geometry goes through it;
 // on_key_preview and the mouse raisers select and remove tokens.
 
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/token_box.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -407,9 +408,13 @@ AnatomyStateSet TokenBox::token_states(std::size_t index) const {
     const TokenId id = tokens_[index].id;
     if (holds_token(selected_, id)) {
         states.insert(AnatomyState::selected);
-        if (focus_visible()) states.insert(AnatomyState::focus_visible);
+        if (focus_visible()) {
+            states.insert(AnatomyState::focus_visible);
+        }
     }
-    if (holds_token(hot_, id)) states.insert(AnatomyState::hot);
+    if (holds_token(hot_, id)) {
+        states.insert(AnatomyState::hot);
+    }
     return states;
 }
 
@@ -760,9 +765,9 @@ bool TokenBox::on_semantic_child_action(std::string_view id, SemanticAction acti
 
 namespace {
 
-constexpr std::array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<TokenBox::Parts>, 4> token_box_part_fields{{
+constexpr stx::Array<PartField<TokenBox::Parts>, 4> token_box_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TokenBox::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -773,7 +778,7 @@ constexpr std::array<PartField<TokenBox::Parts>, 4> token_box_part_fields{{
      .member = &TokenBox::Parts::focus},
 }};
 
-constexpr std::array<PartField<TokenBox::ItemParts>, 4> token_item_part_fields{{
+constexpr stx::Array<PartField<TokenBox::ItemParts>, 4> token_item_part_fields{{
     {.declaration = {.name = "token_face", .role = PartRole::chip, .composed_from = {}, .states = {}},
      .member = &TokenBox::ItemParts::token_face},
     {.declaration = {.name = "token_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -785,13 +790,13 @@ constexpr std::array<PartField<TokenBox::ItemParts>, 4> token_item_part_fields{{
      .member = &TokenBox::ItemParts::token_focus},
 }};
 
-constexpr std::array<StateField<TokenBox::ItemStates>, 3> token_item_state_fields{{
+constexpr stx::Array<StateField<TokenBox::ItemStates>, 3> token_item_state_fields{{
     {.state = AnatomyState::selected, .member = &TokenBox::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &TokenBox::ItemStates::hot},
     {.state = AnatomyState::focus_visible, .member = &TokenBox::ItemStates::focus_visible},
 }};
 
-constexpr std::array<StateField<TokenBox::States>, 5> token_box_state_fields{{
+constexpr stx::Array<StateField<TokenBox::States>, 5> token_box_state_fields{{
     {.state = AnatomyState::normal, .member = &TokenBox::States::normal},
     {.state = AnatomyState::enabled, .member = &TokenBox::States::enabled},
     {.state = AnatomyState::disabled, .member = &TokenBox::States::disabled},
@@ -799,12 +804,12 @@ constexpr std::array<StateField<TokenBox::States>, 5> token_box_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &TokenBox::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 4> token_box_parts = part_declarations(token_box_part_fields);
-constexpr std::array<PartDeclaration, 4> token_item_parts = part_declarations(token_item_part_fields);
-constexpr std::array<AnatomyState, 3> token_item_states = state_declarations(token_item_state_fields);
-constexpr std::array<AnatomyState, 5> token_box_states = state_declarations(token_box_state_fields);
+constexpr stx::Array<PartDeclaration, 4> token_box_parts = part_declarations(token_box_part_fields);
+constexpr stx::Array<PartDeclaration, 4> token_item_parts = part_declarations(token_item_part_fields);
+constexpr stx::Array<AnatomyState, 3> token_item_states = state_declarations(token_item_state_fields);
+constexpr stx::Array<AnatomyState, 5> token_box_states = state_declarations(token_box_state_fields);
 
-constexpr std::array<ItemSystemDeclaration, 1> token_box_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> token_box_item_systems{{
     {.name = "token", .parts = token_item_parts, .states = token_item_states, .custom_states = {}},
 }};
 
@@ -939,7 +944,7 @@ std::vector<TokenBox::Item> TokenBox::realized_items() const {
 namespace {
 
 // The events TokenBox adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> token_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> token_box_interactions{{
     {.name = "token_added", .payload = "Token", .mutable_payload = false},
     {.name = "token_removed", .payload = "Token", .mutable_payload = false},
     {.name = "selected_token_changed", .payload = "stxlib::Optional<TokenId>", .mutable_payload = false},

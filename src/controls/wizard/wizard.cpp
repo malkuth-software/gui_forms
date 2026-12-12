@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/wizard.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -38,7 +40,7 @@ constexpr double button_gap = 8.0;
 constexpr double cancel_gap = 16.0;
 constexpr double divider_thickness = 1.0;
 
-constexpr std::array<PartField<Wizard::Parts>, 4> wizard_part_fields{{
+constexpr stx::Array<PartField<Wizard::Parts>, 4> wizard_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Wizard::Parts::region},
     {.declaration = {.name = "caption", .role = PartRole::caption, .composed_from = {}, .states = {}},
@@ -49,9 +51,9 @@ constexpr std::array<PartField<Wizard::Parts>, 4> wizard_part_fields{{
      .member = &Wizard::Parts::divider},
 }};
 
-constexpr std::array<PartDeclaration, 4> wizard_parts = part_declarations(wizard_part_fields);
+constexpr stx::Array<PartDeclaration, 4> wizard_parts = part_declarations(wizard_part_fields);
 
-constexpr std::array<AnatomyState, 3> wizard_states{
+constexpr stx::Array<AnatomyState, 3> wizard_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -588,7 +590,7 @@ constexpr PropertySpec wizard_cancel_text_spec{
 } // namespace
 
 const std::array<PropertyEntry, Wizard::wizard_property_count>& Wizard::wizard_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 6U> own{{
         {"current_page", &describe_property<wizard_current_page_spec>,
          &read_cell_entry<Wizard, decltype(&Wizard::current_page), &Wizard::current_page>,
          &write_cell_entry<Wizard, decltype(&Wizard::current_page), &Wizard::current_page>,
@@ -636,7 +638,7 @@ std::span<const PropertyEntry> Wizard::property_table() const noexcept {
 namespace {
 
 // The events Wizard adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 4> wizard_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> wizard_interactions{{
     {.name = "page_changing", .payload = "WizardPageChangingEvent", .mutable_payload = true},
     {.name = "page_changed", .payload = "std::uint32_t", .mutable_payload = false},
     {.name = "finished", .payload = "", .mutable_payload = false},

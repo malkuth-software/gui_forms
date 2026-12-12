@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tab_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/page_strip.hpp"
@@ -1056,14 +1057,14 @@ bool TabControl::on_semantic_child_action(std::string_view child_stable_id,
 
 namespace {
 
-constexpr std::array<PartField<TabControl::Parts>, 2> tab_control_extra_part_fields{{
+constexpr stx::Array<PartField<TabControl::Parts>, 2> tab_control_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TabControl::Parts::face},
     {.declaration = {.name = "display", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TabControl::Parts::display},
 }};
 
-constexpr std::array<PartField<TabControl::ItemParts>, 5> tab_control_item_part_fields{{
+constexpr stx::Array<PartField<TabControl::ItemParts>, 5> tab_control_item_part_fields{{
     {.declaration = {.name = "tab", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TabControl::ItemParts::tab},
     {.declaration = {.name = "tab_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -1076,20 +1077,20 @@ constexpr std::array<PartField<TabControl::ItemParts>, 5> tab_control_item_part_
      .member = &TabControl::ItemParts::tab_icon},
 }};
 
-constexpr std::array<StateField<TabControl::ItemStates>, 1> tab_control_item_state_fields{{
+constexpr stx::Array<StateField<TabControl::ItemStates>, 1> tab_control_item_state_fields{{
     {.state = AnatomyState::selected, .member = &TabControl::ItemStates::selected},
 }};
 
-constexpr std::array<PartDeclaration, 5> tab_control_item_parts =
+constexpr stx::Array<PartDeclaration, 5> tab_control_item_parts =
     part_declarations(tab_control_item_part_fields);
-constexpr std::array<AnatomyState, 1> tab_control_item_states =
+constexpr stx::Array<AnatomyState, 1> tab_control_item_states =
     state_declarations(tab_control_item_state_fields);
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 2>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 2>
     tab_control_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(tab_control_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 1> tab_control_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> tab_control_item_systems{{
     {.name = "item", .parts = tab_control_item_parts, .states = tab_control_item_states,
      .custom_states = {}},
 }};
@@ -1185,7 +1186,7 @@ std::vector<TabControl::Item> TabControl::realized_items() const {
 namespace {
 
 // The events TabControl adds to those of ContainerControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> tab_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> tab_control_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "selected_index_changed", .payload = "TabSelectionChange", .mutable_payload = false},
     {.name = "deselecting", .payload = "TabControlCancelEvent", .mutable_payload = true},

@@ -487,9 +487,13 @@ RasterError draw_shaded_triangles(const DrawingCommand& command, ShadedTriangleT
     scratch.triangles.reserve(triangle_count);
     for (std::size_t triangle = 0U; triangle < triangle_count; ++triangle) {
         const std::optional<ShadedTriangle> made = device_triangle(command, triangle * 3U);
-        if (made.has_value()) scratch.triangles.push_back(*made);
+        if (made.has_value()) {
+            scratch.triangles.push_back(*made);
+        }
     }
-    if (scratch.triangles.empty()) return RasterError::none;
+    if (scratch.triangles.empty()) {
+        return RasterError::none;
+    }
     scratch.order.resize(scratch.triangles.size());
     for (std::size_t index = 0U; index < scratch.order.size(); ++index) {
         scratch.order[index] = static_cast<std::uint32_t>(index);

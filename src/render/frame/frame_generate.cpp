@@ -427,10 +427,16 @@ std::uint64_t FrameGenerator::draw_batch(const FrameBatch& batch, const FrameTar
         while (index < count && !(depth == 0U && takes_[index] != 0U)) {
             if (depth == 0U && clip_scope_begin(batch.items[index])) {
                 clip_end = scope_after(batch, index);
-                if (holds_kernel_item(index, clip_end)) break;
+                if (holds_kernel_item(index, clip_end)) {
+                    break;
+                }
             }
-            if (scope_begin(batch.items[index])) ++depth;
-            if (scope_end(batch.items[index]) && depth > 0U) --depth;
+            if (scope_begin(batch.items[index])) {
+                ++depth;
+            }
+            if (scope_end(batch.items[index]) && depth > 0U) {
+                --depth;
+            }
             ++index;
         }
         if (index > start) {

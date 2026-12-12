@@ -217,10 +217,16 @@ bool Ribbon::on_menu_outside_pointer(const PointerEvent& event) {
             menu.pointer_moved_at(local);
             return false;
         }
-        if (press && event.button == PointerButton::primary && menu.forwarded_press(local)) return true;
-        if (release && event.button == PointerButton::primary && menu.forwarded_release(local)) return true;
+        if (press && event.button == PointerButton::primary && menu.forwarded_press(local)) {
+            return true;
+        }
+        if (release && event.button == PointerButton::primary && menu.forwarded_release(local)) {
+            return true;
+        }
     }
-    if (press) mark_application_submenu_invoked();
+    if (press) {
+        mark_application_submenu_invoked();
+    }
     return false;
 }
 

@@ -319,9 +319,13 @@ PlotViewChange PlotViewModel::pointer_pressed(Point position, PlotPointerButton 
         if (button == PlotPointerButton::primary) {
             chosen = modifiers.control && in_plot ? PlotGesture::box_zoom : PlotGesture::pan;
         }
-        if (button == PlotPointerButton::secondary && modifiers.control && in_plot) chosen = PlotGesture::query;
+        if (button == PlotPointerButton::secondary && modifiers.control && in_plot) {
+            chosen = PlotGesture::query;
+        }
     }
-    if (chosen == PlotGesture::none) return change;
+    if (chosen == PlotGesture::none) {
+        return change;
+    }
     gesture_ = chosen;
     gesture_zone_ = zone;
     gesture_start_ = position;

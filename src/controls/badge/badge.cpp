@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/badge.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -23,7 +25,7 @@ namespace {
 
 // The BadgeMode enumeration, numbered as declared. Static storage; any
 // thread may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 2U> badge_mode_enum_choices{{{"count", 0}, {"dot", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> badge_mode_enum_choices{{{"count", 0}, {"dot", 1}}};
 constexpr PropertyEnumerationSpec badge_mode_enum_spec{"badge_mode", badge_mode_enum_choices, false};
 constexpr PropertyEnumerationSource badge_mode_enum = &property_enumeration<badge_mode_enum_spec>;
 
@@ -33,7 +35,7 @@ constexpr double chip_inline_padding = 5.0;
 constexpr double chip_block_padding = 1.0;
 constexpr double dot_side = 8.0;
 
-constexpr std::array<PartField<Badge::Parts>, 3> badge_part_fields{{
+constexpr stx::Array<PartField<Badge::Parts>, 3> badge_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Badge::Parts::region},
     {.declaration = {.name = "chip", .role = PartRole::chip, .composed_from = {}, .states = {}},
@@ -42,15 +44,15 @@ constexpr std::array<PartField<Badge::Parts>, 3> badge_part_fields{{
      .member = &Badge::Parts::label},
 }};
 
-constexpr std::array<PartDeclaration, 3> badge_parts = part_declarations(badge_part_fields);
+constexpr stx::Array<PartDeclaration, 3> badge_parts = part_declarations(badge_part_fields);
 
-constexpr std::array<AnatomyState, 5> badge_states{
+constexpr stx::Array<AnatomyState, 5> badge_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled, AnatomyState::focused,
     AnatomyState::focus_visible,
 };
 
 // "dot" names dot mode for a theme's selectors (`:family(badge):state(dot)`).
-constexpr std::array<CustomStateDeclaration, 1> badge_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> badge_custom_states{{
     {.name = "dot"},
 }};
 constexpr CustomStateIndex dot_state{0U};
@@ -275,7 +277,7 @@ BadgeMode PropertyValueTraits<BadgeMode>::from_binding(const BindingValue& value
 }
 
 const std::array<PropertyEntry, Badge::badge_property_count>& Badge::badge_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"count", &describe_property<badge_count_spec>,
          &read_cell_entry<Badge, decltype(&Badge::count), &Badge::count>,
          &write_cell_entry<Badge, decltype(&Badge::count), &Badge::count>,

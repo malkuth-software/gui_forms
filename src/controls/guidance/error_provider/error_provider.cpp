@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/components/error_provider/error_provider.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -769,7 +770,7 @@ void ErrorProvider::on_dispose() noexcept {
 namespace {
 
 // The events ErrorProvider adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 4> error_provider_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> error_provider_interactions{{
     {.name = "right_to_left_changed", .payload = "bool", .mutable_payload = false},
     {.name = "data_source_changed", .payload = "", .mutable_payload = false},
     {.name = "data_member_changed", .payload = "std::string", .mutable_payload = false},

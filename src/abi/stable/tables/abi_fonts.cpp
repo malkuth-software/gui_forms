@@ -14,6 +14,7 @@
 // guarded by its own lock, until unload_family or the library's unload; the
 // registry is constant-initialized, so it outlives this table at exit.
 
+#include "../../../core/collections/array.hpp"
 #include "abi_records.hpp"
 #include "abi_tables.hpp"
 
@@ -151,7 +152,7 @@ struct HeldAppFonts final {
 // The refusal as the failure's message: the reason, the face and, for a table check, the tag.
 gf_status refuse_load(const AppFontLoad& loaded) {
     const AppFontValidation& validation = loaded.validation;
-    std::array<char, 192> message{};
+    stx::Array<char, 192> message{};
     const std::uint32_t tag = validation.table;
     const std::array<char, 5> tag_text{static_cast<char>((tag >> 24U) & 0xFFU),
                                        static_cast<char>((tag >> 16U) & 0xFFU),

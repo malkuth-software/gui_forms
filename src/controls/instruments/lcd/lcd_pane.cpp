@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/lcd_pane.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -33,7 +35,7 @@ constexpr double natural_columns = 16.0;
 // A Portsmouth Mono cell is this share of its font size wide.
 constexpr double glyph_advance_share = 0.6;
 
-constexpr std::array<PartField<LcdPane::Parts>, 4> lcd_pane_part_fields{{
+constexpr stx::Array<PartField<LcdPane::Parts>, 4> lcd_pane_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &LcdPane::Parts::region},
     {.declaration = {.name = "backing", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -44,9 +46,9 @@ constexpr std::array<PartField<LcdPane::Parts>, 4> lcd_pane_part_fields{{
      .member = &LcdPane::Parts::glass},
 }};
 
-constexpr std::array<PartDeclaration, 4> lcd_pane_parts = part_declarations(lcd_pane_part_fields);
+constexpr stx::Array<PartDeclaration, 4> lcd_pane_parts = part_declarations(lcd_pane_part_fields);
 
-constexpr std::array<AnatomyState, 3> lcd_pane_states{
+constexpr stx::Array<AnatomyState, 3> lcd_pane_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -151,9 +153,13 @@ void LcdPane::restart_lamp() {
     lamp_moving_ = runs && detail::lcd_lamp_moving(mode, 0.0, reduced, timing_);
     if (runs) {
         const std::shared_ptr<LcdPane> self = std::dynamic_pointer_cast<LcdPane>(shared_from_this());
-        if (self) lamp_timer_.start(*this, lamp_interval, LampTick{self});
+        if (self) {
+            lamp_timer_.start(*this, lamp_interval, LampTick{self});
+        }
     }
-    if (level_ != was || lamp_moving_ != was_moving) invalidate(Dirty::paint);
+    if (level_ != was || lamp_moving_ != was_moving) {
+        invalidate(Dirty::paint);
+    }
 }
 
 AnimationTickResult LcdPane::advance(FrameTime now) {
@@ -402,7 +408,7 @@ void LcdPane::written(const decltype(backlight)&) {
 namespace {
 
 // The events LcdPane adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> lcd_pane_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> lcd_pane_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
 }};
 
@@ -476,7 +482,7 @@ const PropertyDescriptor& describe_lcd_pane_lamp_color() {
 } // namespace
 
 const std::array<PropertyEntry, LcdPane::lcd_pane_property_count>& LcdPane::lcd_pane_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"text", &describe_lcd_pane_text,
          &read_cell_entry<LcdPane, decltype(&LcdPane::text), &LcdPane::text>,
          &write_cell_entry<LcdPane, decltype(&LcdPane::text), &LcdPane::text>,

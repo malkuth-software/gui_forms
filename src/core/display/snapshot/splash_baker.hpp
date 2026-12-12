@@ -1,13 +1,14 @@
 #pragma once
 
 #include "display_snapshot.hpp"
+#include "../../collections/ticket_lanes.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <memory>
+#include <optional>
 #include <stxlib/threads.hpp>
-#include <vector>
+#include <stxlib/vector.hpp>
 
 namespace gui_forms::detail {
 
@@ -121,17 +122,17 @@ private:
     // Paints one job on the worker; null when refused.
     [[nodiscard]] std::shared_ptr<const PartRaster> paint(SplashBakeRaster* raster, const Job& job) const;
     // Under the mutex: records `done`, dropping the oldest past the bound.
-    void publish_locked(Done done);
+    [[nodiscard]] std::optional<Done> publish_locked(Done done);
 
     std::unique_ptr<SplashBakeRasterFactory> factory_;
     stxlib::Mutex mutex_;
     stxlib::ConditionVariable wake_;
-    std::deque<Job> waiting_;
+    stx::TicketLanes<Job, maximum_waiting_bakes> waiting_;
     // The ticket being painted, or 0.
     std::uint64_t painting_{};
-    std::vector<Done> finished_;
+    stx::TicketLanes<Done, maximum_finished_bakes> finished_;
     // Tickets dropped or refused and not yet read.
-    std::vector<SplashBakeTicket> refused_;
+    stxlib::Vector<SplashBakeTicket> refused_;
     bool stopping_{};
     // UI thread only.
     std::uint64_t next_ticket_{1U};

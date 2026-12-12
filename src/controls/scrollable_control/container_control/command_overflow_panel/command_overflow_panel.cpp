@@ -1,3 +1,5 @@
+#include "../../../../core/binding/property_table/local_entries.hpp"
+#include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/command_overflow_panel.hpp"
 
 #include "gui_forms/controls/responsive_track_panel.hpp"
@@ -90,7 +92,7 @@ bool parse_extent(std::string_view word, double& value) noexcept {
 
 // The shortest text that reads back as `value`.
 void append_number(std::string& text, double value) {
-    std::array<char, 32U> buffer{};
+    stx::Array<char, 32U> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     text.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
 }
@@ -587,7 +589,7 @@ constexpr PropertySpec command_overflow_panel_group_gap_spec{
 } // namespace
 
 const std::array<PropertyEntry, CommandOverflowPanel::command_overflow_panel_property_count>& CommandOverflowPanel::command_overflow_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"group_gap", &describe_property<command_overflow_panel_group_gap_spec>,
          &read_cell_entry<CommandOverflowPanel, decltype(&CommandOverflowPanel::group_gap), &CommandOverflowPanel::group_gap>,
          &write_cell_entry<CommandOverflowPanel, decltype(&CommandOverflowPanel::group_gap), &CommandOverflowPanel::group_gap>,

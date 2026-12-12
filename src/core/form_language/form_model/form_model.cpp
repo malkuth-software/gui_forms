@@ -3,6 +3,7 @@
 // reports every defect; the caller's model is replaced only when there were
 // none.
 
+#include "../../collections/array.hpp"
 #include "form_model.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/tokenizer/theme_tokenizer.hpp"
@@ -92,7 +93,9 @@ struct ScalarEscape final {
 ScalarEscape read_scalar_escape(const std::string_view content, const std::size_t u) noexcept {
     ScalarEscape escape{};
     std::size_t index = u + 1U;
-    if (index >= content.size() || content[index] != '{') return escape;
+    if (index >= content.size() || content[index] != '{') {
+        return escape;
+    }
     ++index;
     std::uint32_t value = 0U;
     std::size_t digits = 0U;
@@ -101,7 +104,9 @@ ScalarEscape read_scalar_escape(const std::string_view content, const std::size_
         ++index;
         ++digits;
     }
-    if (digits == 0U || digits > 6U || index >= content.size() || content[index] != '}') return escape;
+    if (digits == 0U || digits > 6U || index >= content.size() || content[index] != '}') {
+        return escape;
+    }
     const bool admitted = value != 0U && (value < 0xD800U || value > 0xDFFFU) && value <= 0x10FFFFU;
     if (!admitted) {
         return escape;
@@ -160,7 +165,7 @@ struct RenamedProperty final {
 
 // layout_direction is right_to_left's storage (owner ruling of
 // 2026-11-11): forms write Windows Forms' RightToLeft.
-constexpr std::array<RenamedProperty, 1> renamed_properties{{
+constexpr stx::Array<RenamedProperty, 1> renamed_properties{{
     {"layout_direction",
      "write right-to-left instead: left-to-right is no, right-to-left is yes, inherit is inherit"},
 }};
@@ -258,9 +263,26 @@ struct ValueReading final {
     std::string refused_escape{};
 };
 
-// The members one object's block has written so far.
-struct WrittenNames final {
-    std::unordered_set<std::string> properties{};
+// Names here borrow the schema's descriptors for one element, never
+// the temporary string made from an XML attribute. Most elements fit
+// inline. Keep hashing for unusually wide descriptions.
+class WrittenNames final {
+public:
+    bool remember(std::string_view name) {
+        for (std::size_t i = 0; i < used_; ++i) {
+            if (names_.elements[i] == name) { return false; }
+        }
+        if (used_ < names_.size()) {
+            names_.elements[used_++] = name;
+            return true;
+        }
+        const bool inserted = rest_.insert(name).second;
+        return inserted;
+    }
+private:
+    stx::Array<std::string_view, 8> names_{};
+    std::size_t used_{};
+    std::unordered_set<std::string_view> rest_{};
 };
 
 // Whether `byte` is XML whitespace, which separates a collection's items.
@@ -403,10 +425,25 @@ private:
     // The read document (FormSyntax::document()), borrowed for the build.
     const stxlib::xml::Document& document_;
     const FormSchema& schema_;
+    // A build borrows a single immutable schema and XML document. Repeated
+    // siblings usually have the same type and attributes. Keep only exact
+    // hits, never application objects or references to converted strings.
+    struct DescriptorHit final {
+        const PropertyDescriptor* table{};
+        std::size_t index{};
+    };
+    stx::Array<DescriptorHit, 16> recent_{};
+    std::string_view last_tag_{};
+    std::size_t last_type_{};
+    [[nodiscard]] std::optional<std::size_t> resolve_property(std::span<const PropertyDescriptor> table,
+                                                               std::string_view key);
+    [[nodiscard]] std::optional<std::size_t> resolve_type(std::string_view tag);
     const FormModelOptions& options_;
     ThemeDiagnosticList& diagnostics_;
     SourcePositionCursor cursor_;
-    std::unordered_set<std::string> identities_{};
+    // The immutable XML arena outlives this builder. Only FormObject
+    // takes an owning copy of each ID beyond the read.
+    std::unordered_set<std::string_view> identities_{};
     bool defective_{};
     // The value being read (load_value): the theme tokenizer's tokens of
     // it, reused from value to value, and its text and source start.
@@ -554,6 +591,34 @@ void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scra
     }
 }
 
+std::optional<std::size_t> ModelBuilder::resolve_property(std::span<const PropertyDescriptor> table,
+                                                            std::string_view key) {
+    if (table.empty() || key.empty()) { return std::nullopt; }
+    const std::size_t bucket = (key.size() + static_cast<unsigned char>(key.front()) * 5U +
+                                static_cast<unsigned char>(key.back()) * 3U) % recent_.size();
+    DescriptorHit& hit = recent_.elements[bucket];
+    if (hit.table == table.data() && hit.index < table.size() && table[hit.index].name == key) {
+        return hit.index;
+    }
+    const std::optional<std::size_t> position = descriptor_position(table, key);
+    if (position) { hit = DescriptorHit{table.data(), *position}; }
+    return position;
+}
+
+std::optional<std::size_t> ModelBuilder::resolve_type(std::string_view tag) {
+    if (!last_tag_.empty() && last_tag_ == tag) { return last_type_; }
+    const std::optional<std::string> name = registered_from_kebab(tag);
+    if (!name) { return std::nullopt; }
+    for (std::size_t i = 0; i < schema_.types.size(); ++i) {
+        if (schema_.types[i].name == *name) {
+            last_tag_ = tag;
+            last_type_ = i;
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
 ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<ObjectIndex> parent,
                                       FormModel& scratch) {
     const stxlib::xml::NodeRef element{index};
@@ -562,22 +627,15 @@ ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<O
     // The stable ID: the `id` attribute, required.
     const std::optional<std::string_view> identity =
         detail::xml_find_attribute(document_, element, form_identity_attribute);
-    const std::string stable_id = identity.has_value() ? std::string(*identity) : std::string{};
-    std::optional<std::size_t> schema_type{};
-    const std::optional<std::string> registered_type = registered_from_kebab(written_type);
-    if (registered_type) {
-        for (std::size_t candidate = 0U; candidate < schema_.types.size(); ++candidate) {
-            if (schema_.types[candidate].name == *registered_type) {
-                schema_type = candidate;
-                break;
-            }
-        }
+    const std::string_view stable_id = identity.value_or(std::string_view{});
+    const std::optional<std::size_t> schema_type = resolve_type(written_type);
+    if (!schema_type) {
+        report(DiagnosticCode::form_type_unknown, start, stable_id, {}, std::string(written_type));
     }
-    if (!schema_type) report(DiagnosticCode::form_type_unknown, start, stable_id, {}, std::string(written_type));
     if (stable_id.empty()) {
         report(DiagnosticCode::form_root_invalid, start, {}, {}, "an object needs an id");
     } else if (!identities_.insert(stable_id).second) {
-        report(DiagnosticCode::form_identity_repeated, start, stable_id, {}, stable_id);
+        report(DiagnosticCode::form_identity_repeated, start, stable_id, {}, std::string(stable_id));
     }
     if (parent && schema_type && schema_.types[*schema_type].name == form_root_type_name) {
         report(DiagnosticCode::form_root_invalid, start, stable_id, {}, "a form is only the root");
@@ -811,7 +869,7 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     const std::string_view text = detail::xml_attribute_value(document_, element, attribute);
     const std::size_t name_offset = attribute_offset(index, attribute);
     const FormObject& object = scratch.objects[owner.value];
-    const std::string stable_id = object.stable_id;
+    const std::string_view stable_id = object.stable_id;
     // An object of an unknown type has been reported once; its members
     // are not checked.
     if (object.schema_type >= schema_.types.size()) {
@@ -832,17 +890,19 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     std::optional<std::size_t> property{};
     FormPropertyProvider provider = FormPropertyProvider::object_type;
     if (registered) {
-        property = descriptor_position(type.properties, *registered);
+        property = resolve_property(type.properties, *registered);
         if (!property && parent_type != nullptr) {
-            property = descriptor_position((*parent_type).child_properties, *registered);
+            property = resolve_property((*parent_type).child_properties, *registered);
             provider = FormPropertyProvider::parent_type;
         }
     }
     // A renamed property is refused with its new spelling (E820), whether
     // or not the type still stores it under the old name.
     if (registered) {
-        for (const RenamedProperty& renamed : renamed_properties) {
-            if (*registered != renamed.registered) continue;
+        for (const RenamedProperty& renamed : renamed_properties.view()) {
+            if (*registered != renamed.registered) {
+                continue;
+            }
             report(DiagnosticCode::form_property_renamed, name_offset, stable_id, written,
                    std::string(renamed.detail));
             return;
@@ -891,7 +951,7 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     }
     // XML refuses an attribute written twice; a registered name reached by
     // two spellings is the same member written twice.
-    if (!written_names.properties.insert(*registered).second) {
+    if (!written_names.remember(descriptor.name)) {
         report(DiagnosticCode::form_member_repeated, name_offset, stable_id, written, {});
         return;
     }
@@ -1200,7 +1260,7 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
                              FormModel& scratch) {
     const stxlib::xml::NodeRef element{index};
     const FormObject& object = scratch.objects[owner.value];
-    const std::string stable_id = object.stable_id;
+    const std::string_view stable_id = object.stable_id;
     const std::size_t start = element_offset(index);
     // An object of an unknown type has been reported once; its bindings
     // are not checked.
@@ -1259,10 +1319,12 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
     }
     const std::optional<std::string> registered = registered_from_kebab(written);
     const std::optional<std::size_t> property =
-        registered ? descriptor_position(type.properties, *registered) : std::nullopt;
+        registered ? resolve_property(type.properties, *registered) : std::nullopt;
     if (registered) {
-        for (const RenamedProperty& renamed : renamed_properties) {
-            if (*registered != renamed.registered) continue;
+        for (const RenamedProperty& renamed : renamed_properties.view()) {
+            if (*registered != renamed.registered) {
+                continue;
+            }
             report(DiagnosticCode::form_property_renamed, property_offset, stable_id, written,
                    std::string(renamed.detail));
             return;
@@ -1270,7 +1332,7 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
     }
     if (!property) {
         const bool provided = registered && parent_type != nullptr &&
-                              descriptor_position((*parent_type).child_properties, *registered).has_value();
+                              resolve_property((*parent_type).child_properties, *registered).has_value();
         if (provided) {
             report(DiagnosticCode::form_binding_invalid, property_offset, stable_id, written,
                    "a property the parent provides is not bound");
@@ -1303,7 +1365,7 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
         return;
     }
     // Written as an attribute too, or bound by an earlier bind.
-    if (!written_names.properties.insert(*registered).second) {
+    if (!written_names.remember(descriptor.name)) {
         report(DiagnosticCode::form_member_repeated, property_offset, stable_id, written, {});
         return;
     }

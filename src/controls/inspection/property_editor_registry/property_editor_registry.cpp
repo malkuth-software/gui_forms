@@ -327,9 +327,13 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
         ? request.descriptor.editor_name : std::string{};
     if (service.empty()) {
         const stxlib::Optional<gui_forms::String> mapped = factory_for(binding_value_kind(request.value));
-        if (mapped.present()) service = (*mapped.value());
+        if (mapped.present()) {
+            service = (*mapped.value());
+        }
     }
-    if (service.empty()) return {};
+    if (service.empty()) {
+        return {};
+    }
     const FactoryMap::const_iterator found =
         factories_.find(canonical_binding_name(service));
     if (found == factories_.end()) {

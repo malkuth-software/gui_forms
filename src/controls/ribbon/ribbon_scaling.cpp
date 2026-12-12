@@ -207,9 +207,13 @@ void validate_reduction_order(const RibbonTabSpec& tab, const std::vector<std::v
     for (const RibbonReductionStep& step : tab.reduction_order) {
         std::optional<std::size_t> found{};
         for (std::size_t group = 0; group < groups; ++group) {
-            if (tab.groups[group].stable_id == step.group) found = group;
+            if (tab.groups[group].stable_id == step.group) {
+                found = group;
+            }
         }
-        if (!found) throw std::invalid_argument("Ribbon reduction step names a group not on its tab");
+        if (!found) {
+            throw std::invalid_argument("Ribbon reduction step names a group not on its tab");
+        }
         const std::size_t group = *found;
         const std::vector<RibbonGroupLayout>& group_layouts = layouts[group];
         if (step.kind == RibbonReductionKind::layout) {
@@ -625,9 +629,13 @@ void Ribbon::build_ladder(std::size_t tab, TabScaling& scaling) const {
             ++authored;
             std::size_t group = groups;
             for (std::size_t candidate = 0; candidate < groups; ++candidate) {
-                if (spec.groups[candidate].stable_id == step.group) group = candidate;
+                if (spec.groups[candidate].stable_id == step.group) {
+                    group = candidate;
+                }
             }
-            if (group == groups || !group_shown(tab, group)) continue;
+            if (group == groups || !group_shown(tab, group)) {
+                continue;
+            }
             RibbonLadderGroupState& current = state[group];
             const bool collapsed = current.size == RibbonGroupSize::collapsed;
             if (step.kind == RibbonReductionKind::layout && current.layout + 1U < layouts[group].size()) {

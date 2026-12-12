@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/plots/colormap/colormap.hpp"
 
 #include "stxlib/math.hpp"
@@ -49,30 +50,32 @@ Color hex(std::uint32_t rgb) noexcept {
 }
 
 // A continuous map of ten evenly spaced stops, mixed in encoded sRGB.
-Colormap ten_stop_map(const std::array<std::uint32_t, 10>& colours) noexcept {
+Colormap ten_stop_map(const stx::Array<std::uint32_t, 10>& colours) noexcept {
     Colormap map{};
     map.kind = ColormapKind::continuous;
     map.space = ColormapSpace::srgb_encoded;
     map.stop_count = colours.size();
-    for (std::size_t index = 0U; index < colours.size(); ++index) {
+    std::size_t index = 0U;
+    for (const std::uint32_t colour : colours.view()) {
         map.stops[index].offset = static_cast<double>(index) / 9.0;
-        map.stops[index].color = hex(colours[index]);
+        map.stops[index].color = hex(colour);
+        ++index;
     }
     // 9/9 is exactly 1.
     return map;
 }
 
 // The CC0 maps' published colours at 0, 1/9, ..., 1.
-constexpr std::array<std::uint32_t, 10> viridis_colours{
+constexpr stx::Array<std::uint32_t, 10> viridis_colours{
     0x440154U, 0x482878U, 0x3E4A89U, 0x31688EU, 0x26828EU, 0x1F9E89U, 0x35B779U, 0x6DCD59U, 0xB4DE2CU, 0xFDE725U,
 };
-constexpr std::array<std::uint32_t, 10> magma_colours{
+constexpr stx::Array<std::uint32_t, 10> magma_colours{
     0x000004U, 0x180F3EU, 0x451077U, 0x721F81U, 0x9F2F7FU, 0xCD4071U, 0xF1605DU, 0xFD9567U, 0xFEC98DU, 0xFCFDBFU,
 };
-constexpr std::array<std::uint32_t, 10> inferno_colours{
+constexpr stx::Array<std::uint32_t, 10> inferno_colours{
     0x000004U, 0x1B0C42U, 0x4B0C6BU, 0x781C6DU, 0xA52C60U, 0xCF4446U, 0xED6925U, 0xFB9A06U, 0xF7D03CU, 0xFCFFA4U,
 };
-constexpr std::array<std::uint32_t, 10> plasma_colours{
+constexpr stx::Array<std::uint32_t, 10> plasma_colours{
     0x0D0887U, 0x47039FU, 0x7301A8U, 0x9C179EU, 0xBD3786U, 0xD8576BU, 0xED7953U, 0xFA9E3BU, 0xFDC926U, 0xF0F921U,
 };
 

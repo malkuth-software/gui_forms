@@ -3,6 +3,7 @@
 // Helpers shared by dock_site.cpp and dock_site_auto_hide.cpp; private to
 // DockSite's sources.
 
+#include "../../../core/collections/vector.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/docking.hpp"
 #include "gui_forms/text.hpp"
@@ -78,11 +79,18 @@ inline Control::Ptr first_focusable(const Control::Ptr& root) {
         return {};
     }
     const Control::ChildView children = (*root).children();
-    std::vector<Control::Ptr> ordered(children.begin(), children.end());
-    std::stable_sort(ordered.begin(), ordered.end(), &tab_index_before);
-    for (const Control::Ptr& child : ordered) {
-        if (!child) continue;
-        if (focus_candidate(*child)) return child;
+    stx::Vector<Control::Ptr> ordered = stx::Vector<Control::Ptr>::snapshot(children);
+    {
+        const stx::Vector<Control::Ptr>::Write order = ordered.mutable_view();
+        std::stable_sort(order.begin(), order.end(), &tab_index_before);
+    }
+    for (const Control::Ptr& child : ordered.view()) {
+        if (!child) {
+            continue;
+        }
+        if (focus_candidate(*child)) {
+            return child;
+        }
         Control::Ptr nested = first_focusable(child);
         if (nested) {
             return nested;

@@ -1441,9 +1441,13 @@ private:
     // 2026-11-16 V1 run). The private bridge header is excluded by path.
     [[nodiscard]] bool is_vocabulary_bridge(const clang::FunctionDecl& function) {
         for (const clang::AnnotateAttr* annotation : function.specific_attrs<clang::AnnotateAttr>()) {
-            if ((*annotation).getAnnotation() == "gui_forms::d15_bridge") return true;
+            if ((*annotation).getAnnotation() == "gui_forms::d15_bridge") {
+                return true;
+            }
         }
-        if (is_text_bridge(function)) return true;
+        if (is_text_bridge(function)) {
+            return true;
+        }
         const clang::QualType returned = function.getReturnType();
         const Family returned_standard = expression_family(returned, stage_);
         const Family returned_owned = owned_family(returned);
@@ -4307,10 +4311,14 @@ void Analysis::text_equality(const std::string& key, const clang::Expr& spelled,
         std::string reason;
         const bool bridged = bridge_site(spelled, reason);
         if (plan_) {
-            if (!bridged) edge(key, other_key, true, false);
+            if (!bridged) {
+                edge(key, other_key, true, false);
+            }
             return;
         }
-        if (is_converted(other_key)) return;
+        if (is_converted(other_key)) {
+            return;
+        }
     }
     text_bridge(key, spelled, false, "compared with standard text");
 }
@@ -4737,9 +4745,13 @@ void Analysis::use_operator(const clang::Expr& top, const Denoted& entity, const
     const clang::FunctionDecl* const callee = operation.getDirectCallee();
     if (callee != nullptr && !(*callee).isInStdNamespace()) {
         const clang::CXXMethodDecl* const method = llvm::dyn_cast<clang::CXXMethodDecl>(callee);
-        if (method == nullptr || !(*(*method).getParent()).isInStdNamespace()) return;
+        if (method == nullptr || !(*(*method).getParent()).isInStdNamespace()) {
+            return;
+        }
     }
-    if (plan_) return;
+    if (plan_) {
+        return;
+    }
     const Span object = span_of(&top);
     if (!editable(object, top.getBeginLoc())) {
         return;

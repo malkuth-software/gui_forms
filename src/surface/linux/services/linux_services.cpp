@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "../../../core/host/image/clipboard_image_wire.hpp"
 #include "../../../core/host/image/clipboard_png.hpp"
 #include "../../../core/host/image/host_image_pixels.hpp"
@@ -78,10 +79,11 @@ HostCapabilities with_raw_motion(HostCapabilities capabilities, const Runtime &r
 // Selects (or, with `on` false, deselects) XI_RawMotion from every master
 // device on the root window.
 void select_raw_motion(Display *display, bool on) {
-  std::array<unsigned char, XIMaskLen(XI_LASTEVENT)> bits{};
-  if (on)
-    XISetMask(bits.data(), XI_RawMotion);
-  XIEventMask mask{};
+  stx::Array<unsigned char, XIMaskLen(XI_LASTEVENT)> bits{};
+  if (on) {
+        XISetMask(bits.data(), XI_RawMotion);
+    }
+    XIEventMask mask{};
   mask.deviceid = XIAllMasterDevices;
   mask.mask_len = static_cast<int>(bits.size());
   mask.mask = bits.data();

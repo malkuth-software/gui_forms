@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/commands/color_command/color_command.hpp"
 #include "gui_forms/commands/font_command/font_command.hpp"
@@ -293,12 +294,18 @@ private:
         std::vector<RibbonGalleryCategory> categories{{"headings", "Headings"}, {"body", "Body text"},
                                                       {"quotes", "Quotations"}};
         std::vector<RibbonGalleryItem> items;
-        const std::array<const char*, 4> heading_names{"Title", "Heading 1", "Heading 2", "Heading 3"};
-        const std::array<const char*, 4> body_names{"Normal", "Compact", "Emphasis", "Strong"};
-        const std::array<const char*, 3> quote_names{"Quote", "Intense", "Reference"};
-        for (const char* name : heading_names) items.push_back({style_id(name), name, {}, "headings"});
-        for (const char* name : body_names) items.push_back({style_id(name), name, {}, "body"});
-        for (const char* name : quote_names) items.push_back({style_id(name), name, {}, "quotes"});
+        const stx::Array<const char*, 4> heading_names{"Title", "Heading 1", "Heading 2", "Heading 3"};
+        const stx::Array<const char*, 4> body_names{"Normal", "Compact", "Emphasis", "Strong"};
+        const stx::Array<const char*, 3> quote_names{"Quote", "Intense", "Reference"};
+        for (const char* name : heading_names.view()) {
+            items.push_back({style_id(name), name, {}, "headings"});
+        }
+        for (const char* name : body_names.view()) {
+            items.push_back({style_id(name), name, {}, "body"});
+        }
+        for (const char* name : quote_names.view()) {
+            items.push_back({style_id(name), name, {}, "quotes"});
+        }
         const std::shared_ptr<RibbonGallery>& in_ribbon = document_.gallery_commands_styles;
         (*in_ribbon).item_size = Size{72.0, 24.0};
         (*in_ribbon).show_labels = true;
@@ -372,8 +379,10 @@ private:
         (*gallery).set_column_range(2U, 5U);
         (*gallery).columns = 5U;
         std::vector<RibbonGalleryItem> items;
-        const std::array<const char*, 6> names{"Title", "Heading", "Normal", "Compact", "Quote", "Strong"};
-        for (const char* name : names) items.push_back({style_id(name), name, {}, {}});
+        const stx::Array<const char*, 6> names{"Title", "Heading", "Normal", "Compact", "Quote", "Strong"};
+        for (const char* name : names.view()) {
+            items.push_back({style_id(name), name, {}, {}});
+        }
         (*gallery).set_items({}, std::move(items));
         (*gallery).command = styles_;
         return gallery;

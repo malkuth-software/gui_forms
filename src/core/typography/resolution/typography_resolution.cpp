@@ -189,9 +189,13 @@ TextResolutionStatus estimate_cluster_advances_utf8(
     for (std::size_t index = 0U; index < utf8.size(); ++index) {
         const bool starts = (static_cast<unsigned char>(utf8[index]) & 0xc0U) != 0x80U;
         advances[index] = starts ? width + effective_font.letter_spacing : 0.0;
-        if (starts) last_start = index;
+        if (starts) {
+            last_start = index;
+        }
     }
-    if (!utf8.empty()) advances[last_start] = width;
+    if (!utf8.empty()) {
+        advances[last_start] = width;
+    }
     return TextResolutionStatus::estimated;
 }
 

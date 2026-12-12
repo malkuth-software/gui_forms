@@ -183,6 +183,16 @@ public:
         return Id;
     }
 
+    // A declaration in the interface and its implementation share a
+    // Clang USR. Never join methods by selector spelling alone.
+    std::string methodId(const ObjCMethodDecl *Method) {
+        llvm::SmallString<256> Usr;
+        if (Method == nullptr || index::generateUSRForDecl(Method, Usr)) {
+            return {};
+        }
+        return clean(Usr);
+    }
+
     // A type's name; "..." (any type: the gate assumes it may be anything,
     // and only catch (...) holds it) when there is no type to name: a null
     // QualType (catch (...)'s caught type, an unresolved expression) or a
@@ -455,6 +465,16 @@ public:
                 Rethrown = "^" + std::to_string(HandlerRegions.back());
             }
             F.out() << "T\t" << Id << '\t' << current() << '\t' << Rethrown << '\n';
+        }
+        return true;
+    }
+
+    // Follow the statically selected declaration only. Dynamic dispatch,
+    // Objective-C exceptions and foreign frameworks remain outside G-EXC-1.
+    bool VisitObjCMessageExpr(ObjCMessageExpr *Message) {
+        const std::string To = F.methodId((*Message).getMethodDecl());
+        if (!To.empty()) {
+            F.out() << "C\t" << Id << '\t' << current() << '\t' << To << '\n';
         }
         return true;
     }
@@ -739,6 +759,24 @@ public:
     bool shouldVisitTemplateInstantiations() const { return true; }
     bool shouldVisitImplicitCode() const { return true; }
     bool shouldVisitLambdaBody() const { return true; }
+
+    // Objective-C++ method bodies are not FunctionDecls. Walk the C++
+    // expressions inside them with the same try-region accounting.
+    bool VisitObjCMethodDecl(ObjCMethodDecl *Method) {
+        if (!(*Method).hasBody() || (*Method).isInvalidDecl() || (*Method).getBody() == nullptr) {
+            return true;
+        }
+        const std::string Id = F.methodId(Method);
+        if (Id.empty() || !Written.insert((*Method).getCanonicalDecl()).second) {
+            return true;
+        }
+        F.out() << "N\t" << Id << "\t0\t" << F.fileOf((*Method).getLocation()) << '\t'
+                << F.SM.getExpansionLineNumber((*Method).getLocation()) << '\t'
+                << clean((*Method).getQualifiedNameAsString()) << '\n';
+        BodyWalker Walker(F, Id);
+        Walker.TraverseStmt((*Method).getBody());
+        return true;
+    }
 
     bool VisitFunctionDecl(FunctionDecl *Function) {
         if (const CXXMethodDecl *Method = dyn_cast<CXXMethodDecl>(Function)) {

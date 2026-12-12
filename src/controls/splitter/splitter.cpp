@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/splitter.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -466,14 +467,14 @@ bool Splitter::on_semantic_action(SemanticAction action, std::string_view value)
 
 namespace {
 
-constexpr std::array<PartField<Splitter::Parts>, 2> splitter_part_fields{{
+constexpr stx::Array<PartField<Splitter::Parts>, 2> splitter_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Splitter::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &Splitter::Parts::face},
 }};
 
-constexpr std::array<StateField<Splitter::States>, 6> splitter_state_fields{{
+constexpr stx::Array<StateField<Splitter::States>, 6> splitter_state_fields{{
     {.state = AnatomyState::normal, .member = &Splitter::States::normal},
     {.state = AnatomyState::hot, .member = &Splitter::States::hot},
     {.state = AnatomyState::pressed, .member = &Splitter::States::pressed},
@@ -482,8 +483,8 @@ constexpr std::array<StateField<Splitter::States>, 6> splitter_state_fields{{
     {.state = AnatomyState::disabled, .member = &Splitter::States::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 2> splitter_parts = part_declarations(splitter_part_fields);
-constexpr std::array<AnatomyState, 6> splitter_states = state_declarations(splitter_state_fields);
+constexpr stx::Array<PartDeclaration, 2> splitter_parts = part_declarations(splitter_part_fields);
+constexpr stx::Array<AnatomyState, 6> splitter_states = state_declarations(splitter_state_fields);
 
 constexpr ControlAnatomy splitter_anatomy{
     .control_id = "splitter",
@@ -494,7 +495,7 @@ constexpr ControlAnatomy splitter_anatomy{
 };
 
 // The events Splitter adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> splitter_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> splitter_interactions{{
     {.name = "splitter_moving", .payload = "SplitterMoveEvent", .mutable_payload = true},
     {.name = "splitter_moved", .payload = "SplitterMoveEvent", .mutable_payload = false},
     {.name = "drag_started", .payload = "DragInteraction", .mutable_payload = false},

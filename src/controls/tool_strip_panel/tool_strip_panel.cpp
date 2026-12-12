@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tool_strip_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -329,15 +330,15 @@ SemanticDescriptor ToolStripPanel::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<ToolStripPanel::Parts>, 2> tool_strip_panel_part_fields{{
+constexpr stx::Array<PartField<ToolStripPanel::Parts>, 2> tool_strip_panel_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ToolStripPanel::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ToolStripPanel::Parts::face},
 }};
 
-constexpr std::array<PartDeclaration, 2> tool_strip_panel_parts = part_declarations(tool_strip_panel_part_fields);
-constexpr std::array<AnatomyState, 5> tool_strip_panel_states{
+constexpr stx::Array<PartDeclaration, 2> tool_strip_panel_parts = part_declarations(tool_strip_panel_part_fields);
+constexpr stx::Array<AnatomyState, 5> tool_strip_panel_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };

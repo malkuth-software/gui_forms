@@ -269,9 +269,13 @@ std::uint64_t SurfaceRoot::backplane_facts() const {
         const SurfaceMaterial material = backplane_base(context);
         bool reads_images = !material.masks.empty();
         for (const MaterialFillLayer& layer : material.fills) {
-            if (layer.kind == MaterialFillKind::image) reads_images = true;
+            if (layer.kind == MaterialFillKind::image) {
+                reads_images = true;
+            }
         }
-        if (reads_images) mix_backplane_signature(hash, image_resources().snapshot().revision);
+        if (reads_images) {
+            mix_backplane_signature(hash, image_resources().snapshot().revision);
+        }
     }
     return hash;
 }

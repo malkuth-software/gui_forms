@@ -80,7 +80,7 @@ namespace {
 
 class MacSplashscreenSurface final : public gui_forms::detail::SplashscreenSurface {
 public:
-    MacSplashscreenSurface(NSPanel* panel, GUIFormsSplashView* view, double scale) noexcept
+    MacSplashscreenSurface(NSPanel* panel, GUIFormsSplashView* view, double scale)
         : panel_(panel), view_(view), scale_(scale), color_space_(CGColorSpaceCreateWithName(kCGColorSpaceSRGB)) {}
 
     ~MacSplashscreenSurface() override {
@@ -155,8 +155,9 @@ private:
     NSPanel* panel_;
     GUIFormsSplashView* view_;
     double scale_{1.0};
-    CGColorSpaceRef color_space_{};
+    // Construct the allocating raster before acquiring the CF reference.
     render::SkiaRaster raster_{};
+    CGColorSpaceRef color_space_{};
     bool shown_{};
 };
 

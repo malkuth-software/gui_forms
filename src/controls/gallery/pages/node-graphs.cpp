@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 
 #include "node-graphs_form.hpp"
@@ -57,7 +58,7 @@ struct PageLink final {
     std::size_t to_port{};
 };
 
-constexpr std::array<PageNode, 4> page_nodes{{
+constexpr stx::Array<PageNode, 4> page_nodes{{
     {.key = "noise-source",
      .kind = "noise-texture",
      .title = "Noise",
@@ -90,7 +91,7 @@ constexpr std::array<PageNode, 4> page_nodes{{
      .port_count = 1U},
 }};
 
-constexpr std::array<PageLink, 3> page_links{{
+constexpr stx::Array<PageLink, 3> page_links{{
     {.key = "noise-to-mix", .from_node = 0U, .from_port = 0U, .to_node = 2U, .to_port = 0U},
     {.key = "ramp-to-mix", .from_node = 1U, .from_port = 0U, .to_node = 2U, .to_port = 1U},
     {.key = "mix-to-output", .from_node = 2U, .from_port = 2U, .to_node = 3U, .to_port = 0U},
@@ -183,11 +184,7 @@ void NodeGraphsPage::mount_document(const std::shared_ptr<Surface>& body) {
     // copy of the child list keeps the iteration valid while the root
     // shrinks.
     Control& root = *document_.gallery_node_graphs_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 // The fixed graph, built with no undo history: the canvas's first undo
@@ -195,14 +192,17 @@ void NodeGraphsPage::mount_document(const std::shared_ptr<Surface>& body) {
 // link; the page shows what was made.
 void NodeGraphsPage::build_graph() {
     std::array<NodeId, page_nodes.size()> made{};
-    for (std::size_t index = 0U; index < page_nodes.size(); ++index) {
-        const NodeSpec spec = node_spec(page_nodes[index]);
+    std::size_t next_page_nodes_position = 0;
+    for (const PageNode& page_nodes_item : page_nodes.view()) {
+        const std::size_t index = next_page_nodes_position;
+        ++next_page_nodes_position;
+        const NodeSpec spec = node_spec(page_nodes_item);
         const GraphResult added = graph_.add_node(spec);
         if (added.status == GraphStatus::ok) {
             made[index] = added.node;
         }
     }
-    for (const PageLink& link : page_links) {
+    for (const PageLink& link : page_links.view()) {
         const PortRef from{made[link.from_node], PortIndex{static_cast<std::uint16_t>(link.from_port)}};
         const PortRef to{made[link.to_node], PortIndex{static_cast<std::uint16_t>(link.to_port)}};
         static_cast<void>(graph_.connect(from, to, link.key));

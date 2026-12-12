@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/page_strip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -846,10 +847,16 @@ void PageStrip::layout_shrink() const {
         for (std::size_t position = pinned; position < front; ++position) {
             layout_.tabs[position].width = std::min(layout_.tabs[position].width, cap);
         }
-        if (extra != nullptr) layout_.tabs[*extra].width = std::min(layout_.tabs[*extra].width, cap);
+        if (extra != nullptr) {
+            layout_.tabs[*extra].width = std::min(layout_.tabs[*extra].width, cap);
+        }
     }
-    for (std::size_t position = 0; position < front; ++position) layout_.visible.push_back(position);
-    if (extra != nullptr) layout_.visible.push_back(*extra);
+    for (std::size_t position = 0; position < front; ++position) {
+        layout_.visible.push_back(position);
+    }
+    if (extra != nullptr) {
+        layout_.visible.push_back(*extra);
+    }
     place_visible(inset);
     layout_.list_count_text = std::to_string(count - layout_.visible.size());
 }
@@ -1385,34 +1392,43 @@ void PageStrip::on_paint(Painter& painter, Rect) {
         bar.key.set(PartKey{"insertion_mark", {}, {}});
         paint_part(painter, *this, bar);
     }
-    if (!placed.overflow) return;
-    const std::array<const PartGeometry*, 3> buttons{&own.scroll_back, &own.scroll_forward, &own.list_button};
-    const std::array<const PartGeometry*, 3> glyphs{&own.scroll_back_glyph, &own.scroll_forward_glyph,
-                                                    &own.list_glyph};
-    // The list opens a list of pages: an open down chevron, as a combo
-    // box's, rather than the tool strip's overflow mark.
-    std::array<PartMark, 3> marks{PartMark::arrow_left, PartMark::arrow_right, PartMark::chevron_down};
-    if (mirrored()) {
-        marks[0] = PartMark::arrow_right;
-        marks[1] = PartMark::arrow_left;
+    if (!placed.overflow) {
+        return;
     }
-    constexpr std::array<std::string_view, 3> button_names{"scroll_back", "scroll_forward", "list_button"};
-    constexpr std::array<std::string_view, 3> glyph_names{"scroll_back_glyph", "scroll_forward_glyph", "list_glyph"};
+    struct StripButton final {
+        const PartGeometry& button;
+        const PartGeometry& glyph;
+        PartMark mark;
+        std::string_view name;
+        std::string_view glyph_name;
+    };
+    PartMark back = PartMark::arrow_left;
+    PartMark forward = PartMark::arrow_right;
     if (!horizontal()) {
-        marks[0] = PartMark::arrow_up;
-        marks[1] = PartMark::arrow_down;
+        back = PartMark::arrow_up;
+        forward = PartMark::arrow_down;
+    } else if (mirrored()) {
+        back = PartMark::arrow_right;
+        forward = PartMark::arrow_left;
     }
-    for (std::size_t index = 0; index < buttons.size(); ++index) {
-        if (!(*buttons[index]).present) continue;
-        part.states = (*buttons[index]).states;
+    const stx::Array<StripButton, 3> buttons{{
+        {own.scroll_back, own.scroll_back_glyph, back, "scroll_back", "scroll_back_glyph"},
+        {own.scroll_forward, own.scroll_forward_glyph, forward, "scroll_forward", "scroll_forward_glyph"},
+        {own.list_button, own.list_glyph, PartMark::chevron_down, "list_button", "list_glyph"},
+    }};
+    for (const StripButton& entry : buttons.view()) {
+        if (!entry.button.present) {
+            continue;
+        }
+        part.states = entry.button.states;
         part.role = PartRole::actuator;
-        part.bounds = (*buttons[index]).bounds;
-        part.key.set(PartKey{button_names[index], {}, {}});
+        part.bounds = entry.button.bounds;
+        part.key.set(PartKey{entry.name, {}, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::glyph;
-        part.bounds = (*glyphs[index]).bounds;
-        part.mark = marks[index];
-        part.key.set(PartKey{glyph_names[index], {}, {}});
+        part.bounds = entry.glyph.bounds;
+        part.mark = entry.mark;
+        part.key.set(PartKey{entry.glyph_name, {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }
@@ -2801,19 +2817,27 @@ std::vector<SemanticNode> PageStrip::semantic_virtual_children() const {
     }
     const std::string strip_id(stable_id().value());
     if (overflow.read() == PageStripOverflow::scroll) {
-        const std::array<Rect, 2> scroll_bounds{placed.scroll_back, placed.scroll_forward};
-        const std::array<const char*, 2> scroll_ids{".scroll-back", ".scroll-forward"};
-        const std::array<const char*, 2> scroll_names{"Scroll tabs back", "Scroll tabs forward"};
-        const std::array<bool, 2> scroll_possible{can_scroll_backward(), can_scroll_forward()};
-        for (std::size_t index = 0; index < scroll_bounds.size(); ++index) {
+        struct ScrollAction final {
+            Rect bounds;
+            const char* id;
+            const char* name;
+            bool possible;
+        };
+        const stx::Array<ScrollAction, 2> actions{{
+            {placed.scroll_back, ".scroll-back", "Scroll tabs back", can_scroll_backward()},
+            {placed.scroll_forward, ".scroll-forward", "Scroll tabs forward", can_scroll_forward()},
+        }};
+        for (const ScrollAction& action : actions.view()) {
             SemanticNode button{};
-            button.stable_id = strip_id + scroll_ids[index];
+            button.stable_id = strip_id + action.id;
             button.runtime_id = virtual_semantic_runtime_id(button.stable_id);
             button.role = SemanticRole::button;
-            button.name = scroll_names[index];
-            button.bounds = to_window(absolute, scroll_bounds[index]);
+            button.name = action.name;
+            button.bounds = to_window(absolute, action.bounds);
             button.states = SemanticState::visible;
-            if (enabled && scroll_possible[index]) button.states |= SemanticState::enabled;
+            if (enabled && action.possible) {
+                button.states |= SemanticState::enabled;
+            }
             button.actions = {SemanticAction::press};
             nodes.push_back(std::move(button));
         }
@@ -2906,17 +2930,17 @@ bool PageStrip::on_semantic_child_action(std::string_view id, SemanticAction act
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> scroll_button_states{
+constexpr stx::Array<AnatomyState, 3> scroll_button_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled}};
-constexpr std::array<AnatomyState, 3> list_button_states{
+constexpr stx::Array<AnatomyState, 3> list_button_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::open}};
-constexpr std::array<AnatomyState, 2> close_button_states{{AnatomyState::hot, AnatomyState::pressed}};
-constexpr std::array<AnatomyState, 3> pin_button_states{
+constexpr stx::Array<AnatomyState, 2> close_button_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 3> pin_button_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::checked}};
 
-constexpr std::array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
+constexpr stx::Array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
 
-constexpr std::array<PartField<PageStrip::Parts>, 11> page_strip_part_fields{{
+constexpr stx::Array<PartField<PageStrip::Parts>, 11> page_strip_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PageStrip::Parts::region},
     {.declaration = {.name = "rail", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -2949,7 +2973,7 @@ constexpr std::array<PartField<PageStrip::Parts>, 11> page_strip_part_fields{{
      .member = &PageStrip::Parts::focus},
 }};
 
-constexpr std::array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_fields{{
+constexpr stx::Array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_fields{{
     {.declaration = {.name = "tab", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &PageStrip::ItemParts::tab},
     {.declaration = {.name = "tab_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -2978,7 +3002,7 @@ constexpr std::array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_f
      .member = &PageStrip::ItemParts::tab_focus},
 }};
 
-constexpr std::array<StateField<PageStrip::ItemStates>, 6> page_strip_item_state_fields{{
+constexpr stx::Array<StateField<PageStrip::ItemStates>, 6> page_strip_item_state_fields{{
     {.state = AnatomyState::hot, .member = &PageStrip::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &PageStrip::ItemStates::pressed},
     {.state = AnatomyState::captured, .member = &PageStrip::ItemStates::captured},
@@ -2987,19 +3011,19 @@ constexpr std::array<StateField<PageStrip::ItemStates>, 6> page_strip_item_state
     {.state = AnatomyState::focus_visible, .member = &PageStrip::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 11> page_strip_parts = part_declarations(page_strip_part_fields);
-constexpr std::array<PartDeclaration, 10> page_strip_item_parts = part_declarations(page_strip_item_part_fields);
-constexpr std::array<AnatomyState, 6> page_strip_item_states = state_declarations(page_strip_item_state_fields);
+constexpr stx::Array<PartDeclaration, 11> page_strip_parts = part_declarations(page_strip_part_fields);
+constexpr stx::Array<PartDeclaration, 10> page_strip_item_parts = part_declarations(page_strip_item_part_fields);
+constexpr stx::Array<AnatomyState, 6> page_strip_item_states = state_declarations(page_strip_item_state_fields);
 // The admitted custom states (DK-35, DK-40), in the order of pinned_state and
 // modified_state.
-constexpr std::array<CustomStateDeclaration, 2> page_strip_item_custom_states{
+constexpr stx::Array<CustomStateDeclaration, 2> page_strip_item_custom_states{
     {pinned_custom_state, modified_custom_state}};
-constexpr std::array<AnatomyState, 5> page_strip_states{
+constexpr stx::Array<AnatomyState, 5> page_strip_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
-constexpr std::array<ItemSystemDeclaration, 1> page_strip_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> page_strip_item_systems{{
     {.name = "page", .parts = page_strip_item_parts, .states = page_strip_item_states,
      .custom_states = page_strip_item_custom_states},
 }};
@@ -3080,7 +3104,7 @@ std::vector<PageStrip::Item> PageStrip::realized_items() const {
 namespace {
 
 // The events PageStrip adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 7> page_strip_interactions{{
+constexpr stx::Array<InteractionDeclaration, 7> page_strip_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "page_invoked", .payload = "PageInvocation", .mutable_payload = false},
     {.name = "page_close_requested", .payload = "PageCloseRequest", .mutable_payload = true},

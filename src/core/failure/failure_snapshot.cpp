@@ -1,5 +1,6 @@
 // Each thread's failure snapshot. See failure_snapshot.hpp.
 
+#include "../collections/array.hpp"
 #include "failure_snapshot.hpp"
 
 #include "../diagnostics/shadow_frames/shadow_frame_records.hpp"
@@ -100,8 +101,8 @@ void record_failure_snapshot(const FailureBoundary& boundary, const std::string_
     // Demangled here, when the failure is filed, never at the capture
     // (exception_type_for_display: one __cxa_demangle call, which allocates
     // and frees its result). The view borrows type_storage or record.
-    std::array<char, stxlib::exception_type_display_capacity> type_storage{};
-    const stxlib::MutableView<char> type_output = platform::stxlib_mutable_view(type_storage);
+    stx::Array<char, stxlib::exception_type_display_capacity> type_storage{};
+    const stxlib::MutableView<char> type_output = platform::stxlib_mutable_view(std::span<char>(type_storage));
     const stxlib::TextView type = stxlib::exception_type_for_display(record, type_output);
     const std::string_view type_text = platform::standard_text(type);
     fill_snapshot(snapshot, boundary, message, read.recorded, read.depth, read.trace_count, type_text);

@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/color_picker.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -97,10 +99,10 @@ std::uint8_t channel(double unit) noexcept {
     return result;
 }
 
-constexpr std::array<AnatomyState, 2> color_picker_thumb_states{{
+constexpr stx::Array<AnatomyState, 2> color_picker_thumb_states{{
     AnatomyState::pressed, AnatomyState::captured}};
 
-constexpr std::array<PartField<ColorPicker::Parts>, 9> color_picker_part_fields{{
+constexpr stx::Array<PartField<ColorPicker::Parts>, 9> color_picker_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ColorPicker::Parts::region},
     {.declaration = {.name = "field", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -124,7 +126,7 @@ constexpr std::array<PartField<ColorPicker::Parts>, 9> color_picker_part_fields{
      .member = &ColorPicker::Parts::focus},
 }};
 
-constexpr std::array<StateField<ColorPicker::States>, 7> color_picker_state_fields{{
+constexpr stx::Array<StateField<ColorPicker::States>, 7> color_picker_state_fields{{
     {.state = AnatomyState::normal, .member = &ColorPicker::States::normal},
     {.state = AnatomyState::pressed, .member = &ColorPicker::States::pressed},
     {.state = AnatomyState::captured, .member = &ColorPicker::States::captured},
@@ -134,8 +136,8 @@ constexpr std::array<StateField<ColorPicker::States>, 7> color_picker_state_fiel
     {.state = AnatomyState::focus_visible, .member = &ColorPicker::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 9> color_picker_parts = part_declarations(color_picker_part_fields);
-constexpr std::array<AnatomyState, 7> color_picker_states = state_declarations(color_picker_state_fields);
+constexpr stx::Array<PartDeclaration, 9> color_picker_parts = part_declarations(color_picker_part_fields);
+constexpr stx::Array<AnatomyState, 7> color_picker_states = state_declarations(color_picker_state_fields);
 
 constexpr ControlAnatomy color_picker_anatomy{
     .control_id = "color_picker",
@@ -146,7 +148,7 @@ constexpr ControlAnatomy color_picker_anatomy{
 };
 
 // The events ColorPicker adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> color_picker_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> color_picker_interactions{{
     {.name = "value_changed", .payload = "Color", .mutable_payload = false},
     {.name = "value_committed", .payload = "Color", .mutable_payload = false},
 }};
@@ -751,7 +753,7 @@ constexpr PropertySpec color_picker_alpha_enabled_spec{
 } // namespace
 
 const std::array<PropertyEntry, ColorPicker::color_picker_property_count>& ColorPicker::color_picker_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"value", &describe_property<color_picker_value_spec>,
          &read_cell_entry<ColorPicker, decltype(&ColorPicker::value), &ColorPicker::value>,
          &write_cell_entry<ColorPicker, decltype(&ColorPicker::value), &ColorPicker::value>,

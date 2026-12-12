@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "../support/drawing_support.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include <stxlib/optional.hpp>
@@ -481,8 +482,8 @@ void GraphicsRecorder::fill_proportion(const Brush& brush, RectF track, CornerRa
     require_finite(track, "proportion track");
     require_finite(proportion, "proportion");
     require_enum(direction, 3U, "fill direction");
-    const std::array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
-    for (const double radius : given) {
+    const stx::Array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
+    for (const double radius : given.view()) {
         require_finite(radius, "track corner radius");
         if (radius < 0.0) {
             throw std::invalid_argument("track corner radii may not be negative");
@@ -625,8 +626,8 @@ void GraphicsRecorder::fill_band(const Brush& brush, std::span<const PointF> upp
     // Every command is built before any is recorded, so that a failed
     // allocation records nothing.
     const BrushSnapshot fill = brush.snapshot();
-    std::vector<DrawingCommand> pending;
-    pending.reserve(runs.size());
+    stx::Vector<DrawingCommand> pending;
+    pending.reserve_or_throw(runs.size());
     for (const SampleRun run : runs) {
         DrawingCommand command;
         command.kind = CommandKind::fill_polygon;
@@ -641,10 +642,12 @@ void GraphicsRecorder::fill_band(const Brush& brush, std::span<const PointF> upp
         for (std::size_t index = run.count; index > 0U; --index) {
             command.points.push_back(lower[run.first + index - 1U]);
         }
-        pending.push_back(std::move(command));
+        pending.append_or_throw(std::move(command));
     }
     gui_forms::detail::reserve_more(commands_, pending.size());
-    for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
+    for (DrawingCommand& command : pending.mutable_view()) {
+        commands_.push_back(std::move(command));
+    }
 }
 
 void GraphicsRecorder::draw_polyline_runs(const Pen& pen, std::span<const PointF> points) {
@@ -657,8 +660,8 @@ void GraphicsRecorder::draw_polyline_runs(const Pen& pen, std::span<const PointF
     collect_runs(points, std::span<const PointF>{}, runs);
     require_command_room(commands_.size(), runs.size());
     const PenSnapshot stroke = pen.snapshot();
-    std::vector<DrawingCommand> pending;
-    pending.reserve(runs.size());
+    stx::Vector<DrawingCommand> pending;
+    pending.reserve_or_throw(runs.size());
     for (const SampleRun run : runs) {
         DrawingCommand command;
         command.kind = CommandKind::draw_lines;
@@ -666,10 +669,12 @@ void GraphicsRecorder::draw_polyline_runs(const Pen& pen, std::span<const PointF
         command.pen = stroke;
         const std::span<const PointF> run_points = points.subspan(run.first, run.count);
         command.points.assign(run_points.begin(), run_points.end());
-        pending.push_back(std::move(command));
+        pending.append_or_throw(std::move(command));
     }
     gui_forms::detail::reserve_more(commands_, pending.size());
-    for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
+    for (DrawingCommand& command : pending.mutable_view()) {
+        commands_.push_back(std::move(command));
+    }
 }
 
 void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::span<const Color> colors) {
@@ -689,8 +694,8 @@ void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::s
         }
     }
     require_command_room(commands_.size(), run_count);
-    std::vector<DrawingCommand> pending;
-    pending.reserve(run_count);
+    stx::Vector<DrawingCommand> pending;
+    pending.reserve_or_throw(run_count);
     std::size_t start = 0U;
     for (std::size_t index = 1U; index <= colors.size(); ++index) {
         if (index < colors.size() && colors[index] == colors[start]) {
@@ -704,11 +709,13 @@ void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::s
         command.color = colors[start];
         const std::span<const RectF> run_rects = rects.subspan(start, index - start);
         command.rects.assign(run_rects.begin(), run_rects.end());
-        pending.push_back(std::move(command));
+        pending.append_or_throw(std::move(command));
         start = index;
     }
     gui_forms::detail::reserve_more(commands_, pending.size());
-    for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
+    for (DrawingCommand& command : pending.mutable_view()) {
+        commands_.push_back(std::move(command));
+    }
 }
 
 TriangleFillStatus GraphicsRecorder::fill_triangles(std::span<const PointF> points, std::span<const Color> colors) {

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/help_book_system.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -1020,7 +1021,7 @@ HelpBookSystemSnapshot HelpBookSystem::snapshot() const noexcept {
 namespace {
 
 // The events HelpBookSystem adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> help_book_system_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> help_book_system_interactions{{
     {.name = "external_link", .payload = "HelpLinkActivation", .mutable_payload = true},
     {.name = "print_requested", .payload = "HelpPrintRequest", .mutable_payload = true},
     {.name = "bookmarks_changed", .payload = "std::vector<std::string>", .mutable_payload = false},

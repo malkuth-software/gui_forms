@@ -248,9 +248,13 @@ std::optional<WindowBackdropRequest> parse_backdrop_request(std::string_view tex
         std::optional<WindowBackdrop> found{};
         for (std::size_t index = 0U; index < window_backdrop_count; ++index) {
             const WindowBackdrop candidate = static_cast<WindowBackdrop>(index);
-            if (name == window_backdrop_name(candidate)) found = candidate;
+            if (name == window_backdrop_name(candidate)) {
+                found = candidate;
+            }
         }
-        if (!found.has_value() || request.length == WindowBackdropRequest::maximum_entries) return std::nullopt;
+        if (!found.has_value() || request.length == WindowBackdropRequest::maximum_entries) {
+            return std::nullopt;
+        }
         request.entries[request.length] = *found;
         request.length = request.length + 1U;
         if (comma == std::string_view::npos) {

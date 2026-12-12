@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/surface_material/colour_matrix/colour_matrix.hpp"
 
 #include "stxlib/math.hpp"
@@ -31,11 +32,13 @@ double finite_amount(double amount) {
 
 // A matrix whose colour rows are `colour` (3 × 3, row-major) and whose
 // alpha row is the identity, with no constants.
-MaterialColourMatrix colour_only(const std::array<double, 9>& colour) noexcept {
+MaterialColourMatrix colour_only(const stx::Array<double, 9>& colour) noexcept {
     MaterialColourMatrix matrix{};
+    stx::View<const double>::Iterator coefficient = colour.begin();
     for (std::size_t row = 0U; row < 3U; ++row) {
         for (std::size_t column = 0U; column < 3U; ++column) {
-            matrix.values[row * MaterialColourMatrix::columns + column] = colour[row * 3U + column];
+            matrix.values[row * MaterialColourMatrix::columns + column] = *coefficient;
+            ++coefficient;
         }
     }
     return matrix;
@@ -73,7 +76,7 @@ MaterialColourMatrix MaterialColourMatrix::contrast(double amount) {
 
 MaterialColourMatrix MaterialColourMatrix::saturate(double amount) {
     const double s = std::max(0.0, finite_amount(amount));
-    const std::array<double, 9> colour{0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
+    const stx::Array<double, 9> colour{0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
                                        0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s,
                                        0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s};
     const MaterialColourMatrix matrix = colour_only(colour);
@@ -82,7 +85,7 @@ MaterialColourMatrix MaterialColourMatrix::saturate(double amount) {
 
 MaterialColourMatrix MaterialColourMatrix::grayscale(double amount) {
     const double kept = 1.0 - std::clamp(finite_amount(amount), 0.0, 1.0);
-    const std::array<double, 9> colour{0.2126 + 0.7874 * kept, 0.7152 - 0.7152 * kept, 0.0722 - 0.0722 * kept,
+    const stx::Array<double, 9> colour{0.2126 + 0.7874 * kept, 0.7152 - 0.7152 * kept, 0.0722 - 0.0722 * kept,
                                        0.2126 - 0.2126 * kept, 0.7152 + 0.2848 * kept, 0.0722 - 0.0722 * kept,
                                        0.2126 - 0.2126 * kept, 0.7152 - 0.7152 * kept, 0.0722 + 0.9278 * kept};
     const MaterialColourMatrix matrix = colour_only(colour);
@@ -91,7 +94,7 @@ MaterialColourMatrix MaterialColourMatrix::grayscale(double amount) {
 
 MaterialColourMatrix MaterialColourMatrix::sepia(double amount) {
     const double kept = 1.0 - std::clamp(finite_amount(amount), 0.0, 1.0);
-    const std::array<double, 9> colour{0.393 + 0.607 * kept, 0.769 - 0.769 * kept, 0.189 - 0.189 * kept,
+    const stx::Array<double, 9> colour{0.393 + 0.607 * kept, 0.769 - 0.769 * kept, 0.189 - 0.189 * kept,
                                        0.349 - 0.349 * kept, 0.686 + 0.314 * kept, 0.168 - 0.168 * kept,
                                        0.272 - 0.272 * kept, 0.534 - 0.534 * kept, 0.131 + 0.869 * kept};
     const MaterialColourMatrix matrix = colour_only(colour);
@@ -121,7 +124,7 @@ MaterialColourMatrix MaterialColourMatrix::hue_rotate(double degrees) {
     stxlib::math::sincos(within * degrees_to_radians, turned_sine, turned_cosine);
     const double c = turned_cosine;
     const double s = turned_sine;
-    const std::array<double, 9> colour{0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715,
+    const stx::Array<double, 9> colour{0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715,
                                        0.072 - c * 0.072 + s * 0.928, 0.213 - c * 0.213 + s * 0.143,
                                        0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283,
                                        0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715,
@@ -180,7 +183,7 @@ MaterialColourMatrix MaterialColourMatrix::duotone(Color dark, Color light) noex
 }
 
 MaterialColourMatrix MaterialColourMatrix::luminance() noexcept {
-    const std::array<double, 9> rows_of_luminance{0.2126, 0.7152, 0.0722, 0.2126, 0.7152,
+    const stx::Array<double, 9> rows_of_luminance{0.2126, 0.7152, 0.0722, 0.2126, 0.7152,
                                                   0.0722, 0.2126, 0.7152, 0.0722};
     const MaterialColourMatrix matrix = colour_only(rows_of_luminance);
     return matrix;
@@ -247,7 +250,7 @@ double transferred(const MaterialTransferFunction& function, double c) noexcept 
 } // namespace
 
 bool valid_transfer_function(const MaterialTransferFunction& function) noexcept {
-    const std::array<double, 5> numbers{function.slope, function.intercept, function.amplitude, function.exponent,
+    const stx::Array<double, 5> numbers{function.slope, function.intercept, function.amplitude, function.exponent,
                                         function.offset};
     if (!std::all_of(numbers.begin(), numbers.end(), &bounded_number)) {
         return false;

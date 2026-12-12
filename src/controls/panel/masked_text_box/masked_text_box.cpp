@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/masked_text_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -702,7 +704,7 @@ SemanticTextResult MaskedTextBox::on_set_semantic_text_selection(SemanticTextSel
 
 namespace {
 
-constexpr std::array<PartField<MaskedTextBox::Parts>, 3> masked_text_box_extra_part_fields{{
+constexpr stx::Array<PartField<MaskedTextBox::Parts>, 3> masked_text_box_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &MaskedTextBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -711,7 +713,7 @@ constexpr std::array<PartField<MaskedTextBox::Parts>, 3> masked_text_box_extra_p
      .member = &MaskedTextBox::Parts::field},
 }};
 
-constexpr std::array<StateField<MaskedTextBox::States>, 10> masked_text_box_state_fields{{
+constexpr stx::Array<StateField<MaskedTextBox::States>, 10> masked_text_box_state_fields{{
     {.state = AnatomyState::normal, .member = &MaskedTextBox::States::normal},
     {.state = AnatomyState::pressed, .member = &MaskedTextBox::States::pressed},
     {.state = AnatomyState::captured, .member = &MaskedTextBox::States::captured},
@@ -724,9 +726,9 @@ constexpr std::array<StateField<MaskedTextBox::States>, 10> masked_text_box_stat
     {.state = AnatomyState::pending, .member = &MaskedTextBox::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3> masked_text_box_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3> masked_text_box_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(masked_text_box_extra_part_fields));
-constexpr std::array<AnatomyState, 10> masked_text_box_states =
+constexpr stx::Array<AnatomyState, 10> masked_text_box_states =
     state_declarations(masked_text_box_state_fields);
 
 constexpr ControlAnatomy masked_text_box_anatomy{
@@ -788,7 +790,7 @@ AnatomyStateSet MaskedTextBox::anatomy_states() const {
 namespace {
 
 // The events MaskedTextBox adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 5> masked_text_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> masked_text_box_interactions{{
     {.name = "mask_input_rejected", .payload = "MaskInputRejection", .mutable_payload = false},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "mask_changed", .payload = "std::string", .mutable_payload = false},
@@ -834,7 +836,7 @@ constexpr PropertySpec masked_text_box_text_spec{
 } // namespace
 
 const std::array<PropertyEntry, MaskedTextBox::masked_text_box_property_count>& MaskedTextBox::masked_text_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"mask", &describe_property<masked_text_box_mask_spec>,
          &read_cell_entry<MaskedTextBox, decltype(&MaskedTextBox::mask), &MaskedTextBox::mask>,
          &write_cell_entry<MaskedTextBox, decltype(&MaskedTextBox::mask), &MaskedTextBox::mask>,

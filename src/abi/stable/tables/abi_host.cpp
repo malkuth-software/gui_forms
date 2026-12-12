@@ -1,6 +1,7 @@
 // GF_TABLE_HOST: the platform host's capability report, and the cursor,
 // clipboard and dialogs of the running window. See gf_abi.h.
 
+#include "../../../core/collections/array.hpp"
 #include "abi_tables.hpp"
 #include "abi_records.hpp"
 
@@ -52,7 +53,7 @@ struct CapabilityBit final {
     gf_host_capability abi = 0U;
 };
 
-constexpr std::array<CapabilityBit, 46> capability_bits{{
+constexpr stx::Array<CapabilityBit, 46> capability_bits{{
     {HostCapability::lifecycle, GF_HOST_CAPABILITY_LIFECYCLE},
     {HostCapability::scale_notifications, GF_HOST_CAPABILITY_SCALE_NOTIFICATIONS},
     {HostCapability::monitor_geometry, GF_HOST_CAPABILITY_MONITOR_GEOMETRY},
@@ -136,7 +137,7 @@ gf_transient_surface_kind abi_transient_surfaces(HostCapability available) noexc
 
 gf_host_capability abi_capabilities(HostCapability available) noexcept {
     gf_host_capability bits = 0U;
-    for (const CapabilityBit& bit : capability_bits) {
+    for (const CapabilityBit& bit : capability_bits.view()) {
         if (has_capability(available, bit.host)) {
             bits = bits | bit.abi;
         }

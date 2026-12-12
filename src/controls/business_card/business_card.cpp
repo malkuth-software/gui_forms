@@ -1,3 +1,5 @@
+#include "../../core/anatomy/field_tables.hpp"
+#include "../../core/collections/vector.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -137,7 +139,7 @@ constexpr double remark_fade_seconds = 0.6;
 constexpr FrameInterval remark_frame_interval = std::chrono::milliseconds(33);
 constexpr std::uint32_t remark_placement_attempts = 60U;
 
-constexpr std::array<PartField<BusinessCard::Parts>, 11> business_card_part_fields{{
+constexpr stx::Array<PartField<BusinessCard::Parts>, 11> business_card_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &BusinessCard::Parts::region},
     {.declaration = {.name = "shadow", .role = PartRole::shadow, .composed_from = {}, .states = {}},
@@ -162,9 +164,9 @@ constexpr std::array<PartField<BusinessCard::Parts>, 11> business_card_part_fiel
      .member = &BusinessCard::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 11> business_card_parts = part_declarations(business_card_part_fields);
+constexpr stx::Array<PartDeclaration, 11> business_card_parts = part_declarations(business_card_part_fields);
 
-constexpr std::array<AnatomyState, 7> business_card_states{
+constexpr stx::Array<AnatomyState, 7> business_card_states{
     AnatomyState::normal,  AnatomyState::hot,     AnatomyState::pressed,       AnatomyState::enabled,
     AnatomyState::disabled, AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -314,8 +316,10 @@ std::size_t find_record(const std::vector<ShownCard>& records, const Window* win
 // Moves this thread's records whose layer is not shown, other than
 // `keep`'s, into `released`, which the caller destroys after the lock.
 // Nothing moves while a card handler runs on this thread.
-void sweep_records(std::vector<ShownCard>& records, const Window* keep, std::vector<ShownCard>& released) {
-    if (card_handlers_running != 0U) return;
+void sweep_records(std::vector<ShownCard>& records, const Window* keep, stx::Vector<ShownCard>& released) {
+    if (card_handlers_running != 0U) {
+        return;
+    }
     const stxlib::ThreadIdentity self = stxlib::current_thread();
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < records.size(); ++index) {
@@ -323,7 +327,14 @@ void sweep_records(std::vector<ShownCard>& records, const Window* keep, std::vec
         const bool mine = record.thread == self && record.window != keep;
         const bool idle = record.layer == nullptr || !(*record.layer).is_shown();
         if (mine && idle) {
-            released.push_back(std::move(record));
+            // Reserve before moving the first record. No further growth
+            // can be needed, even if every remaining card is idle.
+            if (released.empty() && released.reserve(records.size() - index).failed()) {
+                throw std::bad_alloc();
+            }
+            if (released.push(std::move(record)).failed()) {
+                throw std::bad_alloc();
+            }
             continue;
         }
         if (kept != index) {
@@ -1105,9 +1116,13 @@ void BusinessCard::say_remark(FrameTime now) {
         }
         bool crowded = false;
         for (const SaidRemark& other : remarks_) {
-            if (overlaps(inflated(box, remark_spacing), other.box)) crowded = true;
+            if (overlaps(inflated(box, remark_spacing), other.box)) {
+                crowded = true;
+            }
         }
-        if (crowded) continue;
+        if (crowded) {
+            continue;
+        }
         const double life = std::min(remark_longest_life_seconds,
                                      remark_life_seconds + remark_life_per_byte_seconds * static_cast<double>(text.size()));
         remarks_.push_back(SaidRemark{std::move(text), box, now, life});
@@ -1613,7 +1628,7 @@ BusinessCard::Parts BusinessCard::parts() const {
 namespace {
 
 // The events BusinessCard adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> business_card_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> business_card_interactions{{
     {.name = "open_requested", .payload = "BusinessCardRequest", .mutable_payload = true},
     {.name = "put_away", .payload = "", .mutable_payload = false},
     {.name = "website_requested", .payload = "BusinessCardRequest", .mutable_payload = true},
@@ -1642,7 +1657,7 @@ public:
 
 bool show_business_card(Window& window) {
     ShownCards& cards = shown_cards();
-    std::vector<ShownCard> released{};
+    stx::Vector<ShownCard> released;
     ShownCard record{};
     {
         const stxlib::ScopedLock held(cards.lock);

@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/thread_exception_dialog/thread_exception_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -156,7 +157,7 @@ void ThreadExceptionDialog::on_dispose() noexcept {
 namespace {
 
 // The events ThreadExceptionDialog adds to those of Component.
-constexpr std::array<InteractionDeclaration, 1> thread_exception_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> thread_exception_dialog_interactions{{
     {.name = "closed", .payload = "DialogResult", .mutable_payload = false},
 }};
 

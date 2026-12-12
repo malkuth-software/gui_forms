@@ -1,3 +1,4 @@
+#include "../../../../core/collections/array.hpp"
 #include "calendar_overlay.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -91,9 +92,12 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     next_mark.bounds = mark_square({body.width - 20.0 * s, 20.0 * s}, mark_side);
     paint_part(painter, *this, next_mark);
 
-    constexpr std::array<std::string_view, 7> narrow_days{"S", "M", "T", "W", "T", "F", "S"};
+    constexpr stx::Array<std::string_view, 7> narrow_days{"S", "M", "T", "W", "T", "F", "S"};
     const FontSpec day_name_font = effective_font({FontRole::control, 10.0, 700, false});
-    for (std::size_t column = 0U; column < narrow_days.size(); ++column) {
+    std::size_t next_narrow_days_position = 0;
+    for (const std::string_view& narrow_days_item : narrow_days.view()) {
+        const std::size_t column = next_narrow_days_position;
+        ++next_narrow_days_position;
         const Rect cell = calendar_detail::month_grid_cell_bounds(calendar_overlay_grid, column, s);
         PartPaint day_name;
         day_name.family = ControlVisualRole::panel;
@@ -102,7 +106,7 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
         day_name.tone = PartTextTone::secondary;
         day_name.font = day_name_font;
         day_name.bounds = {cell.x, 44.0 * s, cell.width, 18.0 * s};
-        day_name.text = lend_paint_text(narrow_days[column]);
+        day_name.text = lend_paint_text(narrow_days_item);
         paint_part(painter, *this, day_name);
     }
 

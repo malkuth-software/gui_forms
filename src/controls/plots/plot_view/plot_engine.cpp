@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "plot_engine.hpp"
 
 #include "gui_forms/controls/plot_view_palette.hpp"
@@ -580,7 +581,7 @@ void PlotEngine::paint_handles(Painter& painter, const Control& owner, std::span
             marker.fill = palette.selection_fill;
             marker.edge = palette.selection_edge;
             marker.edge_width = width;
-            const std::array<Point, 1> centre{at};
+            const stx::Array<Point, 1> centre{at};
             painter.draw_markers(centre, marker);
         }
     }
@@ -762,7 +763,7 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
     if (at_cursor.has_value()) {
         const plots::PlotTransformResult made = transform_for(series[(*at_cursor).series], device_scale);
         if (made.check == plots::PlotTransformCheck::valid) {
-            const std::array<Point, 1> centre{made.transform.to_device((*at_cursor).x, (*at_cursor).y)};
+            const stx::Array<Point, 1> centre{made.transform.to_device((*at_cursor).x, (*at_cursor).y)};
             MarkerStyle ring{};
             ring.shape = MarkerShape::circle;
             ring.size = cursor_marker_size;

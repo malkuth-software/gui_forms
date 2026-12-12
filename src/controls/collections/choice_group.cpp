@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -25,7 +27,7 @@ namespace gui_forms {
 namespace {
 // The ChoiceGroupPresentation enumeration, numbered as declared. Static
 // storage; any thread may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 2U> choice_group_presentation_enum_choices{{{"buttons", 0}, {"segmented", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> choice_group_presentation_enum_choices{{{"buttons", 0}, {"segmented", 1}}};
 constexpr PropertyEnumerationSpec choice_group_presentation_enum_spec{"choice_group_presentation", choice_group_presentation_enum_choices, false};
 constexpr PropertyEnumerationSource choice_group_presentation_enum = &property_enumeration<choice_group_presentation_enum_spec>;
 
@@ -545,19 +547,19 @@ namespace {
 
 // The segmented presentation's parts after Panel's. The items are child
 // controls, which publish their own anatomies.
-constexpr std::array<PartField<ChoiceGroup::Parts>, 2> segmented_fields{{
+constexpr stx::Array<PartField<ChoiceGroup::Parts>, 2> segmented_fields{{
     {.declaration = {.name = "track", .role = PartRole::track, .composed_from = {}, .states = {}},
      .member = &ChoiceGroup::Parts::track},
     {.declaration = {.name = "selection", .role = PartRole::selection, .composed_from = {}, .states = {}},
      .member = &ChoiceGroup::Parts::selection},
 }};
 
-constexpr std::array<PartDeclaration, panel_detail::parts.size() + 2U> choice_group_parts =
+constexpr stx::Array<PartDeclaration, panel_detail::parts.size() + 2U> choice_group_parts =
     joined_declarations(panel_detail::parts, part_declarations(segmented_fields));
 
 // "segmented" names the segmented presentation for a theme's selectors
 // (`:family(choice):state(segmented)`).
-constexpr std::array<CustomStateDeclaration, 1> choice_group_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> choice_group_custom_states{{
     {.name = "segmented"},
 }};
 constexpr CustomStateIndex segmented_state{0U};
@@ -628,7 +630,7 @@ void ChoiceGroup::written(const decltype(presentation)&) {
 namespace {
 
 // The events ChoiceGroup adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> choice_group_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> choice_group_interactions{{
     {.name = "changed", .payload = "std::int32_t", .mutable_payload = false},
     {.name = "activated", .payload = "std::int32_t", .mutable_payload = false},
 }};
@@ -673,7 +675,7 @@ ChoiceGroupPresentation PropertyValueTraits<ChoiceGroupPresentation>::from_bindi
 }
 
 const std::array<PropertyEntry, ChoiceGroup::choice_group_property_count>& ChoiceGroup::choice_group_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"presentation", &describe_property<choice_group_presentation_spec>,
          &read_cell_entry<ChoiceGroup, decltype(&ChoiceGroup::presentation), &ChoiceGroup::presentation>,
          &write_cell_entry<ChoiceGroup, decltype(&ChoiceGroup::presentation), &ChoiceGroup::presentation>,

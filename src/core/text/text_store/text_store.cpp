@@ -718,8 +718,11 @@ TextStore::normalize_style_spans(std::span<const TextStyleSpan> spans,
   std::vector<TextStyleSpan> result(spans.begin(), spans.end());
   std::sort(result.begin(), result.end(), style_span_less);
 
-  std::vector<TextStyleSpan> normalized;
-  normalized.reserve(result.size());
+  // Compact the sorted return value in place. The write cursor never
+  // passes the current read position. No iterator is invalidated until
+  // the unused suffix is erased after the walk.
+  std::vector<TextStyleSpan>::iterator write = result.begin();
+  TextStyleSpan* previous = nullptr;
   for (const TextStyleSpan &span : result) {
     if (span.range.start >= span.range.end) {
       throw std::invalid_argument("GUI.Forms style spans must be nonempty");
@@ -731,18 +734,21 @@ TextStore::normalize_style_spans(std::span<const TextStyleSpan> spans,
         !utf8_boundary(candidate_text, span.range.end)) {
       throw std::invalid_argument("GUI.Forms style span splits a UTF-8 scalar");
     }
-    if (!normalized.empty() && span.range.start < normalized.back().range.end) {
+    if (previous != nullptr && span.range.start < (*previous).range.end) {
       throw std::invalid_argument("GUI.Forms style spans may not overlap");
     }
-    if (!normalized.empty() &&
-        span.range.start == normalized.back().range.end &&
-        span.style == normalized.back().style) {
-      normalized.back().range.end = span.range.end;
+    if (previous != nullptr &&
+        span.range.start == (*previous).range.end &&
+        span.style == (*previous).style) {
+      (*previous).range.end = span.range.end;
     } else {
-      normalized.push_back(span);
+      *write = span;
+      previous = &*write;
+      ++write;
     }
   }
-  return normalized;
+  result.erase(write, result.end());
+  return result;
 }
 
 std::vector<TextStyleSpan>

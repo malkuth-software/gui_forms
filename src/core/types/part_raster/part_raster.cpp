@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <array>
@@ -57,8 +58,8 @@ std::uint64_t PartRaster::content_digest() const noexcept {
     std::uint64_t digest = 14695981039346656037ULL;
     std::uint64_t scale_bits = 0U;
     std::memcpy(&scale_bits, &scale_.value, sizeof scale_bits);
-    const std::array<std::uint64_t, 3> seeds{{extent_.width, extent_.height, scale_bits}};
-    for (const std::uint64_t seed : seeds) {
+    const stx::Array<std::uint64_t, 3> seeds{{extent_.width, extent_.height, scale_bits}};
+    for (const std::uint64_t seed : seeds.view()) {
         digest = (digest ^ seed) * prime;
     }
     const std::size_t size = pixels_.size();

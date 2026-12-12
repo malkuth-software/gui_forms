@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/notify_icon/notify_icon.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -289,9 +290,13 @@ void NotifyIcon::show_menu() {
             item.checked = spec.kind != MenuItemKind::command && state.checked;
         }
         menu.items.push_back(std::move(item));
-        if (menu.items.size() == HostServices::maximum_tray_menu_items) break;
+        if (menu.items.size() == HostServices::maximum_tray_menu_items) {
+            break;
+        }
     }
-    if (menu.items.empty()) return;
+    if (menu.items.empty()) {
+        return;
+    }
     // The host's modal loop runs other callbacks, which may destroy the
     // icon: it is touched afterwards only if still present.
     const std::weak_ptr<Presence> presence = presence_;
@@ -360,7 +365,7 @@ void NotifyIcon::on_dispose() noexcept {
 namespace {
 
 // The events NotifyIcon adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 5> notify_icon_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> notify_icon_interactions{{
     {.name = "click", .payload = "NotifyIconClick", .mutable_payload = false},
     {.name = "double_click", .payload = "", .mutable_payload = false},
     {.name = "balloon_tip_clicked", .payload = "", .mutable_payload = false},

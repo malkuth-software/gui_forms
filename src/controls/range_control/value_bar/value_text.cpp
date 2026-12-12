@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "value_text.hpp"
 
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
@@ -31,8 +32,8 @@ constexpr double radians_per_degree = pi_value / 180.0;
 
 // Each unit's suffixes, matched exactly (case matters: "m" is a metre, and
 // no suffix is "M").
-constexpr std::array<UnitSuffix, 1> percent_suffixes{{{.suffix = "%", .factor = 0.01}}};
-constexpr std::array<UnitSuffix, 8> length_suffixes{{
+constexpr stx::Array<UnitSuffix, 1> percent_suffixes{{{.suffix = "%", .factor = 0.01}}};
+constexpr stx::Array<UnitSuffix, 8> length_suffixes{{
     {.suffix = "mm", .factor = 0.001},
     {.suffix = "cm", .factor = 0.01},
     {.suffix = "m", .factor = 1.0},
@@ -43,12 +44,12 @@ constexpr std::array<UnitSuffix, 8> length_suffixes{{
     {.suffix = "mi", .factor = 1609.344},
 }};
 // "\xC2\xB0" is the degree sign, U+00B0, in UTF-8.
-constexpr std::array<UnitSuffix, 3> angle_suffixes{{
+constexpr stx::Array<UnitSuffix, 3> angle_suffixes{{
     {.suffix = "deg", .factor = radians_per_degree},
     {.suffix = "\xC2\xB0", .factor = radians_per_degree},
     {.suffix = "rad", .factor = 1.0},
 }};
-constexpr std::array<UnitSuffix, 4> time_suffixes{{
+constexpr stx::Array<UnitSuffix, 4> time_suffixes{{
     {.suffix = "ms", .factor = 0.001},
     {.suffix = "s", .factor = 1.0},
     {.suffix = "min", .factor = 60.0},
@@ -223,9 +224,13 @@ Token Parser::scan_number(std::size_t start) const noexcept {
                text_[suffix_end + 1U] == degree_trail) {
         suffix_end += 2U;
     } else {
-        while (suffix_end < text_.size() && is_letter(text_[suffix_end])) ++suffix_end;
+        while (suffix_end < text_.size() && is_letter(text_[suffix_end])) {
+            ++suffix_end;
+        }
     }
-    if (suffix_end == suffix_start) return token;
+    if (suffix_end == suffix_start) {
+        return token;
+    }
     const std::string_view suffix = text_slice(text_, suffix_start, suffix_end - suffix_start);
     for (const UnitSuffix& candidate : (*format_).suffixes) {
         if (candidate.suffix != suffix) {
@@ -637,9 +642,13 @@ std::size_t format_value_text(double value, ValueUnit unit, std::int32_t precisi
     if (length > 1U && digits[0] == '-') {
         bool zero = true;
         for (std::size_t index = 1U; index < length; ++index) {
-            if (digits[index] != '0' && digits[index] != '.') zero = false;
+            if (digits[index] != '0' && digits[index] != '.') {
+                zero = false;
+            }
         }
-        if (zero) begin = 1U;
+        if (zero) {
+            begin = 1U;
+        }
     }
     const std::size_t separator = format.display.suffix.empty() || !format.space_before_suffix ? 0U : 1U;
     const std::size_t needed = length - begin + separator + format.display.suffix.size();
@@ -663,7 +672,7 @@ std::size_t format_value_text(double value, ValueUnit unit, std::int32_t precisi
 }
 
 void format_value_text(double value, ValueUnit unit, std::int32_t precision, std::string& out) {
-    std::array<char, maximum_formatted_value_bytes> text{};
+    stx::Array<char, maximum_formatted_value_bytes> text{};
     const std::size_t length = format_value_text(value, unit, precision, std::span<char>(text));
     out.assign(text.data(), length);
 }

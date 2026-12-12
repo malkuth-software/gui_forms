@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/commands/gallery_command/gallery_command.hpp"
@@ -47,7 +48,7 @@ struct WorkspacePanel final {
     DockSide side{DockSide::left};
 };
 
-constexpr std::array<WorkspacePanel, 4> workspace_tools{{
+constexpr stx::Array<WorkspacePanel, 4> workspace_tools{{
     {"explorer", "Explorer", DockSide::left},
     {"properties", "Properties", DockSide::right},
     {"output", "Output", DockSide::bottom},
@@ -69,7 +70,7 @@ struct ThemeEntry final {
     FamiliarTheme theme{FamiliarTheme::classic};
 };
 
-constexpr std::array<ThemeEntry, 10> theme_entries{{
+constexpr stx::Array<ThemeEntry, 10> theme_entries{{
     {"theme.professional", "Professional", FamiliarTheme::windows_professional},
     {"theme.modern", "Modern flat", FamiliarTheme::modern_flat},
     {"theme.classic", "Classic", FamiliarTheme::classic},
@@ -83,8 +84,10 @@ constexpr std::array<ThemeEntry, 10> theme_entries{{
 }};
 
 [[nodiscard]] const ThemeEntry* find_theme(std::string_view id) {
-    for (const ThemeEntry& entry : theme_entries) {
-        if (entry.id == id) return &entry;
+    for (const ThemeEntry& entry : theme_entries.view()) {
+        if (entry.id == id) {
+            return &entry;
+        }
     }
     return nullptr;
 }
@@ -95,7 +98,7 @@ struct CannedReply final {
     std::string_view reply{};
 };
 
-constexpr std::array<CannedReply, 4> canned_replies{{
+constexpr stx::Array<CannedReply, 4> canned_replies{{
     {"grid", "A DataGridView with virtual rows keeps only the visible cells; the data workbench demonstrator "
              "shows fifty thousand orders with a find panel and a column chooser."},
     {"theme", "The theme gallery beside this panel previews a familiar theme on the sample group while you hover, "
@@ -156,7 +159,7 @@ private:
         workspace_ = std::make_unique<DockWorkspace>("gallery.workspaces.dock.workspace");
         const Delegate<DockPanelCreation&> factory =
             Delegate<DockPanelCreation&>::bind<WorkspacesAndThemesPage, &WorkspacesAndThemesPage::make_panel>(*this);
-        for (const WorkspacePanel& tool : workspace_tools) {
+        for (const WorkspacePanel& tool : workspace_tools.view()) {
             DockPanelRegistration registration{};
             registration.descriptor.id = DockPanelId(std::string(tool.id));
             registration.descriptor.default_placement.side = tool.side;
@@ -176,8 +179,11 @@ private:
         static_cast<void>((*workspace_).show_panel(DockPanelId("editor")));
         // Each preset is the editor plus its tools, saved by name.
         for (std::size_t preset = 0; preset < workspace_names.size(); ++preset) {
-            for (std::size_t tool = 0; tool < workspace_tools.size(); ++tool) {
-                const DockPanelId id(std::string(workspace_tools[tool].id));
+            std::size_t next_workspace_tools_position = 0;
+            for (const WorkspacePanel& workspace_tools_item : workspace_tools.view()) {
+                const std::size_t tool = next_workspace_tools_position;
+                ++next_workspace_tools_position;
+                const DockPanelId id(std::string(workspace_tools_item.id));
                 if (workspace_tools_shown[preset][tool]) {
                     static_cast<void>((*workspace_).show_panel(id));
                 } else {
@@ -241,7 +247,7 @@ private:
         (*theme_gallery_).columns = 3U;
         std::vector<RibbonGalleryCategory> categories{{"familiar", "Familiar themes"}};
         std::vector<RibbonGalleryItem> items{};
-        for (const ThemeEntry& entry : theme_entries) {
+        for (const ThemeEntry& entry : theme_entries.view()) {
             items.push_back({std::string(entry.id), std::string(entry.name), {}, "familiar"});
         }
         (*theme_gallery_).set_items(std::move(categories), std::move(items));
@@ -343,7 +349,7 @@ private:
         append_line("You: " + message);
         const std::string lowered = ascii_lower(message);
         std::string_view reply = fallback_reply;
-        for (const CannedReply& canned : canned_replies) {
+        for (const CannedReply& canned : canned_replies.view()) {
             if (lowered.find(canned.keyword) != std::string::npos) {
                 reply = canned.reply;
                 break;

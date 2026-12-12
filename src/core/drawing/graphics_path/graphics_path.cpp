@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "../support/drawing_support.hpp"
 #include <cstddef>
 
@@ -83,9 +84,11 @@ void GraphicsPath::add_beziers(std::span<const PointF> points) {
     if (count > maximum_elements - elements_.size()) {
         throw std::length_error("GUI.Drawing path element limit exceeded");
     }
-    for (const PointF point : points) require_finite(point, "path bezier point");
-    std::vector<PathElement> appended;
-    appended.reserve(count);
+    for (const PointF point : points) {
+        require_finite(point, "path bezier point");
+    }
+    stx::Vector<PathElement> appended;
+    appended.reserve_or_throw(count);
     for (std::size_t index = 0U; index < count; ++index) {
         PathElement element;
         element.verb = PathVerb::bezier;
@@ -93,9 +96,10 @@ void GraphicsPath::add_beziers(std::span<const PointF> points) {
         element.second = points[index * 3U + 1U];
         element.third = points[index * 3U + 2U];
         element.fourth = points[index * 3U + 3U];
-        appended.push_back(element);
+        appended.append_or_throw(element);
     }
-    elements_.insert(elements_.end(), appended.begin(), appended.end());
+    const stx::Vector<PathElement>::Read appended_view = appended.view();
+    elements_.insert(elements_.end(), appended_view.begin(), appended_view.end());
 }
 
 void GraphicsPath::add_polygon(std::span<const PointF> points) {
@@ -107,24 +111,27 @@ void GraphicsPath::add_polygon(std::span<const PointF> points) {
     if (points.size() + 2U > maximum_elements - elements_.size()) {
         throw std::length_error("GUI.Drawing path element limit exceeded");
     }
-    for (const PointF point : points) require_finite(point, "path polygon point");
-    std::vector<PathElement> appended;
-    appended.reserve(points.size() + 2U);
-    appended.push_back({PathVerb::start_figure});
+    for (const PointF point : points) {
+        require_finite(point, "path polygon point");
+    }
+    stx::Vector<PathElement> appended;
+    appended.reserve_or_throw(points.size() + 2U);
+    appended.append_or_throw({PathVerb::start_figure});
     for (std::size_t index = 1U; index < points.size(); ++index) {
         PathElement line;
         line.verb = PathVerb::line;
         line.first = points[index - 1U];
         line.second = points[index];
-        appended.push_back(line);
+        appended.append_or_throw(line);
     }
     PathElement closing;
     closing.verb = PathVerb::line;
     closing.first = points.back();
     closing.second = points.front();
-    appended.push_back(closing);
-    appended.push_back({PathVerb::close_figure});
-    elements_.insert(elements_.end(), appended.begin(), appended.end());
+    appended.append_or_throw(closing);
+    appended.append_or_throw({PathVerb::close_figure});
+    const stx::Vector<PathElement>::Read appended_view = appended.view();
+    elements_.insert(elements_.end(), appended_view.begin(), appended_view.end());
 }
 
 void GraphicsPath::add_rectangle(RectF rectangle) {
@@ -148,12 +155,16 @@ void GraphicsPath::add_ellipse(RectF bounds) {
 void GraphicsPath::add_rounded_rectangle(RectF rectangle, CornerRadii radii) {
     require_alive();
     require_finite(rectangle, "path rounded rectangle");
-    const std::array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
-    for (const double radius : given) {
+    const stx::Array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
+    for (const double radius : given.view()) {
         require_finite(radius, "path corner radius");
-        if (radius < 0.0) throw std::invalid_argument("path corner radii may not be negative");
+        if (radius < 0.0) {
+            throw std::invalid_argument("path corner radii may not be negative");
+        }
     }
-    if (rectangle.empty()) throw std::invalid_argument("path rounded rectangle must be nonempty");
+    if (rectangle.empty()) {
+        throw std::invalid_argument("path rounded rectangle must be nonempty");
+    }
     // start, four edges, four corners, close.
     constexpr std::size_t appended_count = 10U;
     if (appended_count > maximum_elements - elements_.size()) {
@@ -170,9 +181,9 @@ void GraphicsPath::add_rounded_rectangle(RectF rectangle, CornerRadii radii) {
     const double top = rectangle.y;
     const double right = rectangle.right();
     const double bottom = rectangle.bottom();
-    std::vector<PathElement> appended;
-    appended.reserve(appended_count);
-    appended.push_back({PathVerb::start_figure});
+    stx::Vector<PathElement> appended;
+    appended.reserve_or_throw(appended_count);
+    appended.append_or_throw({PathVerb::start_figure});
     PathElement edge;
     edge.verb = PathVerb::line;
     PathElement corner;
@@ -181,38 +192,39 @@ void GraphicsPath::add_rounded_rectangle(RectF rectangle, CornerRadii radii) {
     // stays one contour.
     edge.first = PointF{left + top_left, top};
     edge.second = PointF{right - top_right, top};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{right - top_right + top_right * kappa, top};
     corner.third = PointF{right, top + top_right - top_right * kappa};
     corner.fourth = PointF{right, top + top_right};
-    appended.push_back(corner);
+    appended.append_or_throw(corner);
     edge.first = corner.fourth;
     edge.second = PointF{right, bottom - bottom_right};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{right, bottom - bottom_right + bottom_right * kappa};
     corner.third = PointF{right - bottom_right + bottom_right * kappa, bottom};
     corner.fourth = PointF{right - bottom_right, bottom};
-    appended.push_back(corner);
+    appended.append_or_throw(corner);
     edge.first = corner.fourth;
     edge.second = PointF{left + bottom_left, bottom};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{left + bottom_left - bottom_left * kappa, bottom};
     corner.third = PointF{left, bottom - bottom_left + bottom_left * kappa};
     corner.fourth = PointF{left, bottom - bottom_left};
-    appended.push_back(corner);
+    appended.append_or_throw(corner);
     edge.first = corner.fourth;
     edge.second = PointF{left, top + top_left};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{left, top + top_left - top_left * kappa};
     corner.third = PointF{left + top_left - top_left * kappa, top};
     corner.fourth = PointF{left + top_left, top};
-    appended.push_back(corner);
-    appended.push_back({PathVerb::close_figure});
-    elements_.insert(elements_.end(), appended.begin(), appended.end());
+    appended.append_or_throw(corner);
+    appended.append_or_throw({PathVerb::close_figure});
+    const stx::Vector<PathElement>::Read appended_view = appended.view();
+    elements_.insert(elements_.end(), appended_view.begin(), appended_view.end());
 }
 
 void GraphicsPath::add_arc(RectF bounds, double start_angle,

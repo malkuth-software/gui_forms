@@ -1,3 +1,6 @@
+#include "../../../collections/array.hpp"
+#include "../../../collections/buffer.hpp"
+#include "../../../collections/vector.hpp"
 #include "light_map_primitive.hpp"
 
 #include "../material/material_bake_policy.hpp"
@@ -62,7 +65,7 @@ constexpr std::size_t light_map_turn = 18U;
 
 // The caps a key's top may carry (owner 2026-11-29): none, the bake's own
 // top; or candy's glass-cloud surface.
-constexpr std::array<std::string_view, 2> light_map_cap_names{"none", "glass_cloud"};
+constexpr stx::Array<std::string_view, 2> light_map_cap_names{"none", "glass_cloud"};
 constexpr std::size_t light_map_cap_glass_cloud = 1U;
 
 // The shipped key bakes by stem, in the choice's order. New bakes are
@@ -547,7 +550,7 @@ void composite_bake(const PrimitiveParameterBlock& parameters, const DecodedKey&
     const engine_light::LampDrive drive{engine_light::lamp_colour_from_srgb(colour),
                                         parameters.values[light_map_lamp_power].number * alpha};
     // Every lamp of the bake at the one drive (a key's lamps light together).
-    std::array<engine_light::LampDrive, engine_light::maximum_light_plane_lamps> drives{};
+    stx::Array<engine_light::LampDrive, engine_light::maximum_light_plane_lamps> drives{};
     drives.fill(drive);
     engine_light::LightComposite settings{};
     settings.room = parameters.values[light_map_room].number;
@@ -607,15 +610,16 @@ void draw_bake(const PrimitiveParameterBlock& parameters, const DecodedKey& key,
         const std::uint32_t turned_width = static_cast<std::uint32_t>(box.height);
         const std::uint32_t turned_height = static_cast<std::uint32_t>(box.width);
         const std::size_t row_bytes = static_cast<std::size_t>(turned_width) * part_raster_bytes_per_pixel;
-        std::vector<std::uint8_t> turned_pixels(row_bytes * turned_height, std::uint8_t{0});
-        const PartRasterView view{std::span<std::uint8_t>(turned_pixels), DeviceExtent{turned_width, turned_height},
+        stx::Buffer<std::uint8_t> turned_pixels = stx::Buffer<std::uint8_t>::rectangle(turned_height, row_bytes);
+        const stx::Buffer<std::uint8_t>::Write turned_pixels_loan = turned_pixels.mutable_view();
+        const PartRasterView view{turned_pixels_loan.unchecked_span(), DeviceExtent{turned_width, turned_height},
                                   row_bytes};
         const engine_light::LightPlaneRect turned_box{0, 0, box.height, box.width};
         composite_bake(parameters, key, turned_box, view);
         // Both storages and the destination's row stride, read once: the
         // byte stores below may alias the view and the vector, so read
         // through them every lane would load them again.
-        const std::uint8_t* const turned_bytes = turned_pixels.data();
+        const std::uint8_t* const turned_bytes = view.pixels.data();
         const std::span<std::uint8_t> destination_pixels = destination.pixels;
         const std::size_t destination_row_bytes = destination.row_bytes;
         // The box's place, read once for the same reason.
@@ -802,25 +806,30 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
     try {
         // The lightness table.
         const OklchColour base = oklch_of(colour);
-        std::vector<Color> table(cap_steps);
-        for (std::size_t step = 0U; step < cap_steps; ++step) {
+        stx::Array<Color, cap_steps> table{};
+        std::size_t tone_index = 0;
+        for (Color& entry : table.mutable_view()) {
             OklchColour toned = base;
-            const double offset = cap_reach * (2.0 * static_cast<double>(step) / static_cast<double>(cap_steps - 1U) - 1.0);
+            const double offset = cap_reach * (2.0 * static_cast<double>(tone_index) / static_cast<double>(cap_steps - 1U) - 1.0);
             toned.lightness = std::clamp(base.lightness + offset, 0.0, 1.0);
-            table[step] = colour_from_oklch(toned);
+            entry = colour_from_oklch(toned);
+            ++tone_index;
         }
         // The cloud: five octaves of value noise, cells from 28 logical
         // units halving, each weighing 0.55 of the last, keyed by the cap's
         // device size so that keys of different sizes differ.
-        std::array<CapOctave, 5> octaves{};
+        stx::Array<CapOctave, 5> octaves{};
         const std::uint32_t seed = cap_hash(static_cast<std::uint32_t>(box.width) * 7919U ^
                                             cap_hash(static_cast<std::uint32_t>(box.height) + 0x51ed27U));
         double weight = 1.0;
         double total = 0.0;
-        for (std::size_t octave = 0U; octave < octaves.size(); ++octave) {
-            octaves[octave].cell = std::max(1.0, cloud_cell * device_scale / static_cast<double>(1U << octave));
-            octaves[octave].key = cap_hash(seed + static_cast<std::uint32_t>(octave) * 0x632be5abU);
-            octaves[octave].weight = weight;
+        std::size_t next_octaves_position = 0;
+        for (CapOctave& octaves_item : octaves.mutable_view()) {
+            const std::size_t octave = next_octaves_position;
+            ++next_octaves_position;
+            octaves_item.cell = std::max(1.0, cloud_cell * device_scale / static_cast<double>(1U << octave));
+            octaves_item.key = cap_hash(seed + static_cast<std::uint32_t>(octave) * 0x632be5abU);
+            octaves_item.weight = weight;
             total += weight;
             weight *= 0.55;
         }
@@ -829,26 +838,33 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
         const double swing = cloud * 0.1167 / total;
         const std::size_t span = static_cast<std::size_t>(last_column - first_column);
         // Per octave, each column's lattice cell and smoothed fraction.
-        std::vector<std::int64_t> cells(span * octaves.size());
-        std::vector<double> fractions(span * octaves.size());
-        for (std::size_t octave = 0U; octave < octaves.size(); ++octave) {
+        stx::Buffer<std::int64_t> cells = stx::Buffer<std::int64_t>::rectangle(octaves.size(), span);
+        stx::Buffer<double> fractions = stx::Buffer<double>::rectangle(octaves.size(), span);
+        const stx::Buffer<std::int64_t>::Write cell_values = cells.mutable_view();
+        const stx::Buffer<double>::Write fraction_values = fractions.mutable_view();
+        stx::Buffer<std::int64_t>::Write::Iterator cell_output = cell_values.begin();
+        stx::Buffer<double>::Write::Iterator fraction_output = fraction_values.begin();
+        for (CapOctave& octaves_item : octaves.mutable_view()) {
             for (std::size_t index = 0U; index < span; ++index) {
                 const double position = (static_cast<double>(first_column + static_cast<std::int64_t>(index)) + 0.5 -
-                                         left) / octaves[octave].cell;
+                                         left) / octaves_item.cell;
                 const double whole = std::floor(position);
-                cells[octave * span + index] = static_cast<std::int64_t>(whole);
-                fractions[octave * span + index] = cap_smooth(position - whole);
+                *cell_output = static_cast<std::int64_t>(whole);
+                ++cell_output;
+                *fraction_output = cap_smooth(position - whole);
+                ++fraction_output;
             }
         }
-        std::vector<double> lattice_low{};
-        std::vector<double> lattice_high{};
-        std::vector<double> noise(span);
+        stx::Vector<double> lattice_low{};
+        stx::Vector<double> lattice_high{};
+        stx::Buffer<double> noise(span);
         // The fixed tables' and both rasters' storage and strides, read once:
         // the double and byte stores below may alias the vectors and views,
         // so read through them every cell and pixel would load them again.
-        const std::int64_t* const cell_of = cells.data();
-        const double* const fraction_of = fractions.data();
-        double* const noise_at = noise.data();
+        const std::int64_t* const cell_of = cell_values.unchecked_span().data();
+        const double* const fraction_of = fraction_values.unchecked_span().data();
+        const stx::Buffer<double>::Write noise_loan = noise.mutable_view();
+        double* const noise_at = noise_loan.unchecked_span().data();
         const Color* const shades = table.data();
         const std::span<std::uint8_t> destination_pixels = destination.pixels;
         const std::size_t destination_row_bytes = destination.row_bytes;
@@ -860,21 +876,26 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
         }
         for (std::int64_t row = first_row; row < last_row; ++row) {
             const double y = static_cast<double>(row) + 0.5;
-            std::fill(noise.begin(), noise.end(), 0.0);
-            for (std::size_t octave = 0U; octave < octaves.size(); ++octave) {
-                const double position = (y - top) / octaves[octave].cell;
+            noise.zero();
+            std::size_t next_octaves_position_octave = 0;
+            for (CapOctave& octaves_item : octaves.mutable_view()) {
+                const std::size_t octave = next_octaves_position_octave;
+                ++next_octaves_position_octave;
+                const double position = (y - top) / octaves_item.cell;
                 const double whole = std::floor(position);
                 const std::int64_t cell_row = static_cast<std::int64_t>(whole);
                 const double wy = cap_smooth(position - whole);
                 const std::int64_t first_cell = cell_of[octave * span];
                 const std::int64_t count = cell_of[octave * span + span - 1U] - first_cell + 2;
-                lattice_low.resize(static_cast<std::size_t>(count));
-                lattice_high.resize(static_cast<std::size_t>(count));
+                lattice_low.resize_or_throw(static_cast<std::size_t>(count));
+                lattice_high.resize_or_throw(static_cast<std::size_t>(count));
                 // Read after the resizes, which may move them.
-                double* const low = lattice_low.data();
-                double* const high = lattice_high.data();
-                const std::uint32_t octave_key = octaves[octave].key;
-                const double octave_weight = octaves[octave].weight;
+                const stx::Vector<double>::Write lattice_low_loan = lattice_low.mutable_view();
+                double* const low = lattice_low_loan.unchecked_span().data();
+                const stx::Vector<double>::Write lattice_high_loan = lattice_high.mutable_view();
+                double* const high = lattice_high_loan.unchecked_span().data();
+                const std::uint32_t octave_key = octaves_item.key;
+                const double octave_weight = octaves_item.weight;
                 for (std::int64_t cell = 0; cell < count; ++cell) {
                     low[static_cast<std::size_t>(cell)] = cap_lattice(octave_key, first_cell + cell, cell_row);
                     high[static_cast<std::size_t>(cell)] = cap_lattice(octave_key, first_cell + cell, cell_row + 1);
@@ -952,8 +973,9 @@ void cap_with_lamps(const PrimitiveParameterBlock& parameters, const DecodedKey&
     }
     try {
         const std::size_t row_bytes = static_cast<std::size_t>(destination.extent.width) * part_raster_bytes_per_pixel;
-        std::vector<std::uint8_t> light_pixels(row_bytes * destination.extent.height, std::uint8_t{0});
-        const PartRasterView light{std::span<std::uint8_t>(light_pixels), destination.extent, row_bytes};
+        stx::Buffer<std::uint8_t> light_pixels = stx::Buffer<std::uint8_t>::rectangle(destination.extent.height, row_bytes);
+        const stx::Buffer<std::uint8_t>::Write light_pixels_loan = light_pixels.mutable_view();
+        const PartRasterView light{light_pixels_loan.unchecked_span(), destination.extent, row_bytes};
         PrimitiveParameterBlock lamps_only = parameters;
         lamps_only.values[light_map_room].number = 0.0;
         composite_bake(lamps_only, key, box, light);
@@ -1094,8 +1116,9 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     // the face. Without the storage, the face alone is drawn.
     try {
         const std::size_t row_bytes = static_cast<std::size_t>(destination.extent.width) * part_raster_bytes_per_pixel;
-        std::vector<std::uint8_t> layer_pixels(row_bytes * destination.extent.height, std::uint8_t{0});
-        const PartRasterView layer{std::span<std::uint8_t>(layer_pixels), destination.extent, row_bytes};
+        stx::Buffer<std::uint8_t> layer_pixels = stx::Buffer<std::uint8_t>::rectangle(destination.extent.height, row_bytes);
+        const stx::Buffer<std::uint8_t>::Write layer_pixels_loan = layer_pixels.mutable_view();
+        const PartRasterView layer{layer_pixels_loan.unchecked_span(), destination.extent, row_bytes};
         draw_bake(parameters, key, box, layer);
         if (parameters.values[light_map_inlay].number >= 0.5) {
             lay_inset(layer, destination);

@@ -42,9 +42,13 @@ std::string web_save_name(const HostSaveFileDialogRequest& save) {
     std::string name = std::filesystem::path(save.suggested_name).filename().string();
     for (std::size_t index = 0U; index < name.size(); ++index) {
         const char character = name[index];
-        if (character == '/' || character == '\\' || character == '\0') name[index] = '_';
+        if (character == '/' || character == '\\' || character == '\0') {
+            name[index] = '_';
+        }
     }
-    if (name.empty() || name == "." || name == "..") name = "untitled";
+    if (name.empty() || name == "." || name == "..") {
+        name = "untitled";
+    }
     if (std::filesystem::path(name).extension().empty() && !save.default_extension.empty()) {
         if (save.default_extension.front() != '.') {
             name.push_back('.');

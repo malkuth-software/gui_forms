@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/collections/buffer.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "skia_executor.hpp"
 #include "shaded_triangle_raster.hpp"
 
@@ -23,6 +26,7 @@
 #include "../../../core/image/png_pixels.hpp"
 #include "../../../core/types/paint_marks/grid_lines.hpp"
 #include "../../../core/drawing/drawing_replay/drawing_paint_path.hpp"
+#include "../../../core/drawing/support/remap_lookup.hpp"
 #include "../raster/skia_paint_path.hpp"
 #include "../../../core/image/png_writer.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -136,7 +140,10 @@ void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
 [[nodiscard]] std::vector<std::byte> remapped_pixels(
     const ImageSnapshot& image, const ImageAttributesSnapshot& attributes) {
     std::vector<std::byte> result(image.pixels().begin(), image.pixels().end());
-    if (attributes.remap_table.empty()) return result;
+    if (attributes.remap_table.empty()) {
+        return result;
+    }
+    const gui_drawing::detail::RemapLookup lookup(attributes.remap_table, result.size() / 4U);
     for (std::size_t offset = 0; offset + 3U < result.size(); offset += 4U) {
         // The image is BGRA8.
         const std::uint8_t blue = std::to_integer<std::uint8_t>(result[offset]);
@@ -146,14 +153,11 @@ void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
         const Color source = Color::from_argb(
             alpha, unpremultiply(red, alpha), unpremultiply(green, alpha),
             unpremultiply(blue, alpha));
-        std::vector<ImageAttributesSnapshot::ColorRemap>::const_iterator found =
-            attributes.remap_table.begin();
-        while (found != attributes.remap_table.end() &&
-               (*found).old_color.argb() != source.argb()) {
-            ++found;
+        const Color* const found = lookup.find(source);
+        if (!found) {
+            continue;
         }
-        if (found == attributes.remap_table.end()) continue;
-        const Color replacement = (*found).new_color;
+        const Color replacement = *found;
         const std::uint8_t out_alpha = replacement.alpha();
         const std::uint8_t out_red = premultiply(replacement.red(), out_alpha);
         const std::uint8_t out_green = premultiply(replacement.green(), out_alpha);
@@ -497,7 +501,7 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
         }
         const SkPMColor first = SkPreMultiplyColor(to_sk_color(brush.primary));
         const SkPMColor second = SkPreMultiplyColor(to_sk_color(brush.secondary));
-        const std::array<SkPMColor, 4> cells{first, second, second, first};
+        const stx::Array<SkPMColor, 4> cells{first, second, second, first};
         const SkImageInfo info = SkImageInfo::MakeN32Premul(2, 2);
         sk_sp<SkData> data = SkData::MakeWithCopy(cells.data(), sizeof(cells));
         sk_sp<SkImage> image = SkImages::RasterFromData(info, std::move(data), 2U * sizeof(SkPMColor));
@@ -541,26 +545,43 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
     // the stops are expanded with the linear-light colours between them,
     // which Skia then interpolates premultiplied in sRGB. Room for the
     // brush's own stops and for those the expansion adds.
-    std::vector<gui_forms::GradientStop> stops;
-    stops.reserve(brush.colors.size());
-    for (std::size_t index = 0U; index < brush.colors.size(); ++index) {
-        stops.push_back(gui_forms::GradientStop{brush.positions[index], forms_color_of(brush.colors[index])});
+    using Stops = stx::Vector<gui_forms::GradientStop>;
+    const std::size_t size = brush.colors.size();
+    if (size > SIZE_MAX - gui_forms::maximum_linear_light_stops) {
+        throw std::bad_array_new_length();
     }
-    std::vector<gui_forms::GradientStop> expanded(stops.size() + gui_forms::maximum_linear_light_stops);
-    const stxlib::View<gui_forms::GradientStop> stop_view(stops.data(), stops.size());
-    const stxlib::MutableView<gui_forms::GradientStop> expanded_view(expanded.data(), expanded.size());
+    Stops stops(size);
+    Stops expanded(size + gui_forms::maximum_linear_light_stops);
+    // Both input runs were checked against size above. Advance them once
+    // per live destination rather than growing the output inside the loop.
+    decltype(brush.positions.begin()) offset = brush.positions.begin();
+    decltype(brush.colors.begin()) colour = brush.colors.begin();
+    for (gui_forms::GradientStop& stop : stops.mutable_view()) {
+        stop = gui_forms::GradientStop{*offset, forms_color_of(*colour)};
+        ++offset;
+        ++colour;
+    }
+    const stxlib::View<gui_forms::GradientStop> stop_view(stops.view().peek(), size);
+    const stxlib::MutableView<gui_forms::GradientStop> expanded_view(expanded.mutable_view().peek(), expanded.size());
     const std::size_t count = gui_forms::expand_linear_light_stops(stop_view, expanded_view);
-    std::vector<SkColor4f> colors;
-    std::vector<float> positions;
-    colors.reserve(count);
-    positions.reserve(count);
-    for (std::size_t index = 0U; index < count; ++index) {
-        colors.push_back(SkColor4f::FromColor(to_sk_color(expanded[index].color)));
-        positions.push_back(static_cast<SkScalar>(expanded[index].offset));
+    Stops::Read result = expanded.view();
+    const std::optional<Stops::Read> written = result.take(count);
+    if (!written) {
+        return false;
+    }
+    stx::Vector<SkColor4f> colors(count);
+    stx::Buffer<float> positions(count);
+    stx::Vector<SkColor4f>::Write::Iterator target = colors.mutable_view().begin();
+    stx::Buffer<float>::Write::Iterator position = positions.mutable_view().begin();
+    for (const gui_forms::GradientStop& stop : *written) {
+        *target = SkColor4f::FromColor(to_sk_color(stop.color));
+        *position = static_cast<SkScalar>(stop.offset);
+        ++target;
+        ++position;
     }
     const SkGradient::Colors gradient_colors(
-        SkSpan<const SkColor4f>(colors.data(), colors.size()),
-        SkSpan<const float>(positions.data(), positions.size()),
+        SkSpan<const SkColor4f>(colors.view().peek(), count),
+        SkSpan<const float>(positions.view().peek(), count),
         tile_mode(brush.wrap_mode), SkColorSpace::MakeSRGB());
     SkGradient::Interpolation interpolation;
     interpolation.fInPremul = SkGradient::Interpolation::InPremul::kYes;
@@ -801,7 +822,7 @@ void draw_grid(SkCanvas& canvas, const DrawingCommand& command) {
     const SkScalar bottom_right = std::min(static_cast<SkScalar>(radii.bottom_right), limit);
     const SkScalar bottom_left = std::min(static_cast<SkScalar>(radii.bottom_left), limit);
     // Skia's corner order: upper left, upper right, lower right, lower left.
-    const std::array<SkVector, 4> corners{SkVector{top_left, top_left}, SkVector{top_right, top_right},
+    const stx::Array<SkVector, 4> corners{SkVector{top_left, top_left}, SkVector{top_right, top_right},
                                           SkVector{bottom_right, bottom_right},
                                           SkVector{bottom_left, bottom_left}};
     SkRRect shape;
@@ -874,12 +895,16 @@ struct ImageRowCopy final {
         return std::nullopt;
     }
     // first is the source rectangle's origin and second its size.
-    const std::array<double, 8> placement{command.first.x, command.first.y, command.second.x, command.second.y,
+    const stx::Array<double, 8> placement{command.first.x, command.first.y, command.second.x, command.second.y,
                                           command.rect.x, command.rect.y, transform.dx(), transform.dy()};
-    for (const double value : placement) {
-        if (!exact_whole(value)) return std::nullopt;
+    for (const double value : placement.view()) {
+        if (!exact_whole(value)) {
+            return std::nullopt;
+        }
     }
-    if (command.rect.width != command.second.x || command.rect.height != command.second.y) return std::nullopt;
+    if (command.rect.width != command.second.x || command.rect.height != command.second.y) {
+        return std::nullopt;
+    }
     const ImageSnapshot& image = command.image;
     ImageRowCopy copy{};
     copy.source_x = static_cast<std::int64_t>(command.first.x);
@@ -1571,10 +1596,16 @@ std::string_view SkiaExecutor::Impl::trimmed_line(std::string_view line, const R
     std::size_t kept = fitted_prefix(line, font, std::max(0.0, available - ellipsis_width));
     if (by_word) {
         const std::size_t space = line.substr(0U, kept).find_last_of(" \t");
-        if (space != std::string_view::npos && space > 0U) kept = space;
+        if (space != std::string_view::npos && space > 0U) {
+            kept = space;
+        }
     }
-    while (kept > 0U && (line[kept - 1U] == ' ' || line[kept - 1U] == '\t')) --kept;
-    if (!ellipsis) return line.substr(0U, kept);
+    while (kept > 0U && (line[kept - 1U] == ' ' || line[kept - 1U] == '\t')) {
+        --kept;
+    }
+    if (!ellipsis) {
+        return line.substr(0U, kept);
+    }
     trimmed_text.assign(line.substr(0U, kept));
     trimmed_text.append(ellipsis_text);
     return trimmed_text;

@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "automation_calls.hpp"
 
 #include "../../../core/host/session/session_directory.hpp"
@@ -457,13 +458,18 @@ const SemanticNode* find_semantic_node(const SemanticSnapshot&& snapshot, std::u
 // The SemanticNode a flat node came from, by runtime ID, in `snapshot`
 // (an explicit work list).
 const SemanticNode* find_semantic_node(const SemanticSnapshot& snapshot, std::uint64_t runtime) {
-    std::vector<const SemanticNode*> work{};
-    for (const SemanticNode& root : snapshot.roots) work.push_back(&root);
+    stx::Vector<const SemanticNode*> work{};
+    for (const SemanticNode& root : snapshot.roots) {
+        work.append_or_throw(&root);
+    }
     while (!work.empty()) {
-        const SemanticNode* const node = work.back();
-        work.pop_back();
-        if ((*node).runtime_id == runtime) return node;
-        for (const SemanticNode& child : (*node).children) work.push_back(&child);
+        const SemanticNode* const node = work.take_last();
+        if ((*node).runtime_id == runtime) {
+            return node;
+        }
+        for (const SemanticNode& child : (*node).children) {
+            work.append_or_throw(&child);
+        }
     }
     return nullptr;
 }

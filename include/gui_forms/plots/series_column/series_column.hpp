@@ -380,9 +380,13 @@ SeriesEditOutcome SeriesColumn<Element>::write_range(ElementIndex first, std::sp
         const double after = finite_from(first.value + elements.size());
         double block_last = std::numeric_limits<double>::quiet_NaN();
         for (const Element element : elements) {
-            if (!series_gap(element)) block_last = series_value(element);
+            if (!series_gap(element)) {
+                block_last = series_value(element);
+            }
         }
-        if (std::isnan(block_last)) block_last = finite_before(first.value);
+        if (std::isnan(block_last)) {
+            block_last = finite_before(first.value);
+        }
         if (!std::isnan(after) && !std::isnan(block_last) && after < block_last) {
             return SeriesEditOutcome::refused_order;
         }

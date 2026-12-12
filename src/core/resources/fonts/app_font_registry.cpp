@@ -286,10 +286,16 @@ AppFontLoad load_app_font_family(std::string_view name, std::span<const AppFontF
         const std::size_t given = table.given.load(std::memory_order_relaxed);
         for (std::size_t index = 0U; index < given; ++index) {
             const AppFontEntry& entry = table.entries[index];
-            if (!holds_name(entry.state.load(std::memory_order_relaxed))) continue;
-            if (same_font_family_name(entry_name(entry), name)) return refused_load(AppFontStatus::name_taken);
+            if (!holds_name(entry.state.load(std::memory_order_relaxed))) {
+                continue;
+            }
+            if (same_font_family_name(entry_name(entry), name)) {
+                return refused_load(AppFontStatus::name_taken);
+            }
         }
-        if (given == maximum_app_font_families) return refused_load(AppFontStatus::capacity_exhausted);
+        if (given == maximum_app_font_families) {
+            return refused_load(AppFontStatus::capacity_exhausted);
+        }
         AppFontEntry& entry = table.entries[given];
         for (std::size_t index = 0U; index < name.size(); ++index) {
             entry.name[index] = name[index];

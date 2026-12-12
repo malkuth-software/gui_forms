@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "glass_primitive.hpp"
 
 #include "../kernel/backplane_read.hpp"
@@ -45,7 +46,7 @@ constexpr std::size_t glass_layers = 4U;
 
 // `none`, then the theme's recipe roles in enum order (E9.6): the recipe
 // whose material's colour filter glass applies to its backdrop.
-constexpr std::array<std::string_view, 17> glass_recipe_names{
+constexpr stx::Array<std::string_view, 17> glass_recipe_names{
     "none", "window", "panel", "card", "button", "accent_button", "command_button",
     "choice", "editor", "menu_item", "selection", "progress", "tool_tip",
     "link", "visited_link", "notice", "badge"};
@@ -55,7 +56,7 @@ static_assert(glass_recipe_names.size() == static_cast<std::size_t>(ControlVisua
 // What glass draws of its recipe's material (the glass recipe): its colour
 // filter alone, under the tint (`filter`, the default), or the material's
 // layers in place of the tint (`material`).
-constexpr std::array<std::string_view, 2> glass_layer_names{"filter", "material"};
+constexpr stx::Array<std::string_view, 2> glass_layer_names{"filter", "material"};
 
 constexpr PrimitiveParameterDeclaration glass_parameters[] = {
     {"blur", PrimitiveParameterKind::number, 0.0, 8.0, 6.0, {}},
@@ -322,10 +323,16 @@ void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
             }
             if (flattened_over_backplane) {
                 pixel = backplane_pixel(target, margin, column, row);
-                if (filtered) pixel = colour_staged(filter, table, pixel);
+                if (filtered) {
+                    pixel = colour_staged(filter, table, pixel);
+                }
             }
-            if (!material_layers) blend_over(pixel, over);
-            if (flattened) pixel = opaque_of(pixel);
+            if (!material_layers) {
+                blend_over(pixel, over);
+            }
+            if (flattened) {
+                pixel = opaque_of(pixel);
+            }
             const double coverage = shape_coverage(shape, box, scale, static_cast<std::int64_t>(column),
                                                    static_cast<std::int64_t>(row));
             Unit covered{pixel.red * coverage, pixel.green * coverage, pixel.blue * coverage,

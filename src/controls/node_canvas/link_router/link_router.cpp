@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/link_router.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -429,9 +430,11 @@ bool LinkRouter::build_grid(const NodeGraph& graph, const LinkRouterOptions& opt
     rows_.push_back(low_y - margin);
     rows_.push_back(high_y + margin);
     for (const LinkRecord& link : links) {
-        if (!link.live) continue;
-        const std::array<RouteEnd, 2> ends{make_end(graph, link.from, link.to), make_end(graph, link.to, link.from)};
-        for (const RouteEnd& end : ends) {
+        if (!link.live) {
+            continue;
+        }
+        const stx::Array<RouteEnd, 2> ends{make_end(graph, link.from, link.to), make_end(graph, link.to, link.from)};
+        for (const RouteEnd& end : ends.view()) {
             const NodeRecord& node = nodes[end.node];
             for (std::size_t index = 0U; index < end.side_count; ++index) {
                 const std::uint8_t side = end.sides[index];
@@ -1053,7 +1056,7 @@ std::size_t LinkRouter::count_crossings() const noexcept {
 
 void append_link_route_trace(std::string& out, const LinkRouter& router) {
     for (const RoutedLink& route : router.routes()) {
-        std::array<char, 128> head{};
+        stx::Array<char, 128> head{};
         const std::string_view from = port_side_name(route.from_side);
         const std::string_view to = port_side_name(route.to_side);
         // Side names are a few characters; the bound keeps the precision an int.
@@ -1068,7 +1071,7 @@ void append_link_route_trace(std::string& out, const LinkRouter& router) {
             out.append(head.data(), std::min(static_cast<std::size_t>(written), head.size() - 1U));
         }
         for (const WorldPoint point : router.points(route)) {
-            std::array<char, 64> text{};
+            stx::Array<char, 64> text{};
             const std::int32_t length = std::snprintf(text.data(), text.size(), " %.6g,%.6g", rounded_64(point.x),
                                              rounded_64(point.y));
             if (length > 0) {

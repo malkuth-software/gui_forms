@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/scrollable_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
@@ -1658,7 +1660,7 @@ ScrollableControl::Parts ScrollableControl::scrollable_parts() const {
         ScrollPart part;
         PartGeometry* geometry;
     };
-    const std::array<PartState, 10> mapped{{
+    const stx::Array<PartState, 10> mapped{{
         {ScrollPart::horizontal_first, &record.horizontal_decrement_arrow},
         {ScrollPart::horizontal_track_before, &record.horizontal_track},
         {ScrollPart::horizontal_thumb, &record.horizontal_thumb},
@@ -1670,9 +1672,13 @@ ScrollableControl::Parts ScrollableControl::scrollable_parts() const {
         {ScrollPart::vertical_track_after, &record.vertical_track},
         {ScrollPart::vertical_last, &record.vertical_increment_arrow},
     }};
-    for (const PartState& entry : mapped) {
-        if (entry.part == pressed_part_) (*entry.geometry).states.insert(AnatomyState::pressed);
-        if (entry.part == hot_part_) (*entry.geometry).states.insert(AnatomyState::hot);
+    for (const PartState& entry : mapped.view()) {
+        if (entry.part == pressed_part_) {
+            (*entry.geometry).states.insert(AnatomyState::pressed);
+        }
+        if (entry.part == hot_part_) {
+            (*entry.geometry).states.insert(AnatomyState::hot);
+        }
     }
     // The states each axis's bar parts are drawn with (paint_axis): the
     // axis's enablement, with the press, capture and hover of the drawn
@@ -1807,7 +1813,7 @@ ScrollableControl::States ScrollableControl::states() const {
 namespace {
 
 // The events ScrollableControl adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> scrollable_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> scrollable_control_interactions{{
     {.name = "scroll", .payload = "ScrollEvent", .mutable_payload = true},
 }};
 
@@ -1890,7 +1896,7 @@ constexpr PropertySpec scrollable_control_wheel_scrolls_spec{
 } // namespace
 
 const std::array<PropertyEntry, ScrollableControl::scrollable_control_property_count>& ScrollableControl::scrollable_control_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"auto_scroll", &describe_property<scrollable_control_auto_scroll_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,

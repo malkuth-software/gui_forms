@@ -1,3 +1,5 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/dock_navigator.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -211,12 +213,12 @@ Size DockNavigator::measure(Size available) {
     const FontSpec heading = heading_font();
     const FontSpec row = row_font();
     double column = column_width * scale;
-    const std::array<std::string_view, 2> headings{tool_heading_text, document_heading_text};
-    for (const std::string_view text : headings) {
+    const stx::Array<std::string_view, 2> headings{tool_heading_text, document_heading_text};
+    for (const std::string_view text : headings.view()) {
         column = std::max(column, measure_text_extent_utf8(text, heading).logical_size.width);
     }
-    const std::array<DockNavigatorList, 2> lists{DockNavigatorList::tools, DockNavigatorList::documents};
-    for (const DockNavigatorList list : lists) {
+    const stx::Array<DockNavigatorList, 2> lists{DockNavigatorList::tools, DockNavigatorList::documents};
+    for (const DockNavigatorList list : lists.view()) {
         for (const DockNavigatorEntry& entry : list_entries(list)) {
             const double title = measure_text_extent_utf8(entry.title, row).logical_size.width;
             column = std::max(column, title + label_inset * 2.0 * scale);
@@ -278,8 +280,8 @@ void DockNavigator::on_paint(Painter& painter, Rect) {
     part.family = ControlVisualRole::menu_item;
     // One buffer for the titles a narrow column shortens.
     std::string title;
-    const std::array<DockNavigatorList, 2> lists{DockNavigatorList::tools, DockNavigatorList::documents};
-    for (const DockNavigatorList list : lists) {
+    const stx::Array<DockNavigatorList, 2> lists{DockNavigatorList::tools, DockNavigatorList::documents};
+    for (const DockNavigatorList list : lists.view()) {
         const std::vector<DockNavigatorEntry>& held = list_entries(list);
         for (std::size_t index = 0; index < held.size(); ++index) {
             const ItemParts entry = entry_item_parts(placed, list, index);
@@ -308,8 +310,8 @@ void DockNavigator::on_paint(Painter& painter, Rect) {
 stxlib::Optional<DockNavigator::Row> DockNavigator::row_at(Point local) const {
     const Rect surface = client_rectangle();
     const Layout placed = layout_for(Size{surface.width, surface.height});
-    const std::array<DockNavigatorList, 2> lists{DockNavigatorList::tools, DockNavigatorList::documents};
-    for (const DockNavigatorList list : lists) {
+    const stx::Array<DockNavigatorList, 2> lists{DockNavigatorList::tools, DockNavigatorList::documents};
+    for (const DockNavigatorList list : lists.view()) {
         const std::size_t count = list_entries(list).size();
         for (std::size_t index = 0; index < count; ++index) {
             if (!row_bounds(placed, list, index).contains(local)) {
@@ -447,18 +449,24 @@ std::vector<SemanticNode> DockNavigator::semantic_virtual_children() const {
     const Rect surface = client_rectangle();
     const Layout placed = layout_for(Size{surface.width, surface.height});
     const Rect absolute = absolute_bounds();
-    const std::array<DockNavigatorList, 2> kinds{DockNavigatorList::tools, DockNavigatorList::documents};
-    const std::array<std::string_view, 2> names{tool_heading_text, document_heading_text};
+    struct Heading final {
+        DockNavigatorList list;
+        std::string_view name;
+    };
+    const stx::Array<Heading, 2> headings{{
+        {DockNavigatorList::tools, tool_heading_text},
+        {DockNavigatorList::documents, document_heading_text},
+    }};
     const std::string own(stable_id().value());
-    lists.reserve(kinds.size());
-    for (std::size_t kind = 0; kind < kinds.size(); ++kind) {
-        const DockNavigatorList list = kinds[kind];
+    lists.reserve(headings.size());
+    for (const Heading& heading : headings.view()) {
+        const DockNavigatorList list = heading.list;
         const std::vector<DockNavigatorEntry>& held = list_entries(list);
         SemanticNode node{};
         node.stable_id = own + std::string(list_suffix(list));
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
         node.role = SemanticRole::list;
-        node.name = std::string(names[kind]);
+        node.name = std::string(heading.name);
         node.bounds = to_window(absolute, list == DockNavigatorList::tools ? placed.tool_rows : placed.document_rows);
         node.states = SemanticState::visible | SemanticState::enabled;
         node.children.reserve(held.size());
@@ -484,9 +492,11 @@ std::vector<SemanticNode> DockNavigator::semantic_virtual_children() const {
 }
 
 bool DockNavigator::on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view) {
-    if (action != SemanticAction::select && action != SemanticAction::press) return false;
-    const std::array<DockNavigatorList, 2> kinds{DockNavigatorList::tools, DockNavigatorList::documents};
-    for (const DockNavigatorList list : kinds) {
+    if (action != SemanticAction::select && action != SemanticAction::press) {
+        return false;
+    }
+    const stx::Array<DockNavigatorList, 2> kinds{DockNavigatorList::tools, DockNavigatorList::documents};
+    for (const DockNavigatorList list : kinds.view()) {
         const std::vector<DockNavigatorEntry>& held = list_entries(list);
         for (std::size_t index = 0; index < held.size(); ++index) {
             if (entry_identity(list, held[index].panel) != stable_id) {
@@ -506,7 +516,7 @@ bool DockNavigator::on_semantic_child_action(std::string_view stable_id, Semanti
 
 namespace {
 
-constexpr std::array<PartField<DockNavigator::Parts>, 5> navigator_part_fields{{
+constexpr stx::Array<PartField<DockNavigator::Parts>, 5> navigator_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DockNavigator::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -519,25 +529,25 @@ constexpr std::array<PartField<DockNavigator::Parts>, 5> navigator_part_fields{{
      .member = &DockNavigator::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 5> navigator_parts = part_declarations(navigator_part_fields);
-constexpr std::array<AnatomyState, 5> navigator_states{
+constexpr stx::Array<PartDeclaration, 5> navigator_parts = part_declarations(navigator_part_fields);
+constexpr stx::Array<AnatomyState, 5> navigator_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
-constexpr std::array<PartField<DockNavigator::ItemParts>, 2> entry_part_fields{{
+constexpr stx::Array<PartField<DockNavigator::ItemParts>, 2> entry_part_fields{{
     {.declaration = {.name = "entry_face", .role = PartRole::face, .composed_from = "menu_item", .states = {}},
      .member = &DockNavigator::ItemParts::entry_face},
     {.declaration = {.name = "entry_label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &DockNavigator::ItemParts::entry_label},
 }};
-constexpr std::array<PartDeclaration, 2> entry_parts = part_declarations(entry_part_fields);
-constexpr std::array<StateField<DockNavigator::ItemStates>, 2> entry_state_fields{{
+constexpr stx::Array<PartDeclaration, 2> entry_parts = part_declarations(entry_part_fields);
+constexpr stx::Array<StateField<DockNavigator::ItemStates>, 2> entry_state_fields{{
     {AnatomyState::hot, &DockNavigator::ItemStates::hot},
     {AnatomyState::selected, &DockNavigator::ItemStates::selected},
 }};
-constexpr std::array<AnatomyState, 2> entry_states = state_declarations(entry_state_fields);
-constexpr std::array<ItemSystemDeclaration, 1> navigator_item_systems{{
+constexpr stx::Array<AnatomyState, 2> entry_states = state_declarations(entry_state_fields);
+constexpr stx::Array<ItemSystemDeclaration, 1> navigator_item_systems{{
     {.name = "entry", .parts = entry_parts, .states = entry_states, .custom_states = {}},
 }};
 
@@ -550,7 +560,7 @@ constexpr ControlAnatomy navigator_anatomy{
 };
 
 // The events DockNavigator adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> navigator_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> navigator_interactions{{
     {.name = "chosen", .payload = "DockNavigatorChoice", .mutable_payload = false},
     {.name = "cancelled", .payload = "", .mutable_payload = false},
 }};

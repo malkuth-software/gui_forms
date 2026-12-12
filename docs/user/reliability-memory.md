@@ -204,3 +204,127 @@ runtime-shaped data checks its depth first, and a borrowed view is checked
 against its owner's generation in the sanitizer tree. Each of these rules,
 with the check that enforces it, is in
 [STXC rules](reliability-stxc.md#memory-and-lifetime).
+
+### Internal arrays and vectors
+
+A fixed table, such as the stock control anatomy, stores its elements
+inside an `stx::Array<T, N>`. A local table has automatic storage and a
+constant table can live in read-only program data. Neither needs an
+allocator. `Placement::heap` puts the elements in one owned allocation.
+A shaped array stores its last axis contiguously. For example, a 2 by 3
+by 5 table has six rows of five and a stride of fifteen between planes.
+
+For a numeric plane with dimensions known at run time, `stx::Buffer<T>`
+requests exactly the live bytes through `stxlib::Buffer<T>`. The rectangle
+factory checks the row and column product before multiplication. The
+allocation checks the byte product and zeroes the storage. An empty
+buffer allocates nothing.
+
+For a walk with a proved bound, `stx::Bounded<T, N>` holds value records
+inline. A runtime bound obtains its slots once through STXlib's vector.
+The logical limit stays fixed even if STXlib rounds capacity up. Only the
+occupied prefix is readable. The bulk writer checks the whole input once
+and writes into the unused suffix. A failed check or a throwing transform
+publishes no elements. Success invalidates earlier loans. The owner is
+single-threaded and rejects nested writes. Clearing keeps the storage.
+
+For an unknown number of pending items, `stx::Chunked<T>` keeps eight
+slots inline. Each subsequent block includes both links within a default
+4096-byte budget. STXlib's vocabulary allocator acquires and releases
+each block. A refused append preserves the argument and all prior items.
+Popping a resource-owning item ends its lifetime in the block. Clearing
+destroys live resources and keeps the blocks for reuse until destruction.
+A walk consumes the newest item first. For eligible value records,
+`flatten()` copies the live prefix of each block once, in insertion order,
+into a separate STXlib vector. Both owners occupy memory during the copy.
+
+The order-statistic tree uses `LibraryAllocated` for nodes and
+`LibraryAllocator` for entry, child, summary, index and temporary arrays.
+These use the GUI.Forms allocation observer and STXlib backing allocator
+even in a program that supplies global operator new. Direct STXlib
+vocabulary allocations use STXlib's own refusal and accounting hooks.
+
+The hosted input backlog uses a contiguous `stx::StreamWindow` of bytes.
+A partial send advances its head by the acknowledged amount. A blocked
+send leaves the remaining bytes in place. The channel copies into STXlib
+send lanes during the call, and the backlog cannot change while the
+channel holds the run. The window reuses retired space by compacting
+when tail space runs out. It can ask for extra slack first when little
+has retired. If that allocation fails, a fitting write still compacts.
+
+The splash baker keeps four waiting jobs and eight completed results in
+inline `stx::TicketLanes`. The existing baker mutex protects both sets,
+the active ticket and shutdown. Removing a result out of order shifts
+only the packed lane indices. The separate list of refused tickets can
+still grow through STXlib. A refusal is recorded before a job is evicted.
+
+The console's `stx::HistoryRing` reserves its backing store on the first
+append. It retires the oldest 200 of 2,000 transcript lines on overflow,
+and one of 400 lines in the overlay. Surviving records keep their slots.
+A reader walks at most two consecutive runs, oldest first. A successful
+append invalidates both borrowed runs. These storage guarantees concern
+the container. A record's own strings and nested containers can allocate
+independently.
+
+A growable `stx::Vector<T>` delegates element storage to `stxlib::Vector<T>`.
+STXlib checks growth and byte counts, allocates the replacement through
+its vocabulary allocator and releases the old block through the same
+allocator. The GUI.Forms module's choice of global operator new has no
+effect on that route. In a sanitizer build STXlib uses its host backend.
+A growable buffer can reserve more than its live length. Clearing it ends
+the live elements and keeps capacity. Releasing it returns the block.
+
+For a known contiguous input, `append` checks growth once for the whole
+range. STXlib copies an aliased source while its storage is still live.
+An empty append or a refused allocation preserves positions. A successful
+nonempty append invalidates them. The throwing adapters translate an
+allocation refusal to `std::bad_alloc`. If a copy constructor can throw,
+`append_or_throw` first makes a separate value and then moves it into the
+owner. A stack walk checks `!empty()` before `take_last()`, which moves the
+last element out and ends its lifetime in the owner.
+
+A walk sees only the live elements. A reader can take a prefix or split
+at a boundary, including either end. A request beyond the end fails
+before the cursor moves. A block walk visits each complete block and
+then the remaining elements once. Neighbours of an empty or single
+element sequence form no pairs. The fixed inline array borrows for the
+lifetime of the object. It has no run-time lender record.
+
+A growable owner lends a checked view in a checked build. Structural
+changes end the loan even when the buffer stays at the same address.
+An explicit `unchecked_span()` at a synchronous kernel or API boundary
+drops this check. The recipient must finish before mutation or destruction.
+For a position retained between calls, the owner issues an index and a
+shared generation token. The first position in a generation allocates
+that token with GUI.Forms' library allocator. Holding a position keeps
+only the token alive. After a structural edit or move, lookup refuses the
+old token. After reordering through a mutable walk, the caller must call
+`note_reordered()` before observing positions again.
+
+The implementations live in `src/core/collections`. The checks in
+`tools/sequence_checks` exercise the cursor laws, storage changes and
+platform kernels. The allocator's page proof above covers its own
+protocol. These container checks have a separate, bounded scope.
+
+The arithmetic checks in `tools/sequence_checks/bounds.smt2` model the
+maximum representable size as a positive integer. Each query asks for
+a counterexample to a bound before the corresponding C++ operation.
+For a run of length n and block width w, write n = qw + r with r less
+than w. Every full step ends at or before qw. The tail begins at qw and
+has exactly r elements. This applies to both the four-register loop and
+its one-register remainder. The model assumes a valid live range. It
+does not verify pointer provenance, borrowing discipline or generated
+machine code.
+
+Fill and equality use ordinary C++ during constant evaluation. At run
+time the kernels select AArch64 NEON or x86 SSE2 at compile time, with
+a portable loop on other targets. Each load fits entirely in the live
+range. Integer byte comparison requires a unique object representation.
+Floating equality compares values, including signed zeros and NaNs.
+The native comparison tests up to 64 bytes first. Longer inputs then
+use runs of at most 2,048 bytes. The next run begins only after every
+lane in the previous run compares equal. A short final run stays inside
+the live range even when its length is less than one register.
+The short fill path takes a copy of a numeric value before the first
+store so the value can come from the destination. General element types
+retain their own assignment and short-circuit comparison semantics.

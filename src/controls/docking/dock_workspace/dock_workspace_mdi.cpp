@@ -53,9 +53,13 @@ void collect_area_panels(const DockLayout& layout, detail::LendingVector<DockPan
     out.clear();
     DockNodeId area{};
     for (const DockNode& node : layout.state().nodes) {
-        if (node.kind == DockNodeKind::document_area) area = node.id;
+        if (node.kind == DockNodeKind::document_area) {
+            area = node.id;
+        }
     }
-    if (area == DockNodeId{}) return;
+    if (area == DockNodeId{}) {
+        return;
+    }
     std::vector<DockNodeId> stacks{};
     collect_area_stacks(layout, area, stacks);
     for (const DockNodeId stack_id : stacks) {

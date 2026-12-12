@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
@@ -72,11 +73,7 @@ void PerceptualDepthPage::mount_document(const std::shared_ptr<Surface>& body) {
     // into the shell's page body. The copy of the child list keeps the
     // iteration valid while the root shrinks.
     Control& root = *document_.gallery_depth_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void PerceptualDepthPage::on_measure() {
@@ -94,7 +91,7 @@ void PerceptualDepthPage::on_theme_changed(const Theme& theme) {
 
 // One swatch: the layer's ground behind its ink, the measures written on it.
 void PerceptualDepthPage::paint_swatch(Panel& plate, Label& swatch, const ThemeDepthLayerRow& row) {
-    std::array<char, 160> line{};
+    stx::Array<char, 160> line{};
     // A swatch's caption: a cut one is harmless, so the count is not read.
     static_cast<void>(std::snprintf(line.data(), line.size(), "%s  %s  L %.3f  %s%.3f  ink %s  %.1f:1",
                                     std::string(sheet_depth_layer_name(row.layer)).c_str(),

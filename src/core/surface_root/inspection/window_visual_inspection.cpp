@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "gui_forms/window.hpp"
 
 #include "../../control/control/control_tree_access.hpp"
@@ -260,9 +261,9 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                                        stable_ids_.size() + overlays_.size()));
 
     const Rect window_clip{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    std::vector<PendingInspectionNode> pending;
+    stx::Vector<PendingInspectionNode> pending;
     if (root_) {
-        pending.push_back({root_, stxlib::Optional<RuntimeId>::none(), {}, 0U, false, window_clip, 0U});
+        pending.append_or_throw({root_, stxlib::Optional<RuntimeId>::none(), {}, 0U, false, window_clip, 0U});
     }
     for (OverlayList::reverse_iterator iterator = overlays_.rbegin();
          iterator != overlays_.rend(); ++iterator) {
@@ -271,13 +272,12 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
         }
         const Control::Ptr overlay = (*(*iterator)).overlay();
         if (overlay) {
-            pending.push_back({overlay, stxlib::Optional<RuntimeId>::none(), {}, 0U, true, window_clip, 0U});
+            pending.append_or_throw({overlay, stxlib::Optional<RuntimeId>::none(), {}, 0U, true, window_clip, 0U});
         }
     }
 
     while (!pending.empty()) {
-        PendingInspectionNode current = std::move(pending.back());
-        pending.pop_back();
+        PendingInspectionNode current = pending.take_last();
         const Control::Ptr& control = current.control;
         if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment())) {
             continue;
@@ -417,7 +417,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                 detail::ControlTreeAccess::parent_(*child).lock().get() != control.get()) {
                 continue;
             }
-            pending.push_back({child,
+            pending.append_or_throw({child,
                                stxlib::Optional<RuntimeId>::of(detail::ControlTreeAccess::runtime_id_(*control)),
                                std::string(detail::ControlTreeAccess::stable_id_(*control).value()),
                                current.depth + 1U,

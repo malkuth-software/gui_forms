@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/node_graph.hpp"
 
 #include "node_graph_room.hpp"
@@ -87,14 +88,14 @@ public:
 
     // The shortest decimal that reads back to the same double.
     void real(double value) noexcept {
-        std::array<char, 32> digits{};
+        stx::Array<char, 32> digits{};
         const std::to_chars_result written = std::to_chars(digits.data(), digits.data() + digits.size(), value);
         const std::size_t count = static_cast<std::size_t>(written.ptr - digits.data());
         bytes(std::string_view(digits.data(), count));
     }
 
     void whole(std::uint32_t value) noexcept {
-        std::array<char, 16> digits{};
+        stx::Array<char, 16> digits{};
         const std::to_chars_result written = std::to_chars(digits.data(), digits.data() + digits.size(), value);
         const std::size_t count = static_cast<std::size_t>(written.ptr - digits.data());
         bytes(std::string_view(digits.data(), count));
@@ -287,9 +288,13 @@ public:
                 ++offset_;
             }
             // A comment's "\r\n" ends it: step back onto the carriage return.
-            if (offset_ < text_.size() && text_[offset_ - 1U] == '\r') --offset_;
+            if (offset_ < text_.size() && text_[offset_ - 1U] == '\r') {
+                --offset_;
+            }
         }
-        if (offset_ >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
+        if (offset_ >= text_.size()) {
+            return fail(GraphLoadError::truncated, text_.size());
+        }
         if (text_[offset_] == '\n') {
             ++offset_;
             return GraphLoadError::ok;
@@ -554,9 +559,9 @@ GraphLoadError read_choice(DocumentReader& reader, std::span<const std::string_v
     return reader.fail(GraphLoadError::bad_word, start);
 }
 
-constexpr std::array<std::string_view, 2> direction_words{"input", "output"};
+constexpr stx::Array<std::string_view, 2> direction_words{"input", "output"};
 constexpr std::array<PortDirection, 2> directions{PortDirection::input, PortDirection::output};
-constexpr std::array<std::string_view, 5> side_words{"left", "right", "top", "bottom", "automatic"};
+constexpr stx::Array<std::string_view, 5> side_words{"left", "right", "top", "bottom", "automatic"};
 constexpr std::array<PortSide, 5> sides{PortSide::left, PortSide::right, PortSide::top, PortSide::bottom,
                                         PortSide::automatic};
 
@@ -833,11 +838,19 @@ GraphLoadError read_end_statement(DocumentReader& reader) {
         error = reader.blank_lines();
     } else {
         error = reader.line_end();
-        if (error == GraphLoadError::truncated) return GraphLoadError::ok;
-        if (error == GraphLoadError::ok) error = reader.blank_lines();
+        if (error == GraphLoadError::truncated) {
+            return GraphLoadError::ok;
+        }
+        if (error == GraphLoadError::ok) {
+            error = reader.blank_lines();
+        }
     }
-    if (error != GraphLoadError::ok) return error;
-    if (!reader.at_end()) return reader.fail(GraphLoadError::syntax, reader.offset());
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
+    if (!reader.at_end()) {
+        return reader.fail(GraphLoadError::syntax, reader.offset());
+    }
     return GraphLoadError::ok;
 }
 

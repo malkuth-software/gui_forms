@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
@@ -53,21 +54,24 @@ private:
         workspace_ = std::make_unique<DockWorkspace>("gallery.docking.workspace");
         const Delegate<DockPanelCreation&> factory =
             Delegate<DockPanelCreation&>::bind<DockingWorkspacePage, &DockingWorkspacePage::make_panel>(*this);
-        constexpr std::array<std::string_view, 6> tool_ids{"solution", "classes", "properties",
+        constexpr stx::Array<std::string_view, 6> tool_ids{"solution", "classes", "properties",
                                                            "output",   "errors",  "toolbox"};
         constexpr std::array<std::string_view, 6> tool_titles{"Solution Explorer", "Class View", "Properties",
                                                               "Output",            "Error List", "Toolbox"};
         constexpr std::array<DockSide, 6> tool_sides{DockSide::left,   DockSide::left,   DockSide::right,
                                                      DockSide::bottom, DockSide::bottom, DockSide::left};
         constexpr std::array<std::int32_t, 6> tool_priorities{2, 2, 1, 0, 0, 3};
-        for (std::size_t index = 0U; index < tool_ids.size(); ++index) {
+        std::size_t next_tool_ids_position = 0;
+        for (const std::string_view& tool_ids_item : tool_ids.view()) {
+            const std::size_t index = next_tool_ids_position;
+            ++next_tool_ids_position;
             DockPanelRegistration registration{};
-            registration.descriptor.id = DockPanelId(std::string(tool_ids[index]));
+            registration.descriptor.id = DockPanelId(std::string(tool_ids_item));
             registration.descriptor.default_placement.side = tool_sides[index];
             registration.descriptor.default_placement.ratio = 0.24;
             registration.descriptor.collapse_priority = tool_priorities[index];
             registration.descriptor.minimum_size = {120.0, 70.0};
-            registration.descriptor.dock_as_document = tool_ids[index] == "properties";
+            registration.descriptor.dock_as_document = tool_ids_item == "properties";
             registration.title = std::string(tool_titles[index]);
             registration.factory = factory;
             static_cast<void>((*workspace_).register_panel(registration));

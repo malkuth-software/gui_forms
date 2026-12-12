@@ -9,6 +9,7 @@
 //   into the engine's postfix program, folding each constant operation as
 //   it is applied.
 
+#include "../../collections/array.hpp"
 #include "theme_value.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
@@ -49,7 +50,7 @@ struct NamedColour final {
 
 // The CSS Color 4 named colours (R2-21), sorted by name; `transparent` is
 // read apart.
-constexpr std::array<NamedColour, 148> named_colours{{
+constexpr stx::Array<NamedColour, 148> named_colours{{
     {"aliceblue", 0xF0U, 0xF8U, 0xFFU},
     {"antiquewhite", 0xFAU, 0xEBU, 0xD7U},
     {"aqua", 0x00U, 0xFFU, 0xFFU},
@@ -221,7 +222,7 @@ constexpr double pi = 3.14159265358979323846;
 
 // The admitted units (A3). Units match in any ASCII case, as in CSS; every
 // other unit is an error.
-constexpr std::array<UnitName, 9> admitted_units{{
+constexpr stx::Array<UnitName, 9> admitted_units{{
     {"px", ValueUnit::px, 1.0, 1.0},
     {"em", ValueUnit::em, 1.0, 1.0},
     {"s", ValueUnit::seconds, 1.0, 1.0},
@@ -259,7 +260,7 @@ struct ExpressionFunctionName final {
     ExpressionFunction function{ExpressionFunction::none};
 };
 
-constexpr std::array<ExpressionFunctionName, 15> expression_functions{{
+constexpr stx::Array<ExpressionFunctionName, 15> expression_functions{{
     {"calc", ExpressionFunction::calc},
     {"min", ExpressionFunction::minimum},
     {"max", ExpressionFunction::maximum},
@@ -280,7 +281,7 @@ constexpr std::array<ExpressionFunctionName, 15> expression_functions{{
 // CSS functions outside the language (E405): the other colour spaces, the
 // other math functions, and the functions that read outside the sheet.
 // `env()` is admitted for the host's colour hints alone (colour_from_env).
-constexpr std::array<std::string_view, 35> refused_functions{{
+constexpr stx::Array<std::string_view, 35> refused_functions{{
     "hwb",   "lab",       "lch",     "oklab",   "color",      "light-dark", "device-cmyk",
     "round", "mod",       "rem",     "sin",     "cos",     "tan",        "asin",       "acos",
     "atan",  "atan2",     "pow",     "sqrt",    "hypot",   "log",        "exp",        "abs",
@@ -289,15 +290,19 @@ constexpr std::array<std::string_view, 35> refused_functions{{
 }};
 
 [[nodiscard]] ExpressionFunction expression_function(std::string_view name) noexcept {
-    for (const ExpressionFunctionName& entry : expression_functions) {
-        if (equals_ascii_folded(name, entry.name)) return entry.function;
+    for (const ExpressionFunctionName& entry : expression_functions.view()) {
+        if (equals_ascii_folded(name, entry.name)) {
+            return entry.function;
+        }
     }
     return ExpressionFunction::none;
 }
 
 [[nodiscard]] bool refused_function(std::string_view name) noexcept {
-    for (const std::string_view refused : refused_functions) {
-        if (equals_ascii_folded(name, refused)) return true;
+    for (const std::string_view refused : refused_functions.view()) {
+        if (equals_ascii_folded(name, refused)) {
+            return true;
+        }
     }
     return false;
 }
@@ -661,8 +666,10 @@ bool ValuePass::number_of(std::size_t at, NumberRead& number) {
         return true;
     }
     const std::string_view unit = text_of(at).substr(parsed.numeric_length.value);
-    for (const UnitName& admitted : admitted_units) {
-        if (!equals_ascii_folded(unit, admitted.name)) continue;
+    for (const UnitName& admitted : admitted_units.view()) {
+        if (!equals_ascii_folded(unit, admitted.name)) {
+            continue;
+        }
         const double scaled = parsed.value * admitted.multiplier;
         number.value = scaled / admitted.divisor;
         number.unit = admitted.unit;
@@ -2082,8 +2089,10 @@ std::optional<Color> named_colour(std::string_view name) noexcept {
         folded[index] = upper ? static_cast<char>(character - 'A' + 'a') : character;
     }
     const std::string_view lower(folded.data(), name.size());
-    if (lower == "transparent") return Color::rgba(0U, 0U, 0U, 0U);
-    const std::array<NamedColour, named_colours.size()>::const_iterator found =
+    if (lower == "transparent") {
+        return Color::rgba(0U, 0U, 0U, 0U);
+    }
+    const stx::Array<NamedColour, named_colours.size()>::const_iterator found =
         std::lower_bound(named_colours.begin(), named_colours.end(), lower, NamedColourBefore{});
     if (found == named_colours.end() || (*found).name != lower) {
         return std::nullopt;

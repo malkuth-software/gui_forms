@@ -226,7 +226,9 @@ bool call_arguments(std::string_view text, std::string& arguments, std::string& 
 AttachOpening read_attach_opening(std::string_view line) {
     AttachOpening opening{};
     const std::string_view text = trimmed(line);
-    if (text.empty() || text.front() != '{') return opening;
+    if (text.empty() || text.front() != '{') {
+        return opening;
+    }
     // A line that opens an object is MCP's, even one that does not parse:
     // MCP's server answers it with a parse error.
     opening.json = true;
@@ -503,8 +505,12 @@ std::vector<ChainPart> split_console_chain(std::string_view line) {
             current += next;
             continue;
         }
-        if (next == '{' || next == '[') ++depth;
-        if ((next == '}' || next == ']') && depth > 0) --depth;
+        if (next == '{' || next == '[') {
+            ++depth;
+        }
+        if ((next == '}' || next == ']') && depth > 0) {
+            --depth;
+        }
         const bool both = next == '&' && index + 1U < line.size() && line[index + 1U] == '&';
         if (depth == 0 && (both || next == ';')) {
             ChainPart part{};
@@ -596,9 +602,13 @@ bool LineInbox::push(stxlib::io::Loop& loop, stxlib::io::StreamId stream, std::s
             loop_ = &loop;
             bool known = false;
             for (const stxlib::io::StreamId held : held_) {
-                if (held.slot == stream.slot && held.generation == stream.generation) known = true;
+                if (held.slot == stream.slot && held.generation == stream.generation) {
+                    known = true;
+                }
             }
-            if (!known) held_.push_back(stream);
+            if (!known) {
+                held_.push_back(stream);
+            }
             return false;
         }
         lines_.emplace_back(line);

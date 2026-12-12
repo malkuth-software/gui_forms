@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/content_text_editor.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -102,14 +104,14 @@ struct CaretBefore final {
 constexpr double editor_caret_width = 1.0;
 
 // The events ContentTextEditor adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 4> content_text_editor_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> content_text_editor_interactions{{
     {.name = "layout_requested", .payload = "std::uint64_t", .mutable_payload = false},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "selection_changed", .payload = "TextSelection", .mutable_payload = false},
     {.name = "user_edit", .payload = "ContentUserEdit", .mutable_payload = false},
 }};
 
-constexpr std::array<PartField<ContentTextEditor::Parts>, 3> content_text_editor_extra_part_fields{{
+constexpr stx::Array<PartField<ContentTextEditor::Parts>, 3> content_text_editor_extra_part_fields{{
     {.declaration = {.name = "content", .role = PartRole::image, .composed_from = {}, .states = {}},
      .member = &ContentTextEditor::Parts::content},
     {.declaration = {.name = "caret", .role = PartRole::caret, .composed_from = {}, .states = {}},
@@ -118,7 +120,7 @@ constexpr std::array<PartField<ContentTextEditor::Parts>, 3> content_text_editor
      .member = &ContentTextEditor::Parts::selection},
 }};
 
-constexpr std::array<StateField<ContentTextEditor::States>, 6> content_text_editor_state_fields{{
+constexpr stx::Array<StateField<ContentTextEditor::States>, 6> content_text_editor_state_fields{{
     {.state = AnatomyState::normal, .member = &ContentTextEditor::States::normal},
     {.state = AnatomyState::enabled, .member = &ContentTextEditor::States::enabled},
     {.state = AnatomyState::disabled, .member = &ContentTextEditor::States::disabled},
@@ -127,9 +129,9 @@ constexpr std::array<StateField<ContentTextEditor::States>, 6> content_text_edit
     {.state = AnatomyState::read_only, .member = &ContentTextEditor::States::read_only},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3> content_text_editor_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3> content_text_editor_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(content_text_editor_extra_part_fields));
-constexpr std::array<AnatomyState, 6> content_text_editor_states =
+constexpr stx::Array<AnatomyState, 6> content_text_editor_states =
     state_declarations(content_text_editor_state_fields);
 
 constexpr ControlAnatomy content_text_editor_anatomy{
@@ -555,7 +557,7 @@ void ContentTextEditor::write_draws_selection_property(const BindingValue& value
 
 const std::array<PropertyEntry, ContentTextEditor::content_text_editor_property_count>&
 ContentTextEditor::content_text_editor_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"draws_selection", &describe_property<editor_draws_selection_spec>,
          &read_member_entry<ContentTextEditor, decltype(&ContentTextEditor::draws_selection_property),
                             &ContentTextEditor::draws_selection_property>,

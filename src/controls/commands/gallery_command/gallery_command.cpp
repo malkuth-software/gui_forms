@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/commands/gallery_command/gallery_command.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/window.hpp"
@@ -103,7 +104,7 @@ void GalleryCommand::on_dispose() noexcept {
 namespace {
 
 // The events GalleryCommand adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> gallery_command_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> gallery_command_interactions{{
     {.name = "value_changed", .payload = "std::optional<std::string>", .mutable_payload = false},
     {.name = "preview_requested", .payload = "GalleryPreview", .mutable_payload = false},
     {.name = "preview_cancelled", .payload = "GalleryPreview", .mutable_payload = false},

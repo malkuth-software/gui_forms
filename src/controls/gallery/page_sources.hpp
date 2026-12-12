@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/collections/vector.hpp"
 #include "../../core/failure/proven_calls.hpp"
 
 #include <array>
@@ -31,9 +32,9 @@ struct EmbeddedSource final {
 namespace gui_forms::gallery::page_sources {
 
 // The window form's own pages, all declared in demo/gallery_form_pages.form.
-inline constexpr std::array<std::string_view, 4> window_form_pages{"basics", "values", "retained-rows", "instrument"};
+inline constexpr stx::Array<std::string_view, 4> window_form_pages{"basics", "values", "retained-rows", "instrument"};
 // The composition pages that share demo_parts.hpp.
-inline constexpr std::array<std::string_view, 8> composition_pages{"lookups-and-pickers", "media-and-motion",
+inline constexpr stx::Array<std::string_view, 8> composition_pages{"lookups-and-pickers", "media-and-motion",
                                                                    "navigation-patterns", "dashboard-pieces",
                                                                    "lcd-panes",           "authoring-pieces",
                                                                    "workspaces-and-themes", "ui-templates"};
@@ -67,23 +68,36 @@ inline constexpr std::array<std::string_view, 8> composition_pages{"lookups-and-
 // form document, and the shared files it is composed with. Empty for an
 // unknown page.
 [[nodiscard]] inline std::vector<const EmbeddedSource*> page_files(std::string_view page_id) {
-    std::vector<const EmbeddedSource*> builders{};
-    std::vector<const EmbeddedSource*> documents{};
-    std::vector<const EmbeddedSource*> shared{};
+    std::vector<const EmbeddedSource*> files{};
+    stx::Vector<const EmbeddedSource*> documents{};
+    stx::Vector<const EmbeddedSource*> shared{};
     const bool window_page = listed(page_id, window_form_pages);
     const bool composition = listed(page_id, composition_pages);
     for (const EmbeddedSource& file : embedded) {
         const std::string_view stem = path_stem(file.path);
         const bool form = file.path.ends_with(".form");
-        if (stem == page_id && !form) builders.push_back(&file);
-        if (stem == page_id && form) documents.push_back(&file);
-        if (window_page && file.path == "demo/gallery_form_pages.form") documents.push_back(&file);
-        if (page_id == "ui-templates" && file.path.starts_with("demo/pages/templates/")) documents.push_back(&file);
-        if (composition && stem == "demo_parts") shared.push_back(&file);
+        if (stem == page_id && !form) {
+            files.push_back(&file);
+        }
+        if (stem == page_id && form) {
+            documents.append_or_throw(&file);
+        }
+        if (window_page && file.path == "demo/gallery_form_pages.form") {
+            documents.append_or_throw(&file);
+        }
+        if (page_id == "ui-templates" && file.path.starts_with("demo/pages/templates/")) {
+            documents.append_or_throw(&file);
+        }
+        if (composition && stem == "demo_parts") {
+            shared.append_or_throw(&file);
+        }
     }
-    std::vector<const EmbeddedSource*> files = builders;
-    files.insert(files.end(), documents.begin(), documents.end());
-    files.insert(files.end(), shared.begin(), shared.end());
+    for (const EmbeddedSource* file : documents.view()) {
+        files.push_back(file);
+    }
+    for (const EmbeddedSource* file : shared.view()) {
+        files.push_back(file);
+    }
     return files;
 }
 

@@ -1,5 +1,6 @@
 // A form schema as a designer reads it (cp34). See form_schema_export.hpp.
 
+#include "../../collections/array.hpp"
 #include "form_schema_export.hpp"
 
 #include "../../control_language/composite_definition/composite_definition.hpp"
@@ -131,7 +132,7 @@ void append_properties(std::string& out, const std::span<const PropertyDescripto
 
 // A number as JSON: the shortest text that reads back the same double.
 void append_number(std::string& out, const double value) {
-    std::array<char, 64> buffer{};
+    stx::Array<char, 64> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     out.append(buffer.data(), written.ptr);
 }

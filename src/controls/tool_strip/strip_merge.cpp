@@ -3,6 +3,7 @@
 // Both strips' items are worked on as copies and applied only once the whole
 // result is known, so a refused merge or revert changes nothing.
 
+#include "../../core/collections/vector.hpp"
 #include "gui_forms/controls/tool_strip_manager.hpp"
 
 #include "strip_merge.hpp"
@@ -424,15 +425,21 @@ bool revert_source(Strip& target, Strip& source) {
     std::optional<std::size_t> newest{};
     for (std::size_t index = 0U; index < history.merges.size(); ++index) {
         const std::shared_ptr<Control> merged = history.merges[index].source.lock();
-        if (merged.get() == wanted) newest = index;
+        if (merged.get() == wanted) {
+            newest = index;
+        }
     }
-    if (!newest) return false;
-    std::vector<std::weak_ptr<Control>> later{};
+    if (!newest) {
+        return false;
+    }
+    stx::Vector<std::weak_ptr<Control>> later{};
     for (std::size_t index = *newest + 1U; index < history.merges.size(); ++index) {
-        later.push_back(history.merges[index].source);
+        later.append_or_throw(history.merges[index].source);
     }
-    while (history.merges.size() > *newest) revert_newest<Strip, Top, History>(target, history);
-    for (const std::weak_ptr<Control>& weak_source : later) {
+    while (history.merges.size() > *newest) {
+        revert_newest<Strip, Top, History>(target, history);
+    }
+    for (const std::weak_ptr<Control>& weak_source : later.view()) {
         const std::shared_ptr<Control> again = weak_source.lock();
         if (!again) {
             continue;

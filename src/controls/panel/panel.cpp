@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/panel.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "../basic/basic_control_rendering.hpp"
@@ -25,7 +27,7 @@ namespace gui_forms {
 
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> border_style_enum_choices{{{"none", 0}, {"line", 1}, {"sunken", 2}, {"raised", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> border_style_enum_choices{{{"none", 0}, {"line", 1}, {"sunken", 2}, {"raised", 3}}};
 constexpr PropertyEnumerationSpec border_style_enum_spec{"border_style", border_style_enum_choices, false};
 constexpr PropertyEnumerationSource border_style_enum = &property_enumeration<border_style_enum_spec>;
 
@@ -227,7 +229,7 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     rule.role = PartRole::keyline;
     const double right = std::max(0.0, bounds.width - 1.0);
     const double bottom = std::max(0.0, bounds.height - 1.0);
-    const std::array<Rect, 4> sides{{
+    const stx::Array<Rect, 4> sides{{
         {0.0, 0.0, bounds.width, 1.0},
         {0.0, bottom, bounds.width, 1.0},
         {0.0, 0.0, 1.0, bounds.height},
@@ -236,8 +238,11 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     // The keylines are the edge part's four pieces, keyed by side (top,
     // bottom, left, right): the checked comparison compares no indexed key,
     // and the edge is published as the whole box.
-    for (std::size_t side = 0U; side < sides.size(); ++side) {
-        rule.bounds = sides[side];
+    std::size_t next_sides_position = 0;
+    for (const Rect& sides_item : sides.view()) {
+        const std::size_t side = next_sides_position;
+        ++next_sides_position;
+        rule.bounds = sides_item;
         rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
         paint_part(painter, *this, rule);
     }
@@ -396,7 +401,7 @@ BorderStyle PropertyValueTraits<BorderStyle>::from_binding(const BindingValue& v
 }
 
 const std::array<PropertyEntry, Panel::panel_property_count>& Panel::panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"border_style", &describe_property<panel_border_style_spec>,
          &read_cell_entry<Panel, decltype(&Panel::border_style), &Panel::border_style>,
          &write_cell_entry<Panel, decltype(&Panel::border_style), &Panel::border_style>,

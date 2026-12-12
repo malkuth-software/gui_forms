@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/expandable_sections.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/text.hpp"
@@ -498,7 +499,7 @@ const ControlAnatomy& ExpandableSections::anatomy() const noexcept {
 namespace {
 
 // The events ExpandableSections adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> expandable_sections_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> expandable_sections_interactions{{
     {.name = "toggled", .payload = "std::int32_t, bool", .mutable_payload = false},
 }};
 

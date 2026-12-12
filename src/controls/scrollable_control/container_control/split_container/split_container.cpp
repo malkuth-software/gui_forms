@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/split_container.hpp"
 #include "splitter_grip.hpp"
 #include "gui_forms/window.hpp"
@@ -139,7 +140,7 @@ public:
         const SplitContainer& container = *container_;
         const bool shows_selection = frame.end == DragEnd::none || frame.end == DragEnd::free;
         const double shown = shows_selection ? frame.selection.value : container.pointer_start_distance_;
-        std::array<char, 96> text{};
+        stx::Array<char, 96> text{};
         const std::int32_t written = std::snprintf(text.data(), text.size(), "Split position %.0f%s", shown,
                                           split_announcement_suffix(frame.end));
         if (written <= 0) {
@@ -604,11 +605,17 @@ void SplitContainer::on_pointer_preview(PointerEvent& event) {
         // The engine owns a running seam drag: moves preview, the release
         // commits, and a lost capture ends it with a restore.
         DragEngine& engine = (*root).drag_engine();
-        if (!engine.runs(*drag_)) return;
-        if (engine.pointer(event)) event.handled = true;
+        if (!engine.runs(*drag_)) {
+            return;
+        }
+        if (engine.pointer(event)) {
+            event.handled = true;
+        }
         return;
     }
-    if (!seam_draggable()) return;
+    if (!seam_draggable()) {
+        return;
+    }
     if (event.action != PointerAction::down || event.button != PointerButton::primary ||
         !(*splitter_).absolute_bounds().contains(event.position)) {
         return;
@@ -1039,12 +1046,12 @@ void SplitContainer::update_splitter_cursor() {
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> split_seam_states{{
+constexpr stx::Array<AnatomyState, 3> split_seam_states{{
     AnatomyState::hot, AnatomyState::pressed, AnatomyState::captured}};
-constexpr std::array<AnatomyState, 2> split_grip_states{{
+constexpr stx::Array<AnatomyState, 2> split_grip_states{{
     AnatomyState::open, AnatomyState::closed}};
 
-constexpr std::array<PartField<SplitContainer::Parts>, 2> split_container_extra_part_fields{{
+constexpr stx::Array<PartField<SplitContainer::Parts>, 2> split_container_extra_part_fields{{
     {.declaration = {.name = "seam", .role = PartRole::seam, .composed_from = {},
                      .states = split_seam_states},
      .member = &SplitContainer::Parts::seam},
@@ -1053,7 +1060,7 @@ constexpr std::array<PartField<SplitContainer::Parts>, 2> split_container_extra_
      .member = &SplitContainer::Parts::grip},
 }};
 
-constexpr std::array<StateField<SplitContainer::States>, 10> split_container_state_fields{{
+constexpr stx::Array<StateField<SplitContainer::States>, 10> split_container_state_fields{{
     {.state = AnatomyState::normal, .member = &SplitContainer::States::normal},
     {.state = AnatomyState::pressed, .member = &SplitContainer::States::pressed},
     {.state = AnatomyState::captured, .member = &SplitContainer::States::captured},
@@ -1066,10 +1073,10 @@ constexpr std::array<StateField<SplitContainer::States>, 10> split_container_sta
     {.state = AnatomyState::closed, .member = &SplitContainer::States::closed},
 }};
 
-constexpr std::array<AnatomyState, 10> split_container_states =
+constexpr stx::Array<AnatomyState, 10> split_container_states =
     state_declarations(split_container_state_fields);
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3>
     split_container_parts = joined_declarations(scrollable_detail::grounded_parts,
                                          part_declarations(split_container_extra_part_fields));
 
@@ -1162,7 +1169,7 @@ SplitContainer::States SplitContainer::states() const {
 namespace {
 
 // The events SplitContainer adds to those of ContainerControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 5> split_container_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> split_container_interactions{{
     {.name = "splitter_changed", .payload = "SplitChangeEvent", .mutable_payload = false},
     {.name = "drag_started", .payload = "DragInteraction", .mutable_payload = false},
     {.name = "drag_target_changed", .payload = "DragInteraction", .mutable_payload = false},

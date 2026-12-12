@@ -4,6 +4,8 @@
 // the published part geometry of the theme's canvas anatomy.
 // Input is in node_canvas_input.cpp and painting in node_canvas_paint.cpp.
 
+#include "../../core/collections/vector.hpp"
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/node_canvas.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
@@ -46,7 +48,7 @@ constexpr double preferred_extent = 240.0;
 }
 
 void append_decimal(std::string& text, std::uint64_t value) {
-    std::array<char, 24U> digits{};
+    stx::Array<char, 24U> digits{};
     const std::size_t length = write_decimal(digits, value);
     text.append(digits.data(), length);
 }
@@ -80,7 +82,7 @@ private:
 };
 
 // The events NodeCanvas adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> node_canvas_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> node_canvas_interactions{{
     {.name = "selection_changed", .payload = "NodeCanvasSelection", .mutable_payload = false},
     {.name = "link_connected", .payload = "NodeLinkConnected", .mutable_payload = false},
     {.name = "graph_edited", .payload = "NodeGraphEdited", .mutable_payload = false},
@@ -524,10 +526,14 @@ void NodeCanvas::rebuild_node_cache() {
     query_.assign(nodes.size(), 0U);
     for (std::size_t link_slot = 0U; link_slot < links.size(); ++link_slot) {
         const LinkRecord& link = links[link_slot];
-        if (!link.live) continue;
-        const std::array<std::uint32_t, 2> ends{link.from.node.index, link.to.node.index};
-        for (const std::uint32_t end : ends) {
-            if (end >= nodes.size()) continue;
+        if (!link.live) {
+            continue;
+        }
+        const stx::Array<std::uint32_t, 2> ends{link.from.node.index, link.to.node.index};
+        for (const std::uint32_t end : ends.view()) {
+            if (end >= nodes.size()) {
+                continue;
+            }
             // query_ serves as the per-node fill counter here.
             node_links_[node_link_start_[end] + query_[end]] = static_cast<std::uint32_t>(link_slot);
             ++query_[end];
@@ -643,9 +649,13 @@ void NodeCanvas::update_moved_entries() {
                 continue;
             }
             const WorldRect bounds = link_world_bounds(link_slot, links[link_slot]);
-            if (!link_index_.move_entry(link_slot, bounds)) kept = false;
+            if (!link_index_.move_entry(link_slot, bounds)) {
+                kept = false;
+            }
         }
-        if (!kept) break;
+        if (!kept) {
+            break;
+        }
     }
     if (!kept) {
         ++statistics_.index_moves_refused;
@@ -737,9 +747,13 @@ void NodeCanvas::refresh_selection_flags() {
     }
     if (focused_node_.present() && focused_port_.present()) {
         const NodeRecord* node = graph.node(*focused_node_.value());
-        if (node == nullptr || (*focused_port_.value()).value >= (*node).ports.size()) focused_port_.reset();
+        if (node == nullptr || (*focused_port_.value()).value >= (*node).ports.size()) {
+            focused_port_.reset();
+        }
     }
-    if (hot_node_.present() && *hot_node_.value() >= selected_flags_.size()) hot_node_.reset();
+    if (hot_node_.present() && *hot_node_.value() >= selected_flags_.size()) {
+        hot_node_.reset();
+    }
 }
 
 bool NodeCanvas::selected(NodeId node) const noexcept {
@@ -1439,9 +1453,13 @@ void NodeCanvas::on_focus_changed(bool focused) {
         }
         const std::span<const NodeRecord> slots = (*graph_).node_slots();
         for (std::size_t slot = 0U; slot < slots.size() && !first.has_value(); ++slot) {
-            if (slots[slot].live) first = static_cast<std::uint32_t>(slot);
+            if (slots[slot].live) {
+                first = static_cast<std::uint32_t>(slot);
+            }
         }
-        if (first.has_value() && *first < slots.size() && slots[*first].live) focused_node_.set(id_of_slot(*first));
+        if (first.has_value() && *first < slots.size() && slots[*first].live) {
+            focused_node_.set(id_of_slot(*first));
+        }
     }
     invalidate(Dirty::paint | Dirty::semantics);
     Control::on_focus_changed(focused);
@@ -1534,19 +1552,27 @@ std::vector<SemanticNode> NodeCanvas::semantic_virtual_children() const {
         // first paint, or between a pan and its paint, a stale list, and a
         // paint marks no semantics dirty.
         const WorldRect shown_world = view_.rect_to_world(client_rectangle());
-        std::vector<std::uint32_t> listed{};
-        listed.reserve(slots.size() + 1U);
+        stx::Vector<std::uint32_t> listed{};
+        listed.reserve_or_throw(slots.size() + 1U);
         bool focused_listed = !focused_node_.present();
         for (std::size_t slot = 0U; slot < slots.size(); ++slot) {
             const bool shown = slots[slot].live && world_rects_intersect(shown_world, slots[slot].bounds);
-            if (!shown) continue;
-            listed.push_back(static_cast<std::uint32_t>(slot));
-            if (focused_node_.present() && (*focused_node_.value()).index == slot) focused_listed = true;
+            if (!shown) {
+                continue;
+            }
+            listed.append_or_throw(static_cast<std::uint32_t>(slot));
+            if (focused_node_.present() && (*focused_node_.value()).index == slot) {
+                focused_listed = true;
+            }
         }
-        if (!focused_listed) listed.push_back((*focused_node_.value()).index);
+        if (!focused_listed) {
+            listed.append_or_throw((*focused_node_.value()).index);
+        }
         children.reserve(listed.size() + 1U);
-        for (const std::uint32_t slot : listed) {
-            if (slot >= slots.size() || !slots[slot].live) continue;
+        for (const std::uint32_t slot : listed.view()) {
+            if (slot >= slots.size() || !slots[slot].live) {
+                continue;
+            }
             const NodeRecord& node = slots[slot];
             SemanticNode item{};
             node_identity(slot, item.stable_id);

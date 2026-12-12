@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/ribbon_font_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -226,10 +227,14 @@ void RibbonFontControl::field_changed(Field field, stxlib::Optional<std::size_t>
         const Control::Ptr lifetime = shared_from_this();
         const bool committed = (*command.read()).commit(chosen, stable_id().value());
         // A refused commit leaves the fields showing the command's value.
-        if (!committed && is_alive()) show(value.read());
+        if (!committed && is_alive()) {
+            show(value.read());
+        }
         return;
     }
-    if (own_value_ == chosen) return;
+    if (own_value_ == chosen) {
+        return;
+    }
     own_value_ = std::move(chosen);
     gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
@@ -317,7 +322,7 @@ SemanticDescriptor RibbonFontControl::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<RibbonFontControl::Parts>, 3> font_control_part_fields{{
+constexpr stx::Array<PartField<RibbonFontControl::Parts>, 3> font_control_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RibbonFontControl::Parts::region},
     {.declaration = {.name = "family_field", .role = PartRole::well, .composed_from = "combo_box", .states = {}},
@@ -326,8 +331,8 @@ constexpr std::array<PartField<RibbonFontControl::Parts>, 3> font_control_part_f
      .member = &RibbonFontControl::Parts::size_field},
 }};
 
-constexpr std::array<PartDeclaration, 3> font_control_parts = part_declarations(font_control_part_fields);
-constexpr std::array<AnatomyState, 5> font_control_states{
+constexpr stx::Array<PartDeclaration, 3> font_control_parts = part_declarations(font_control_part_fields);
+constexpr stx::Array<AnatomyState, 5> font_control_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -341,7 +346,7 @@ constexpr ControlAnatomy font_control_anatomy{
 };
 
 // The events RibbonFontControl adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> font_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> font_control_interactions{{
     {.name = "value_changed", .payload = "FontChoice", .mutable_payload = false},
 }};
 

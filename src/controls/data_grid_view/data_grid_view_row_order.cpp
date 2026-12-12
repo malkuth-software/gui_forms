@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/data_grid_view_row_order.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
@@ -255,11 +256,11 @@ std::string DataGridViewRowOrder::id_at(std::size_t position) const {
         return id;
     }
     // Outside the window: one ID from the source.
-    std::array<DataGridViewRowId, 1> one{};
+    stx::Array<DataGridViewRowId, 1> one{};
     (*source_).row_ids(DataGridViewRowPosition{position}, std::span<DataGridViewRowId>(one));
     ++statistics_.window_requests;
     ++statistics_.ids_requested;
-    const std::string id = std::move(one[0].value);
+    const std::string id = std::move(one.at<0>().value);
     return id;
 }
 

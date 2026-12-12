@@ -393,9 +393,13 @@ void ApplicationResources::register_icon(std::string_view identifier, ImageId im
         throw std::invalid_argument("not an icon identifier");
     }
     for (const IconDeclaration& declared : icons_) {
-        if (declared.identifier == identifier) throw std::invalid_argument("the icon is already registered");
+        if (declared.identifier == identifier) {
+            throw std::invalid_argument("the icon is already registered");
+        }
     }
-    if (images_.find(image).absent()) throw std::invalid_argument("the icon's image is not one of these resources'");
+    if (images_.find(image).absent()) {
+        throw std::invalid_argument("the icon's image is not one of these resources'");
+    }
     // Both reserved first, so that neither push_back can throw between
     // them.
     detail::reserve_one_more(icons_);

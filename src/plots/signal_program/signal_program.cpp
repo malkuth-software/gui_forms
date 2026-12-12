@@ -4,6 +4,7 @@
 // pass verifies them through the entries in signal_entries below.
 
 #include "gui_forms/plots/signal_program/signal_program.hpp"
+#include "../../core/collections/array.hpp"
 
 // Built without the gui_forms plugin's effect pass (GUI_FORMS_EFFECT_VERIFY
 // OFF, or a toolchain that cannot load the plugin), CMake defines this, and
@@ -36,7 +37,7 @@ constexpr double two_pi = 6.283185307179586477;
 
 // The registered programs, in SignalKind order: one make_signal_entry
 // instantiation each, which the effect pass verifies.
-constexpr std::array<SignalEntry, 6> signal_entries{
+constexpr stx::Array<SignalEntry, 6> signal_entries{
     make_signal_entry<SineSignal>(),  make_signal_entry<SquareSignal>(), make_signal_entry<SawSignal>(),
     make_signal_entry<ChirpSignal>(), make_signal_entry<NoiseSignal>(),  make_signal_entry<OscillatorBank>(),
 };
@@ -226,8 +227,11 @@ void run_signal(const SignalProgram& program, const SignalFrame& frame, SignalSi
 
 const SignalDeclaration& signal_declaration(SignalKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= signal_entries.size()) return SineSignal::declaration;
-    return *signal_entries[index].declaration;
+    if (index >= signal_entries.size()) {
+        return SineSignal::declaration;
+    }
+    const SignalEntry& entry = *(signal_entries.begin() + static_cast<std::ptrdiff_t>(index));
+    return *entry.declaration;
 }
 
 // -- SignalClock -------------------------------------------------------------------
@@ -309,7 +313,7 @@ bool parse_count(std::string_view text, std::uint64_t& value) noexcept {
 }
 
 bool kind_named(std::string_view name, SignalKind& kind) noexcept {
-    const std::array<SignalKind, 6> kinds{SignalKind::sine,  SignalKind::square, SignalKind::saw,
+    const stx::Array<SignalKind, 6> kinds{SignalKind::sine,  SignalKind::square, SignalKind::saw,
                                           SignalKind::chirp, SignalKind::noise,  SignalKind::oscillators};
     for (const SignalKind candidate : kinds) {
         if (signal_declaration(candidate).name != name) {
@@ -330,9 +334,13 @@ SignalParseOutcome apply_parameter(std::string_view name, std::string_view value
                                                  "end-frequency", "sweep", "seed", "samples", ""};
     std::size_t bit = names.size();
     for (std::size_t index = 0U; index + 1U < names.size(); ++index) {
-        if (names[index] == name) bit = index;
+        if (names[index] == name) {
+            bit = index;
+        }
     }
-    if (bit == names.size()) return SignalParseOutcome::unknown_parameter;
+    if (bit == names.size()) {
+        return SignalParseOutcome::unknown_parameter;
+    }
     const bool repeatable = program.kind == SignalKind::oscillators && (bit == 0U || bit == 1U);
     const std::uint32_t mask = 1U << bit;
     if (!repeatable && (seen & mask) != 0U) {

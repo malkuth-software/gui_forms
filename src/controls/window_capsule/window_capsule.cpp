@@ -1,6 +1,8 @@
 // The window capsule control (gui_forms/controls/window_capsule.hpp): its
 // anatomy, its drawing from theme parts, its own gesture's input when
 // interactive, and its semantics.
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/window_capsule.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -18,7 +20,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<PartField<WindowCapsule::Parts>, 8> window_capsule_part_fields{{
+constexpr stx::Array<PartField<WindowCapsule::Parts>, 8> window_capsule_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &WindowCapsule::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -37,7 +39,7 @@ constexpr std::array<PartField<WindowCapsule::Parts>, 8> window_capsule_part_fie
      .member = &WindowCapsule::Parts::focus},
 }};
 
-constexpr std::array<AnatomyState, 7> window_capsule_states{{
+constexpr stx::Array<AnatomyState, 7> window_capsule_states{{
     AnatomyState::normal,
     AnatomyState::hot,
     AnatomyState::pressed,
@@ -47,7 +49,7 @@ constexpr std::array<AnatomyState, 7> window_capsule_states{{
     AnatomyState::focus_visible,
 }};
 
-constexpr std::array<PartDeclaration, 8> window_capsule_parts = part_declarations(window_capsule_part_fields);
+constexpr stx::Array<PartDeclaration, 8> window_capsule_parts = part_declarations(window_capsule_part_fields);
 
 constexpr ControlAnatomy window_capsule_anatomy{
     .control_id = "window_capsule",
@@ -58,7 +60,7 @@ constexpr ControlAnatomy window_capsule_anatomy{
 };
 
 // The events WindowCapsule adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> window_capsule_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> window_capsule_interactions{{
     {.name = "requested", .payload = "WindowCapsuleRequest", .mutable_payload = false},
 }};
 
@@ -433,17 +435,20 @@ std::vector<SemanticNode> WindowCapsule::semantic_virtual_children() const {
     const ScaleFrame local_frame = window_frame();
     const bool enabled = effectively_enabled();
     const bool closing = look_.arm == WindowCapsuleArm::close;
-    const std::array<WindowCapsuleSection, 3> sections{WindowCapsuleSection::left, WindowCapsuleSection::help,
+    const stx::Array<WindowCapsuleSection, 3> sections{WindowCapsuleSection::left, WindowCapsuleSection::help,
                                                        WindowCapsuleSection::right};
     const std::array<std::string_view, 3> suffixes{left_suffix, help_suffix, right_suffix};
     const std::array<std::string_view, 3> names{"Maximize or minimize", "Help", "Move"};
-    for (std::size_t index = 0U; index < sections.size(); ++index) {
+    std::size_t next_sections_position = 0;
+    for (const WindowCapsuleSection& sections_item : sections.view()) {
+        const std::size_t index = next_sections_position;
+        ++next_sections_position;
         SemanticNode node{};
         node.stable_id = std::string(stable_id().value()) + std::string(suffixes[index]);
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
         node.role = SemanticRole::button;
         node.name = closing ? std::string("Close") : std::string(names[index]);
-        const Rect shown = section_bounds(sections[index]);
+        const Rect shown = section_bounds(sections_item);
         node.bounds = frame_to_outer(local_frame, shown);
         node.states = SemanticState::visible;
         if (enabled && interactive_) {

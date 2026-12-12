@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/container_control.hpp"
 #include "gui_forms/window.hpp"
 #include "../scrollable_anatomy.hpp"
@@ -121,7 +122,7 @@ const ControlAnatomy& ContainerControl::anatomy() const noexcept {
 namespace {
 
 // The events ContainerControl adds to those of ScrollableControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> container_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> container_control_interactions{{
     {.name = "auto_validate_changed", .payload = "AutoValidate", .mutable_payload = false},
 }};
 

@@ -92,10 +92,14 @@ RegistrationOutcome check_parameters(const PrimitiveDescriptor& descriptor) noex
                     }
                 }
             }
-            if (!choice_in_range(declaration, declaration.default_number)) return RegistrationOutcome::default_out_of_range;
+            if (!choice_in_range(declaration, declaration.default_number)) {
+                return RegistrationOutcome::default_out_of_range;
+            }
             continue;
         }
-        if (declaration.kind != PrimitiveParameterKind::number) continue;
+        if (declaration.kind != PrimitiveParameterKind::number) {
+            continue;
+        }
         const bool finite = std::isfinite(declaration.minimum) && std::isfinite(declaration.maximum);
         if (!finite || declaration.minimum > declaration.maximum) {
             return RegistrationOutcome::parameter_range_invalid;
@@ -125,10 +129,16 @@ RegistrationOutcome check_descriptor(const PrimitiveDescriptor& descriptor) noex
         }
     }
     for (const EngineInput input : descriptor.inputs_read) {
-        if (static_cast<std::size_t>(input) >= engine_input_count) return RegistrationOutcome::input_out_of_range;
+        if (static_cast<std::size_t>(input) >= engine_input_count) {
+            return RegistrationOutcome::input_out_of_range;
+        }
     }
-    if (current_engine_version < descriptor.introduced) return RegistrationOutcome::introduced_after_engine;
-    if (descriptor.prepared_values > maximum_prepared_values) return RegistrationOutcome::too_many_prepared_values;
+    if (current_engine_version < descriptor.introduced) {
+        return RegistrationOutcome::introduced_after_engine;
+    }
+    if (descriptor.prepared_values > maximum_prepared_values) {
+        return RegistrationOutcome::too_many_prepared_values;
+    }
     const RegistrationOutcome parameters = check_parameters(descriptor);
     return parameters;
 }

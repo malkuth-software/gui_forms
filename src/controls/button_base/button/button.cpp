@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "stxlib/math.hpp"
 #include "../../basic/basic_control_rendering.hpp"
@@ -24,7 +26,7 @@ namespace ic = detail::ic::button;
 
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> visual_style_enum_choices{{{"standard", 0}, {"flat", 1}, {"accent", 2}, {"command", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> visual_style_enum_choices{{{"standard", 0}, {"flat", 1}, {"accent", 2}, {"command", 3}}};
 constexpr PropertyEnumerationSpec visual_style_enum_spec{"button_visual_style", visual_style_enum_choices, false};
 constexpr PropertyEnumerationSource visual_style_enum = &property_enumeration<visual_style_enum_spec>;
 
@@ -67,7 +69,7 @@ void Button::on_activate() {
 
 namespace {
 
-constexpr std::array<PartField<Button::Parts>, 7> button_part_fields{{
+constexpr stx::Array<PartField<Button::Parts>, 7> button_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Button::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -84,7 +86,7 @@ constexpr std::array<PartField<Button::Parts>, 7> button_part_fields{{
      .member = &Button::Parts::focus},
 }};
 
-constexpr std::array<StateField<Button::States>, 11> button_state_fields{{
+constexpr stx::Array<StateField<Button::States>, 11> button_state_fields{{
     {.state = AnatomyState::normal, .member = &Button::States::normal},
     {.state = AnatomyState::hot, .member = &Button::States::hot},
     {.state = AnatomyState::pressed, .member = &Button::States::pressed},
@@ -98,15 +100,15 @@ constexpr std::array<StateField<Button::States>, 11> button_state_fields{{
     {.state = AnatomyState::closed, .member = &Button::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 7> button_parts =
+constexpr stx::Array<PartDeclaration, 7> button_parts =
     part_declarations(button_part_fields);
-constexpr std::array<AnatomyState, 11> button_states =
+constexpr stx::Array<AnatomyState, 11> button_states =
     state_declarations(button_state_fields);
 
 // "danger" names a button that marks a dangerous or irreversible action
 // (Button::danger) for a theme's selectors
 // (`button::part(face):state(danger)`).
-constexpr std::array<CustomStateDeclaration, 1> button_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> button_custom_states{{
     {.name = "danger"},
 }};
 constexpr CustomStateIndex danger_state{0U};
@@ -344,7 +346,7 @@ Insets Button::visual_outsets() const noexcept {
 namespace {
 
 // The events Button adds to those of ButtonBase, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> button_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> button_interactions{{
     {.name = "dialog_result_changed", .payload = "DialogResult", .mutable_payload = false},
     {.name = "selected_changed", .payload = "bool", .mutable_payload = false},
 }};
@@ -411,7 +413,7 @@ ButtonVisualStyle PropertyValueTraits<ButtonVisualStyle>::from_binding(const Bin
 }
 
 const std::array<PropertyEntry, Button::button_property_count>& Button::button_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"visual_style", &describe_property<button_visual_style_spec>,
          &read_cell_entry<Button, decltype(&Button::visual_style), &Button::visual_style>,
          &write_cell_entry<Button, decltype(&Button::visual_style), &Button::visual_style>,

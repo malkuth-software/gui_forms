@@ -46,10 +46,16 @@ void DataGridViewRowHeights::reset(std::size_t count, double default_height,
             index.forget(given.position, 1U);
             continue;
         }
-        if (run_length == 0U) run_first = given.position;
-        if (index.stage_height(given.height)) ++run_length;
+        if (run_length == 0U) {
+            run_first = given.position;
+        }
+        if (index.stage_height(given.height)) {
+            ++run_length;
+        }
     }
-    if (run_length != 0U) static_cast<void>(index.store_staged(run_first, run_length));
+    if (run_length != 0U) {
+        static_cast<void>(index.store_staged(run_first, run_length));
+    }
     index.clear_staged();
     // Rows back at the default leave no measured row: one run again.
     if (index.measured_count() == 0U) {

@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/toast_notification/toast_notification.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -186,7 +187,7 @@ namespace {
 
 // The events ToastNotification adds to those of Component, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 3> toast_notification_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> toast_notification_interactions{{
     {.name = "activated", .payload = "", .mutable_payload = false},
     {.name = "dismissed", .payload = "", .mutable_payload = false},
     {.name = "failed", .payload = "", .mutable_payload = false},

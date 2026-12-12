@@ -94,9 +94,13 @@ std::vector<AttachListing> matching(const std::vector<AttachListing>& listings, 
         return listings;
     }
     for (const AttachListing& listing : listings) {
-        if (std::to_string(listing.process) == wanted || listing.identity == wanted) found.push_back(listing);
+        if (std::to_string(listing.process) == wanted || listing.identity == wanted) {
+            found.push_back(listing);
+        }
     }
-    if (!found.empty()) return found;
+    if (!found.empty()) {
+        return found;
+    }
     for (const AttachListing& listing : listings) {
         if (listing.identity.find(wanted) != std::string::npos) {
             found.push_back(listing);

@@ -1,10 +1,11 @@
 #include "gui_forms/plots/scale/scale.hpp"
+#include "../../core/collections/array.hpp"
 
 #include "stxlib/math.hpp"
 
-#include <array>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <limits>
 
 namespace gui_forms::plots {
@@ -14,7 +15,7 @@ namespace {
 constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
 
 // The powers of ten a double holds exactly (10^22 is the largest).
-constexpr std::array<double, 23> exact_powers_of_ten{
+constexpr stx::Array<double, 23> exact_powers_of_ten{
     1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11,
     1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
 };
@@ -56,7 +57,9 @@ double engine_exp10(double exponent) noexcept {
     const double rounded = std::nearbyint(exponent);
     if (rounded == exponent && std::fabs(exponent) <= 22.0) {
         const std::size_t index = static_cast<std::size_t>(std::fabs(exponent));
-        const double power = exact_powers_of_ten[index];
+        stx::Array<double, 23>::const_iterator power_position = exact_powers_of_ten.begin();
+        std::advance(power_position, static_cast<std::ptrdiff_t>(index));
+        const double power = *power_position;
         const double result = exponent < 0.0 ? 1.0 / power : power;
         return result;
     }

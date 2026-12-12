@@ -167,9 +167,13 @@ PreparedTextStatus PreparedWindowSession::desire(const detail::PreparedWindowKey
     for (std::size_t index = 0U; index < (*fonts_).face_count; ++index) {
         const detail::PreparedFontFace& face = (*fonts_).faces[index];
         if (face.role && *face.role == key.text.font.role && face.weight == key.text.font.weight &&
-            face.italic == key.text.font.italic) primary = true;
+            face.italic == key.text.font.italic) {
+            primary = true;
+        }
     }
-    if (!primary) return PreparedTextStatus::incompatible_font;
+    if (!primary) {
+        return PreparedTextStatus::incompatible_font;
+    }
     const PreparedTextStatus status = detail::desire_prepared_window(*authority_, key);
     if (status == PreparedTextStatus::success) {
         snapshot_.desired = key;

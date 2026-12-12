@@ -3,6 +3,7 @@
 // The children and loading are in composite_children.cpp, the
 // expressions in composite_evaluator.cpp.
 
+#include "../../core/collections/vector.hpp"
 #include "gui_forms/composites/composite_control/composite_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -220,14 +221,19 @@ void CompositeControl::apply_look() {
     }
     const std::shared_ptr<detail::CompositeLook> look(definition_, compiled);
     set_composite_look(look);
-    std::vector<Control*> pending{};
-    for (const Control::Ptr& child : children()) pending.push_back(child.get());
+    stx::Vector<Control*> pending{};
+    for (const Control::Ptr& child : children()) {
+        pending.append_or_throw(child.get());
+    }
     while (!pending.empty()) {
-        Control* const current = pending.back();
-        pending.pop_back();
-        if (current == nullptr || (*current).has_composite_look()) continue;
+        Control* const current = pending.take_last();
+        if (current == nullptr || (*current).has_composite_look()) {
+            continue;
+        }
         (*current).set_composite_look(look);
-        for (const Control::Ptr& child : (*current).children()) pending.push_back(child.get());
+        for (const Control::Ptr& child : (*current).children()) {
+            pending.append_or_throw(child.get());
+        }
     }
 }
 
@@ -965,9 +971,13 @@ void CompositeControl::on_mouse_down(MouseEventArgs& arguments) {
                 drag_state_ = DragState{};
                 drag_state_.part = part;
                 const DragStartResult result = (*drag_).press(pointer_event_of(arguments), start);
-                if (result == DragStartResult::armed || result == DragStartResult::started) arguments.handled = true;
+                if (result == DragStartResult::armed || result == DragStartResult::started) {
+                    arguments.handled = true;
+                }
             }
-            if (pressing(declared, ControlPress::down)) activate_part((*part.value()));
+            if (pressing(declared, ControlPress::down)) {
+                activate_part((*part.value()));
+            }
             if (pressing(declared, ControlPress::repeat)) {
                 activate_part((*part.value()));
                 begin_repeat((*part.value()));

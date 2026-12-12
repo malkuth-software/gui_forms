@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/breadcrumb_trail.hpp"
 #include "gui_forms/controls/breadcrumb_trail_values.hpp"
@@ -358,11 +359,7 @@ private:
         // design coordinates. The copy of the child list keeps the iteration
         // valid while the root shrinks.
         Control& root = *document_.gallery_tree_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
         trail_ = document_.gallery_tree_trail;
         tree_ = document_.gallery_tree_folders;
         objects_ = document_.gallery_tree_objects;
@@ -546,16 +543,18 @@ private:
     }
 
     void project_objects() {
-        std::vector<std::size_t> children;
+        stx::Vector<std::size_t> children;
         for (std::size_t index = 0; index < project.size(); ++index) {
-            if (project[index].parent == folder_) children.push_back(index);
+            if (project[index].parent == folder_) {
+                children.append_or_throw(index);
+            }
         }
         if (!sort_.column.value.empty()) {
-            std::stable_sort(children.begin(), children.end(),
+            std::stable_sort(children.mutable_view().begin(), children.mutable_view().end(),
                              SortByColumn{sort_.column.value, sort_.direction});
         }
         std::vector<ObjectViewItem> items;
-        for (const std::size_t index : children) {
+        for (const std::size_t index : children.view()) {
             const ProjectNode& node = project[index];
             ObjectViewItem item;
             item.stable_id = std::string(node.id);

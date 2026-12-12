@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/feedback/semantic_feedback/semantic_feedback.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -157,7 +158,7 @@ const char* semantic_feedback_kind_name(SemanticFeedbackKind kind) noexcept {
 namespace {
 
 // The events SemanticFeedback adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> semantic_feedback_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> semantic_feedback_interactions{{
     {.name = "emitted", .payload = "SemanticFeedbackRecord", .mutable_payload = false},
 }};
 

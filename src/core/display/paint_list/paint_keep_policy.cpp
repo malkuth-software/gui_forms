@@ -115,9 +115,13 @@ std::uint64_t shadow_regeneration_units(const ShadowPayload& shadow, const std::
         const PaintCornerRadii& radii = shadow.radii;
         const bool rounded =
             radii.top_left > 0.0 || radii.top_right > 0.0 || radii.bottom_right > 0.0 || radii.bottom_left > 0.0;
-        if (rounded) per_pixel = saturating_sum(per_pixel, weights.shadow_corner);
+        if (rounded) {
+            per_pixel = saturating_sum(per_pixel, weights.shadow_corner);
+        }
     }
-    if (shadow.blur > 0.0) per_pixel = saturating_sum(per_pixel, weights.shadow_blur);
+    if (shadow.blur > 0.0) {
+        per_pixel = saturating_sum(per_pixel, weights.shadow_blur);
+    }
     const std::uint64_t units = saturating_product(device_pixels, per_pixel);
     return units;
 }

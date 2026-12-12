@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/help/helpbook_section/helpbook_section.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
@@ -155,7 +156,7 @@ constexpr std::uint32_t tag_keywords = 4U;
 constexpr std::uint32_t tag_terms = 5U;
 constexpr std::uint32_t tag_links = 6U;
 constexpr std::uint32_t sub_section_version = 1U;
-constexpr std::array<char, 4> section_magic{{'G', 'F', 'H', 'B'}};
+constexpr stx::Array<char, 4> section_magic{{'G', 'F', 'H', 'B'}};
 
 // Appends little-endian fields to one byte vector.
 struct SectionWriter final {
@@ -799,7 +800,9 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
 void write_helpbook_section(const HelpBookSection& section, std::vector<std::byte>& bytes) {
     bytes.clear();
     SectionWriter writer{&bytes};
-    for (const char character : section_magic) writer.u8(static_cast<std::uint8_t>(character));
+    for (const char character : section_magic.view()) {
+        writer.u8(static_cast<std::uint8_t>(character));
+    }
     writer.u16(section.format_major);
     writer.u16(section.format_minor);
 
@@ -854,7 +857,7 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
         return result;
     }
     SectionReader reader{bytes, 0U};
-    for (const char character : section_magic) {
+    for (const char character : section_magic.view()) {
         std::uint8_t byte = 0U;
         if (!reader.u8(byte) || byte != static_cast<std::uint8_t>(character)) {
             result.error = HelpBookReadError::not_a_section;

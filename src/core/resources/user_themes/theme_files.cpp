@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "theme_files.hpp"
 
 #include "../../../platform/library_files.hpp"
@@ -108,12 +109,11 @@ FileOutcome list_folder(std::string_view folder, bool recursive, std::size_t max
     }
     // One folder at a time (STXlib lists one level); the order does not
     // matter, since the entries are sorted at the end.
-    std::vector<PendingFolder> pending;
-    pending.push_back(PendingFolder{.path = static_cast<stxlib::OperationResult<stxlib::Path>&&>(root_path).take_value(),
+    stx::Vector<PendingFolder> pending;
+    pending.append_or_throw(PendingFolder{.path = static_cast<stxlib::OperationResult<stxlib::Path>&&>(root_path).take_value(),
                                     .relative = std::string{}});
     while (!pending.empty()) {
-        PendingFolder current = std::move(pending.back());
-        pending.pop_back();
+        PendingFolder current = pending.take_last();
         // More entries than are left is over the limit; STXlib refuses the
         // listing before holding them.
         const std::size_t room = maximum_entries - entries.size();
@@ -153,7 +153,7 @@ FileOutcome list_folder(std::string_view folder, bool recursive, std::size_t max
                 entry.bytes = static_cast<std::uint64_t>((*information.value()).size);
             }
             if (recursive && entry.kind == EntryKind::folder) {
-                pending.push_back(PendingFolder{
+                pending.append_or_throw(PendingFolder{
                     .path = static_cast<stxlib::OperationResult<stxlib::Path>&&>(entry_path).take_value(),
                     .relative = entry.path});
             }

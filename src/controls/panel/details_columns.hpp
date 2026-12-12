@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
@@ -80,9 +81,13 @@ inline bool folded_text_less(std::string_view left, std::string_view right) noex
     for (std::size_t index = 0; index < shared; ++index) {
         const unsigned char a = folded_byte(static_cast<unsigned char>(left[index]));
         const unsigned char b = folded_byte(static_cast<unsigned char>(right[index]));
-        if (a != b) return a < b;
+        if (a != b) {
+            return a < b;
+        }
     }
-    if (left.size() != right.size()) return left.size() < right.size();
+    if (left.size() != right.size()) {
+        return left.size() < right.size();
+    }
     return left < right;
 }
 
@@ -243,10 +248,12 @@ inline PartTextAlignment shown_alignment(PartTextAlignment alignment, bool mirro
 // Mirrors each present part of `record` (an anatomy record laid out in
 // reading order) about `frame`, before it is published.
 template <typename Record, std::size_t Count>
-void mirror_record(const std::array<PartField<Record>, Count>& fields, Record& record, Rect frame) noexcept {
-    for (std::size_t index = 0; index < Count; ++index) {
-        PartGeometry& part = record.*(fields[index].member);
-        if (part.present) part.bounds = horizontally_mirrored(part.bounds, frame);
+void mirror_record(const stx::Array<PartField<Record>, Count>& fields, Record& record, Rect frame) noexcept {
+    for (const PartField<Record>& field : fields.view()) {
+        PartGeometry& part = record.*(field.member);
+        if (part.present) {
+            part.bounds = horizontally_mirrored(part.bounds, frame);
+        }
     }
 }
 

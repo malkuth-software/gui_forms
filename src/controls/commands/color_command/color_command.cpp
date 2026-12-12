@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/commands/color_command/color_command.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -57,7 +58,7 @@ void ColorCommand::on_dispose() noexcept {
 namespace {
 
 // The events ColorCommand adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> color_command_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> color_command_interactions{{
     {.name = "value_changed", .payload = "stxlib::Optional<Color>", .mutable_payload = false},
 }};
 

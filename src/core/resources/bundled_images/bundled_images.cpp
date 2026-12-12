@@ -258,9 +258,13 @@ std::vector<ImageId> bundled_image_variants(ImageId image) {
             found = true;
             break;
         }
-        if (!found) break;
+        if (!found) {
+            break;
+        }
     }
-    if (variants.empty()) variants.push_back(image);
+    if (variants.empty()) {
+        variants.push_back(image);
+    }
     return variants;
 }
 

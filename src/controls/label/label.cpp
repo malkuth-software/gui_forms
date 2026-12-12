@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/label.hpp"
 #include "horizontal_alignment_property.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -54,11 +56,11 @@ struct PainterLabelWidth final {
         return extent.logical_size.width;
     }
 };
-constexpr std::array<PropertyEnumChoiceSpec, 3U> vertical_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> vertical_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
 constexpr PropertyEnumerationSpec vertical_alignment_enum_spec{"vertical_alignment", vertical_alignment_enum_choices, false};
 constexpr PropertyEnumerationSource vertical_alignment_enum = &property_enumeration<vertical_alignment_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 2U> text_wrapping_enum_choices{{{"no_wrap", 0}, {"word", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> text_wrapping_enum_choices{{{"no_wrap", 0}, {"word", 1}}};
 constexpr PropertyEnumerationSpec text_wrapping_enum_spec{"text_wrapping", text_wrapping_enum_choices, false};
 constexpr PropertyEnumerationSource text_wrapping_enum = &property_enumeration<text_wrapping_enum_spec>;
 
@@ -425,16 +427,16 @@ void Label::paint_label_text(Painter& painter, const std::string_view shown) con
 
 namespace {
 
-constexpr std::array<PartField<Label::Parts>, 2> label_part_fields{{
+constexpr stx::Array<PartField<Label::Parts>, 2> label_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Label::Parts::region},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &Label::Parts::label},
 }};
 
-constexpr std::array<PartDeclaration, 2> label_parts = part_declarations(label_part_fields);
+constexpr stx::Array<PartDeclaration, 2> label_parts = part_declarations(label_part_fields);
 
-constexpr std::array<AnatomyState, 5> label_states{
+constexpr stx::Array<AnatomyState, 5> label_states{
     AnatomyState::normal,
     AnatomyState::enabled,
     AnatomyState::disabled,
@@ -510,7 +512,7 @@ SemanticDescriptor Label::semantic_descriptor() const {
 namespace {
 
 // The events Label adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> label_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> label_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
 }};
 
@@ -626,7 +628,7 @@ TextWrapping PropertyValueTraits<TextWrapping>::from_binding(const BindingValue&
 }
 
 const std::array<PropertyEntry, Label::label_property_count>& Label::label_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> overrides{{
+    static constexpr stx::Array<PropertyEntry, 1U> overrides{{
         {"fore_color", &describe_property<label_fore_color_spec>,
          &read_member_entry<Label, decltype(&Label::fore_color_property_value), &Label::fore_color_property_value>,
          &write_member_entry<Label, decltype(&Label::write_fore_color_property), &Label::write_fore_color_property>,
@@ -635,7 +637,7 @@ const std::array<PropertyEntry, Label::label_property_count>& Label::label_prope
          &origin_member_entry<Label, decltype(&Label::fore_color_property_origin), &Label::fore_color_property_origin>,
          nullptr},
     }};
-    static constexpr std::array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 6U> own{{
         {"text", &describe_property<label_text_spec>,
          &read_cell_entry<Label, decltype(&Label::text), &Label::text>,
          &write_cell_entry<Label, decltype(&Label::text), &Label::text>,

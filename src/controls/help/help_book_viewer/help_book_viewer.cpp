@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/help_book_viewer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -104,7 +105,7 @@ constexpr double preferred_width = 760.0;
 constexpr double preferred_height = 540.0;
 
 // The events HelpBookViewer adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> help_book_viewer_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> help_book_viewer_interactions{{
     {.name = "navigated", .payload = "std::string", .mutable_payload = false},
     {.name = "external_link", .payload = "HelpLinkActivation", .mutable_payload = true},
     {.name = "popup_requested", .payload = "HelpLinkActivation", .mutable_payload = true},
@@ -494,9 +495,13 @@ std::string HelpBookViewer::home_page() const {
         return home_;
     }
     for (const HelpContentsNode& node : section.contents.nodes) {
-        if (section.find(node.stable_id).present()) return node.stable_id;
+        if (section.find(node.stable_id).present()) {
+            return node.stable_id;
+        }
     }
-    if (!section.records.empty()) return section.records.front().stable_id;
+    if (!section.records.empty()) {
+        return section.records.front().stable_id;
+    }
     return {};
 }
 
@@ -1204,13 +1209,13 @@ void HelpBookViewer::arrange(Rect final_bounds) {
     }
     const double unbounded = std::numeric_limits<double>::infinity();
     // The toolbar: the commands from the left, the way back at the right.
-    const std::array<Control::Ptr, 6> commands{hide_button_, back_button_, forward_button_,
+    const stx::Array<Control::Ptr, 6> commands{hide_button_, back_button_, forward_button_,
                                                home_button_, print_button_, locate_button_};
     const double button_top = (toolbar_height - toolbar_button_height) / 2.0;
     double left = viewer_margin;
     // Held: the viewer's own toolbar buttons, library-made; their measure
     // runs no application code.
-    for (const Control::Ptr& command : commands) {
+    for (const Control::Ptr& command : commands.view()) {
         const Size wanted = detail::call_out_held_to(&Control::measure, *command, Size{unbounded, toolbar_button_height});
         const double width = std::max(wanted.width, toolbar_button_minimum);
         set_child_layout(command, Rect{left, button_top, width, toolbar_button_height});

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/list_control.hpp"
 
 #include <array>
@@ -9,7 +10,7 @@ namespace gui_forms {
 namespace {
 
 // The events ListControl adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> list_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> list_control_interactions{{
     {.name = "selected_index_changed", .payload = "stxlib::Optional<std::size_t>", .mutable_payload = false},
 }};
 

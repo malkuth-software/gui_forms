@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/events/key_commands/key_commands.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -8,7 +9,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<std::string_view, key_command_count> key_command_names{{
+constexpr stx::Array<std::string_view, key_command_count> key_command_names{{
     "close_document",
     "next_tab",
     "previous_tab",
@@ -60,8 +61,10 @@ constexpr std::uint8_t modifier_bits = static_cast<std::uint8_t>(
 } // namespace
 
 std::string_view key_command_name(KeyCommand command) noexcept {
-    if (!command_valid(command)) return "unknown";
-    const std::string_view name = key_command_names[static_cast<std::size_t>(command)];
+    if (!command_valid(command)) {
+        return "unknown";
+    }
+    const std::string_view name = *(key_command_names.begin() + static_cast<std::ptrdiff_t>(command));
     return name;
 }
 

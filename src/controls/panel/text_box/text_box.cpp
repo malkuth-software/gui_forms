@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -632,9 +635,13 @@ void TextBox::rebuild_multiline_rows(const double width) {
                     line.offsets.push_back(next);
                     line.positions.push_back(x);
                     const char32_t scalar = (*editing_).store().scalar_at(position);
-                    if (scalar == U' ' || scalar == U'\t') last_space = line.offsets.size() - 1;
+                    if (scalar == U' ' || scalar == U'\t') {
+                        last_space = line.offsets.size() - 1;
+                    }
                 }
-                if (run_end != run_start) line.runs.push_back({run_start, run_end, run_x, run_font.font});
+                if (run_end != run_start) {
+                    line.runs.push_back({run_start, run_end, run_x, run_font.font});
+                }
             }
             if (wrapped && last_space > 0 && last_space + 1 < line.offsets.size()) {
                 cursor = line.offsets[last_space];
@@ -943,15 +950,20 @@ Rect TextBox::paint_multiline(Painter& painter) {
         // Each glyph is drawn once: in the selection's ink inside the band,
         // in the text's ink to either side.
         const double band_right = selection_bounds.x + selection_bounds.width;
-        const std::array<Rect, 3> spans{{
+        const stx::Array<Rect, 3> spans{{
             {text_left_, y, std::max(0.0, selection_bounds.x - text_left_), line_height_},
             selection_bounds,
             {band_right, y, std::max(0.0, text_left_ + width - band_right), line_height_},
         }};
-        for (std::size_t span = 0U; span < spans.size(); ++span) {
-            if (spans[span].width <= 0.0) continue;
+        std::size_t next_spans_position = 0;
+        for (const Rect& spans_item : spans.view()) {
+            const std::size_t span = next_spans_position;
+            ++next_spans_position;
+            if (spans_item.width <= 0.0) {
+                continue;
+            }
             painter.save();
-            painter.clip_rect(spans[span]);
+            painter.clip_rect(spans_item);
             for (const VisualRun& run : row.runs) {
                 const Point baseline{origin + run.x, y + line_ascent_};
                 PartPaint run_part = span == 1U ? selected_part : text_part;
@@ -1200,15 +1212,20 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
         const double band_width = std::max(0.0, selection_end_x - selection_x);
         const double band_right = selection_x + band_width;
         const double height = std::max(0.0, bounds.height - 4.0);
-        const std::array<Rect, 3> spans{{
+        const stx::Array<Rect, 3> spans{{
             {text_left_, 2.0, std::max(0.0, selection_x - text_left_), height},
             {selection_x, 2.0, band_width, height},
             {band_right, 2.0, std::max(0.0, text_left_ + viewport - band_right), height},
         }};
-        for (std::size_t span = 0U; span < spans.size(); ++span) {
-            if (spans[span].width <= 0.0) continue;
+        std::size_t next_spans_position = 0;
+        for (const Rect& spans_item : spans.view()) {
+            const std::size_t span = next_spans_position;
+            ++next_spans_position;
+            if (spans_item.width <= 0.0) {
+                continue;
+            }
             painter.save();
-            painter.clip_rect(spans[span]);
+            painter.clip_rect(spans_item);
             paint_text_part_at(painter, *this, span == 1U ? selected_part : text_part,
                                {origin_x, baseline}, 0.0);
             painter.restore();
@@ -1785,7 +1802,7 @@ void TextBox::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<TextBox::Parts>, 6> text_box_extra_part_fields{{
+constexpr stx::Array<PartField<TextBox::Parts>, 6> text_box_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TextBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -1800,7 +1817,7 @@ constexpr std::array<PartField<TextBox::Parts>, 6> text_box_extra_part_fields{{
      .member = &TextBox::Parts::selection},
 }};
 
-constexpr std::array<StateField<TextBox::States>, 10> text_box_state_fields{{
+constexpr stx::Array<StateField<TextBox::States>, 10> text_box_state_fields{{
     {.state = AnatomyState::normal, .member = &TextBox::States::normal},
     {.state = AnatomyState::pressed, .member = &TextBox::States::pressed},
     {.state = AnatomyState::captured, .member = &TextBox::States::captured},
@@ -1813,10 +1830,10 @@ constexpr std::array<StateField<TextBox::States>, 10> text_box_state_fields{{
     {.state = AnatomyState::pending, .member = &TextBox::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 6>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 6>
     text_box_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(text_box_extra_part_fields));
-constexpr std::array<AnatomyState, 10> text_box_states =
+constexpr stx::Array<AnatomyState, 10> text_box_states =
     state_declarations(text_box_state_fields);
 
 constexpr ControlAnatomy text_box_anatomy{
@@ -1969,7 +1986,7 @@ AnatomyStateSet TextBox::anatomy_states() const {
 namespace {
 
 // The events TextBox adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> text_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> text_box_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "selection_changed", .payload = "TextSelection", .mutable_payload = false},
     {.name = "committed", .payload = "std::string", .mutable_payload = false},
@@ -2037,7 +2054,7 @@ constexpr PropertySpec text_box_multiline_spec{
 } // namespace
 
 const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"text", &describe_property<text_box_text_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
          &write_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,

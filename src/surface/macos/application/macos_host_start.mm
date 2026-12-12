@@ -4,6 +4,7 @@
 
 #include "macos_host_start.hpp"
 #include "application_menu.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <pthread.h>
 
@@ -42,7 +43,7 @@ void connect_macos_host() noexcept {
         NSApplication* application = [NSApplication sharedApplication];
         [application setActivationPolicy:NSApplicationActivationPolicyRegular];
         if (!macos_connected_menu_current()) {
-            detail::install_application_menu();
+            gui_forms::detail::call_failing_fast("macos.install_application_menu", &detail::install_application_menu);
             connected_menu().store((__bridge const void*)[application mainMenu], std::memory_order_relaxed);
         }
         if (standby_slot().load(std::memory_order_relaxed) == nullptr) {

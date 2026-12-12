@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -31,7 +33,7 @@ namespace {
 
 // The ListSelectionMode enumeration, numbered as declared. Static storage;
 // any thread may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 2U> list_selection_mode_enum_choices{{{"one", 0}, {"multiple_extended", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> list_selection_mode_enum_choices{{{"one", 0}, {"multiple_extended", 1}}};
 constexpr PropertyEnumerationSpec list_selection_mode_enum_spec{"list_selection_mode", list_selection_mode_enum_choices, false};
 constexpr PropertyEnumerationSource list_selection_mode_enum = &property_enumeration<list_selection_mode_enum_spec>;
 
@@ -862,7 +864,7 @@ bool ListBox::on_semantic_child_action(std::string_view child_stable_id,
 
 namespace {
 
-constexpr std::array<PartField<ListBox::ItemParts>, 3> list_item_part_fields{{
+constexpr stx::Array<PartField<ListBox::ItemParts>, 3> list_item_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListBox::ItemParts::row},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -871,18 +873,18 @@ constexpr std::array<PartField<ListBox::ItemParts>, 3> list_item_part_fields{{
      .member = &ListBox::ItemParts::row_focus},
 }};
 
-constexpr std::array<StateField<ListBox::ItemStates>, 3> list_item_state_fields{{
+constexpr stx::Array<StateField<ListBox::ItemStates>, 3> list_item_state_fields{{
     {.state = AnatomyState::selected, .member = &ListBox::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &ListBox::ItemStates::hot},
     {.state = AnatomyState::current, .member = &ListBox::ItemStates::current},
 }};
 
-constexpr std::array<PartDeclaration, 3> list_item_parts_declared =
+constexpr stx::Array<PartDeclaration, 3> list_item_parts_declared =
     part_declarations(list_item_part_fields);
-constexpr std::array<AnatomyState, 3> list_item_states_declared =
+constexpr stx::Array<AnatomyState, 3> list_item_states_declared =
     state_declarations(list_item_state_fields);
 
-constexpr std::array<ItemSystemDeclaration, 1> list_box_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> list_box_item_systems{{
     {.name = "item", .parts = list_item_parts_declared, .states = list_item_states_declared,
      .custom_states = {}},
 }};
@@ -1059,7 +1061,7 @@ std::vector<ListBox::Item> ListBox::realized_items() const {
 namespace {
 
 // The events ListBox adds to those of ListControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> list_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> list_box_interactions{{
     {.name = "selection_changed", .payload = "ListSelectionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "std::size_t", .mutable_payload = false},
 }};
@@ -1121,7 +1123,7 @@ ListSelectionMode PropertyValueTraits<ListSelectionMode>::from_binding(const Bin
 }
 
 const std::array<PropertyEntry, ListBox::list_box_property_count>& ListBox::list_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"selection_mode", &describe_property<list_box_selection_mode_spec>,
          &read_cell_entry<ListBox, decltype(&ListBox::selection_mode), &ListBox::selection_mode>,
          &write_cell_entry<ListBox, decltype(&ListBox::selection_mode), &ListBox::selection_mode>,

@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "theme_manifest.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -14,7 +15,7 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
-constexpr std::array<std::string_view, 13> manifest_keys{
+constexpr stx::Array<std::string_view, 13> manifest_keys{
     "format", "name", "version", "engine", "author", "provenance", "sheet",
     "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
 };
@@ -146,9 +147,13 @@ bool ManifestReader::read_hash(const JsonValue& value, std::string_view path, Sh
     }
     for (const char character : value.text) {
         const bool lower_hex = digit(character) || (character >= 'a' && character <= 'f');
-        if (!lower_hex) return invalid(path);
+        if (!lower_hex) {
+            return invalid(path);
+        }
     }
-    if (!parse_sha256_hex(std::span<const char>(value.text), digest)) return invalid(path);
+    if (!parse_sha256_hex(std::span<const char>(value.text), digest)) {
+        return invalid(path);
+    }
     return true;
 }
 
@@ -157,15 +162,19 @@ bool ManifestReader::only_keys(const JsonValue& object, std::string_view path,
     for (const std::string& name : object.names) {
         bool known = false;
         for (const std::string_view key : keys) {
-            if (name == key) known = true;
+            if (name == key) {
+                known = true;
+            }
         }
-        if (!known) return invalid(std::string(path) + clipped_theme_detail(name));
+        if (!known) {
+            return invalid(std::string(path) + clipped_theme_detail(name));
+        }
     }
     return true;
 }
 
 bool ManifestReader::read_file(const JsonValue& object, std::string_view path, ThemePackageFile& file) {
-    constexpr std::array<std::string_view, 2> keys{"path", "sha256"};
+    constexpr stx::Array<std::string_view, 2> keys{"path", "sha256"};
     const std::string prefix = std::string(path) + ".";
     if (object.kind != JsonKind::object) {
         return invalid(path);
@@ -310,7 +319,7 @@ bool ManifestReader::read_imports(const JsonValue& value) {
 }
 
 bool ManifestReader::read_resources(const JsonValue& value) {
-    constexpr std::array<std::string_view, 3> keys{"name", "path", "sha256"};
+    constexpr stx::Array<std::string_view, 3> keys{"name", "path", "sha256"};
     if (value.kind != JsonKind::array || value.items.size() > maximum_manifest_resources) {
         return invalid("resources");
     }

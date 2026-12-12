@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/dial.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -35,7 +37,7 @@ constexpr double mark_share = 0.035;
 constexpr double knob_share = 0.56;
 constexpr double needle_inset_share = 0.1;
 
-constexpr std::array<PartField<Dial::Parts>, 7> dial_part_fields{{
+constexpr stx::Array<PartField<Dial::Parts>, 7> dial_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Dial::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::arc, .composed_from = {}, .states = {}},
@@ -52,9 +54,9 @@ constexpr std::array<PartField<Dial::Parts>, 7> dial_part_fields{{
      .member = &Dial::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 7> dial_parts = part_declarations(dial_part_fields);
+constexpr stx::Array<PartDeclaration, 7> dial_parts = part_declarations(dial_part_fields);
 
-constexpr std::array<AnatomyState, 9> dial_states{
+constexpr stx::Array<AnatomyState, 9> dial_states{
     AnatomyState::normal,  AnatomyState::pressed, AnatomyState::captured,
     AnatomyState::enabled, AnatomyState::disabled, AnatomyState::focused,
     AnatomyState::focus_visible, AnatomyState::selected, AnatomyState::hot,
@@ -501,7 +503,7 @@ constexpr PropertySpec dial_show_arc_spec{
 } // namespace
 
 const std::array<PropertyEntry, Dial::dial_property_count>& Dial::dial_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"tick_frequency", &describe_property<dial_tick_frequency_spec>,
          &read_cell_entry<Dial, decltype(&Dial::tick_frequency), &Dial::tick_frequency>,
          &write_cell_entry<Dial, decltype(&Dial::tick_frequency), &Dial::tick_frequency>,

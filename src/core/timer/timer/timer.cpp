@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/timer/timer/timer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -121,7 +122,7 @@ void Timer::on_dispose() noexcept {
 namespace {
 
 // The events Timer adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> timer_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> timer_interactions{{
     {.name = "tick", .payload = "", .mutable_payload = false},
 }};
 

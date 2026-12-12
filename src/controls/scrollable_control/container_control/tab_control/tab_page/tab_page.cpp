@@ -1,3 +1,4 @@
+#include "../../../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/tab_page.hpp"
 #include "../../../../panel/panel_anatomy.hpp"
 
@@ -125,7 +126,7 @@ constexpr PropertySpec tab_page_text_spec{
 } // namespace
 
 const std::array<PropertyEntry, TabPage::tab_page_property_count>& TabPage::tab_page_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"text", &describe_property<tab_page_text_spec>,
          &read_cell_entry<TabPage, decltype(&TabPage::text), &TabPage::text>,
          &write_cell_entry<TabPage, decltype(&TabPage::text), &TabPage::text>,

@@ -118,10 +118,16 @@ SourcePosition SourcePositionCursor::locate(ByteOffset offset) noexcept {
 std::string registered_name_from_kebab(std::string_view written) {
     std::string registered(written);
     for (char& character : registered) {
-        if (character == '_') return {};
-        if (character == '-') character = '_';
+        if (character == '_') {
+            return {};
+        }
+        if (character == '-') {
+            character = '_';
+        }
     }
-    if (!is_registered_name(registered)) return {};
+    if (!is_registered_name(registered)) {
+        return {};
+    }
     return registered;
 }
 

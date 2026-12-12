@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/range_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -217,14 +219,14 @@ bool RangeControl::set_value_from_input(double requested, RangeAction action) {
 
 namespace {
 
-constexpr std::array<PartField<RangeControl::Parts>, 2> range_control_part_fields{{
+constexpr stx::Array<PartField<RangeControl::Parts>, 2> range_control_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RangeControl::Parts::region},
     {.declaration = {.name = "focus", .role = PartRole::focus, .composed_from = {}, .states = {}},
      .member = &RangeControl::Parts::focus},
 }};
 
-constexpr std::array<StateField<RangeControl::States>, 5> range_control_state_fields{{
+constexpr stx::Array<StateField<RangeControl::States>, 5> range_control_state_fields{{
     {.state = AnatomyState::normal, .member = &RangeControl::States::normal},
     {.state = AnatomyState::enabled, .member = &RangeControl::States::enabled},
     {.state = AnatomyState::disabled, .member = &RangeControl::States::disabled},
@@ -232,9 +234,9 @@ constexpr std::array<StateField<RangeControl::States>, 5> range_control_state_fi
     {.state = AnatomyState::focus_visible, .member = &RangeControl::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 2> range_control_parts =
+constexpr stx::Array<PartDeclaration, 2> range_control_parts =
     part_declarations(range_control_part_fields);
-constexpr std::array<AnatomyState, 5> range_control_states =
+constexpr stx::Array<AnatomyState, 5> range_control_states =
     state_declarations(range_control_state_fields);
 
 constexpr ControlAnatomy range_control_anatomy{
@@ -275,7 +277,7 @@ RangeControl::States RangeControl::states() const {
 namespace {
 
 // The events RangeControl adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> range_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> range_control_interactions{{
     {.name = "range_changed", .payload = "double, double", .mutable_payload = false},
     {.name = "value_changed", .payload = "double", .mutable_payload = false},
     {.name = "scroll", .payload = "RangeScrollEvent", .mutable_payload = false},
@@ -334,7 +336,7 @@ constexpr PropertySpec range_control_maximum_spec{
 } // namespace
 
 const std::array<PropertyEntry, RangeControl::range_control_property_count>& RangeControl::range_control_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"value", &describe_property<range_control_value_spec>,
          &read_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,
          &write_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,

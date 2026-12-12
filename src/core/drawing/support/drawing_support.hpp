@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../collections/array.hpp"
 #include "gui_forms/drawing.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
@@ -218,8 +219,10 @@ private:
 }
 
 [[nodiscard]] inline std::string number(double value) {
-    if (value == 0.0) value = 0.0;
-    std::array<char, 64> buffer{};
+    if (value == 0.0) {
+        value = 0.0;
+    }
+    stx::Array<char, 64> buffer{};
     const std::to_chars_result result = std::to_chars(buffer.data(), buffer.data() + buffer.size(),
                                       value, std::chars_format::general,
                                       std::numeric_limits<double>::max_digits10);

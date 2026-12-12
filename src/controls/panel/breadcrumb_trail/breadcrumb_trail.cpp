@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/breadcrumb_trail.hpp"
 
 #include "../collection_control_utilities.hpp"
@@ -773,14 +774,14 @@ bool BreadcrumbTrail::on_semantic_child_action(
 
 namespace {
 
-constexpr std::array<PartField<BreadcrumbTrail::Parts>, 2> breadcrumb_trail_extra_part_fields{{
+constexpr stx::Array<PartField<BreadcrumbTrail::Parts>, 2> breadcrumb_trail_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &BreadcrumbTrail::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
      .member = &BreadcrumbTrail::Parts::edge},
 }};
 
-constexpr std::array<PartField<BreadcrumbTrail::ItemParts>, 4> breadcrumb_trail_item_part_fields{{
+constexpr stx::Array<PartField<BreadcrumbTrail::ItemParts>, 4> breadcrumb_trail_item_part_fields{{
     {.declaration = {.name = "segment", .role = PartRole::face, .composed_from = "button", .states = {}},
      .member = &BreadcrumbTrail::ItemParts::segment},
     {.declaration = {.name = "segment_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -791,22 +792,22 @@ constexpr std::array<PartField<BreadcrumbTrail::ItemParts>, 4> breadcrumb_trail_
      .member = &BreadcrumbTrail::ItemParts::segment_focus},
 }};
 
-constexpr std::array<StateField<BreadcrumbTrail::ItemStates>, 3> breadcrumb_trail_item_state_fields{{
+constexpr stx::Array<StateField<BreadcrumbTrail::ItemStates>, 3> breadcrumb_trail_item_state_fields{{
     {.state = AnatomyState::hot, .member = &BreadcrumbTrail::ItemStates::hot},
     {.state = AnatomyState::current, .member = &BreadcrumbTrail::ItemStates::current},
     {.state = AnatomyState::disabled, .member = &BreadcrumbTrail::ItemStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 4> breadcrumb_trail_item_parts =
+constexpr stx::Array<PartDeclaration, 4> breadcrumb_trail_item_parts =
     part_declarations(breadcrumb_trail_item_part_fields);
-constexpr std::array<AnatomyState, 3> breadcrumb_trail_item_states =
+constexpr stx::Array<AnatomyState, 3> breadcrumb_trail_item_states =
     state_declarations(breadcrumb_trail_item_state_fields);
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 2>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 2>
     breadcrumb_trail_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(breadcrumb_trail_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 1> breadcrumb_trail_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> breadcrumb_trail_item_systems{{
     {.name = "item", .parts = breadcrumb_trail_item_parts, .states = breadcrumb_trail_item_states,
      .custom_states = {}},
 }};
@@ -1021,7 +1022,7 @@ std::vector<BreadcrumbTrail::Item> BreadcrumbTrail::realized_items() const {
 namespace {
 
 // The events BreadcrumbTrail adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> breadcrumb_trail_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> breadcrumb_trail_interactions{{
     {.name = "segment_activated", .payload = "std::string", .mutable_payload = false},
     {.name = "overflow_activated", .payload = "", .mutable_payload = false},
     {.name = "edit_committed", .payload = "std::string", .mutable_payload = false},

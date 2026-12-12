@@ -319,10 +319,16 @@ bool MockupLoad::run(detail::FormMockupGeneration& generation) {
             continue;
         }
         const std::shared_ptr<BindingSource> source = record_source(generation, sources, records.name, {});
-        if (source) show_records(records, source, loaded);
+        if (source) {
+            show_records(records, source, loaded);
+        }
     }
-    for (const form_language::FixtureTree& tree : fixture_.trees) show_tree(tree, loaded);
-    if (refused_) return false;
+    for (const form_language::FixtureTree& tree : fixture_.trees) {
+        show_tree(tree, loaded);
+    }
+    if (refused_) {
+        return false;
+    }
     subscribe_handlers(generation, loaded);
     generation.root = loaded.root;
     if (loaded.window) {
@@ -842,12 +848,15 @@ ThemeCompileResult FormMockup::set_theme(ThemeBase base, const FormMockupText& s
     options.effects = &built_in_effect_registry();
     options.base = base;
     const std::string_view text = text_of(sheet.text);
-    std::vector<ThemePackage> packages{};
+    // A sheet supplies either one package or none. Keep it alive through
+    // compilation without allocating a container for a single element.
+    std::optional<ThemePackage> package{};
+    std::span<const ThemePackage> listed{};
     if (!text.empty()) {
         const std::string_view file = text_of(sheet.file);
-        packages.push_back(theme_sheet_package(text, mockup_theme_name(file)));
+        package.emplace(theme_sheet_package(text, mockup_theme_name(file)));
+        listed = std::span<const ThemePackage>(&*package, 1U);
     }
-    const std::span<const ThemePackage> listed(packages.data(), packages.size());
     ThemeCompileResult compiled = (*(*window).resources()).compile_theme_packages(listed, ThemeLibrary{}, options);
     if (compiled.succeeded()) {
         host.set_theme_override(compiled.theme());

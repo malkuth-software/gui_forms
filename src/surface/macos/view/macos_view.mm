@@ -34,10 +34,13 @@ void drain_posted_work_on_main(void* context) {
     }
 }
 
+template<gui_forms::detail::FrameTurn Turn>
 void collect_damage_on_main(void* context) {
     const std::unique_ptr<WeakViewWork> work(static_cast<WeakViewWork*>(context));
     GUIFormsView* const view = (*work).view;
-    if (view != nil) [view collectDamage];
+    if (view != nil) {
+        [view collectDamageForTurn:Turn];
+    }
 }
 
 // The wake, posted by the wake timer's handler (scheduled_wake_fired).
@@ -97,6 +100,7 @@ private:
     __weak GUIFormsView* view_;
 };
 
+template<gui_forms::detail::FrameTurn Turn>
 class CollectDamageWake final {
 public:
     explicit CollectDamageWake(GUIFormsView* view) noexcept
@@ -105,7 +109,7 @@ public:
     void operator()() const
     {
         WeakViewWork* const work = new WeakViewWork{view_};
-        post_main_work(work, &collect_damage_on_main);
+        post_main_work(work, &collect_damage_on_main<Turn>);
     }
 
 private:
@@ -122,7 +126,7 @@ void run_posted_work(GUIFormsView* view) {
     [view answerDrainPostedWork];
 }
 void run_collect_damage(GUIFormsView* view) {
-    [view collectDamage];
+    [view collectDamageForTurn:gui_forms::detail::FrameTurn::schedule];
 }
 void run_draw_retained(GUIFormsView* view, NSRect dirty) {
     [view drawRetainedRect:dirty];
@@ -380,16 +384,16 @@ void link_view_categories() noexcept {
                                       DISPATCH_TIME_FOREVER, 0);
         }
         (*_model).set_dispatch_wake_handler(DrainPostedWorkWake(self));
-        (*_model).set_paint_wake_handler(CollectDamageWake(self));
+        (*_model).set_paint_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::repaint>(self));
         // A frame request made outside this view's own wakes (a Timer
         // restarted from posted work or another window's callback, idle
         // frames armed while painting) re-arms the wake timer through a
         // damage collection, which polls and arms (armWakeTimer).
-        (*_model).set_schedule_wake_handler(CollectDamageWake(self));
+        (*_model).set_schedule_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::schedule>(self));
         // The raster keeps its pixels between draws, so a scroll's pixels
         // can be moved instead of repainted (drawRetainedRect:).
         (*_model).set_scroll_copies_supported(true);
-        (*_model).set_live_surface_idle_wake_handler(CollectDamageWake(self));
+        (*_model).set_live_surface_idle_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::repaint>(self));
         [self setWantsLayer:NO];
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         // Not registered in a high-integrity build (cmake/HighIntegrity.cmake):

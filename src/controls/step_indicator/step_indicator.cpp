@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/step_indicator.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -37,7 +39,7 @@ constexpr double caption_gap = 4.0;
 constexpr double natural_step_width = 120.0;
 constexpr double check_side = 12.0;
 
-constexpr std::array<PartField<StepIndicator::Parts>, 5> step_indicator_part_fields{{
+constexpr stx::Array<PartField<StepIndicator::Parts>, 5> step_indicator_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &StepIndicator::Parts::region},
     {.declaration = {.name = "chip", .role = PartRole::chip, .composed_from = {}, .states = {}},
@@ -50,9 +52,9 @@ constexpr std::array<PartField<StepIndicator::Parts>, 5> step_indicator_part_fie
      .member = &StepIndicator::Parts::caption},
 }};
 
-constexpr std::array<PartDeclaration, 5> step_indicator_parts = part_declarations(step_indicator_part_fields);
+constexpr stx::Array<PartDeclaration, 5> step_indicator_parts = part_declarations(step_indicator_part_fields);
 
-constexpr std::array<AnatomyState, 5> step_indicator_states{
+constexpr stx::Array<AnatomyState, 5> step_indicator_states{
     AnatomyState::normal, AnatomyState::selected, AnatomyState::checked, AnatomyState::enabled,
     AnatomyState::disabled,
 };
@@ -349,7 +351,7 @@ constexpr PropertySpec step_indicator_current_step_spec{
 } // namespace
 
 const std::array<PropertyEntry, StepIndicator::step_indicator_property_count>& StepIndicator::step_indicator_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"current_step", &describe_property<step_indicator_current_step_spec>,
          &read_cell_entry<StepIndicator, decltype(&StepIndicator::current_step), &StepIndicator::current_step>,
          &write_cell_entry<StepIndicator, decltype(&StepIndicator::current_step), &StepIndicator::current_step>,
@@ -384,7 +386,7 @@ void StepIndicator::written(const decltype(current_step)&) {
 namespace {
 
 // The events StepIndicator adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> step_indicator_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> step_indicator_interactions{{
     {.name = "step_clicked", .payload = "std::size_t", .mutable_payload = false},
     {.name = "current_step_changed", .payload = "std::uint32_t", .mutable_payload = false},
 }};

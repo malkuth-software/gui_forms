@@ -246,11 +246,19 @@ TextMaskResult TextMaskSession::submit(const EncodedFontLease& fonts, const Text
     std::size_t queued = 0;
     for (std::size_t index = 0; index < state.slots.size(); ++index) {
         const TextMaskSlot slot = state.slots[index].state;
-        if (slot == TextMaskSlot::empty && selected == state.slots.size()) selected = index;
-        if (slot == TextMaskSlot::queued) ++queued;
-        if (slot == TextMaskSlot::running || slot == TextMaskSlot::dispatched || slot == TextMaskSlot::retiring) assigned = true;
+        if (slot == TextMaskSlot::empty && selected == state.slots.size()) {
+            selected = index;
+        }
+        if (slot == TextMaskSlot::queued) {
+            ++queued;
+        }
+        if (slot == TextMaskSlot::running || slot == TextMaskSlot::dispatched || slot == TextMaskSlot::retiring) {
+            assigned = true;
+        }
     }
-    if (selected == state.slots.size() || (assigned && queued == 8)) return {TextMaskStatus::busy};
+    if (selected == state.slots.size() || (assigned && queued == 8)) {
+        return {TextMaskStatus::busy};
+    }
     detail::MaskSlot& slot = state.slots[selected];
     try {
         slot.charge.reserve(state.ledger, detail::MaskResource::slots, 1);

@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/popup_container_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
@@ -54,7 +56,7 @@ constexpr double text_inset = 6.0;
 constexpr double natural_width = 200.0;
 constexpr double natural_height = 26.0;
 
-constexpr std::array<PartField<PopupContainerBox::Parts>, 6> popup_container_part_fields{{
+constexpr stx::Array<PartField<PopupContainerBox::Parts>, 6> popup_container_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PopupContainerBox::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -69,9 +71,9 @@ constexpr std::array<PartField<PopupContainerBox::Parts>, 6> popup_container_par
      .member = &PopupContainerBox::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 6> popup_container_parts = part_declarations(popup_container_part_fields);
+constexpr stx::Array<PartDeclaration, 6> popup_container_parts = part_declarations(popup_container_part_fields);
 
-constexpr std::array<AnatomyState, 9> popup_container_states{
+constexpr stx::Array<AnatomyState, 9> popup_container_states{
     AnatomyState::normal,  AnatomyState::hot,     AnatomyState::enabled,
     AnatomyState::disabled, AnatomyState::focused, AnatomyState::focus_visible,
     AnatomyState::open,    AnatomyState::closed,  AnatomyState::pressed,
@@ -87,7 +89,7 @@ constexpr ControlAnatomy popup_container_anatomy{
 
 // The events PopupContainerBox adds to those of Control, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 3> popup_container_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> popup_container_interactions{{
     {.name = "popup_opened", .payload = "", .mutable_payload = false},
     {.name = "popup_closed", .payload = "PopupClosed", .mutable_payload = false},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
@@ -522,7 +524,7 @@ SubscriptionToken connect_popup_container_box_text_changed(Component& owner, Com
 } // namespace
 
 const std::array<PropertyEntry, PopupContainerBox::popup_container_box_property_count>& PopupContainerBox::popup_container_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"text", &describe_property<popup_container_box_text_spec>,
          &read_cell_entry<PopupContainerBox, decltype(&PopupContainerBox::text), &PopupContainerBox::text>,
          &write_cell_entry<PopupContainerBox, decltype(&PopupContainerBox::text), &PopupContainerBox::text>,

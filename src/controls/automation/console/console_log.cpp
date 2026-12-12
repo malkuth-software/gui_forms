@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -13,10 +14,6 @@
 namespace gui_forms::automation {
 
 namespace {
-
-// The lines dropped at once when the record is full, so the vector is not
-// shifted for every line.
-constexpr std::size_t drop_batch = 200U;
 
 constexpr std::string_view call_mark = "call ";
 constexpr std::string_view reply_mark = "‹ ";
@@ -110,15 +107,15 @@ std::string console_clip(std::string_view text, std::size_t limit) {
 
 void ConsoleLog::append(std::vector<ConsoleSpan> spans) {
     const stxlib::ScopedLock lock(mutex_);
-    if (lines_.size() >= maximum_lines) {
-        lines_.erase(lines_.begin(), lines_.begin() + static_cast<std::ptrdiff_t>(drop_batch));
+    if (serial_ == UINT64_MAX) {
+        throw std::overflow_error("console line serial exhausted");
     }
-    ++serial_;
     ConsoleLine line{};
-    line.serial = serial_;
+    line.serial = serial_ + 1U;
     line.session = session_;
     line.spans = std::move(spans);
-    lines_.push_back(std::move(line));
+    lines_.append_or_throw(std::move(line));
+    ++serial_;
 }
 
 void ConsoleLog::set_session(std::string label) {
@@ -189,8 +186,12 @@ void ConsoleLog::record_reply(const ToolReply& reply) {
     while (start <= text.size()) {
         const std::size_t end = std::min(text.find('\n', start), text.size());
         std::string_view line = text.substr(start, end - start);
-        if (quiet_timing(line)) line = std::string_view{};
-        if (line.size() > maximum_counter_bytes && line.front() == '{') line = line.substr(0U, maximum_counter_bytes);
+        if (quiet_timing(line)) {
+            line = std::string_view{};
+        }
+        if (line.size() > maximum_counter_bytes && line.front() == '{') {
+            line = line.substr(0U, maximum_counter_bytes);
+        }
         if (!line.empty()) {
             ++total;
             if (shown < maximum_reply_lines) {
@@ -242,8 +243,12 @@ std::uint64_t ConsoleLog::serial() const {
 
 void ConsoleLog::copy_since(std::uint64_t after, std::vector<ConsoleLine>& lines) const {
     const stxlib::ScopedLock lock(mutex_);
-    for (const ConsoleLine& line : lines_) {
-        if (line.serial > after) lines.push_back(line);
+    for (const History::Read& run : lines_.runs()) {
+        for (const ConsoleLine& line : run) {
+            if (line.serial > after) {
+                lines.push_back(line);
+            }
+        }
     }
 }
 
@@ -251,11 +256,17 @@ std::string ConsoleLog::transcript_text() const {
     const stxlib::ScopedLock lock(mutex_);
     std::string text{};
     std::string session{};
-    for (const ConsoleLine& line : lines_) {
-        if (line.session != session && !line.session.empty()) text += "== session " + line.session + "\n";
-        session = line.session;
-        for (const ConsoleSpan& span : line.spans) text += span.text;
-        text += '\n';
+    for (const History::Read& run : lines_.runs()) {
+        for (const ConsoleLine& line : run) {
+            if (line.session != session && !line.session.empty()) {
+                text += "== session " + line.session + "\n";
+            }
+            session = line.session;
+            for (const ConsoleSpan& span : line.spans) {
+                text += span.text;
+            }
+            text += '\n';
+        }
     }
     return text;
 }

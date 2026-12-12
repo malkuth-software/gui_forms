@@ -70,6 +70,8 @@
 #define _WIN32_WINNT 0x0A00
 #endif
 
+#include "../../../core/collections/array.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -451,13 +453,13 @@ private:
 std::vector<wchar_t> child_environment(std::uint64_t slot_bytes, HANDLE channel, HANDLE frames) {
     const std::uintptr_t channel_value = reinterpret_cast<std::uintptr_t>(channel);
     const std::uintptr_t frames_value = reinterpret_cast<std::uintptr_t>(frames);
-    const std::array<std::wstring, 4> ours{
+    const stx::Array<std::wstring, 4> ours{
         ascii_wide(hosted_environment_channel) + L"=" + std::to_wstring(channel_value),
         ascii_wide(hosted_environment_frames) + L"=" + std::to_wstring(frames_value),
         ascii_wide(hosted_environment_slot_bytes) + L"=" + std::to_wstring(slot_bytes),
         ascii_wide(hosted_environment_slot_count) + L"=" + std::to_wstring(hosted_slot_count),
     };
-    std::vector<std::wstring> entries{};
+    stx::Vector<std::wstring> entries{};
     {
         const EnvironmentStrings inherited;
         const wchar_t* entry = inherited.block();
@@ -465,17 +467,23 @@ std::vector<wchar_t> child_environment(std::uint64_t slot_bytes, HANDLE channel,
             std::wstring variable(entry);
             entry += variable.size() + 1U;
             bool replaced = false;
-            for (const std::wstring& setting : ours) {
+            for (const std::wstring& setting : ours.view()) {
                 const int order = compare_environment_names(environment_name(variable), environment_name(setting));
-                if (order == CSTR_EQUAL) replaced = true;
+                if (order == CSTR_EQUAL) {
+                    replaced = true;
+                }
             }
-            if (!replaced) entries.push_back(std::move(variable));
+            if (!replaced) {
+                entries.append_or_throw(std::move(variable));
+            }
         }
     }
-    for (const std::wstring& setting : ours) entries.push_back(setting);
-    std::stable_sort(entries.begin(), entries.end(), EnvironmentNameBefore{});
+    for (const std::wstring& setting : ours.view()) {
+        entries.append_or_throw(setting);
+    }
+    std::stable_sort(entries.mutable_view().begin(), entries.mutable_view().end(), EnvironmentNameBefore{});
     std::vector<wchar_t> block{};
-    for (const std::wstring& variable : entries) {
+    for (const std::wstring& variable : entries.view()) {
         block.insert(block.end(), variable.begin(), variable.end());
         block.push_back(L'\0');
     }
@@ -496,10 +504,13 @@ public:
     StandardHandles& operator=(const StandardHandles&) = delete;
 
     void prepare() {
-        const std::array<DWORD, 3> which{STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
+        const stx::Array<DWORD, 3> which{STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
         const HANDLE process = GetCurrentProcess();
-        for (std::size_t index = 0U; index < which.size(); ++index) {
-            const HANDLE own = GetStdHandle(which[index]);
+        std::size_t next_which_position = 0;
+        for (const DWORD& which_item : which.view()) {
+            const std::size_t index = next_which_position;
+            ++next_which_position;
+            const HANDLE own = GetStdHandle(which_item);
             const bool usable = own != nullptr && own != INVALID_HANDLE_VALUE && GetFileType(own) != FILE_TYPE_UNKNOWN;
             HANDLE copy = nullptr;
             if (usable && DuplicateHandle(process, own, process, &copy, 0U, TRUE, DUPLICATE_SAME_ACCESS) != FALSE) {

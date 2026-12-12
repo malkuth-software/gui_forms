@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -204,7 +205,7 @@ bool Command::execute_routed(SurfaceRoot& window, std::string_view source_id) {
 namespace {
 
 // The events Command adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> command_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> command_interactions{{
     {.name = "state_changed", .payload = "CommandState", .mutable_payload = false},
     {.name = "invoked", .payload = "CommandInvocation", .mutable_payload = false},
 }};

@@ -6,6 +6,7 @@
 // unchanged answers from its cache), asks a nested BlockPanel for the
 // margins its content shares with this one, and runs the solver.
 
+#include "../../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/block_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -835,7 +836,7 @@ constexpr PropertySpec block_panel_style_spec{
 // property_codemod begin BlockPanel (tools/property_families/block_panel.json; generated, do not edit)
 
 const std::array<PropertyEntry, BlockPanel::block_panel_property_count>& BlockPanel::block_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"style", &describe_property<block_panel_style_spec>,
          &read_member_entry<BlockPanel, decltype(&BlockPanel::style_property), &BlockPanel::style_property>,
          &write_member_entry<BlockPanel, decltype(&BlockPanel::set_style_property), &BlockPanel::set_style_property>,

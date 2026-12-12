@@ -1,5 +1,6 @@
 // A paint group's vector mask drawn to weights: see group_mask.hpp.
 
+#include "../../collections/array.hpp"
 #include "group_mask.hpp"
 
 #include "stxlib/math.hpp"
@@ -284,9 +285,13 @@ PixelBox MaskRaster::polygon_coverage(const std::span<const Point> points,
         const double row_bottom = row_top + 1.0;
         row_edges_.clear();
         for (const FillEdge& edge : edges_) {
-            if (edge.y1 > row_top && edge.y0 < row_bottom) row_edges_.push_back(edge);
+            if (edge.y1 > row_top && edge.y0 < row_bottom) {
+                row_edges_.push_back(edge);
+            }
         }
-        if (row_edges_.empty()) continue;
+        if (row_edges_.empty()) {
+            continue;
+        }
         std::fill(row.begin(), row.end(), 0.0F);
         for (std::size_t sub = 0U; sub < fill_sub_rows; ++sub) {
             const double sample_y = row_top + (static_cast<double>(sub) + 0.5) / static_cast<double>(fill_sub_rows);
@@ -426,7 +431,7 @@ void MaskRaster::weigh_region(const PaintGroupMask& mask) {
     for (std::size_t index = 0U; index < corners.size(); ++index) {
         corners[index] = transform_paint_point(to_device, mask.region[index]);
     }
-    const std::array<FlattenedContour, 1> contour{FlattenedContour{4U, true}};
+    const stx::Array<FlattenedContour, 1> contour{FlattenedContour{4U, true}};
     const PixelBox box = polygon_coverage(corners, contour, PolygonFillRule::nonzero);
     for (std::size_t y = 0U; y < height_; ++y) {
         const bool row_inside = y >= box.top && y < box.bottom;

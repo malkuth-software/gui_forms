@@ -39,7 +39,6 @@
 
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
     defined(GUI_FORMS_APPLICATION_LINUX)
-#define GUI_FORMS_APPLICATION_CORE_FONTS 1
 #include "../../host/offscreen_font_lookup.hpp"
 #include "../../render/skia/executor/sealed_pages.hpp"
 #endif
@@ -60,7 +59,7 @@ bool on_main_thread() noexcept {
     return result;
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_CORE_FONTS)
+#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || defined(GUI_FORMS_APPLICATION_LINUX)
 // The application's bundled font set as its host's run finds it (the
 // host's source, the same set the run then holds), for the core fonts'
 // start at Application::create (core_font_start.hpp).

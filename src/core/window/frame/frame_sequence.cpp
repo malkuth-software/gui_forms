@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "frame_sequence.hpp"
 
 // The frame sequence the presenting surfaces share (frame_sequence.hpp):
@@ -395,7 +396,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     // scale records transient chunks the plan does not hold, and the
     // reference path walks: both keep the walk below.
     const bool planned_capture = frame_.transient_recording_scale <= 0.0 && detail::retained_presenting();
-    const std::array<Rect, 1> whole_window{window_bounds};
+    const stx::Array<Rect, 1> whole_window{window_bounds};
     if (planned_capture) {
         // The batch's rectangles are this capture's, not the last frame's.
         frame_.painted_rectangles.assign(1U, window_bounds);
@@ -419,15 +420,17 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     // The overlay roots, gathered before any paints: a paint callback may
     // close one, which the liveness check below then skips. A planned
     // capture drew them from their kept order.
-    std::vector<Control::Ptr> overlay_roots;
+    stx::Vector<Control::Ptr> overlay_roots;
     if (options.include_overlays && !planned_capture) {
-        overlay_roots.reserve(Access::overlays(surface_).size());
+        overlay_roots.reserve_or_throw(Access::overlays(surface_).size());
         for (const std::shared_ptr<detail::OverlayAttachment>& overlay : Access::overlays(surface_)) {
-            overlay_roots.push_back((*overlay).overlay());
+            overlay_roots.append_or_throw((*overlay).overlay());
         }
     }
-    for (const Control::Ptr& overlay : overlay_roots) {
-        if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, surface_.segment())) continue;
+    for (const Control::Ptr& overlay : overlay_roots.view()) {
+        if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, surface_.segment())) {
+            continue;
+        }
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             Access::paint_recursive(surface_, overlay, Access::parent_frame_of(surface_, *overlay), window_bounds, plane, visited_nodes, painted_controls,
@@ -435,7 +438,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
         }
     }
     if (options.include_model_sign) {
-        const std::array<Rect, 1> whole{window_bounds};
+        const stx::Array<Rect, 1> whole{window_bounds};
         Access::emit_band(surface_, nullptr, whole);
     }
     // Rebuilt chunks consumed their paint dirt without reaching the screen.
@@ -585,7 +588,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_control(const Contro
     }
     // The AI-mode veil only when asked, as capture_window draws it.
     if (options.include_model_sign) {
-        const std::array<Rect, 1> veiled{area};
+        const stx::Array<Rect, 1> veiled{area};
         Access::emit_veil(surface_, nullptr, veiled);
     }
     // The overlays the subtree owns, over it (exhibit gap E3).
@@ -739,7 +742,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint(Painter& painter,
     prepare_frame_in_shadow_frame();
     // One rectangle: the request, or else the bounds of all damage.
     if (!requested_damage.empty()) {
-        const std::array<Rect, 1> request{requested_damage};
+        const stx::Array<Rect, 1> request{requested_damage};
         return paint_timed(painter, request, true);
     }
     DamageRegion aggregate;
@@ -748,7 +751,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint(Painter& painter,
             aggregate.add(rect);
         }
     }
-    const std::array<Rect, 1> bounds{aggregate.bounds()};
+    const stx::Array<Rect, 1> bounds{aggregate.bounds()};
     return paint_timed(painter, bounds, false);
 }
 
@@ -1009,9 +1012,11 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
                     Access::emit_backplane(surface_, direct, painted[index], backplane, starts_clear);
                 }
             }
-            std::vector<Control::Ptr> overlay_roots;
-            overlay_roots.reserve(Access::overlays(surface_).size());
-            for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : Access::overlays(surface_)) overlay_roots.push_back((*overlay).overlay());
+            stx::Vector<Control::Ptr> overlay_roots;
+            overlay_roots.reserve_or_throw(Access::overlays(surface_).size());
+            for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : Access::overlays(surface_)) {
+                overlay_roots.append_or_throw((*overlay).overlay());
+            }
             // Complete the application root across every paint plane before any
             // overlay root. An overlay is one composited retained surface; interleaving
             // its backplane with later application planes lets ordinary content
@@ -1052,7 +1057,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
             Access::emit_veil(surface_, direct, painted);
             // Window-owned overlay roots are composited after all application
             // content, in opening order and independently of consumer layout.
-            for (const Control::Ptr& overlay : overlay_roots) {
+            for (const Control::Ptr& overlay : overlay_roots.view()) {
                 if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, surface_.segment())) {
                     continue;
                 }
@@ -1159,9 +1164,13 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
             bool covered = true;
             for (std::size_t rectangle = 0; rectangle < pending.size(); ++rectangle) {
                 const Rect visible = Rect::intersection(pending[rectangle], window_bounds);
-                if (!visible.empty() && !covered_by(visible, painted)) covered = false;
+                if (!visible.empty() && !covered_by(visible, painted)) {
+                    covered = false;
+                }
             }
-            if (covered) Access::plane_damage(surface_)[index].clear();
+            if (covered) {
+                Access::plane_damage(surface_)[index].clear();
+            }
         }
     }
 

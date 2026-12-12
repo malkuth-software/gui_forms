@@ -622,9 +622,13 @@ gf_status unregister_tool_body(gf_utf8_view name) {
         Adapters& held = adapters();
         const stxlib::ScopedLock lock(held.lock);
         for (const std::unique_ptr<ToolAdapter>& candidate : held.tools) {
-            if ((*candidate).registered && (*candidate).name == text) adapter = candidate.get();
+            if ((*candidate).registered && (*candidate).name == text) {
+                adapter = candidate.get();
+            }
         }
-        if (adapter == nullptr) return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
+        if (adapter == nullptr) {
+            return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
+        }
         // Claimed: no other unregister finds it now.
         (*adapter).registered = false;
     }

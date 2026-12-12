@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -401,14 +402,14 @@ Rect rotated_text_bounds(const Point anchor, const RotatedTextBox& box) noexcept
         return empty;
     }
     const TextTurn turn = text_turn(box.degrees);
-    const std::array<double, 2> along{0.0, box.width};
-    const std::array<double, 2> across{-box.ascent, box.descent};
+    const stx::Array<double, 2> along{0.0, box.width};
+    const stx::Array<double, 2> across{-box.ascent, box.descent};
     double left = anchor.x;
     double top = anchor.y;
     double right = anchor.x;
     double bottom = anchor.y;
-    for (const double s : along) {
-        for (const double t : across) {
+    for (const double s : along.view()) {
+        for (const double t : across.view()) {
             const double x = anchor.x + s * turn.along_x + t * turn.across_x;
             const double y = anchor.y + s * turn.along_y + t * turn.across_y;
             left = std::min(left, x);

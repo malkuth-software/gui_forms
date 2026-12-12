@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
 
 #include "../../../json/json_text/json_text.hpp"
@@ -240,7 +241,7 @@ HostTextDirection language_text_direction(std::string_view tag) {
         return HostTextDirection::left_to_right;
     }
     const std::string script = language_tag_script(normalized);
-    static constexpr std::array<std::string_view, 7> right_to_left_scripts{"arab", "hebr", "thaa", "syrc",
+    static constexpr stx::Array<std::string_view, 7> right_to_left_scripts{"arab", "hebr", "thaa", "syrc",
                                                                             "nkoo", "adlm", "rohg"};
     if (!script.empty()) {
         const bool right = std::find(right_to_left_scripts.begin(), right_to_left_scripts.end(), script) !=
@@ -248,7 +249,7 @@ HostTextDirection language_text_direction(std::string_view tag) {
         return right ? HostTextDirection::right_to_left : HostTextDirection::left_to_right;
     }
     const std::string_view language = std::string_view(normalized).substr(0U, normalized.find('-'));
-    static constexpr std::array<std::string_view, 11> right_to_left_languages{
+    static constexpr stx::Array<std::string_view, 11> right_to_left_languages{
         "ar", "fa", "he", "ur", "ps", "sd", "ug", "yi", "dv", "ckb", "syr"};
     const bool right = std::find(right_to_left_languages.begin(), right_to_left_languages.end(), language) !=
                        right_to_left_languages.end();

@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -435,22 +436,26 @@ void paint_extended_image(Painter& painter, Rect bounds, const MaterialFillLayer
     const double origin_y = bounds.y + (bounds.height - tile_height) * fill.image_anchor.y + fill.image_offset.y;
     const double source_width = fill.image_pixel_size.width;
     const double source_height = fill.image_pixel_size.height;
-    const std::array<ExtendedBand, 3> columns{{
+    const stx::Array<ExtendedBand, 3> columns{{
         {bounds.x, origin_x, 0.0, 1.0},
         {origin_x, origin_x + tile_width, 0.0, source_width},
         {origin_x + tile_width, bounds.right(), source_width - 1.0, source_width},
     }};
-    const std::array<ExtendedBand, 3> rows{{
+    const stx::Array<ExtendedBand, 3> rows{{
         {bounds.y, origin_y, 0.0, 1.0},
         {origin_y, origin_y + tile_height, 0.0, source_height},
         {origin_y + tile_height, bounds.bottom(), source_height - 1.0, source_height},
     }};
     painter.save();
     painter.clip_rect(bounds);
-    for (const ExtendedBand& row : rows) {
-        if (!(row.end > row.start)) continue;
-        for (const ExtendedBand& column : columns) {
-            if (!(column.end > column.start)) continue;
+    for (const ExtendedBand& row : rows.view()) {
+        if (!(row.end > row.start)) {
+            continue;
+        }
+        for (const ExtendedBand& column : columns.view()) {
+            if (!(column.end > column.start)) {
+                continue;
+            }
             const Rect source{column.source_start, row.source_start, column.source_end - column.source_start,
                               row.source_end - row.source_start};
             const Rect destination{column.start, row.start, column.end - column.start, row.end - row.start};
@@ -718,9 +723,9 @@ void fill_accent_states(ControlRoleRecipes& result) {
         recipe(Color::rgba(178, 54, 54), Color::rgba(150, 40, 40), Color::rgba(120, 30, 30), white);
     // A selected (checked) accent button shows the pressed plate in its
     // active states, with the selection's blue edge.
-    const std::array<ControlSurfaceState, 3> pressed_when_selected{
+    const stx::Array<ControlSurfaceState, 3> pressed_when_selected{
         ControlSurfaceState::normal, ControlSurfaceState::hot, ControlSurfaceState::pressed};
-    for (const ControlSurfaceState state : pressed_when_selected) {
+    for (const ControlSurfaceState state : pressed_when_selected.view()) {
         ControlVisualRecipe& selected = result.selected[static_cast<std::size_t>(state)];
         selected = values[static_cast<std::size_t>(ControlSurfaceState::pressed)];
         selected.material.border.set(MaterialBorder{Color::rgba(57, 117, 178), 1.0});
@@ -1382,10 +1387,10 @@ namespace {
 
 // Whether every present single edge of `edges` has the same width.
 bool equal_edge_widths(const MaterialBorderEdges& edges) noexcept {
-    const std::array<const stxlib::Optional<MaterialBorder>*, 4> sides{&edges.top, &edges.right, &edges.bottom,
+    const stx::Array<const stxlib::Optional<MaterialBorder>*, 4> sides{&edges.top, &edges.right, &edges.bottom,
                                                                         &edges.left};
     std::optional<double> width{};
-    for (const stxlib::Optional<MaterialBorder>* side : sides) {
+    for (const stxlib::Optional<MaterialBorder>* side : sides.view()) {
         const MaterialBorder* const border = (*side).value();
         if (border == nullptr) {
             continue;
@@ -1434,9 +1439,13 @@ bool equal_edge_widths(const MaterialBorderEdges& edges) noexcept {
             return false;
         }
         taken = taken + clip_verb_points(verb);
-        if (taken > clip.points.size()) return false;
+        if (taken > clip.points.size()) {
+            return false;
+        }
     }
-    if (taken != clip.points.size()) return false;
+    if (taken != clip.points.size()) {
+        return false;
+    }
     for (const MaterialClipPoint& point : clip.points) {
         if (!valid_clip_coordinate(point.x_units, point.x_fraction)) {
             return false;
@@ -1449,9 +1458,11 @@ bool equal_edge_widths(const MaterialBorderEdges& edges) noexcept {
 }
 
 [[nodiscard]] bool valid_material_transform(const MaterialTransform& transform) noexcept {
-    const std::array<double, 4> entries{transform.xx, transform.yx, transform.xy, transform.yy};
-    for (const double entry : entries) {
-        if (!std::isfinite(entry) || std::abs(entry) > MaterialTransform::maximum_entry) return false;
+    const stx::Array<double, 4> entries{transform.xx, transform.yx, transform.xy, transform.yy};
+    for (const double entry : entries.view()) {
+        if (!std::isfinite(entry) || std::abs(entry) > MaterialTransform::maximum_entry) {
+            return false;
+        }
     }
     const double determinant = transform.xx * transform.yy - transform.xy * transform.yx;
     const bool invertible = std::abs(determinant) >= minimum_paint_transform_determinant;
@@ -1607,9 +1618,13 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
         }
     }
     for (const MaterialKeyline& keyline : material.keylines) {
-        if (!valid_material_keyline(keyline)) return false;
+        if (!valid_material_keyline(keyline)) {
+            return false;
+        }
     }
-    if (material.colour_filter && !valid_colour_matrix(*material.colour_filter)) return false;
+    if (material.colour_filter && !valid_colour_matrix(*material.colour_filter)) {
+        return false;
+    }
     const double reach = filter_reach(material);
     if (reach < 0.0 || reach > SurfaceMaterial::maximum_filter_reach) {
         return false;
@@ -1650,10 +1665,16 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
         if (static_cast<std::uint8_t>(layer.composite) > static_cast<std::uint8_t>(MaterialMaskComposite::exclude)) {
             return false;
         }
-        if (mask.kind == MaterialFillKind::image) image_masks = image_masks + 1U;
+        if (mask.kind == MaterialFillKind::image) {
+            image_masks = image_masks + 1U;
+        }
     }
-    if (image_masks > SurfaceMaterial::maximum_image_mask_layers) return false;
-    if (material.reflection.present() && !valid_material_reflection(*material.reflection.value())) return false;
+    if (image_masks > SurfaceMaterial::maximum_image_mask_layers) {
+        return false;
+    }
+    if (material.reflection.present() && !valid_material_reflection(*material.reflection.value())) {
+        return false;
+    }
     if (static_cast<std::uint8_t>(material.dither) > static_cast<std::uint8_t>(MaterialDither::blue_noise)) {
         return false;
     }
@@ -1808,9 +1829,9 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
     // ring clipped to its edge's half, so it follows the corners and meets
     // its neighbours (as the engine's bake draws them, split at the corner);
     // on a square box a straight line.
-    constexpr std::array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
+    constexpr stx::Array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
                                                     MaterialEdge::right};
-    for (const MaterialEdge edge : lit_first) {
+    for (const MaterialEdge edge : lit_first.view()) {
         for (const MaterialKeyline& keyline : material.keylines) {
             if (keyline.edge != edge) {
                 continue;
@@ -2284,9 +2305,13 @@ stxlib::Optional<ThemeRoleColours> Theme::application_role(std::string_view name
     const std::vector<ApplicationColourRole>& roles = definition_.rules.application_roles;
     const ApplicationColourRole* found = nullptr;
     for (const ApplicationColourRole& role : roles) {
-        if (role.name == name) found = &role;
+        if (role.name == name) {
+            found = &role;
+        }
     }
-    if (found == nullptr) return stxlib::Optional<ThemeRoleColours>::none();
+    if (found == nullptr) {
+        return stxlib::Optional<ThemeRoleColours>::none();
+    }
     ThemeRoleColours colours{};
     colours.fallback = (*found).fallback;
     colours.paired = (*found).paired;

@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 
 #include "live-surfaces_form.hpp"
 
@@ -300,8 +301,17 @@ void LiveSurfacesPage::publish_frame() {
         refresh_status("Frame dropped · no buffer is free until the window takes a frame", {});
         return;
     }
-    constexpr std::array<Color, 4> palette{accent, green, orange, violet};
-    const Color color = palette[static_cast<std::size_t>(frames_ % palette.size())];
+    constexpr stx::Array<Color, 4> palette{{accent, green, orange, violet}};
+    const std::size_t selected = static_cast<std::size_t>(frames_ % palette.size());
+    Color color = accent;
+    std::size_t palette_index = 0U;
+    for (const Color entry : palette.view()) {
+        if (palette_index == selected) {
+            color = entry;
+            break;
+        }
+        ++palette_index;
+    }
     Rect damage;
     if (needs_full_frame_) {
         for (std::uint32_t band = 0U; band < band_count; ++band) {

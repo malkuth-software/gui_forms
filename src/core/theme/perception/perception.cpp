@@ -347,9 +347,13 @@ Color with_contrast_against(Color colour, std::span<const Color> against, double
     for (std::int32_t step = 0; step < 220; ++step) {
         bool reached = true;
         for (const Color other : against) {
-            if (detail::contrast_ratio(result, other) < ratio) reached = false;
+            if (detail::contrast_ratio(result, other) < ratio) {
+                reached = false;
+            }
         }
-        if (reached) return result;
+        if (reached) {
+            return result;
+        }
         lightness = darken ? lightness - lightness_step : lightness + lightness_step;
         if (lightness < 0.0 || lightness > 1.0) {
             break;

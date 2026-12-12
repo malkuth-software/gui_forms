@@ -727,9 +727,13 @@ void generate_carbon_fibre(const ProceduralFill& fill, const PatternInputs& inpu
     std::uint32_t next_tow = 0U;
     for (std::uint32_t x = 0U; x < inputs.width; ++x) {
         const std::uint32_t tow = static_cast<std::uint32_t>(centre_position(x, inputs.width, tows) >> 16U);
-        for (; next_tow <= tow; ++next_tow) terms[layout.column_runs + next_tow] = static_cast<std::int32_t>(x);
+        for (; next_tow <= tow; ++next_tow) {
+            terms[layout.column_runs + next_tow] = static_cast<std::int32_t>(x);
+        }
     }
-    for (; next_tow <= tows; ++next_tow) terms[layout.column_runs + next_tow] = static_cast<std::int32_t>(inputs.width);
+    for (; next_tow <= tows; ++next_tow) {
+        terms[layout.column_runs + next_tow] = static_cast<std::int32_t>(inputs.width);
+    }
     for (std::uint32_t row = 0U; row < tows; ++row) {
         for (std::uint32_t column = 0U; column < tows; ++column) {
             const std::uint32_t hashed = mix(crossing_key ^ mix(column ^ mix(row + golden))) >> 16U;

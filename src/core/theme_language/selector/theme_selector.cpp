@@ -11,6 +11,7 @@
 // per rule the list expands into; the bytes the expanded selectors copy are
 // bounded by the byte budget.
 
+#include "../../collections/array.hpp"
 #include "theme_selector.hpp"
 
 #include "gui_forms/theme/types/theme_types.hpp"
@@ -41,7 +42,7 @@ struct PseudoClassState final {
     AnatomyState state{AnatomyState::normal};
 };
 
-constexpr std::array<PseudoClassState, 12> standard_pseudo_classes{{
+constexpr stx::Array<PseudoClassState, 12> standard_pseudo_classes{{
     {"hover", AnatomyState::hot},
     {"active", AnatomyState::pressed},
     {"focus", AnatomyState::focused},
@@ -58,7 +59,7 @@ constexpr std::array<PseudoClassState, 12> standard_pseudo_classes{{
 
 // CSS's pseudo-classes outside the language (B1): an error, where a name
 // CSS does not have is an unknown name (a warning).
-constexpr std::array<std::string_view, 25> refused_pseudo_classes{{
+constexpr stx::Array<std::string_view, 25> refused_pseudo_classes{{
     "has",          "nth-child",    "nth-last-child", "nth-of-type",
     "nth-last-of-type", "first-child", "last-child",  "only-child",   "first-of-type",  "last-of-type",
     "only-of-type", "empty",          "focus-within", "read-write",   "link",           "visited",
@@ -68,17 +69,19 @@ constexpr std::array<std::string_view, 25> refused_pseudo_classes{{
 
 // The language's functional pseudo-classes, an error written without
 // their arguments.
-constexpr std::array<std::string_view, 6> argument_pseudo_classes{{"is", "where", "not", "family", "state", "item"}};
+constexpr stx::Array<std::string_view, 6> argument_pseudo_classes{{"is", "where", "not", "family", "state", "item"}};
 
-constexpr std::array<std::string_view, 9> refused_pseudo_elements{{
+constexpr stx::Array<std::string_view, 9> refused_pseudo_elements{{
     "before", "after", "first-line", "first-letter", "marker", "placeholder", "selection", "backdrop",
     "file-selector-button",
 }};
 
 template <std::size_t Count>
-[[nodiscard]] bool names_one_of(std::string_view name, const std::array<std::string_view, Count>& names) noexcept {
-    for (const std::string_view candidate : names) {
-        if (equals_ascii_folded(name, candidate)) return true;
+[[nodiscard]] bool names_one_of(std::string_view name, const stx::Array<std::string_view, Count>& names) noexcept {
+    for (const std::string_view candidate : names.view()) {
+        if (equals_ascii_folded(name, candidate)) {
+            return true;
+        }
     }
     return false;
 }
@@ -509,8 +512,10 @@ bool SelectorPass::read_pseudo() {
         const std::string_view name = token_text(next);
         frame.compound_started = true;
         index_ = next + 1U;
-        for (const PseudoClassState& entry : standard_pseudo_classes) {
-            if (!equals_ascii_folded(name, entry.name)) continue;
+        for (const PseudoClassState& entry : standard_pseudo_classes.view()) {
+            if (!equals_ascii_folded(name, entry.name)) {
+                continue;
+            }
             Simple simple{};
             simple.kind = SimpleKind::state;
             simple.token = next;
@@ -1005,9 +1010,13 @@ std::optional<CustomStateIndex> SelectorPass::resolve_custom_state(const Simple&
     if (anatomy != nullptr) {
         const std::span<const CustomStateDeclaration> declared = custom_state_scope(*anatomy, part);
         const std::optional<CustomStateIndex> found = find_declared_custom_state(declared, registered);
-        if (found) return found;
+        if (found) {
+            return found;
+        }
     }
-    if (reported_state_token_ == simple.token) return std::nullopt;
+    if (reported_state_token_ == simple.token) {
+        return std::nullopt;
+    }
     reported_state_token_ = simple.token;
     // The element checked first: a detail is clipped to
     // maximum_detail_bytes, and a long state name must not hide it.
@@ -1084,9 +1093,13 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
         } else if (simple.kind == SimpleKind::style_class) {
             bool present = false;
             for (const std::string& name : selector.classes) {
-                if (name == simple.name) present = true;
+                if (name == simple.name) {
+                    present = true;
+                }
             }
-            if (!present) selector.classes.push_back(std::string(simple.name));
+            if (!present) {
+                selector.classes.push_back(std::string(simple.name));
+            }
         } else if (simple.kind == SimpleKind::family) {
             if (!selector.family.empty() && selector.family != simple.name) {
                 report(DiagnosticCode::selector_syntax, simple.token, "two families");
@@ -1102,15 +1115,23 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
         } else if (simple.kind == SimpleKind::item_class) {
             bool present = false;
             for (const std::string& name : selector.item_classes) {
-                if (name == simple.name) present = true;
+                if (name == simple.name) {
+                    present = true;
+                }
             }
-            if (!present) selector.item_classes.push_back(std::string(simple.name));
+            if (!present) {
+                selector.item_classes.push_back(std::string(simple.name));
+            }
         } else {
             bool present = false;
             for (const AnatomyState state : selector.states) {
-                if (state == simple.state) present = true;
+                if (state == simple.state) {
+                    present = true;
+                }
             }
-            if (!present) selector.states.push_back(simple.state);
+            if (!present) {
+                selector.states.push_back(simple.state);
+            }
         }
     }
     // The ancestor compounds, nearest first.

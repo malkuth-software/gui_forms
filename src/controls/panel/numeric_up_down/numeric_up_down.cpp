@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/numeric_up_down.hpp"
 
 #include "../up_down/spin_buttons.hpp"
@@ -30,7 +32,7 @@ namespace ic = detail::ic::numeric_up_down;
 namespace {
 
 // text_alignment's schema: HorizontalAlignment's values (Label's names).
-constexpr std::array<PropertyEnumChoiceSpec, 3U> numeric_text_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> numeric_text_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
 constexpr PropertyEnumerationSpec numeric_text_alignment_enum_spec{"horizontal_alignment", numeric_text_alignment_enum_choices, false};
 constexpr PropertyEnumerationSource numeric_text_alignment_enum = &property_enumeration<numeric_text_alignment_enum_spec>;
 
@@ -653,9 +655,9 @@ bool NumericUpDown::on_semantic_action(SemanticAction action,
 namespace {
 
 // The spin arrows are hot under the pointer and pressed while held.
-constexpr std::array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<NumericUpDown::Parts>, 7> numeric_up_down_extra_part_fields{{
+constexpr stx::Array<PartField<NumericUpDown::Parts>, 7> numeric_up_down_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &NumericUpDown::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -676,7 +678,7 @@ constexpr std::array<PartField<NumericUpDown::Parts>, 7> numeric_up_down_extra_p
      .member = &NumericUpDown::Parts::decrement_glyph},
 }};
 
-constexpr std::array<StateField<NumericUpDown::States>, 9> numeric_up_down_state_fields{{
+constexpr stx::Array<StateField<NumericUpDown::States>, 9> numeric_up_down_state_fields{{
     {.state = AnatomyState::normal, .member = &NumericUpDown::States::normal},
     {.state = AnatomyState::pressed, .member = &NumericUpDown::States::pressed},
     {.state = AnatomyState::captured, .member = &NumericUpDown::States::captured},
@@ -688,10 +690,10 @@ constexpr std::array<StateField<NumericUpDown::States>, 9> numeric_up_down_state
     {.state = AnatomyState::pending, .member = &NumericUpDown::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 7>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 7>
     numeric_up_down_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(numeric_up_down_extra_part_fields));
-constexpr std::array<AnatomyState, 9> numeric_up_down_states =
+constexpr stx::Array<AnatomyState, 9> numeric_up_down_states =
     state_declarations(numeric_up_down_state_fields);
 
 constexpr ControlAnatomy numeric_up_down_anatomy{
@@ -762,7 +764,7 @@ AnatomyStateSet NumericUpDown::anatomy_states() const {
 namespace {
 
 // The events NumericUpDown adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> numeric_up_down_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> numeric_up_down_interactions{{
     {.name = "value_changed", .payload = "double", .mutable_payload = false},
 }};
 
@@ -874,7 +876,7 @@ constexpr PropertySpec numeric_up_down_text_alignment_spec{
 } // namespace
 
 const std::array<PropertyEntry, NumericUpDown::numeric_up_down_property_count>& NumericUpDown::numeric_up_down_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 8U> own{{
+    static constexpr stx::Array<PropertyEntry, 8U> own{{
         {"value", &describe_property<numeric_up_down_value_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::value), &NumericUpDown::value>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::value), &NumericUpDown::value>,

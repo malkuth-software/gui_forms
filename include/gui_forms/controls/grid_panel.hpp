@@ -298,7 +298,9 @@ private:
     // their containing block (out_of_flow.hpp), registers the controls it
     // depends on with the window, and reports each child's resolution.
     void place_absolute_children(Size client);
-    [[nodiscard]] GridContainerInput container_input(const SolveRequest& request) const noexcept;
+    [[nodiscard]] GridContainerInput container_input(const SolveRequest& request) const;
+    bool theme_row_gap_{};
+    bool theme_column_gap_{};
     [[nodiscard]] const GridItemLayout& record_for(const Control& child) const noexcept;
     [[nodiscard]] const GridPlacement& placement_for(const Control& child) const noexcept;
     void forget_departed_children();

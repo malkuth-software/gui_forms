@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/text/markdown/rtf_conversion.hpp"
 
 #include <stx_rtf2md/markdown.hpp>
@@ -117,7 +118,7 @@ struct LossEntry final {
     const char* plural{};
 };
 
-constexpr std::array<LossEntry, markdown_loss_kind_count> loss_table{{
+constexpr stx::Array<LossEntry, markdown_loss_kind_count> loss_table{{
     {rtf2md::LossKind::destination_skipped, MarkdownLoss::destination_skipped,
      "header, footer, note or hidden part was skipped", "headers, footers, notes or hidden parts were skipped"},
     {rtf2md::LossKind::picture_skipped, MarkdownLoss::picture_skipped, "picture was skipped",
@@ -174,7 +175,9 @@ static_assert(markdown_loss_kind_count == rtf2md::loss_kind_count, "every stx_rt
 
 void read_losses(const rtf2md::LossReport& report, MarkdownLossReport& losses) noexcept {
     losses.clear();
-    for (const LossEntry& entry : loss_table) losses.add(entry.kind, report.entry(entry.source_kind).count);
+    for (const LossEntry& entry : loss_table.view()) {
+        losses.add(entry.kind, report.entry(entry.source_kind).count);
+    }
 }
 
 // The conversion's error for a library status (audit N114: never throws).
@@ -219,9 +222,13 @@ void read_losses(const rtf2md::LossReport& report, MarkdownLossReport& losses) n
 
 std::string describe_loss(MarkdownLoss kind, std::uint32_t count) {
     std::string sentence{};
-    if (count == 0U) return sentence;
-    for (const LossEntry& entry : loss_table) {
-        if (entry.kind != kind) continue;
+    if (count == 0U) {
+        return sentence;
+    }
+    for (const LossEntry& entry : loss_table.view()) {
+        if (entry.kind != kind) {
+            continue;
+        }
         sentence = std::to_string(count);
         sentence.push_back(' ');
         sentence.append(count == 1U ? entry.singular : entry.plural);

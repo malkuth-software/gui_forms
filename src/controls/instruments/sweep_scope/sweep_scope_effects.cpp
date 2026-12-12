@@ -3,6 +3,7 @@
 // recursion, allocation, globals, clocks or host maths; drawing through the
 // canvas alone.
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/sweep_scope_effects.hpp"
 
 // Built without the gui_forms plugin's effect pass (GUI_FORMS_EFFECT_VERIFY
@@ -64,10 +65,10 @@ void ScopeSweep::run(const EffectView<SweepScope>& parent, const EffectFrame& fr
 }
 
 void register_sweep_scope_effects(EffectRegistry& registry) {
-    constexpr std::array<EffectEntry, 1> entries{
+    constexpr stx::Array<EffectEntry, 1> entries{
         make_effect_entry<ScopeSweep>(),
     };
-    for (const EffectEntry& entry : entries) {
+    for (const EffectEntry& entry : entries.view()) {
         static_cast<void>(registry.add(entry));
     }
 }

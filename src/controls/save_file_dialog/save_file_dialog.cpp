@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/save_file_dialog/save_file_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -194,7 +195,7 @@ DialogResult SaveFileDialog::show_dialog(Window& owner) {
 namespace {
 
 // The events SaveFileDialog adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> save_file_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> save_file_dialog_interactions{{
     {.name = "file_ok", .payload = "FileDialogOk", .mutable_payload = true},
 }};
 

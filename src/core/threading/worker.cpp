@@ -117,9 +117,13 @@ stxlib::View<stxlib::PoolTask> lay_batch(std::vector<stxlib::PoolTask>& table, c
         throw std::length_error("atomic pool batch exceeds uint32_t");
     }
     for (const AtomicTask& task : tasks) {
-        if (task.entry == nullptr) throw std::invalid_argument("atomic pool entry is null");
+        if (task.entry == nullptr) {
+            throw std::invalid_argument("atomic pool entry is null");
+        }
     }
-    if (running || on_worker) throw std::logic_error("an atomic pool task cannot reenter its pool");
+    if (running || on_worker) {
+        throw std::logic_error("an atomic pool task cannot reenter its pool");
+    }
     table.resize(tasks.size());
     // Through a local span: a PoolTask store holds pointers, which may alias
     // the vector's own data pointer, so table[index] would reload it for
@@ -194,8 +198,10 @@ struct SharedPool final {
         made = ::new (static_cast<void*>(bytes)) stxlib::AtomicPool(static_cast<stxlib::AtomicPool&&>(created));
     }
     void close() noexcept {
-        if (made == nullptr) return;
-        made->~AtomicPool();
+        if (made == nullptr) {
+            return;
+        }
+        (*made).~AtomicPool();
         made = nullptr;
     }
 };

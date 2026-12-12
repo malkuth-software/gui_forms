@@ -1,3 +1,4 @@
+#include "../../../../core/collections/vector.hpp"
 #include "gui_forms/controls/text_decorations.hpp"
 
 #include <algorithm>
@@ -249,7 +250,7 @@ TextDecorationChange TextDecorations::replace_range(TextDecorationLayer layer, U
 
     // The range as it looks now: each decoration reaching into it, cut to it.
     const std::span<const TextDecoration> previous = items(layer);
-    std::vector<TextDecoration> inside{};
+    stx::Vector<TextDecoration> inside{};
     bool previous_font = false;
     for (const TextDecoration& item : previous) {
         const bool overlaps = item.range.start < range.end && item.range.end > range.start;
@@ -259,13 +260,17 @@ TextDecorationChange TextDecorations::replace_range(TextDecorationLayer layer, U
         TextDecoration piece = item;
         piece.range.start = std::max(item.range.start, range.start);
         piece.range.end = std::min(item.range.end, range.end);
-        if (item.style.changes_font()) previous_font = true;
-        inside.push_back(piece);
+        if (item.style.changes_font()) {
+            previous_font = true;
+        }
+        inside.append_or_throw(piece);
     }
-    std::stable_sort(inside.begin(), inside.end(), DecorationStartsBefore{});
+    std::stable_sort(inside.mutable_view().begin(), inside.mutable_view().end(), DecorationStartsBefore{});
     TextDecorationChange change{};
-    const bool same = inside.size() == incoming.size() && std::equal(inside.begin(), inside.end(), incoming.begin());
-    if (same) return change;
+    const bool same = inside.size() == incoming.size() && std::equal(inside.mutable_view().begin(), inside.mutable_view().end(), incoming.begin());
+    if (same) {
+        return change;
+    }
 
     // Decorations away from the range stay; those crossing it keep their
     // outer parts.

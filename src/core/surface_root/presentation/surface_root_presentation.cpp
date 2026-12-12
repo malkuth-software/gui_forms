@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/live_surface.hpp"
@@ -990,13 +991,15 @@ void SurfaceRoot::check_presenting_validity() {
         detail::fail_fast("surface_root.published_checking",
                           "published checking: a touch is still pending at the handover to presenting");
     }
-    std::vector<Control*> subtrees{};
-    subtrees.push_back(root_.get());
+    stx::Vector<Control*> subtrees{};
+    subtrees.append_or_throw(root_.get());
     for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = (*overlay).overlay();
-        if (overlay_root) subtrees.push_back(overlay_root.get());
+        if (overlay_root) {
+            subtrees.append_or_throw(overlay_root.get());
+        }
     }
-    for (Control* const subtree : subtrees) {
+    for (Control* const subtree : subtrees.view()) {
         if (subtree == nullptr || !(*subtree).is_alive() ||
             !detail::ControlTreeAccess::indexed_by(*subtree, segment_)) {
             continue;

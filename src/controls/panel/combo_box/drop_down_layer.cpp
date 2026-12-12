@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "drop_down_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -158,9 +159,9 @@ void DropDownList::paint_row_adornment(Painter& painter, std::size_t index, Rect
 namespace {
 
 // The matched text takes the hot state of its own.
-constexpr std::array<AnatomyState, 1> match_part_states{{AnatomyState::hot}};
+constexpr stx::Array<AnatomyState, 1> match_part_states{{AnatomyState::hot}};
 
-constexpr std::array<PartField<DropDownList::ItemParts>, 4> drop_down_item_part_fields{{
+constexpr stx::Array<PartField<DropDownList::ItemParts>, 4> drop_down_item_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DropDownList::ItemParts::row},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -172,14 +173,14 @@ constexpr std::array<PartField<DropDownList::ItemParts>, 4> drop_down_item_part_
      .member = &DropDownList::ItemParts::match},
 }};
 
-constexpr std::array<AnatomyState, 3> drop_down_item_states{{
+constexpr stx::Array<AnatomyState, 3> drop_down_item_states{{
     AnatomyState::selected, AnatomyState::hot, AnatomyState::current,
 }};
 
-constexpr std::array<PartDeclaration, 4> drop_down_item_parts_declared =
+constexpr stx::Array<PartDeclaration, 4> drop_down_item_parts_declared =
     part_declarations(drop_down_item_part_fields);
 
-constexpr std::array<ItemSystemDeclaration, 1> drop_down_list_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> drop_down_list_item_systems{{
     {.name = "item", .parts = drop_down_item_parts_declared, .states = drop_down_item_states,
      .custom_states = {}},
 }};

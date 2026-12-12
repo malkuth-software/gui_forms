@@ -424,7 +424,7 @@ struct GUI_FORMS_API ControlAnatomy final {
     // view adds its column headers as a second.
     std::span<const ItemSystemDeclaration> item_systems;
     // The typed custom properties the type registers, at most
-    // maximum_style_properties; empty for every stock control.
+    // maximum_style_properties. The flex and grid panels register gaps.
     std::span<const StylePropertyDeclaration> style_properties{};
 };
 
@@ -577,6 +577,50 @@ struct StateField final {
     bool Record::*member{};
 };
 
+// Both public and private field tables traverse the same records. A field
+// carries the member and its declaration together for the entire walk.
+namespace detail {
+
+template <typename Record, typename Fields>
+void write_declared_parts_from_fields(std::span<const PartDeclaration> declared,
+                          const Fields& fields,
+                          const Record& record, std::span<PartGeometry> geometry) noexcept {
+    for (const PartField<Record>& field : fields) {
+        const stxlib::Optional<PartIndex> part =
+            find_declared_part(declared, field.declaration.name);
+        if (part.absent() || (*part.value()).value >= geometry.size()) {
+            continue;
+        }
+        const PartGeometry& published = record.*(field.member);
+        geometry[(*part.value()).value] = published;
+    }
+}
+
+template <typename Record, typename Fields>
+void read_declared_parts_from_fields(std::span<const PartDeclaration> declared,
+                         const Fields& fields,
+                         std::span<const PartGeometry> geometry, Record& record) noexcept {
+    for (const PartField<Record>& field : fields) {
+        const stxlib::Optional<PartIndex> part =
+            find_declared_part(declared, field.declaration.name);
+        PartGeometry value;
+        if (part.present() && (*part.value()).value < geometry.size()) {
+            value = geometry[(*part.value()).value];
+        }
+        record.*(field.member) = value;
+    }
+}
+
+template <typename Record, typename Fields>
+void read_states_from_fields(const Fields& fields,
+                 const AnatomyStateSet& active, Record& record) noexcept {
+    for (const StateField<Record>& field : fields) {
+        record.*(field.member) = active.contains(field.state);
+    }
+}
+
+} // namespace detail
+
 template <typename Record, std::size_t Count>
 [[nodiscard]] constexpr std::array<PartDeclaration, Count> part_declarations(
     const std::array<PartField<Record>, Count>& fields) {
@@ -619,15 +663,7 @@ template <typename Record, std::size_t Count>
 void write_declared_parts(std::span<const PartDeclaration> declared,
                           const std::array<PartField<Record>, Count>& fields,
                           const Record& record, std::span<PartGeometry> geometry) noexcept {
-    for (std::size_t index = 0; index < Count; ++index) {
-        const stxlib::Optional<PartIndex> part =
-            find_declared_part(declared, fields[index].declaration.name);
-        if (part.absent() || (*part.value()).value >= geometry.size()) {
-            continue;
-        }
-        const PartGeometry& published = record.*(fields[index].member);
-        geometry[(*part.value()).value] = published;
-    }
+    detail::write_declared_parts_from_fields(declared, fields, record, geometry);
 }
 
 // Reads the published geometry back into `record`; a member whose part the
@@ -636,15 +672,7 @@ template <typename Record, std::size_t Count>
 void read_declared_parts(std::span<const PartDeclaration> declared,
                          const std::array<PartField<Record>, Count>& fields,
                          std::span<const PartGeometry> geometry, Record& record) noexcept {
-    for (std::size_t index = 0; index < Count; ++index) {
-        const stxlib::Optional<PartIndex> part =
-            find_declared_part(declared, fields[index].declaration.name);
-        PartGeometry value;
-        if (part.present() && (*part.value()).value < geometry.size()) {
-            value = geometry[(*part.value()).value];
-        }
-        record.*(fields[index].member) = value;
-    }
+    detail::read_declared_parts_from_fields(declared, fields, geometry, record);
 }
 
 template <typename Record, std::size_t Count>
@@ -680,9 +708,7 @@ void read_item_parts(const ItemSystemDeclaration& system,
 template <typename Record, std::size_t Count>
 void read_states(const std::array<StateField<Record>, Count>& fields,
                  const AnatomyStateSet& active, Record& record) noexcept {
-    for (std::size_t index = 0; index < Count; ++index) {
-        record.*(fields[index].member) = active.contains(fields[index].state);
-    }
+    detail::read_states_from_fields(fields, active, record);
 }
 
 // Reasons a declared anatomy is malformed.

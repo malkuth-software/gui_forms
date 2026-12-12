@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/drawing/drawing_replay/drawing_replay.hpp"
 #include "drawing_paint_path.hpp"
 
@@ -132,7 +133,7 @@ enum class ReplayClass : std::uint8_t { state, drawable, unsupported };
 // A brush's gradient stops, when its colours and positions make valid
 // stops (valid_gradient_stops); otherwise none, and the count is 0.
 struct BrushStops final {
-    std::array<GradientStop, maximum_gradient_stops> stops{};
+    stx::Array<GradientStop, maximum_gradient_stops> stops{};
     std::size_t count{};
 
     [[nodiscard]] std::span<const GradientStop> view() const& noexcept {
@@ -144,9 +145,16 @@ struct BrushStops final {
 void fill_brush_stops(const gui_drawing::BrushSnapshot& brush, BrushStops& written) noexcept {
     written.count = 0U;
     const std::size_t count = brush.colors.size();
-    if (count < 2U || count != brush.positions.size() || count > maximum_gradient_stops) return;
-    for (std::size_t index = 0U; index < count; ++index) {
-        written.stops[index] = GradientStop{brush.positions[index], color_of(brush.colors[index])};
+    if (count < 2U || count != brush.positions.size() || count > maximum_gradient_stops) {
+        return;
+    }
+    stx::View<GradientStop> output = written.stops.mutable_view();
+    stx::View<GradientStop>::Iterator next = output.begin();
+    std::size_t position = 0;
+    for (const gui_drawing::Color& colour : brush.colors) {
+        *next = GradientStop{brush.positions[position], color_of(colour)};
+        ++next;
+        ++position;
     }
     written.count = count;
     if (!valid_gradient_stops(written.view())) {

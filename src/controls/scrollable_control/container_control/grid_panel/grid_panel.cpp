@@ -8,6 +8,7 @@
 // from its cache, and an item stretched over fixed columns is asked only
 // its height.
 
+#include "../../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/grid_panel.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -15,6 +16,8 @@
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
+#include "../../../../core/layout/style_reader/panel_gaps.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 #include "../out_of_flow.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
@@ -527,6 +530,7 @@ constexpr ControlAnatomy grid_panel_anatomy{
     .states = scrollable_detail::states,
     .custom_states = {},
     .item_systems = {},
+    .style_properties = panel_gap_properties,
 };
 
 } // namespace
@@ -550,6 +554,8 @@ BindingValue GridPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
+    style.theme_row_gap = theme_row_gap_;
+    style.theme_column_gap = theme_column_gap_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -573,6 +579,8 @@ void GridPanel::set_style_property(const BindingValue& value) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
+    kept.theme_row_gap = read.theme_row_gap;
+    kept.theme_column_gap = read.theme_column_gap;
     layout_style_property::require_admitted(
         read, kept, name, "define spans with span blocks and place children with their area and cell properties");
     const GridContainerStyle& grid = read.grid;
@@ -598,8 +606,17 @@ void GridPanel::set_style_property(const BindingValue& value) {
     align_content = read.alignment.align_content;
     justify_items = read.alignment.justify_items;
     align_items = read.alignment.align_items;
-    row_gap = read.row_gap;
-    column_gap = read.column_gap;
+    if (!theme_row_gap_ || !read.theme_row_gap) {
+        row_gap = read.row_gap;
+    }
+    if (!theme_column_gap_ || !read.theme_column_gap) {
+        column_gap = read.column_gap;
+    }
+    if (theme_row_gap_ != read.theme_row_gap || theme_column_gap_ != read.theme_column_gap) {
+        theme_row_gap_ = read.theme_row_gap;
+        theme_column_gap_ = read.theme_column_gap;
+        invalidate(invalidation::bounds);
+    }
 }
 
 const std::array<ChildPropertyEntry, GridPanel::grid_child_property_count>&
@@ -655,9 +672,13 @@ GridSpanOutcome GridPanel::check_spans(std::span<const GridSpan> candidate) cons
         }
         bool named = false;
         for (const GridSpan& span : candidate) {
-            if (span.name == placed.area) named = true;
+            if (span.name == placed.area) {
+                named = true;
+            }
         }
-        if (!named) return GridSpanOutcome::in_use;
+        if (!named) {
+            return GridSpanOutcome::in_use;
+        }
     }
     return GridSpanOutcome::applied;
 }
@@ -1110,14 +1131,16 @@ void GridPanel::gather_children() {
     }
 }
 
-GridContainerInput GridPanel::container_input(const SolveRequest& request) const noexcept {
+GridContainerInput GridPanel::container_input(const SolveRequest& request) const {
     GridContainerInput container{};
     container.justify_content = justify_content.read();
     container.align_content = align_content.read();
     container.justify_items = justify_items.read();
     container.align_items = align_items.read();
-    container.column_gap = resolve_gap(column_gap.read(), request.width);
-    container.row_gap = resolve_gap(row_gap.read(), request.height);
+    container.column_gap = theme_column_gap_ ? product::part_value(*this, "", "--column-gap").number :
+                                          resolve_gap(column_gap.read(), request.width);
+    container.row_gap = theme_row_gap_ ? product::part_value(*this, "", "--row-gap").number :
+                                          resolve_gap(row_gap.read(), request.height);
     container.width = request.width;
     container.height = request.height;
     const LayoutDirection direction = effective_layout_direction();
@@ -1556,7 +1579,7 @@ constexpr PropertySpec grid_panel_style_spec{
 // property_codemod begin GridPanel (tools/property_families/grid_panel.json; generated, do not edit)
 
 const std::array<PropertyEntry, GridPanel::grid_panel_property_count>& GridPanel::grid_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"style", &describe_property<grid_panel_style_spec>,
          &read_member_entry<GridPanel, decltype(&GridPanel::style_property), &GridPanel::style_property>,
          &write_member_entry<GridPanel, decltype(&GridPanel::set_style_property), &GridPanel::set_style_property>,
@@ -1620,7 +1643,13 @@ void GridPanel::written(const decltype(align_items)&) {
 
 void GridPanel::prepare_write(const decltype(row_gap)&, LengthPercentage& incoming) {
     require_mutable();
-    if (!admitted_length(incoming)) throw std::invalid_argument("GridPanel row gap must be finite and nonnegative");
+    if (!admitted_length(incoming)) {
+        throw std::invalid_argument("GridPanel row gap must be finite and nonnegative");
+    }
+    if (theme_row_gap_) {
+        theme_row_gap_ = false;
+        invalidate(invalidation::bounds);
+    }
 }
 
 void GridPanel::written(const decltype(row_gap)&) {
@@ -1629,7 +1658,13 @@ void GridPanel::written(const decltype(row_gap)&) {
 
 void GridPanel::prepare_write(const decltype(column_gap)&, LengthPercentage& incoming) {
     require_mutable();
-    if (!admitted_length(incoming)) throw std::invalid_argument("GridPanel column gap must be finite and nonnegative");
+    if (!admitted_length(incoming)) {
+        throw std::invalid_argument("GridPanel column gap must be finite and nonnegative");
+    }
+    if (theme_column_gap_) {
+        theme_column_gap_ = false;
+        invalidate(invalidation::bounds);
+    }
 }
 
 void GridPanel::written(const decltype(column_gap)&) {

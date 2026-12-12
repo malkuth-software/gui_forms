@@ -233,9 +233,13 @@ ToolRegistration ToolRegistry::add(ToolSpec spec, ToolHandler handler, void* con
     }
     const stxlib::ScopedLock lock(mutex_);
     for (const ToolEntry& entry : tools_) {
-        if (entry.spec.name == spec.name) return ToolRegistration::duplicate;
+        if (entry.spec.name == spec.name) {
+            return ToolRegistration::duplicate;
+        }
     }
-    if (tools_.size() >= maximum_registered_tools) return ToolRegistration::full;
+    if (tools_.size() >= maximum_registered_tools) {
+        return ToolRegistration::full;
+    }
     tools_.push_back(ToolEntry{std::move(spec), handler, context, this, next_serial_});
     ++next_serial_;
     ++generation_;
@@ -300,9 +304,13 @@ bool ToolRegistry::begin_call(RunningToolCall& call) {
     const stxlib::ScopedLock lock(mutex_);
     bool registered = false;
     for (const ToolEntry& entry : tools_) {
-        if (entry.serial == call.serial) registered = true;
+        if (entry.serial == call.serial) {
+            registered = true;
+        }
     }
-    if (!registered) return false;
+    if (!registered) {
+        return false;
+    }
     running_.push_back(&call);
     return true;
 }
@@ -350,9 +358,13 @@ ToolRegistration ToolRegistry::add_inspect_section(std::string name, std::string
     }
     const stxlib::ScopedLock lock(mutex_);
     for (const InspectSectionEntry& entry : sections_) {
-        if (entry.name == name) return ToolRegistration::duplicate;
+        if (entry.name == name) {
+            return ToolRegistration::duplicate;
+        }
     }
-    if (sections_.size() >= maximum_inspect_sections) return ToolRegistration::full;
+    if (sections_.size() >= maximum_inspect_sections) {
+        return ToolRegistration::full;
+    }
     sections_.push_back(InspectSectionEntry{std::move(name), std::move(description), handler, context});
     return ToolRegistration::added;
 }

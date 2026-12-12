@@ -3,6 +3,7 @@
 // allocation, globals, clocks or host maths; drawing through the canvas
 // alone.
 
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/link_flow_effects.hpp"
 
 // Built without the gui_forms plugin's effect pass (GUI_FORMS_EFFECT_VERIFY
@@ -116,10 +117,10 @@ Color link_flow_mark_colour(const CanvasLook& look) noexcept {
 }
 
 void register_link_flow_effects(EffectRegistry& registry) {
-    constexpr std::array<EffectEntry, 1> entries{
+    constexpr stx::Array<EffectEntry, 1> entries{
         make_effect_entry<LinkFlow>(),
     };
-    for (const EffectEntry& entry : entries) {
+    for (const EffectEntry& entry : entries.view()) {
         static_cast<void>(registry.add(entry));
     }
 }

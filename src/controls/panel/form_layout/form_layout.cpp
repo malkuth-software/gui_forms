@@ -1,3 +1,4 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/form_layout.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../panel_anatomy.hpp"
@@ -295,7 +296,7 @@ constexpr PropertySpec form_layout_column_spacing_spec{
 } // namespace
 
 const std::array<PropertyEntry, FormLayout::form_layout_property_count>& FormLayout::form_layout_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"caption_width", &describe_property<form_layout_caption_width_spec>,
          &read_cell_entry<FormLayout, decltype(&FormLayout::caption_width), &FormLayout::caption_width>,
          &write_cell_entry<FormLayout, decltype(&FormLayout::caption_width), &FormLayout::caption_width>,

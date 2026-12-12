@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/rich_text_box.hpp"
 
 #include "../text_editing/text_editing_engine.hpp"
@@ -839,15 +840,20 @@ Rect RichTextBox::paint_rows(Painter& painter) {
         // in its own ink to either side.
         const double band_left = inks.origin.x + ((*band.value())).x;
         const double band_right = band_left + ((*band.value())).width;
-        const std::array<Rect, 3> spans{{
+        const stx::Array<Rect, 3> spans{{
             {viewport.x, top, std::max(0.0, band_left - viewport.x), row.height},
             {band_left, top, ((*band.value())).width, row.height},
             {band_right, top, std::max(0.0, viewport.x + viewport.width - band_right), row.height},
         }};
-        for (std::size_t span = 0U; span < spans.size(); ++span) {
-            if (spans[span].width <= 0.0) continue;
+        std::size_t next_spans_position = 0;
+        for (const Rect& spans_item : spans.view()) {
+            const std::size_t span = next_spans_position;
+            ++next_spans_position;
+            if (spans_item.width <= 0.0) {
+                continue;
+            }
             painter.save();
-            painter.clip_rect(spans[span]);
+            painter.clip_rect(spans_item);
             for (const Piece& piece : row.pieces) {
                 paint_piece(painter, row, piece, inks, span == 1U);
             }

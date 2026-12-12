@@ -48,6 +48,22 @@ public:
 protected:
     explicit GaugeBase(StableId stable_id);
 
+    // Transient facts of a single geometry or paint operation. A new
+    // reading or theme never needs to invalidate a separate gauge cache.
+    struct GUI_FORMS_API Caption final {
+        std::string text{};
+        FontSpec font{};
+        Size size{};
+    };
+    struct GUI_FORMS_API TickGrid final {
+        std::size_t count{};
+        double step{};
+        [[nodiscard]] double at(std::size_t index) const noexcept {
+            return index + 1U == count ? 1.0 : step * static_cast<double>(index);
+        }
+    };
+    [[nodiscard]] TickGrid tick_grid() const;
+    [[nodiscard]] Caption prepare_caption(double size) const;
     // The font of the value text: the control's text font, scaled.
     [[nodiscard]] FontSpec value_font(double size) const noexcept;
     // The states a gauge's reading (its trace and indicator) is drawn in:

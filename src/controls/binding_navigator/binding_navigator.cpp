@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/binding_navigator.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -325,7 +326,7 @@ const ControlAnatomy& BindingNavigator::anatomy() const noexcept {
 namespace {
 
 // The event BindingNavigator adds to those of ToolStrip.
-constexpr std::array<InteractionDeclaration, 1> binding_navigator_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> binding_navigator_interactions{{
     {.name = "adding_new", .payload = "BindingNavigatorAddNew", .mutable_payload = true},
 }};
 

@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -30,7 +32,7 @@ void bring_to_front(std::vector<DockPanelId>& history, const DockPanelId& panel)
 }
 
 // The events DockWorkspace adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> workspace_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> workspace_interactions{{
     {.name = "document_closing", .payload = "DockDocumentClosing", .mutable_payload = true},
     {.name = "activation_changed", .payload = "DockActivationChange", .mutable_payload = false},
     {.name = "layout_changed", .payload = "DockLayoutChange", .mutable_payload = false},
@@ -609,14 +611,17 @@ DockCloseOutcome DockWorkspace::run_close() {
         const std::size_t count = close_prompt.read() == DockClosePrompt::combined ? remaining : 1U;
         // The handlers see the documents through a copy, which stays valid
         // whatever they do to the request.
-        const std::vector<DockPanelId> asked(request.documents.begin() + static_cast<std::ptrdiff_t>(request.next),
-                                             request.documents.begin() +
-                                                 static_cast<std::ptrdiff_t>(request.next + count));
+        stx::Vector<DockPanelId> asked{};
+        const std::span<const DockPanelId> documents(request.documents);
+        if (asked.append(documents.subspan(request.next, count)).failed()) {
+            throw std::bad_alloc();
+        }
         // The raise owns the payload's view; declared after `asked`, so the
         // view ends before the copy does.
         const detail::BorrowScope raise;
         DockDocumentClosing closing{};
-        closing.documents = raise.lend_view(std::span<const DockPanelId>(asked.data(), asked.size()));
+        const stx::Vector<DockPanelId>::Read snapshot = asked.view();
+        closing.documents = raise.lend_view(snapshot.unchecked_span());
         closing.cause = request.cause;
         if (!detail::call_out(detail::CallOutCaller::of(*this), document_closing_, closing)) {
             return DockCloseOutcome::cancelled;
@@ -937,8 +942,8 @@ void DockWorkspace::on_layout_changed(const DockLayoutChange& change) {
         return;
     }
     tree_generation_ = change.generation;
-    const std::array<std::vector<DockPanelId>*, 2> histories{&tool_history_, &document_history_};
-    for (std::vector<DockPanelId>* const history : histories) {
+    const stx::Array<std::vector<DockPanelId>*, 2> histories{&tool_history_, &document_history_};
+    for (std::vector<DockPanelId>* const history : histories.view()) {
         std::size_t index = 0U;
         while (index < (*history).size()) {
             if (placed((*history)[index])) {
@@ -1028,9 +1033,13 @@ void DockWorkspace::attach_site(DockSite& site) {
                 break;
             }
         }
-        if (!stored) floating_sites_.push_back(&site);
+        if (!stored) {
+            floating_sites_.push_back(&site);
+        }
     }
-    if (replaced != nullptr && replaced != &site) (*replaced).release_workspace();
+    if (replaced != nullptr && replaced != &site) {
+        (*replaced).release_workspace();
+    }
 }
 
 void DockWorkspace::detach_site(DockSite& site) noexcept {
@@ -1564,9 +1573,11 @@ stxlib::Optional<DockEdit> DockWorkspace::dock_back_edit(const DockSubject& subj
         panel = (*node).panels[(*node).selected];
     }
     const DockPanelDescriptor* const descriptor = layout_.find_descriptor(panel);
-    if (descriptor == nullptr) return stxlib::Optional<DockEdit>::none();
-    std::vector<DockEdit> candidates{};
-    candidates.reserve(3U);
+    if (descriptor == nullptr) {
+        return stxlib::Optional<DockEdit>::none();
+    }
+    stx::Vector<DockEdit> candidates{};
+    candidates.reserve_or_throw(3U);
     const DockPanelRecord* const record = find_record(layout_, panel);
     if (record != nullptr && (*record).docked.present()) {
         const DockDockedMemory& memory = (*(*record).docked.value());
@@ -1574,23 +1585,23 @@ stxlib::Optional<DockEdit> DockWorkspace::dock_back_edit(const DockSubject& subj
         const bool a_stack = stack != nullptr && ((*stack).kind == DockNodeKind::tool_stack ||
                                                   (*stack).kind == DockNodeKind::document_stack);
         if (a_stack && in_main_site(layout_, memory.stack) && !(memory.stack == subject.stack)) {
-            candidates.push_back(DockEdit::dock_into(subject, memory.stack, memory.index));
+            candidates.append_or_throw(DockEdit::dock_into(subject, memory.stack, memory.index));
         }
         if (layout_.find_node(memory.neighbour) != nullptr && in_main_site(layout_, memory.neighbour)) {
             const double ratio = memory.ratio > 0.0 && memory.ratio < 1.0 ? memory.ratio : 0.25;
-            candidates.push_back(DockEdit::dock_beside(subject, memory.neighbour, memory.side, ratio));
+            candidates.append_or_throw(DockEdit::dock_beside(subject, memory.neighbour, memory.side, ratio));
         }
     }
     if ((*descriptor).kind == DockPanelKind::document) {
-        candidates.push_back(DockEdit::dock_into(subject, layout_.document_area()));
+        candidates.append_or_throw(DockEdit::dock_into(subject, layout_.document_area()));
     } else {
         const DockDefaultPlacement& placement = (*descriptor).default_placement;
-        candidates.push_back(DockEdit::dock_at_edge(subject, placement.side, placement.ratio));
+        candidates.append_or_throw(DockEdit::dock_at_edge(subject, placement.side, placement.ratio));
     }
     DockTransaction trial{};
     trial.origin = origin;
     trial.edits.resize(1U);
-    for (const DockEdit& candidate : candidates) {
+    for (const DockEdit& candidate : candidates.view()) {
         trial.edits[0] = candidate;
         if (layout_.check(trial).applied) {
             return stxlib::Optional<DockEdit>::of(candidate);
@@ -1687,20 +1698,30 @@ DockSite* DockWorkspace::site_at(Point desktop, const DockSite* excluded) const 
             excluded_on_top = true;
             break;
         }
-        if (site_contains(*site, desktop)) return site;
+        if (site_contains(*site, desktop)) {
+            return site;
+        }
         return nullptr;
     }
-    if (!excluded_on_top) return nullptr;
+    if (!excluded_on_top) {
+        return nullptr;
+    }
     // The excluded window is on top (it is being moved under the pointer):
     // the floating windows opened later first, then the earlier ones, then
     // the main window, which floating windows always stand above.
     for (std::vector<FloatingWindow>::const_reverse_iterator window = windows_.rbegin(); window != windows_.rend();
          ++window) {
         DockSite* const site = floating_site((*window).site);
-        if (site == nullptr || site == excluded || (*window).destroying) continue;
-        if (site_contains(*site, desktop)) return site;
+        if (site == nullptr || site == excluded || (*window).destroying) {
+            continue;
+        }
+        if (site_contains(*site, desktop)) {
+            return site;
+        }
     }
-    if (site_ != nullptr && site_ != excluded && site_contains(*site_, desktop)) return site_;
+    if (site_ != nullptr && site_ != excluded && site_contains(*site_, desktop)) {
+        return site_;
+    }
     return nullptr;
 }
 

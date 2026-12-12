@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/drop_down_button.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -112,9 +113,9 @@ bool DropDownButton::perform_drop_down() {
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> drop_down_segment_states{{AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 1> drop_down_segment_states{{AnatomyState::pressed}};
 
-constexpr std::array<PartField<DropDownButton::Parts>, 8> drop_down_button_part_fields{{
+constexpr stx::Array<PartField<DropDownButton::Parts>, 8> drop_down_button_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DropDownButton::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -134,7 +135,7 @@ constexpr std::array<PartField<DropDownButton::Parts>, 8> drop_down_button_part_
      .member = &DropDownButton::Parts::focus},
 }};
 
-constexpr std::array<StateField<DropDownButton::States>, 11> drop_down_button_state_fields{{
+constexpr stx::Array<StateField<DropDownButton::States>, 11> drop_down_button_state_fields{{
     {.state = AnatomyState::normal, .member = &DropDownButton::States::normal},
     {.state = AnatomyState::hot, .member = &DropDownButton::States::hot},
     {.state = AnatomyState::pressed, .member = &DropDownButton::States::pressed},
@@ -148,14 +149,14 @@ constexpr std::array<StateField<DropDownButton::States>, 11> drop_down_button_st
     {.state = AnatomyState::closed, .member = &DropDownButton::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 8> drop_down_button_parts =
+constexpr stx::Array<PartDeclaration, 8> drop_down_button_parts =
     part_declarations(drop_down_button_part_fields);
-constexpr std::array<AnatomyState, 11> drop_down_button_states =
+constexpr stx::Array<AnatomyState, 11> drop_down_button_states =
     state_declarations(drop_down_button_state_fields);
 
 // Button's custom state, at Button's index (Button::anatomy_states inserts
 // it): a drop-down button may mark a dangerous action too.
-constexpr std::array<CustomStateDeclaration, 1> drop_down_button_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> drop_down_button_custom_states{{
     {.name = "danger"},
 }};
 
@@ -398,7 +399,7 @@ void DropDownButton::on_activate() {
 namespace {
 
 // The events DropDownButton adds to those of Button, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> drop_down_button_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> drop_down_button_interactions{{
     {.name = "drop_down_requested", .payload = "DropDownButton", .mutable_payload = true},
     {.name = "drop_down_close_requested", .payload = "DropDownButton", .mutable_payload = true},
 }};

@@ -675,9 +675,13 @@ void PaintListWriter::own_snapshot_payloads(
     for (PixelsPayload& pixels : list_.pixels_) {
         pixels.retained.reset();
         const bool mapped = pixels.command != no_paint_index && pixels.command < command_rasters.size();
-        if (mapped && command_rasters[pixels.command]) pixels.part_raster = command_rasters[pixels.command];
+        if (mapped && command_rasters[pixels.command]) {
+            pixels.part_raster = command_rasters[pixels.command];
+        }
     }
-    for (GlyphsPayload& glyphs : list_.glyphs_) glyphs.retained.reset();
+    for (GlyphsPayload& glyphs : list_.glyphs_) {
+        glyphs.retained.reset();
+    }
 }
 
 bool PaintListWriter::emit_live(const PaintPlacement& placement, LivePayload live) {

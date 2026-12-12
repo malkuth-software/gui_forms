@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 
 #include "stock_icon_drawing.hpp"
@@ -35,7 +36,7 @@ namespace data = detail::stock_icon_data;
 constexpr std::uint64_t stock_icon_tag = 1ULL << 63U;
 constexpr std::uint64_t stock_icon_payload_mask = 0xFFFF'FFFFULL;
 
-constexpr std::array<StockIconSize, 3> authored_sizes{StockIconSize::grid_16, StockIconSize::grid_20,
+constexpr stx::Array<StockIconSize, 3> authored_sizes{StockIconSize::grid_16, StockIconSize::grid_20,
                                                       StockIconSize::grid_24};
 
 static_assert(static_cast<std::uint8_t>(StockIconStyle::outline) == 0U &&
@@ -294,8 +295,10 @@ stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconS
     }
     std::optional<StockIconSize> chosen;
     double chosen_distance = 0.0;
-    for (const StockIconSize size : authored_sizes) {
-        if (!variant_index(*index, style, size)) continue;
+    for (const StockIconSize size : authored_sizes.view()) {
+        if (!variant_index(*index, style, size)) {
+            continue;
+        }
         const double distance = std::abs(static_cast<double>(size) - logical_side);
         // Sizes rise, so an equal distance later is the larger size.
         if (!chosen || distance <= chosen_distance) {
@@ -329,10 +332,14 @@ ImageId stock_icon_image(std::string_view name, StockIconStyle style) noexcept {
         return ImageId{};
     }
     bool drawn = false;
-    for (const StockIconSize size : authored_sizes) {
-        if (variant_index(*index, style, size)) drawn = true;
+    for (const StockIconSize size : authored_sizes.view()) {
+        if (variant_index(*index, style, size)) {
+            drawn = true;
+        }
     }
-    if (!drawn) return ImageId{};
+    if (!drawn) {
+        return ImageId{};
+    }
     const std::uint64_t value =
         stock_icon_tag | (static_cast<std::uint64_t>(style) << 16U) | static_cast<std::uint64_t>(*index);
     return ImageId{value};

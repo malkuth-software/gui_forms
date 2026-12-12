@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "gui_forms/binding.hpp"
 
 #include "gui_forms/control.hpp"
@@ -416,17 +418,16 @@ bool valid_property_value_tree_impl(const BindingValue& value,
             member_descriptor.standard_values = member.standard_values;
             member_descriptor.standard_values_exclusive =
                 member.standard_values_exclusive;
-            std::vector<BindingValue> normalized;
-            normalized.reserve(member.standard_values.size());
+            stx::Vector<BindingValue> normalized;
+            normalized.reserve_or_throw(member.standard_values.size());
             for (const BindingValue& standard : member.standard_values) {
                 const std::optional<BindingValue> converted = convert_property_value(
                     standard, member_descriptor);
                 if (!converted ||
-                    std::find(normalized.begin(), normalized.end(),
-                              *converted) != normalized.end()) {
+                    normalized.contains(*converted)) {
                     return false;
                 }
-                normalized.push_back(*converted);
+                normalized.append_or_throw(*converted);
             }
         }
     } else if (const gui_forms::PropertyCollectionValue* collection =
@@ -977,7 +978,7 @@ bool valid_property_enum_descriptor(
 }
 
 void detail::fail_retained_enumerator(const PropertyDescriptor& descriptor) noexcept {
-    std::array<char, 192> text{};
+    stx::Array<char, 192> text{};
     constexpr std::string_view lead = "retained enumerator is outside its property enumeration (corrupted storage): ";
     char* cursor = std::copy(lead.begin(), lead.end(), text.data());
     const std::string_view name = descriptor.enumeration ? std::string_view((*descriptor.enumeration).type_name)

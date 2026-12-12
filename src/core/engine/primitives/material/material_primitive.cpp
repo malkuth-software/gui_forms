@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "material_primitive.hpp"
 #include "../../../failure/fail_fast.hpp"
 
@@ -54,7 +55,7 @@ namespace {
 // The recipe roles in ControlVisualRole's order, then `family`: the recipe
 // of the part's own family (PartPaint::family, T3 EC1), so that a theme's
 // material fields on any part keep that part's recipe as their floor.
-constexpr std::array<std::string_view, 17> recipe_names{
+constexpr stx::Array<std::string_view, 17> recipe_names{
     "window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor",
     "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge", "family"};
 constexpr double family_recipe = 16.0;
@@ -881,9 +882,9 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         add_band(look, Rect{box.right() - width, box.y, width, box.height}, (*edges.right.value()).color, false);
     }
     if (radius <= 0.0) {
-        constexpr std::array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
+        constexpr stx::Array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
                                                         MaterialEdge::right};
-        for (const MaterialEdge edge : lit_first) {
+        for (const MaterialEdge edge : lit_first.view()) {
             for (const MaterialKeyline& keyline : material.keylines) {
                 if (keyline.edge == edge) {
                     add_keyline(look, keyline, scale, false);

@@ -1,3 +1,6 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/radio_button.hpp"
 #include "../../basic/basic_control_rendering.hpp"
 #include "../choice_indicator_property.hpp"
@@ -59,10 +62,12 @@ void RadioButton::clear_checked_peer() {
         return;
     }
     const std::size_t count = (*owner).child_count();
-    std::vector<Control::Ptr> siblings;
-    siblings.reserve(count);
-    for (std::size_t index = 0; index < count; ++index) siblings.push_back((*owner).child_at(index));
-    for (const Control::Ptr& sibling : siblings) {
+    stx::Vector<Control::Ptr> siblings;
+    siblings.reserve_or_throw(count);
+    for (std::size_t index = 0; index < count; ++index) {
+        siblings.append_or_throw((*owner).child_at(index));
+    }
+    for (const Control::Ptr& sibling : siblings.view()) {
         std::shared_ptr<gui_forms::RadioButton> peer = std::dynamic_pointer_cast<RadioButton>(sibling);
         if (peer && peer.get() != this && (*peer).group_name.read() == group_name.read() &&
             (*peer).checked_) {
@@ -112,7 +117,7 @@ void RadioButton::written(const decltype(group_name)&) {
 
 namespace {
 
-constexpr std::array<PartField<RadioButton::Parts>, 6> radio_button_part_fields{{
+constexpr stx::Array<PartField<RadioButton::Parts>, 6> radio_button_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RadioButton::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -127,7 +132,7 @@ constexpr std::array<PartField<RadioButton::Parts>, 6> radio_button_part_fields{
      .member = &RadioButton::Parts::focus},
 }};
 
-constexpr std::array<StateField<RadioButton::States>, 10> radio_button_state_fields{{
+constexpr stx::Array<StateField<RadioButton::States>, 10> radio_button_state_fields{{
     {.state = AnatomyState::normal, .member = &RadioButton::States::normal},
     {.state = AnatomyState::hot, .member = &RadioButton::States::hot},
     {.state = AnatomyState::pressed, .member = &RadioButton::States::pressed},
@@ -140,15 +145,15 @@ constexpr std::array<StateField<RadioButton::States>, 10> radio_button_state_fie
     {.state = AnatomyState::closed, .member = &RadioButton::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 6> radio_button_parts =
+constexpr stx::Array<PartDeclaration, 6> radio_button_parts =
     part_declarations(radio_button_part_fields);
-constexpr std::array<AnatomyState, 10> radio_button_states =
+constexpr stx::Array<AnatomyState, 10> radio_button_states =
     state_declarations(radio_button_state_fields);
 
 // "lamp" names the lamp look (ChoiceIndicatorStyle::lamp) for a theme's
 // selectors: `radio-button::part(well):state(lamp)` is the bezel and
 // `radio-button:checked::part(indicator):state(lamp)` the lit lens.
-constexpr std::array<CustomStateDeclaration, 1> radio_button_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> radio_button_custom_states{{
     {.name = "lamp"},
 }};
 constexpr CustomStateIndex lamp_state{0U};
@@ -420,7 +425,7 @@ SemanticDescriptor RadioButton::semantic_descriptor() const {
 namespace {
 
 // The events RadioButton adds to those of ButtonBase, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> radio_button_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> radio_button_interactions{{
     {.name = "checked_changed", .payload = "bool", .mutable_payload = false},
 }};
 
@@ -483,7 +488,7 @@ constexpr PropertySpec radio_button_lamp_color_spec{
 } // namespace
 
 const std::array<PropertyEntry, RadioButton::radio_button_property_count>& RadioButton::radio_button_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"checked", &describe_property<radio_button_checked_spec>,
          &read_cell_entry<RadioButton, decltype(&RadioButton::checked), &RadioButton::checked>,
          &write_cell_entry<RadioButton, decltype(&RadioButton::checked), &RadioButton::checked>,

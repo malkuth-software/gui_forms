@@ -26,6 +26,7 @@
 #define _GNU_SOURCE
 #endif
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -373,7 +374,7 @@ void wake_on_stop(void* const context) noexcept {
 class ChildEnvironment final {
 public:
     explicit ChildEnvironment(std::uint64_t slot_bytes) {
-        const std::array<std::pair<std::string_view, std::string>, 4> ours{{
+        const stx::Array<std::pair<std::string_view, std::string>, 4> ours{{
             {hosted_environment_channel, std::to_string(hosted_channel_descriptor)},
             {hosted_environment_frames, std::to_string(hosted_frames_descriptor)},
             {hosted_environment_slot_bytes, std::to_string(slot_bytes)},
@@ -382,15 +383,19 @@ public:
         for (char** entry = environ; entry != nullptr && *entry != nullptr; ++entry) {
             const std::string_view variable(*entry);
             bool replaced = false;
-            for (const std::pair<std::string_view, std::string>& setting : ours) {
+            for (const std::pair<std::string_view, std::string>& setting : ours.view()) {
                 const bool named = variable.size() > setting.first.size() &&
                                    variable.substr(0U, setting.first.size()) == setting.first &&
                                    variable[setting.first.size()] == '=';
-                if (named) replaced = true;
+                if (named) {
+                    replaced = true;
+                }
             }
-            if (!replaced) strings_.emplace_back(variable);
+            if (!replaced) {
+                strings_.emplace_back(variable);
+            }
         }
-        for (const std::pair<std::string_view, std::string>& setting : ours) {
+        for (const std::pair<std::string_view, std::string>& setting : ours.view()) {
             std::string assignment(setting.first);
             assignment += '=';
             assignment += setting.second;

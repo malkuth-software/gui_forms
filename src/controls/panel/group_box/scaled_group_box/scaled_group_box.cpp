@@ -1,3 +1,4 @@
+#include "../../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/scaled_group_box.hpp"
 #include "../../../scrollable_control/container_control/scaled_aspect_property.hpp"
 #include "../../../scrollable_control/container_control/scaled_layout_utilities.hpp"
@@ -117,7 +118,7 @@ constexpr PropertySpec scaled_group_box_aspect_spec{
 } // namespace
 
 const std::array<PropertyEntry, ScaledGroupBox::scaled_group_box_property_count>& ScaledGroupBox::scaled_group_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"aspect", &describe_property<scaled_group_box_aspect_spec>,
          &read_cell_entry<ScaledGroupBox, decltype(&ScaledGroupBox::aspect), &ScaledGroupBox::aspect>,
          &write_cell_entry<ScaledGroupBox, decltype(&ScaledGroupBox::aspect), &ScaledGroupBox::aspect>,

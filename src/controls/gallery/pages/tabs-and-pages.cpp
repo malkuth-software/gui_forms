@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/navigation_pane.hpp"
 #include "gui_forms/controls/page_strip.hpp"
@@ -52,7 +53,7 @@ public:
     }
 
 private:
-    static constexpr std::array<std::string_view, 4> primary_names{
+    static constexpr stx::Array<std::string_view, 4> primary_names{
         "Overview", "Activity", "Security", "Diagnostics"};
     static constexpr std::array<std::string_view, 4> primary_ids{
         "overview", "activity", "security", "diagnostics"};
@@ -65,13 +66,16 @@ private:
     void build_primary() {
         TabControl& primary = *document_.gallery_tabs_primary;
         primary.item_size = Size{150.0, 30.0};
-        for (std::size_t index = 0U; index < primary_names.size(); ++index) {
+        std::size_t next_primary_names_position = 0;
+        for (const std::string_view& primary_names_item : primary_names.view()) {
+            const std::size_t index = next_primary_names_position;
+            ++next_primary_names_position;
             std::shared_ptr<TabPage> tab_page = make_control<TabPage>(
                 StableId("gallery.tabs.primary." + std::string(primary_ids[index])),
-                std::string(primary_names[index]));
+                std::string(primary_names_item));
             std::shared_ptr<Label> title = label(
                 "gallery.tabs.primary.page.title." + std::to_string(index),
-                std::string(primary_names[index]) + " workspace", 16.0, 700,
+                std::string(primary_names_item) + " workspace", 16.0, 700,
                 "heading");
             (*title).set_requested_bounds({22.0, 22.0, 420.0, 30.0});
             (*tab_page).add_child(title);
@@ -264,12 +268,15 @@ private:
     void build_side_strips() {
         const std::array<std::shared_ptr<PageView>, 2> views{document_.gallery_tabs_side_left,
                                                              document_.gallery_tabs_side_right};
-        const std::array<PageStripPlacement, 2> edges{PageStripPlacement::left, PageStripPlacement::right};
+        const stx::Array<PageStripPlacement, 2> edges{PageStripPlacement::left, PageStripPlacement::right};
         const std::array<std::string_view, 2> names{"left", "right"};
-        for (std::size_t edge = 0U; edge < edges.size(); ++edge) {
+        std::size_t next_edges_position = 0;
+        for (const PageStripPlacement& edges_item : edges.view()) {
+            const std::size_t edge = next_edges_position;
+            ++next_edges_position;
             const std::string prefix = "gallery.tabs.side." + std::string(names[edge]);
             PageView& view = *views[edge];
-            (*view.strip()).placement = edges[edge];
+            (*view.strip()).placement = edges_item;
             for (std::size_t index = 0U; index < side_titles.size(); ++index) {
                 PageRecord record{};
                 record.id = PageId{std::string(names[edge]) + "." + std::to_string(index)};
@@ -326,15 +333,18 @@ private:
     void build_navigation() {
         (*document_.gallery_tabs_navigation).expanded_width = 240.0;
         PageSet& pages = (*document_.gallery_tabs_navigation).pages();
-        constexpr std::array<std::string_view, 6> ids{"mail", "calendar", "contacts", "tasks", "notes", "folders"};
+        constexpr stx::Array<std::string_view, 6> ids{"mail", "calendar", "contacts", "tasks", "notes", "folders"};
         constexpr std::array<std::string_view, 6> titles{"Mail", "Calendar", "Contacts", "Tasks", "Notes", "Folders"};
-        for (std::size_t index = 0U; index < ids.size(); ++index) {
+        std::size_t next_ids_position = 0;
+        for (const std::string_view& ids_item : ids.view()) {
+            const std::size_t index = next_ids_position;
+            ++next_ids_position;
             PageRecord record{};
-            record.id = PageId{std::string(ids[index])};
+            record.id = PageId{std::string(ids_item)};
             record.title = std::string(titles[index]);
             static_cast<void>(pages.insert(record, PagePlacement::end_of_group()));
             std::shared_ptr<Label> content = label(
-                "gallery.tabs.navigation.content." + std::string(ids[index]),
+                "gallery.tabs.navigation.content." + std::string(ids_item),
                 std::string(titles[index]) + " · the selected page's control", 11.0, 400, "ink");
             std::unique_ptr<PageContent> held = std::make_unique<PageControlContent>(content);
             static_cast<void>(pages.set_content(record.id, held));

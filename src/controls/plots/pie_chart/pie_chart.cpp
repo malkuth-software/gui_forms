@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/pie_chart.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -55,7 +57,7 @@ namespace {
 
 // The PieChartLabelStyle enumeration, numbered as declared. Static
 // storage; any thread may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 3U> pie_chart_label_style_enum_choices{{{"inside", 0}, {"outside", 1}, {"disabled", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> pie_chart_label_style_enum_choices{{{"inside", 0}, {"outside", 1}, {"disabled", 2}}};
 constexpr PropertyEnumerationSpec pie_chart_label_style_enum_spec{"pie_chart_label_style", pie_chart_label_style_enum_choices, false};
 constexpr PropertyEnumerationSource pie_chart_label_style_enum = &property_enumeration<pie_chart_label_style_enum_spec>;
 
@@ -85,7 +87,7 @@ bool valid_slice(const PieSlice& slice) noexcept {
     return valid;
 }
 
-constexpr std::array<PartField<PieChart::Parts>, 4> pie_chart_part_fields{{
+constexpr stx::Array<PartField<PieChart::Parts>, 4> pie_chart_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PieChart::Parts::region},
     {.declaration = {.name = "plot", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -96,7 +98,7 @@ constexpr std::array<PartField<PieChart::Parts>, 4> pie_chart_part_fields{{
      .member = &PieChart::Parts::focus},
 }};
 
-constexpr std::array<PartField<PieChart::SliceParts>, 4> pie_chart_slice_part_fields{{
+constexpr stx::Array<PartField<PieChart::SliceParts>, 4> pie_chart_slice_part_fields{{
     {.declaration = {.name = "slice", .role = PartRole::series, .composed_from = {}, .states = {}},
      .member = &PieChart::SliceParts::slice},
     {.declaration = {.name = "slice_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -107,24 +109,24 @@ constexpr std::array<PartField<PieChart::SliceParts>, 4> pie_chart_slice_part_fi
      .member = &PieChart::SliceParts::legend_label},
 }};
 
-constexpr std::array<StateField<PieChart::SliceStates>, 4> pie_chart_slice_state_fields{{
+constexpr stx::Array<StateField<PieChart::SliceStates>, 4> pie_chart_slice_state_fields{{
     {.state = AnatomyState::hot, .member = &PieChart::SliceStates::hot},
     {.state = AnatomyState::selected, .member = &PieChart::SliceStates::selected},
     {.state = AnatomyState::focus_visible, .member = &PieChart::SliceStates::focus_visible},
     {.state = AnatomyState::disabled, .member = &PieChart::SliceStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 4> pie_chart_parts = part_declarations(pie_chart_part_fields);
-constexpr std::array<PartDeclaration, 4> pie_chart_slice_parts = part_declarations(pie_chart_slice_part_fields);
-constexpr std::array<AnatomyState, 4> pie_chart_slice_states = state_declarations(pie_chart_slice_state_fields);
-constexpr std::array<AnatomyState, 5> pie_chart_states{
+constexpr stx::Array<PartDeclaration, 4> pie_chart_parts = part_declarations(pie_chart_part_fields);
+constexpr stx::Array<PartDeclaration, 4> pie_chart_slice_parts = part_declarations(pie_chart_slice_part_fields);
+constexpr stx::Array<AnatomyState, 4> pie_chart_slice_states = state_declarations(pie_chart_slice_state_fields);
+constexpr stx::Array<AnatomyState, 5> pie_chart_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
 constexpr ItemSystemIndex slice_system{0U};
 
-constexpr std::array<ItemSystemDeclaration, 1> pie_chart_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> pie_chart_item_systems{{
     {.name = "slice", .parts = pie_chart_slice_parts, .states = pie_chart_slice_states, .custom_states = {}},
 }};
 
@@ -137,7 +139,7 @@ constexpr ControlAnatomy pie_chart_anatomy{
 };
 
 // The events PieChart adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> pie_chart_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> pie_chart_interactions{{
     {.name = "selection_changed", .payload = "PieSliceSelection", .mutable_payload = false},
     {.name = "slice_activated", .payload = "PieSliceActivation", .mutable_payload = false},
 }};
@@ -260,9 +262,13 @@ void PieChart::set_selected_id(stxlib::Optional<std::string_view> slice_id) {
     stxlib::Optional<std::size_t> next{};
     if (slice_id.present()) {
         next = index_of(*slice_id.value());
-        if (next.absent()) throw std::out_of_range("PieChart selection names an unknown slice");
+        if (next.absent()) {
+            throw std::out_of_range("PieChart selection names an unknown slice");
+        }
     }
-    if (next == selected_) return;
+    if (next == selected_) {
+        return;
+    }
     stxlib::Optional<String> previous = State::selected_copy(*this);
     selected_ = next;
     invalidate(Dirty::paint | Dirty::semantics);
@@ -951,7 +957,7 @@ PieChartLabelStyle PropertyValueTraits<PieChartLabelStyle>::from_binding(const B
 }
 
 const std::array<PropertyEntry, PieChart::pie_chart_property_count>& PieChart::pie_chart_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"doughnut_radius", &describe_property<pie_chart_doughnut_radius_spec>,
          &read_cell_entry<PieChart, decltype(&PieChart::doughnut_radius), &PieChart::doughnut_radius>,
          &write_cell_entry<PieChart, decltype(&PieChart::doughnut_radius), &PieChart::doughnut_radius>,

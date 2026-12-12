@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/font_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -549,9 +550,9 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
         // Every style any face offers, so the column keeps its width when
         // another face changes the list.
         const FontSpec style_font = (*style_list_).text_font((*style_list_).font.read());
-        constexpr std::array<FontStyle, 4> all_styles{FontStyle::regular, FontStyle::bold, FontStyle::italic,
+        constexpr stx::Array<FontStyle, 4> all_styles{FontStyle::regular, FontStyle::bold, FontStyle::italic,
                                                       FontStyle::bold_italic};
-        for (const FontStyle style : all_styles) {
+        for (const FontStyle style : all_styles.view()) {
             const TextExtent extent = (*style_list_).measure_text_extent_utf8(style_name(style), style_font);
             style_need = std::max(style_need, std::ceil(extent.logical_size.width) + list_allowance);
         }
@@ -709,7 +710,7 @@ bool FontDialog::on_semantic_action(SemanticAction action, std::string_view valu
 
 namespace {
 
-constexpr std::array<PartField<FontDialog::Parts>, 4> font_dialog_extra_part_fields{{
+constexpr stx::Array<PartField<FontDialog::Parts>, 4> font_dialog_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &FontDialog::Parts::face},
     {.declaration = {.name = "title", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -720,9 +721,9 @@ constexpr std::array<PartField<FontDialog::Parts>, 4> font_dialog_extra_part_fie
      .member = &FontDialog::Parts::preview_text},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 4> font_dialog_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 4> font_dialog_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(font_dialog_extra_part_fields));
-constexpr std::array<AnatomyState, 5> font_dialog_states{
+constexpr stx::Array<AnatomyState, 5> font_dialog_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -736,7 +737,7 @@ constexpr ControlAnatomy font_dialog_anatomy{
 };
 
 // The events FontDialog adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> font_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> font_dialog_interactions{{
     {.name = "apply", .payload = "FontSpec", .mutable_payload = false},
     {.name = "closed", .payload = "FontDialogResult", .mutable_payload = false},
 }};

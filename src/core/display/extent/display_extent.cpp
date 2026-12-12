@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "display_extent.hpp"
 
 #include "../../text/prepared/prepared_storage.hpp"
@@ -259,12 +260,12 @@ Rect mapped_bounds(const DisplayCommand& command, const DisplayExtentLevel& leve
     const double dx = command.scalar;
     const double dy = command.secondary_scalar;
     const Rect bounds = command.rect;
-    const std::array<Point, 4> corners{{{bounds.x, bounds.y},
+    const stx::Array<Point, 4> corners{{{bounds.x, bounds.y},
                                         {bounds.x + bounds.width, bounds.y},
                                         {bounds.x, bounds.y + bounds.height},
                                         {bounds.x + bounds.width, bounds.y + bounds.height}}};
     Rect mapped = nothing;
-    for (const Point corner : corners) {
+    for (const Point corner : corners.view()) {
         const Point to{xx * corner.x + xy * corner.y + dx, yx * corner.x + yy * corner.y + dy};
         mapped = joined(mapped, Rect{to.x, to.y, 0.0, 0.0});
     }
@@ -366,10 +367,16 @@ std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, 
         }
         bool bounded = true;
         const Rect placed = placed_reach(command, levels.back(), measurer, bounded, TextReach::grown);
-        if (!bounded) return std::nullopt;
-        if (!placed.empty()) extent = joined(extent, placed);
+        if (!bounded) {
+            return std::nullopt;
+        }
+        if (!placed.empty()) {
+            extent = joined(extent, placed);
+        }
     }
-    if (is_nothing(extent)) return Rect{};
+    if (is_nothing(extent)) {
+        return Rect{};
+    }
     return extent;
 }
 

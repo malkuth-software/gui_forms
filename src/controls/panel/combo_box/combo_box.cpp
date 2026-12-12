@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
@@ -33,11 +35,11 @@ namespace {
 
 // The ComboBoxStyle and ComboBoxFilter enumerations, numbered as declared.
 // Static storage; any thread may read them.
-constexpr std::array<PropertyEnumChoiceSpec, 2U> combo_box_style_enum_choices{{{"drop_down_list", 0}, {"drop_down", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> combo_box_style_enum_choices{{{"drop_down_list", 0}, {"drop_down", 1}}};
 constexpr PropertyEnumerationSpec combo_box_style_enum_spec{"combo_box_style", combo_box_style_enum_choices, false};
 constexpr PropertyEnumerationSource combo_box_style_enum = &property_enumeration<combo_box_style_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> combo_box_filter_enum_choices{{{"none", 0}, {"prefix", 1}, {"substring", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> combo_box_filter_enum_choices{{{"none", 0}, {"prefix", 1}, {"substring", 2}}};
 constexpr PropertyEnumerationSpec combo_box_filter_enum_spec{"combo_box_filter", combo_box_filter_enum_choices, false};
 constexpr PropertyEnumerationSource combo_box_filter_enum = &property_enumeration<combo_box_filter_enum_spec>;
 
@@ -601,9 +603,13 @@ void ComboBox::write_view(const decltype(selected_index)&, stxlib::Optional<std:
         synchronizing_text_ = true;
         (*editor_).text = items[*incoming.value()];
         synchronizing_text_ = false;
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (selected_index_ == incoming) return;
+    if (selected_index_ == incoming) {
+        return;
+    }
     selected_index_ = incoming;
     static_cast<void>(record_selected_index(selected_index_));
     DropDownOpening* const shown = drop_down();
@@ -1240,7 +1246,7 @@ void ComboBox::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<ComboBox::Parts>, 7> combo_box_extra_part_fields{{
+constexpr stx::Array<PartField<ComboBox::Parts>, 7> combo_box_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ComboBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -1257,7 +1263,7 @@ constexpr std::array<PartField<ComboBox::Parts>, 7> combo_box_extra_part_fields{
      .member = &ComboBox::Parts::disclosure},
 }};
 
-constexpr std::array<StateField<ComboBox::States>, 10> combo_box_state_fields{{
+constexpr stx::Array<StateField<ComboBox::States>, 10> combo_box_state_fields{{
     {.state = AnatomyState::normal, .member = &ComboBox::States::normal},
     {.state = AnatomyState::hot, .member = &ComboBox::States::hot},
     {.state = AnatomyState::pressed, .member = &ComboBox::States::pressed},
@@ -1270,10 +1276,10 @@ constexpr std::array<StateField<ComboBox::States>, 10> combo_box_state_fields{{
     {.state = AnatomyState::closed, .member = &ComboBox::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 7>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 7>
     combo_box_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(combo_box_extra_part_fields));
-constexpr std::array<AnatomyState, 10> combo_box_states =
+constexpr stx::Array<AnatomyState, 10> combo_box_states =
     state_declarations(combo_box_state_fields);
 
 constexpr ControlAnatomy combo_box_anatomy{
@@ -1382,7 +1388,7 @@ AnatomyStateSet ComboBox::anatomy_states() const {
 namespace {
 
 // The events ComboBox adds to those of ListControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> combo_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> combo_box_interactions{{
     {.name = "drop_down_changed", .payload = "bool", .mutable_payload = false},
     {.name = "items_changed", .payload = "", .mutable_payload = false},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
@@ -1515,7 +1521,7 @@ ComboBoxFilter PropertyValueTraits<ComboBoxFilter>::from_binding(const BindingVa
 }
 
 const std::array<PropertyEntry, ComboBox::combo_box_property_count>& ComboBox::combo_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 6U> own{{
         {"text", &describe_property<combo_box_text_spec>,
          &read_cell_entry<ComboBox, decltype(&ComboBox::text), &ComboBox::text>,
          &write_cell_entry<ComboBox, decltype(&ComboBox::text), &ComboBox::text>,

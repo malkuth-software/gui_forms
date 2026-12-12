@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/navigation_pane.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -649,9 +651,11 @@ void NavigationPane::refresh_content() {
     }
     (*host_).set_panel_name(selected_text());
     const Control::ChildView current = (*host_).children();
-    const std::vector<Control::Ptr> present(current.begin(), current.end());
-    for (const Control::Ptr& child : present) {
-        if (child != wanted) static_cast<void>((*host_).remove_child((*child).runtime_id()));
+    const stx::Vector<Control::Ptr> present = stx::Vector<Control::Ptr>::snapshot(current);
+    for (const Control::Ptr& child : present.view()) {
+        if (child != wanted) {
+            static_cast<void>((*host_).remove_child((*child).runtime_id()));
+        }
     }
     if (wanted && (*wanted).parent() != host_) {
         // A control parented elsewhere, or the root of a window, is not ours
@@ -1560,9 +1564,13 @@ void NavigationPane::on_key_down(KeyEventArgs& arguments) {
     if (!position) {
         const Target fallback = default_stop(placed);
         for (std::size_t index = 0; index < all.size(); ++index) {
-            if (all[index] == fallback) position = index;
+            if (all[index] == fallback) {
+                position = index;
+            }
         }
-        if (!position) position = 0U;
+        if (!position) {
+            position = 0U;
+        }
         set_stop(all[*position]);
     }
     const Target current = all[*position];
@@ -2131,18 +2139,18 @@ bool NavigationPane::on_semantic_child_action(std::string_view id, SemanticActio
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> button_states{{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 3> button_states{{AnatomyState::hot, AnatomyState::pressed,
                                                      AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 4> configure_states{{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 4> configure_states{{AnatomyState::hot, AnatomyState::pressed,
                                                         AnatomyState::open, AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 3> grip_states{{AnatomyState::hot, AnatomyState::captured,
+constexpr stx::Array<AnatomyState, 3> grip_states{{AnatomyState::hot, AnatomyState::captured,
                                                    AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 4> caption_states{{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 4> caption_states{{AnatomyState::hot, AnatomyState::pressed,
                                                       AnatomyState::open, AnatomyState::focus_visible}};
 
 using PaneParts = NavigationPane::Parts;
 
-constexpr std::array<PartField<PaneParts>, 21> navigation_pane_part_fields{{
+constexpr stx::Array<PartField<PaneParts>, 21> navigation_pane_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}}, .member = &PaneParts::region},
     {.declaration = {.name = "header", .role = PartRole::face, .composed_from = {}, .states = {}}, .member = &PaneParts::header},
     {.declaration = {.name = "header_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -2190,7 +2198,7 @@ constexpr std::array<PartField<PaneParts>, 21> navigation_pane_part_fields{{
 using ButtonParts = NavigationPane::PageButtonParts;
 using IconParts = NavigationPane::PageIconParts;
 
-constexpr std::array<PartField<ButtonParts>, 3> nav_page_part_fields{{
+constexpr stx::Array<PartField<ButtonParts>, 3> nav_page_part_fields{{
     {.declaration = {.name = "nav_page_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ButtonParts::nav_page_face},
     {.declaration = {.name = "nav_page_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -2199,7 +2207,7 @@ constexpr std::array<PartField<ButtonParts>, 3> nav_page_part_fields{{
      .member = &ButtonParts::nav_page_label},
 }};
 
-constexpr std::array<PartField<IconParts>, 3> nav_overflow_part_fields{{
+constexpr stx::Array<PartField<IconParts>, 3> nav_overflow_part_fields{{
     {.declaration = {.name = "nav_overflow_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &IconParts::nav_overflow_face},
     {.declaration = {.name = "nav_overflow_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -2208,25 +2216,25 @@ constexpr std::array<PartField<IconParts>, 3> nav_overflow_part_fields{{
      .member = &IconParts::nav_overflow_label},
 }};
 
-constexpr std::array<StateField<NavigationPane::ItemStates>, 4> navigation_pane_item_state_fields{{
+constexpr stx::Array<StateField<NavigationPane::ItemStates>, 4> navigation_pane_item_state_fields{{
     {.state = AnatomyState::hot, .member = &NavigationPane::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &NavigationPane::ItemStates::pressed},
     {.state = AnatomyState::selected, .member = &NavigationPane::ItemStates::selected},
     {.state = AnatomyState::focus_visible, .member = &NavigationPane::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 21> navigation_pane_parts = part_declarations(navigation_pane_part_fields);
-constexpr std::array<PartDeclaration, 3> nav_page_parts = part_declarations(nav_page_part_fields);
-constexpr std::array<PartDeclaration, 3> nav_overflow_parts = part_declarations(nav_overflow_part_fields);
-constexpr std::array<AnatomyState, 4> navigation_pane_item_states =
+constexpr stx::Array<PartDeclaration, 21> navigation_pane_parts = part_declarations(navigation_pane_part_fields);
+constexpr stx::Array<PartDeclaration, 3> nav_page_parts = part_declarations(nav_page_part_fields);
+constexpr stx::Array<PartDeclaration, 3> nav_overflow_parts = part_declarations(nav_overflow_part_fields);
+constexpr stx::Array<AnatomyState, 4> navigation_pane_item_states =
     state_declarations(navigation_pane_item_state_fields);
-constexpr std::array<AnatomyState, 5> navigation_pane_states{
+constexpr stx::Array<AnatomyState, 5> navigation_pane_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
 // System 0 is the large buttons, system 1 the icons.
-constexpr std::array<ItemSystemDeclaration, 2> navigation_pane_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 2> navigation_pane_item_systems{{
     {.name = "nav_page", .parts = nav_page_parts, .states = navigation_pane_item_states, .custom_states = {}},
     {.name = "nav_overflow", .parts = nav_overflow_parts, .states = navigation_pane_item_states,
      .custom_states = {}},
@@ -2378,7 +2386,7 @@ std::vector<NavigationPane::Item> NavigationPane::realized_items() const {
 namespace {
 
 // The events NavigationPane adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> navigation_pane_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> navigation_pane_interactions{{
     {.name = "options_requested", .payload = "NavigationPaneOptionsRequest", .mutable_payload = false},
     {.name = "state_changed", .payload = "NavigationPaneState", .mutable_payload = false},
     {.name = "overlay_open_changed", .payload = "bool", .mutable_payload = false},

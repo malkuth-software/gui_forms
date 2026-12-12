@@ -38,6 +38,7 @@
 // that stop; then the server waits for each stream's ended event, which
 // the loop delivers for the close. No timer and no fail-fast.
 
+#include "../../core/collections/vector.hpp"
 #include "automation_run_internal.hpp"
 #include "../../controls/automation/help/automation_help.hpp"
 
@@ -179,7 +180,7 @@ AttachConnection* find(AttachServer::State& state, io::StreamId stream) {
 // Joins the threads of connections that ended (the loop's thread: each
 // thread's done is its last store, so the join is prompt).
 void reap(AttachServer::State& state) {
-    std::vector<std::unique_ptr<AttachConnection>> finished{};
+    stx::Vector<std::unique_ptr<AttachConnection>> finished{};
     {
         const stxlib::ScopedLock lock(state.mutex);
         // A stopping server's destructor owns the list from here.
@@ -192,11 +193,11 @@ void reap(AttachServer::State& state) {
                 ++index;
                 continue;
             }
-            finished.push_back(std::move(state.connections[index]));
+            finished.append_or_throw(std::move(state.connections[index]));
             state.connections.erase(state.connections.begin() + static_cast<std::ptrdiff_t>(index));
         }
     }
-    for (const std::unique_ptr<AttachConnection>& connection : finished) {
+    for (const std::unique_ptr<AttachConnection>& connection : finished.view()) {
         // stxc-wait: join a thread whose done flag, its last store, is already set
         static_cast<void>((*connection).thread.join());
     }
@@ -237,9 +238,13 @@ void on_accepted(void* context, io::ListenerId, io::StreamId stream, stxlib::i64
             // the mutex and then owns the list, so nothing is added after.
             const stxlib::ScopedLock lock(state.mutex);
             stopped = state.stop.load();
-            if (!stopped) state.connections.push_back(std::move(connection));
+            if (!stopped) {
+                state.connections.push_back(std::move(connection));
+            }
         }
-        if (stopped) static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
+        if (stopped) {
+            static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
+        }
     } catch (const std::exception&) {
         static_cast<void>(std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr));
         static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
@@ -835,8 +840,10 @@ DoorServer::~DoorServer() {
     State& state = *state_;
     state.stop.store(true);
     (*state.door).interrupt();
-    // stxc-wait: join stop then join: the door's interrupt ends read_command
-    if (state.joinable) static_cast<void>(state.thread.join());
+    if (state.joinable) {
+        // stxc-wait: join stop then join: the door's interrupt ends read_command
+        static_cast<void>(state.thread.join());
+    }
 }
 
 } // namespace gui_forms::automation

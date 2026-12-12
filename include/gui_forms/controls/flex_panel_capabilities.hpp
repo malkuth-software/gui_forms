@@ -40,7 +40,7 @@ struct FlexPanelDirectionCapability {
     }
 };
 
-// flex-wrap: nowrap, wrap or wrap-reverse (else std::invalid_argument).
+// flex-wrap: nowrap, wrap, wrap-reverse or either wrapping direction balanced.
 template <typename Declaring>
 struct FlexPanelWrapCapability {
     PropertyCell<FlexWrap, FlexPanelWrapCapability<Declaring>> flex_wrap{FlexWrap::nowrap};

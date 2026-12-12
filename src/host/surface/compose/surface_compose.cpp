@@ -1,9 +1,9 @@
 // The single-surface window manager's compositing (surface_compose.hpp).
 #include "surface_compose.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
+#include "../../../core/collections/array.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -39,7 +39,7 @@ void fill_rows(const SurfaceTarget& target, SurfaceDeviceRect area, SurfacePixel
 void tint_rows(const SurfaceTarget& target, SurfaceDeviceRect area, SurfacePixel color) noexcept {
     const std::size_t columns = static_cast<std::size_t>(area.right - area.left);
     const std::uint32_t inverse = 255U - static_cast<std::uint32_t>(color.alpha);
-    const std::array<std::uint32_t, 4> source{color.blue, color.green, color.red, color.alpha};
+    const stx::Array<std::uint32_t, 4> source{color.blue, color.green, color.red, color.alpha};
     for (std::int32_t row = area.top; row < area.bottom; ++row) {
         std::uint8_t* destination = target.pixels + static_cast<std::size_t>(row) * target.row_bytes +
                                     static_cast<std::size_t>(area.left) * 4U;
@@ -47,7 +47,7 @@ void tint_rows(const SurfaceTarget& target, SurfaceDeviceRect area, SurfacePixel
             for (std::size_t channel = 0U; channel < 4U; ++channel) {
                 const std::size_t at = column * 4U + channel;
                 const std::uint32_t kept = (static_cast<std::uint32_t>(destination[at]) * inverse + 127U) / 255U;
-                const std::uint32_t sum = std::min(255U, source[channel] + kept);
+                const std::uint32_t sum = std::min(255U, source.data()[channel] + kept);
                 destination[at] = static_cast<std::uint8_t>(sum);
             }
         }
@@ -90,28 +90,28 @@ void blend_rows(const SurfaceTarget& target, SurfaceDeviceRect area, const Surfa
 
 // The cursor masks: 'X' is the black shape; the white outline is every
 // pixel next to it (surface_cursor_sprite adds a pixel of margin for it).
-constexpr std::array<std::string_view, 17> arrow_mask{{
+constexpr stx::Array<std::string_view, 17> arrow_mask{{
     "X",          "XX",         "XXX",        "XXXX",      "XXXXX",     "XXXXXX",
     "XXXXXXX",    "XXXXXXXX",   "XXXXXXXXX",  "XXXXXXXXXX", "XXXXXX",    "XXX XXX",
     "XX  XXX",    "X    XXX",   "     XXX",   "      XXX", "      XX",
 }};
-constexpr std::array<std::string_view, 13> text_mask{{
+constexpr stx::Array<std::string_view, 13> text_mask{{
     "XX XX", "  X  ", "  X  ", "  X  ", "  X  ", "  X  ", "  X  ",
     "  X  ", "  X  ", "  X  ", "  X  ", "  X  ", "XX XX",
 }};
-constexpr std::array<std::string_view, 15> crosshair_mask{{
+constexpr stx::Array<std::string_view, 15> crosshair_mask{{
     "       X       ", "       X       ", "       X       ", "       X       ", "       X       ",
     "       X       ", "               ", "XXXXXX   XXXXXX", "               ", "       X       ",
     "       X       ", "       X       ", "       X       ", "       X       ", "       X       ",
 }};
-constexpr std::array<std::string_view, 5> resize_mask{{
+constexpr stx::Array<std::string_view, 5> resize_mask{{
     "  X         X  ",
     " XX         XX ",
     "XXXXXXXXXXXXXXX",
     " XX         XX ",
     "  X         X  ",
 }};
-constexpr std::array<std::string_view, 11> diagonal_mask{{
+constexpr stx::Array<std::string_view, 11> diagonal_mask{{
     "XXXXX      ", "XXXX       ", "XXX        ", "XX X       ", "X   X      ", "     X     ",
     "      X   X", "       X XX", "        XXX", "       XXXX", "      XXXXX",
 }};
@@ -130,21 +130,21 @@ struct CursorMask final {
 CursorMask cursor_mask(CursorKind kind) noexcept {
     switch (kind) {
     case CursorKind::text:
-        return CursorMask{text_mask, 2, 6, false, false};
+        return CursorMask{std::span<const std::string_view>(text_mask), 2, 6, false, false};
     case CursorKind::crosshair:
-        return CursorMask{crosshair_mask, 7, 7, false, false};
+        return CursorMask{std::span<const std::string_view>(crosshair_mask), 7, 7, false, false};
     case CursorKind::resize_horizontal:
-        return CursorMask{resize_mask, 7, 2, false, false};
+        return CursorMask{std::span<const std::string_view>(resize_mask), 7, 2, false, false};
     case CursorKind::resize_vertical:
-        return CursorMask{resize_mask, 2, 7, true, false};
+        return CursorMask{std::span<const std::string_view>(resize_mask), 2, 7, true, false};
     case CursorKind::resize_diagonal_down:
-        return CursorMask{diagonal_mask, 5, 5, false, false};
+        return CursorMask{std::span<const std::string_view>(diagonal_mask), 5, 5, false, false};
     case CursorKind::resize_diagonal_up:
-        return CursorMask{diagonal_mask, 5, 5, false, true};
+        return CursorMask{std::span<const std::string_view>(diagonal_mask), 5, 5, false, true};
     case CursorKind::arrow:
     // The cursors the surface host does not draw (hand, wait, forbidden, ...) show the arrow.
     default:
-        return CursorMask{arrow_mask, 0, 0, false, false};
+        return CursorMask{std::span<const std::string_view>(arrow_mask), 0, 0, false, false};
     }
 }
 

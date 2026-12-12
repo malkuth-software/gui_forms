@@ -1,3 +1,4 @@
+#include "../collections/chunked.hpp"
 #include "model_inspection.hpp"
 
 #include "gui_forms/binding/value/binding_value.hpp"
@@ -165,16 +166,15 @@ std::string window_state_summary(const SemanticSnapshot& snapshot, std::size_t m
     std::size_t visited = 0U;
     std::size_t protected_filled = 0U;
     std::size_t protected_empty = 0U;
-    std::vector<const SemanticNode*> pending{};
+    stx::Chunked<const SemanticNode*> pending{};
     for (std::vector<SemanticNode>::const_reverse_iterator root = snapshot.roots.rbegin();
          root != snapshot.roots.rend(); ++root) {
-        pending.push_back(&*root);
+        pending.append_or_throw(&*root);
     }
     // The snapshot's own count bounds the walk; a malformed snapshot stops.
     const std::size_t limit = snapshot.node_count == 0U ? 100000U : snapshot.node_count;
     while (!pending.empty() && visited < limit) {
-        const SemanticNode& node = *pending.back();
-        pending.pop_back();
+        const SemanticNode& node = *pending.take_last();
         visited = visited + 1U;
         if (has_state(node, SemanticState::visible) || node.states == SemanticState::none) {
             if (has_state(node, SemanticState::focused)) {
@@ -212,7 +212,7 @@ std::string window_state_summary(const SemanticSnapshot& snapshot, std::size_t m
         }
         for (std::vector<SemanticNode>::const_reverse_iterator child = node.children.rbegin();
              child != node.children.rend(); ++child) {
-            pending.push_back(&*child);
+            pending.append_or_throw(&*child);
         }
     }
     const SemanticNode& first = snapshot.roots.front();

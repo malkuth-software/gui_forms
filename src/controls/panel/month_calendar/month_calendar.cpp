@@ -1,3 +1,5 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/month_calendar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -1081,8 +1083,8 @@ std::vector<SemanticNode> MonthCalendar::semantic_virtual_children() const {
     const ScaleFrame local_frame = window_frame();
     const Parts control = control_parts();
     const std::string prefix(stable_id().value());
-    const std::array<std::int32_t, 2> directions{-1, 1};
-    for (const std::int32_t direction : directions) {
+    const stx::Array<std::int32_t, 2> directions{-1, 1};
+    for (const std::int32_t direction : directions.view()) {
         SemanticNode node{};
         node.stable_id = prefix + (direction < 0 ? ".previous-month" : ".next-month");
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
@@ -1177,11 +1179,11 @@ bool MonthCalendar::on_semantic_child_action(std::string_view id, SemanticAction
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> arrow_states{
+constexpr stx::Array<AnatomyState, 3> arrow_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled}};
-constexpr std::array<AnatomyState, 1> marker_states{{AnatomyState::current}};
+constexpr stx::Array<AnatomyState, 1> marker_states{{AnatomyState::current}};
 
-constexpr std::array<PartField<MonthCalendar::Parts>, 8> month_calendar_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::Parts>, 8> month_calendar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -1204,26 +1206,26 @@ constexpr std::array<PartField<MonthCalendar::Parts>, 8> month_calendar_part_fie
      .member = &MonthCalendar::Parts::focus},
 }};
 
-constexpr std::array<PartField<MonthCalendar::MonthParts>, 2> month_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::MonthParts>, 2> month_part_fields{{
     {.declaration = {.name = "month_title", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::MonthParts::month_title},
     {.declaration = {.name = "weekday_rule", .role = PartRole::divider, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::MonthParts::weekday_rule},
 }};
 
-constexpr std::array<PartField<MonthCalendar::WeekdayParts>, 1> weekday_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::WeekdayParts>, 1> weekday_part_fields{{
     {.declaration = {.name = "weekday_label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::WeekdayParts::weekday_label},
 }};
 
-constexpr std::array<PartField<MonthCalendar::WeekParts>, 1> week_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::WeekParts>, 1> week_part_fields{{
     {.declaration = {.name = "week_label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::WeekParts::week_label},
 }};
 
 // The today marker is a ring around today's cell: the vocabulary has no
 // marker role, and perimeter ("second outer ring") is the nearest.
-constexpr std::array<PartField<MonthCalendar::DayParts>, 4> day_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::DayParts>, 4> day_part_fields{{
     {.declaration = {.name = "day_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::DayParts::day_face},
     {.declaration = {.name = "day_text", .role = PartRole::content, .composed_from = {}, .states = {}},
@@ -1235,7 +1237,7 @@ constexpr std::array<PartField<MonthCalendar::DayParts>, 4> day_part_fields{{
      .member = &MonthCalendar::DayParts::day_focus},
 }};
 
-constexpr std::array<StateField<MonthCalendar::DayStates>, 6> day_state_fields{{
+constexpr stx::Array<StateField<MonthCalendar::DayStates>, 6> day_state_fields{{
     {.state = AnatomyState::hot, .member = &MonthCalendar::DayStates::hot},
     {.state = AnatomyState::pressed, .member = &MonthCalendar::DayStates::pressed},
     {.state = AnatomyState::selected, .member = &MonthCalendar::DayStates::selected},
@@ -1244,21 +1246,21 @@ constexpr std::array<StateField<MonthCalendar::DayStates>, 6> day_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &MonthCalendar::DayStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 8> month_calendar_parts = part_declarations(month_calendar_part_fields);
-constexpr std::array<PartDeclaration, 2> month_parts_declared = part_declarations(month_part_fields);
-constexpr std::array<PartDeclaration, 1> weekday_parts_declared = part_declarations(weekday_part_fields);
-constexpr std::array<PartDeclaration, 1> week_parts_declared = part_declarations(week_part_fields);
-constexpr std::array<PartDeclaration, 4> day_parts_declared = part_declarations(day_part_fields);
-constexpr std::array<AnatomyState, 6> day_states_declared = state_declarations(day_state_fields);
+constexpr stx::Array<PartDeclaration, 8> month_calendar_parts = part_declarations(month_calendar_part_fields);
+constexpr stx::Array<PartDeclaration, 2> month_parts_declared = part_declarations(month_part_fields);
+constexpr stx::Array<PartDeclaration, 1> weekday_parts_declared = part_declarations(weekday_part_fields);
+constexpr stx::Array<PartDeclaration, 1> week_parts_declared = part_declarations(week_part_fields);
+constexpr stx::Array<PartDeclaration, 4> day_parts_declared = part_declarations(day_part_fields);
+constexpr stx::Array<AnatomyState, 6> day_states_declared = state_declarations(day_state_fields);
 // A bolded day (Windows Forms' BoldedDates). The vocabulary has no state for
 // emphasis, so the day system declares its own (design language §12.6).
-constexpr std::array<CustomStateDeclaration, 1> day_custom_states{{{.name = "bolded"}}};
-constexpr std::array<AnatomyState, 5> month_calendar_states{
+constexpr stx::Array<CustomStateDeclaration, 1> day_custom_states{{{.name = "bolded"}}};
+constexpr stx::Array<AnatomyState, 5> month_calendar_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
-constexpr std::array<ItemSystemDeclaration, 4> month_calendar_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 4> month_calendar_item_systems{{
     {.name = "month", .parts = month_parts_declared, .states = {}, .custom_states = {}},
     {.name = "weekday", .parts = weekday_parts_declared, .states = {}, .custom_states = {}},
     {.name = "week", .parts = week_parts_declared, .states = {}, .custom_states = {}},
@@ -1424,7 +1426,7 @@ std::vector<MonthCalendar::Day> MonthCalendar::realized_days() const {
 namespace {
 
 // The events MonthCalendar adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> month_calendar_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> month_calendar_interactions{{
     {.name = "date_changed", .payload = "CalendarDateRange", .mutable_payload = false},
     {.name = "date_selected", .payload = "CalendarDateRange", .mutable_payload = false},
 }};

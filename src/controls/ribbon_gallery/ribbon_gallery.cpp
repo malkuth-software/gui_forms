@@ -433,9 +433,13 @@ void RibbonGallery::commit(std::size_t position) {
         own_selection_.set(item_id);
         invalidate(Dirty::paint | Dirty::semantics);
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         selection_changed_, platform::standard_optional_text(own_selection_))) return;
+                                         selection_changed_, platform::standard_optional_text(own_selection_))) {
+            return;
+        }
     }
-    if (is_alive() && presentation_.is_shown()) close_overlay();
+    if (is_alive() && presentation_.is_shown()) {
+        close_overlay();
+    }
 }
 
 void RibbonGallery::start_dwell(std::size_t position) {

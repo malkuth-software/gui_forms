@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/date_time_picker.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
 
@@ -701,9 +702,9 @@ void DateTimePicker::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> date_time_picker_pressable_states{{AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 1> date_time_picker_pressable_states{{AnatomyState::pressed}};
 
-constexpr std::array<PartField<DateTimePicker::Parts>, 9> date_time_picker_extra_part_fields{{
+constexpr stx::Array<PartField<DateTimePicker::Parts>, 9> date_time_picker_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &DateTimePicker::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -727,7 +728,7 @@ constexpr std::array<PartField<DateTimePicker::Parts>, 9> date_time_picker_extra
      .member = &DateTimePicker::Parts::indicator},
 }};
 
-constexpr std::array<StateField<DateTimePicker::States>, 10> date_time_picker_state_fields{{
+constexpr stx::Array<StateField<DateTimePicker::States>, 10> date_time_picker_state_fields{{
     {.state = AnatomyState::normal, .member = &DateTimePicker::States::normal},
     {.state = AnatomyState::pressed, .member = &DateTimePicker::States::pressed},
     {.state = AnatomyState::captured, .member = &DateTimePicker::States::captured},
@@ -740,10 +741,10 @@ constexpr std::array<StateField<DateTimePicker::States>, 10> date_time_picker_st
     {.state = AnatomyState::checked, .member = &DateTimePicker::States::checked},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 9>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 9>
     date_time_picker_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(date_time_picker_extra_part_fields));
-constexpr std::array<AnatomyState, 10> date_time_picker_states =
+constexpr stx::Array<AnatomyState, 10> date_time_picker_states =
     state_declarations(date_time_picker_state_fields);
 
 constexpr ControlAnatomy date_time_picker_anatomy{
@@ -905,7 +906,7 @@ AnatomyStateSet DateTimePicker::anatomy_states() const {
 namespace {
 
 // The events DateTimePicker adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> date_time_picker_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> date_time_picker_interactions{{
     {.name = "value_changed", .payload = "DateTimeValue", .mutable_payload = false},
     {.name = "checked_changed", .payload = "bool", .mutable_payload = false},
     {.name = "drop_down_changed", .payload = "bool", .mutable_payload = false},

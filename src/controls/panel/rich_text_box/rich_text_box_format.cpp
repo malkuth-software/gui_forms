@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "gui_forms/controls/rich_text_box.hpp"
 
 #include "../text_editing/text_editing_engine.hpp"
@@ -445,7 +446,7 @@ bool RichTextBox::toggle_wrap(std::span<const std::string_view> delimiters) {
     }
     // The selected text on each line it covers, past the line's markers,
     // without its leading and trailing blanks.
-    std::vector<WrappedRange> ranges{};
+    stx::Vector<WrappedRange> ranges{};
     const LineSpan lines = touched_lines();
     for (std::size_t line = lines.first; line <= lines.last; ++line) {
         const Utf8Range range = store.line_content_range(LineIndex(line));
@@ -483,14 +484,16 @@ bool RichTextBox::toggle_wrap(std::span<const std::string_view> delimiters) {
                 break;
             }
         }
-        ranges.push_back(wrapped);
+        ranges.append_or_throw(wrapped);
     }
-    if (ranges.empty()) return false;
+    if (ranges.empty()) {
+        return false;
+    }
     bool all_wrapped = true;
-    for (const WrappedRange& range : ranges) {
+    for (const WrappedRange& range : ranges.view()) {
         all_wrapped = all_wrapped && range.wrapping != Wrapping::none;
     }
-    for (const WrappedRange& range : ranges) {
+    for (const WrappedRange& range : ranges.view()) {
         const std::size_t length = delimiters[range.delimiter].size();
         if (all_wrapped && range.wrapping == Wrapping::outside) {
             changes.push_back({.start = range.start - length, .end = range.start, .text = {}});
@@ -508,19 +511,19 @@ bool RichTextBox::toggle_wrap(std::span<const std::string_view> delimiters) {
 }
 
 bool RichTextBox::toggle_bold() {
-    constexpr std::array<std::string_view, 2> delimiters{"**", "__"};
+    constexpr stx::Array<std::string_view, 2> delimiters{"**", "__"};
     const bool done = toggle_wrap(delimiters);
     return done;
 }
 
 bool RichTextBox::toggle_italic() {
-    constexpr std::array<std::string_view, 2> delimiters{"*", "_"};
+    constexpr stx::Array<std::string_view, 2> delimiters{"*", "_"};
     const bool done = toggle_wrap(delimiters);
     return done;
 }
 
 bool RichTextBox::toggle_code() {
-    constexpr std::array<std::string_view, 1> delimiters{"`"};
+    constexpr stx::Array<std::string_view, 1> delimiters{"`"};
     const bool done = toggle_wrap(delimiters);
     return done;
 }
@@ -597,7 +600,7 @@ bool RichTextBox::toggle_list(bool numbered) {
         std::size_t start{};
         LinePrefix prefix{};
     };
-    std::vector<Touched> touched{};
+    stx::Vector<Touched> touched{};
     bool all_marked = true;
     for (std::size_t line = lines.first; line <= lines.last; ++line) {
         const Utf8Range range = store.line_content_range(LineIndex(line));
@@ -609,12 +612,14 @@ bool RichTextBox::toggle_list(bool numbered) {
             continue;
         }
         all_marked = all_marked && prefix.kind == wanted;
-        touched.push_back({.start = line_start, .prefix = prefix});
+        touched.append_or_throw({.start = line_start, .prefix = prefix});
     }
-    if (touched.empty()) return false;
+    if (touched.empty()) {
+        return false;
+    }
     std::vector<SourceChange> changes{};
     std::uint32_t ordinal = 1U;
-    for (const Touched& line : touched) {
+    for (const Touched& line : touched.view()) {
         const std::size_t start = line.start + line.prefix.marker_start;
         const std::size_t end = line.start + line.prefix.marker_end;
         std::string marker{};

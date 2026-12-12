@@ -527,10 +527,15 @@ std::optional<std::size_t> CorrespondenceView::index_at(
     std::size_t high = items_.size();
     while (low < high) {
         const std::size_t middle = low + (high - low) / 2U;
-        if (row_top(middle) + row_height(middle) <= content_y) low = middle + 1U;
-        else high = middle;
+        if (row_top(middle) + row_height(middle) <= content_y) {
+            low = middle + 1U;
+        } else {
+            high = middle;
+        }
     }
-    if (low >= items_.size() || content_y < row_top(low)) return {};
+    if (low >= items_.size() || content_y < row_top(low)) {
+        return {};
+    }
     return low;
 }
 
@@ -1509,14 +1514,14 @@ void CorrespondenceView::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<CorrespondenceView::Parts>, 2> correspondence_view_extra_part_fields{{
+constexpr stx::Array<PartField<CorrespondenceView::Parts>, 2> correspondence_view_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &CorrespondenceView::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
      .member = &CorrespondenceView::Parts::edge},
 }};
 
-constexpr std::array<PartField<CorrespondenceView::ItemParts>, 8> correspondence_view_item_part_fields{{
+constexpr stx::Array<PartField<CorrespondenceView::ItemParts>, 8> correspondence_view_item_part_fields{{
     {.declaration = {.name = "card", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &CorrespondenceView::ItemParts::card},
     {.declaration = {.name = "status_rail", .role = PartRole::keyline, .composed_from = {}, .states = {}},
@@ -1535,7 +1540,7 @@ constexpr std::array<PartField<CorrespondenceView::ItemParts>, 8> correspondence
      .member = &CorrespondenceView::ItemParts::card_focus},
 }};
 
-constexpr std::array<StateField<CorrespondenceView::ItemStates>, 6> correspondence_view_item_state_fields{{
+constexpr stx::Array<StateField<CorrespondenceView::ItemStates>, 6> correspondence_view_item_state_fields{{
     {.state = AnatomyState::selected, .member = &CorrespondenceView::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &CorrespondenceView::ItemStates::hot},
     {.state = AnatomyState::current, .member = &CorrespondenceView::ItemStates::current},
@@ -1544,22 +1549,22 @@ constexpr std::array<StateField<CorrespondenceView::ItemStates>, 6> corresponden
     {.state = AnatomyState::disabled, .member = &CorrespondenceView::ItemStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 8> correspondence_view_item_parts =
+constexpr stx::Array<PartDeclaration, 8> correspondence_view_item_parts =
     part_declarations(correspondence_view_item_part_fields);
-constexpr std::array<AnatomyState, 6> correspondence_view_item_states =
+constexpr stx::Array<AnatomyState, 6> correspondence_view_item_states =
     state_declarations(correspondence_view_item_state_fields);
-constexpr std::array<CustomStateDeclaration, 2> correspondence_view_item_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> correspondence_view_item_custom_states{{
     {.name = "pinned"},
     {.name = "stale"},
 }};
 constexpr CustomStateIndex pinned_item_state{0U};
 constexpr CustomStateIndex stale_item_state{1U};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 2>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 2>
     correspondence_view_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(correspondence_view_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 1> correspondence_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> correspondence_view_item_systems{{
     {.name = "item", .parts = correspondence_view_item_parts, .states = correspondence_view_item_states,
      .custom_states = correspondence_view_item_custom_states},
 }};

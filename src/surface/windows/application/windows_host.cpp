@@ -1,9 +1,11 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
 #include "windows_host_start.hpp"
+#include "../../../core/host/windowing/frame_turn.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -751,12 +753,21 @@ UINT message_default_style(const HostMessageDialogRequest& request) noexcept {
         const bool second = (cancel_second && choice == HostDialogChoice::cancel) || choice == HostDialogChoice::no ||
                             (buttons == HostMessageButtons::abort_retry_ignore && choice == HostDialogChoice::retry) ||
                             choice == HostDialogChoice::try_again;
-        if (third) position = 2U;
-        else if (second) position = 1U;
+        if (third) {
+            position = 2U;
+        } else if (second) {
+            position = 1U;
+        }
     }
-    if (position == 3U) return MB_DEFBUTTON4;
-    if (position == 2U) return MB_DEFBUTTON3;
-    if (position == 1U) return MB_DEFBUTTON2;
+    if (position == 3U) {
+        return MB_DEFBUTTON4;
+    }
+    if (position == 2U) {
+        return MB_DEFBUTTON3;
+    }
+    if (position == 1U) {
+        return MB_DEFBUTTON2;
+    }
     return MB_DEFBUTTON1;
 }
 
@@ -812,8 +823,10 @@ constexpr std::wstring_view dialog_class_name{L"#32770"};
 constexpr int maximum_class_name = 257;
 
 bool window_class_is(HWND window, std::wstring_view expected) noexcept {
-    if (expected.size() > static_cast<std::size_t>(maximum_class_name)) return false;
-    std::array<wchar_t, maximum_class_name> name{};
+    if (expected.size() > static_cast<std::size_t>(maximum_class_name)) {
+        return false;
+    }
+    stx::Array<wchar_t, maximum_class_name> name{};
     const int length = GetClassNameW(window, name.data(), maximum_class_name);
     if (length <= 0) {
         return false;
@@ -3081,7 +3094,7 @@ public:
             // continuously animated surface must not monopolize the posted-
             // message lane ahead of pointer and keyboard input.
             render_dispatch_pending_ = false;
-            collect_damage();
+            collect_damage(gui_forms::detail::FrameTurn::repaint);
             presentation_pending_ =
                 GetUpdateRect(hwnd_, nullptr, FALSE) != FALSE;
             return 0;
@@ -3092,7 +3105,7 @@ public:
             // native size/move loop and by modal loops, so this also runs
             // inside them.
             ++schedule_wakes_handled_;
-            collect_damage();
+            collect_damage(gui_forms::detail::FrameTurn::schedule);
             return 0;
         case WM_TIMER:
             if (wparam == invalidation_overlay_timer) {
@@ -3223,7 +3236,7 @@ public:
                 cancel.composing = true;
                 static_cast<void>(dispatch(std::move(cancel)));
                 ime_composing_ = false;
-                collect_damage();
+                collect_damage(gui_forms::detail::FrameTurn::input);
             }
             return 0;
         case WM_GETOBJECT:
@@ -3335,9 +3348,13 @@ public:
         band_rects_.clear();
         for (const Rect rectangle : band.rectangles()) {
             const RECT device = device_rect(rectangle);
-            if (device.right > device.left && device.bottom > device.top) band_rects_.push_back(device);
+            if (device.right > device.left && device.bottom > device.top) {
+                band_rects_.push_back(device);
+            }
         }
-        if (band_rects_.empty()) return;
+        if (band_rects_.empty()) {
+            return;
+        }
         HDC dc = GetDC(hwnd_);
         if (dc == nullptr) {
             return;
@@ -4049,7 +4066,7 @@ private:
     }
 #endif
 
-    void collect_damage() {
+    void collect_damage(gui_forms::detail::FrameTurn turn = gui_forms::detail::FrameTurn::lifecycle) {
         // Nothing to collect for a destroyed window (A-gf-host-03-F8).
         if (hwnd_ == nullptr) {
             return;
@@ -4057,7 +4074,14 @@ private:
         follow_caption_scheme();
         report_display_timing();
         sync_manipulation();
-        static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
+        // Native move and size loops cannot wait on the scheduler handle.
+        // Keep their timer bridge and recover if both wake routes failed.
+        const bool poll = gui_forms::detail::advances_frame_schedule(
+            turn, !in_size_move_ && !schedule_wake_failed_);
+        if (poll) {
+            schedule_wake_failed_ = false;
+            static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
+        }
         accessibility_.notify(scale_);
         DamageRegion damage = (*model_).take_damage();
         take_scroll_copies();
@@ -4076,7 +4100,9 @@ private:
                 InvalidateRect(hwnd_, &native_damage, FALSE);
             }
         }
-        arm_scheduled_wake();
+        if (poll) {
+            arm_scheduled_wake();
+        }
         // New retained damage may move or uncover a live surface: an idle
         // clock runs one more drain, which rests it again if nothing is
         // published (audit E4).
@@ -4154,7 +4180,7 @@ private:
     // polls its schedule and its damage is collected. Housekeeping: nothing
     // is caught here; the window procedure is the fail-fast boundary.
     void scheduled_wake() {
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::schedule);
     }
 
     // The live clock rests (audit E4): a drain found no new publication, so
@@ -4407,10 +4433,16 @@ private:
         }
         if (modal_live_clock_ == nullptr) {
             modal_live_clock_ = CreateThreadpoolWait(&modal_live_clock_signalled, static_cast<PVOID>(hwnd_), nullptr);
-            if (modal_live_clock_ == nullptr) return false;
+            if (modal_live_clock_ == nullptr) {
+                return false;
+            }
         }
-        if (!live_clock_armed_) arm_live_clock();
-        if (!live_clock_armed_) return false;
+        if (!live_clock_armed_) {
+            arm_live_clock();
+        }
+        if (!live_clock_armed_) {
+            return false;
+        }
         SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
         return true;
     }
@@ -4426,14 +4458,18 @@ private:
         WaitForThreadpoolWaitCallbacks(modal_live_clock_, TRUE);
     }
 
-    // The schedule wake seam's target (SurfaceRoot::set_schedule_wake_handler).
-    // It runs inside model calls, painting included, so it only posts; the
-    // model coalesces its calls until the next frame poll. A refused post
-    // (a full queue, a destroyed window) leaves the model's wake owed until
-    // the next poll, which any later message that collects damage makes.
+    // Called inside model operations, including paint. Never poll here.
+    // If the queue refuses a post, use the existing scheduler timer to
+    // answer the owed wake even if no more input arrives.
     void post_schedule_wake() noexcept {
-        if (hwnd_ == nullptr) return;
-        if (PostMessageW(hwnd_, schedule_wake_message, 0, 0) != FALSE) ++schedule_wakes_posted_;
+        if (hwnd_ == nullptr) {
+            return;
+        }
+        if (PostMessageW(hwnd_, schedule_wake_message, 0, 0) != FALSE) {
+            ++schedule_wakes_posted_;
+        } else if (SetTimer(hwnd_, scheduler_timer, 1U, nullptr) == 0U) {
+            schedule_wake_failed_ = true;
+        }
     }
 
     void request_render_wake() noexcept {
@@ -4664,10 +4700,16 @@ private:
             const std::size_t source = live_frame_sources_[index];
             bool first = true;
             for (std::size_t earlier = 0; earlier < index; ++earlier) {
-                if (live_frame_sources_[earlier] == source) first = false;
+                if (live_frame_sources_[earlier] == source) {
+                    first = false;
+                }
             }
-            if (!first || !updates[index].surface || !live_frames_[source]) continue;
-            if (composed_live_rectangles_[source] == 0U) continue;
+            if (!first || !updates[index].surface || !live_frames_[source]) {
+                continue;
+            }
+            if (composed_live_rectangles_[source] == 0U) {
+                continue;
+            }
             (*updates[index].surface).notify_presented(live_frames_[source].generation(), display_timing);
         }
         const std::uint64_t live_duration = live_composed == 0U ? 0U :
@@ -5283,9 +5325,13 @@ private:
         }
         dispatch(std::move(event));
         synchronize_capture();
-        if (action == PointerAction::move) track_hover();
-        if (!update_cursor(client_point(lparam))) apply_system_cursor(CursorKind::arrow);
-        collect_damage();
+        if (action == PointerAction::move) {
+            track_hover();
+        }
+        if (!update_cursor(client_point(lparam))) {
+            apply_system_cursor(CursorKind::arrow);
+        }
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // DirectManipulation's reports (Sink): the viewport's status arms the
@@ -5318,10 +5364,18 @@ private:
     // flag needs no unwinding).
     void dispatch_manipulation(const windows_detail::ManipulationReport& report) {
         in_manipulation_report_ = true;
-        if (report.has_wheel) static_cast<void>(dispatch(report.wheel));
-        if (report.has_gesture) static_cast<void>(dispatch(report.gesture));
-        if (report.reset_content) manipulation_.reset_content();
-        if (report.has_wheel || report.has_gesture) collect_damage();
+        if (report.has_wheel) {
+            static_cast<void>(dispatch(report.wheel));
+        }
+        if (report.has_gesture) {
+            static_cast<void>(dispatch(report.gesture));
+        }
+        if (report.reset_content) {
+            manipulation_.reset_content();
+        }
+        if (report.has_wheel || report.has_gesture) {
+            collect_damage(gui_forms::detail::FrameTurn::input);
+        }
         in_manipulation_report_ = false;
     }
 
@@ -5484,7 +5538,7 @@ private:
             arm_touch_hold(report.hold_deadline_nanoseconds);
         }
         synchronize_capture();
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // A wake at the hold deadline, measured on the input clock: SetTimer
@@ -5535,7 +5589,7 @@ private:
         event.modifiers = modifiers();
         event.pointer_id = 1;
         dispatch(std::move(event));
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // Whether DefWindowProc should see a key the window left unhandled, so
@@ -5564,7 +5618,7 @@ private:
             request.position = {point.x / scale_, point.y / scale_};
         }
         dispatch(request);
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // WM_MOUSEHOVER: Windows measured the rest (SPI_GETMOUSEHOVERTIME within
@@ -5574,7 +5628,7 @@ private:
     void hover(LPARAM lparam) {
         hover_tracked_ = {};
         dispatch(HostHoverEvent{client_point(lparam)});
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // Arms TrackMouseEvent's hover report for the control under the pointer
@@ -5603,7 +5657,7 @@ private:
         event.modifiers = modifiers();
         event.repeat = action == KeyAction::down && (lparam & (1LL << 30)) != 0;
         const HostDispatchResult result = dispatch(std::move(event));
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
         return result.handled;
     }
 
@@ -5705,7 +5759,9 @@ private:
                 }
             }
         }
-        if (changed) collect_damage();
+        if (changed) {
+            collect_damage(gui_forms::detail::FrameTurn::input);
+        }
     }
 
     void character(wchar_t character) {
@@ -5730,8 +5786,10 @@ private:
         text.push_back(character);
         TextInputEvent event;
         event.text_utf8 = utf8_from_wide(text);
-        if (!event.text_utf8.empty()) dispatch(std::move(event));
-        collect_damage();
+        if (!event.text_utf8.empty()) {
+            dispatch(std::move(event));
+        }
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     void synchronize_capture() {
@@ -6074,6 +6132,7 @@ private:
     // Schedule wake seam posts accepted by the queue, and their messages
     // handled; counted for the schedule wake proof.
     std::uint64_t schedule_wakes_posted_{};
+    bool schedule_wake_failed_{};
     std::uint64_t schedule_wakes_handled_{};
     std::uint64_t live_clock_signals_{};
     std::uint64_t live_presentation_drains_{};
@@ -6604,9 +6663,13 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         }
     }
     for (const WindowsApplicationWindow& entry : windows) {
-        if (!entry.owner_id.empty() && !identities.contains(entry.owner_id)) return 2;
+        if (!entry.owner_id.empty() && !identities.contains(entry.owner_id)) {
+            return 2;
+        }
     }
-    if (primary_count != 1U) return 2;
+    if (primary_count != 1U) {
+        return 2;
+    }
     run_scale_override() = windows.front().options.scale_override > 0.0 ? windows.front().options.scale_override
                                                                          : development_scale_override();
 

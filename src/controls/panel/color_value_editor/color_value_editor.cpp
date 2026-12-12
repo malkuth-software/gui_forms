@@ -1,3 +1,5 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
@@ -375,7 +377,7 @@ void ColorValueEditor::on_paint(Painter& painter, Rect) {
     const double half_height = inside.height * 0.5;
     const Color light = Color::rgba(232, 232, 232);
     const Color dark = Color::rgba(178, 178, 178);
-    const std::array<Rect, 4> squares{{
+    const stx::Array<Rect, 4> squares{{
         {inside.x, inside.y, half_width, half_height},
         {inside.x + half_width, inside.y, half_width, half_height},
         {inside.x, inside.y + half_height, half_width, half_height},
@@ -388,8 +390,11 @@ void ColorValueEditor::on_paint(Painter& painter, Rect) {
     fill.states = states;
     // The checker squares and the value fill are no anatomy part: keyed
     // outside the anatomy, so that the checked comparison passes them by.
-    for (std::size_t index = 0U; index < squares.size(); ++index) {
-        fill.bounds = squares[index];
+    std::size_t next_squares_position = 0;
+    for (const Rect& squares_item : squares.view()) {
+        const std::size_t index = next_squares_position;
+        ++next_squares_position;
+        fill.bounds = squares_item;
         fill.content_color.set(shades[index]);
         fill.key.set(PartKey{"checker", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, fill);
@@ -427,14 +432,14 @@ void ColorValueEditor::on_dispose() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<ColorValueEditor::Parts>, 2> color_value_editor_extra_part_fields{{
+constexpr stx::Array<PartField<ColorValueEditor::Parts>, 2> color_value_editor_extra_part_fields{{
     {.declaration = {.name = "swatch", .role = PartRole::chip, .composed_from = {}, .states = {}},
      .member = &ColorValueEditor::Parts::swatch},
     {.declaration = {.name = "field", .role = PartRole::well, .composed_from = "text_box", .states = {}},
      .member = &ColorValueEditor::Parts::field},
 }};
 
-constexpr std::array<StateField<ColorValueEditor::States>, 9> color_value_editor_state_fields{{
+constexpr stx::Array<StateField<ColorValueEditor::States>, 9> color_value_editor_state_fields{{
     {.state = AnatomyState::normal, .member = &ColorValueEditor::States::normal},
     {.state = AnatomyState::pressed, .member = &ColorValueEditor::States::pressed},
     {.state = AnatomyState::captured, .member = &ColorValueEditor::States::captured},
@@ -446,10 +451,10 @@ constexpr std::array<StateField<ColorValueEditor::States>, 9> color_value_editor
     {.state = AnatomyState::pending, .member = &ColorValueEditor::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 2>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 2>
     color_value_editor_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(color_value_editor_extra_part_fields));
-constexpr std::array<AnatomyState, 9> color_value_editor_states =
+constexpr stx::Array<AnatomyState, 9> color_value_editor_states =
     state_declarations(color_value_editor_state_fields);
 
 constexpr ControlAnatomy color_value_editor_anatomy{
@@ -509,7 +514,7 @@ ColorValueEditor::States ColorValueEditor::states() const {
 namespace {
 
 // The events ColorValueEditor adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> color_value_editor_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> color_value_editor_interactions{{
     {.name = "value_changed", .payload = "Color", .mutable_payload = false},
     {.name = "edit_failed", .payload = "PropertyEditorInputError", .mutable_payload = false},
 }};

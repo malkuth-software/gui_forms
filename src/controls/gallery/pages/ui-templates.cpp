@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/controls/choice_group.hpp"
@@ -53,7 +54,7 @@ constexpr std::array<CustomerRecord, 3> records{{
      DateTimeValue{2016, 1U, 11U, 0U, 0U, 0U, 0U}, true, "No orders since March; follow up."},
 }};
 
-constexpr std::array<std::string_view, 4> template_names{"Sign-in", "Settings", "Record", "Dashboard"};
+constexpr stx::Array<std::string_view, 4> template_names{"Sign-in", "Settings", "Record", "Dashboard"};
 constexpr std::array<std::string_view, 4> template_notes{
     "demo/pages/templates/template-sign-in.form: a centered card with email, password, keep-me-signed-in "
     "and the primary action. The page checks that both fields are filled in.",
@@ -80,8 +81,8 @@ public:
                          "edit it. Each is stock controls only.");
         chooser_ = make_control<ChoiceGroup>(StableId("gallery.templates.choice"));
         (*chooser_).accessible_name = "Template";
-        (*chooser_).set_items({ChoiceItem{0, std::string(template_names[0])}, ChoiceItem{1, std::string(template_names[1])},
-                               ChoiceItem{2, std::string(template_names[2])}, ChoiceItem{3, std::string(template_names[3])}});
+        (*chooser_).set_items({ChoiceItem{0, std::string(template_names.at<0>())}, ChoiceItem{1, std::string(template_names.at<1>())},
+                               ChoiceItem{2, std::string(template_names.at<2>())}, ChoiceItem{3, std::string(template_names.at<3>())}});
         body.add_at(chooser_, {24.0, 90.0, 520.0, 28.0});
         roots_ = {sign_in_.gallery_templates_sign_in_document, settings_.gallery_templates_settings_document,
                   record_.gallery_templates_record_document, dashboard_.gallery_templates_dashboard_document};

@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "form_export.hpp"
 
 #include "../form_xml/form_xml.hpp"
@@ -98,11 +99,13 @@ struct ControlSnapshot final {
 // `restored` saying whether that worked (hunt r06 C10).
 void transplant(Control& into, Control& from, bool& restored) {
     const ControlSnapshot before = snapshot_of(into);
-    std::vector<Control::Ptr> moved{};
-    for (const Control::Ptr& child : from.children()) moved.push_back(child);
+    stx::Vector<Control::Ptr> moved{};
+    for (const Control::Ptr& child : from.children()) {
+        moved.append_or_throw(child);
+    }
     try {
         into.clear_children();
-        for (const Control::Ptr& child : moved) {
+        for (const Control::Ptr& child : moved.view()) {
             Control::Ptr taken = from.remove_child((*child).runtime_id());
             into.add_child(std::move(taken));
         }

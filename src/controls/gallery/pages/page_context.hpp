@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../../core/collections/vector.hpp"
 #include "gallery_pages.hpp"
 #include "gui_forms/application/application.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
@@ -241,8 +242,8 @@ inline std::shared_ptr<LayoutGroup> group(std::string id, std::string title,
 // bounds as its design slot there. The copy of the child list keeps the
 // iteration valid while the root shrinks. The root is left empty.
 inline void mount_form_children(Control& root, Surface& body) {
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
+    const stx::Vector<Control::Ptr> children = stx::Vector<Control::Ptr>::snapshot(root.children());
+    for (const Control::Ptr& child : children.view()) {
         Control::Ptr moved = root.remove_child((*child).runtime_id());
         body.add_child(std::move(moved));
     }

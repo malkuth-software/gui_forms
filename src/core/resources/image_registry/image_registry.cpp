@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/resources.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -18,7 +19,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<std::uint8_t, 8> png_signature{
+constexpr stx::Array<std::uint8_t, 8> png_signature{
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 constexpr std::uint64_t slot_mask = 0xffffULL;
 // Generations stop below bit 47, so an id never sets the top bit: ids with
@@ -163,8 +164,11 @@ PngValidationResult validate_png_chunks(std::span<const std::byte> encoded,
     if (encoded.size() < png_signature.size()) {
         return PngValidationResult::failure(ImageResourceError::invalid_signature);
     }
-    for (std::size_t index = 0; index < png_signature.size(); ++index) {
-        if (std::to_integer<std::uint8_t>(encoded[index]) != png_signature[index]) {
+    std::size_t next_png_signature_position = 0;
+    for (const std::uint8_t& png_signature_item : png_signature.view()) {
+        const std::size_t index = next_png_signature_position;
+        ++next_png_signature_position;
+        if (std::to_integer<std::uint8_t>(encoded[index]) != png_signature_item) {
             return PngValidationResult::failure(ImageResourceError::invalid_signature);
         }
     }

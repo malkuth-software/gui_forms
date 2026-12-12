@@ -282,11 +282,19 @@ void SubSurfaceToolTipRequester::items_changed(const Control& control) {
     const Control::Ptr hovered = hovered_.lock();
     bool over = (pointer_ && (*pointer_).subject.control.lock().get() == &control);
     for (Control::Ptr current = hovered; current && !over; current = (*current).parent()) {
-        if (current.get() == &control) over = true;
+        if (current.get() == &control) {
+            over = true;
+        }
     }
-    if (over) request_pointer(false);
-    if (keyboard_ || root_.focused_control()) request_focus(false);
-    if (program_ && (*program_).subject.control.lock().get() == &control) request_program(false);
+    if (over) {
+        request_pointer(false);
+    }
+    if (keyboard_ || root_.focused_control()) {
+        request_focus(false);
+    }
+    if (program_ && (*program_).subject.control.lock().get() == &control) {
+        request_program(false);
+    }
 }
 
 void SubSurfaceToolTipRequester::settings_changed() {}

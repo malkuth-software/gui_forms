@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -530,13 +531,13 @@ void InvalidationOverlay::fill_regions(double scale, std::uint32_t width, std::u
         const OverflowOutline& outline = overflow_outlines_[index];
         const DevicePixelRect device = device_bounds(outline.bounds, scale);
         const std::int32_t thickness = stroke_thickness(overflow_outline_style(outline.kind), scale);
-        const std::array<DevicePixelRect, 4> bands{{
+        const stx::Array<DevicePixelRect, 4> bands{{
             {device.left, device.top, device.right, device.top + thickness},
             {device.left, device.bottom - thickness, device.right, device.bottom},
             {device.left, device.top, device.left + thickness, device.bottom},
             {device.right - thickness, device.top, device.right, device.bottom},
         }};
-        for (const DevicePixelRect& band : bands) {
+        for (const DevicePixelRect& band : bands.view()) {
             const DevicePixelRect clipped = intersect(band, client);
             if (!empty_rect(clipped)) {
                 regions.push_back(clipped);
@@ -546,14 +547,14 @@ void InvalidationOverlay::fill_regions(double scale, std::uint32_t width, std::u
     for (const InvalidationOutline& outline : outlines_) {
         const DevicePixelRect device = device_bounds(outline.bounds, scale);
         const std::int32_t thickness = stroke_thickness(invalidation_outline_style(outline.cause), scale);
-        const std::array<DevicePixelRect, 5> parts{{
+        const stx::Array<DevicePixelRect, 5> parts{{
             {device.left, device.top, device.right, device.top + thickness},
             {device.left, device.bottom - thickness, device.right, device.bottom},
             {device.left, device.top, device.left + thickness, device.bottom},
             {device.right - thickness, device.top, device.right, device.bottom},
             label_box(device, thickness, label_of(outline).size(), unit),
         }};
-        for (const DevicePixelRect& part : parts) {
+        for (const DevicePixelRect& part : parts.view()) {
             const DevicePixelRect clipped = intersect(part, client);
             if (!empty_rect(clipped)) {
                 regions.push_back(clipped);

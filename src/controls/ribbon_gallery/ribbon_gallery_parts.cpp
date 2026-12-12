@@ -1,6 +1,8 @@
 // RibbonGallery lines, part geometry, painting and anatomy. Every part has
 // one geometry function, used both by on_paint and by the published anatomy.
 
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/ribbon_gallery.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -641,15 +643,17 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
         std::string_view face_name;
         std::string_view glyph_name;
     };
-    const std::array<Actuator, 3> actuators{{
+    const stx::Array<Actuator, 3> actuators{{
         {&own.scroll_up, &own.scroll_up_glyph, PartMark::arrow_up, "scroll_up", "scroll_up_glyph"},
         {&own.scroll_down, &own.scroll_down_glyph, PartMark::arrow_down, "scroll_down", "scroll_down_glyph"},
         {&own.more_button, &own.more_glyph, PartMark::more, "more_button", "more_glyph"},
     }};
     // The drop-down form publishes no more button; one it lays out is
     // drawn from the declaration's drawn facts.
-    for (const Actuator& actuator : actuators) {
-        if ((*actuator.face).drawn_bounds().empty()) continue;
+    for (const Actuator& actuator : actuators.view()) {
+        if ((*actuator.face).drawn_bounds().empty()) {
+            continue;
+        }
         part.states = (*actuator.face).drawn_state_set();
         part.role = PartRole::actuator;
         part.bounds = (*actuator.face).drawn_bounds();
@@ -670,11 +674,11 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> scroll_states{{AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled}};
-constexpr std::array<AnatomyState, 3> more_states{{AnatomyState::hot, AnatomyState::pressed, AnatomyState::open}};
-constexpr std::array<AnatomyState, 1> more_glyph_states{{AnatomyState::open}};
+constexpr stx::Array<AnatomyState, 3> scroll_states{{AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled}};
+constexpr stx::Array<AnatomyState, 3> more_states{{AnatomyState::hot, AnatomyState::pressed, AnatomyState::open}};
+constexpr stx::Array<AnatomyState, 1> more_glyph_states{{AnatomyState::open}};
 
-constexpr std::array<PartField<RibbonGallery::Parts>, 10> gallery_part_fields{{
+constexpr stx::Array<PartField<RibbonGallery::Parts>, 10> gallery_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RibbonGallery::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -703,7 +707,7 @@ constexpr std::array<PartField<RibbonGallery::Parts>, 10> gallery_part_fields{{
      .member = &RibbonGallery::Parts::focus},
 }};
 
-constexpr std::array<PartField<RibbonGallery::ItemParts>, 5> item_part_fields{{
+constexpr stx::Array<PartField<RibbonGallery::ItemParts>, 5> item_part_fields{{
     {.declaration = {.name = "item_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &RibbonGallery::ItemParts::item_face},
     {.declaration = {.name = "item_selection", .role = PartRole::selection, .composed_from = {}, .states = {}},
@@ -716,7 +720,7 @@ constexpr std::array<PartField<RibbonGallery::ItemParts>, 5> item_part_fields{{
      .member = &RibbonGallery::ItemParts::item_focus},
 }};
 
-constexpr std::array<StateField<RibbonGallery::ItemStates>, 6> item_state_fields{{
+constexpr stx::Array<StateField<RibbonGallery::ItemStates>, 6> item_state_fields{{
     {.state = AnatomyState::hot, .member = &RibbonGallery::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &RibbonGallery::ItemStates::pressed},
     {.state = AnatomyState::selected, .member = &RibbonGallery::ItemStates::selected},
@@ -725,18 +729,18 @@ constexpr std::array<StateField<RibbonGallery::ItemStates>, 6> item_state_fields
     {.state = AnatomyState::focus_visible, .member = &RibbonGallery::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartField<RibbonGallery::CategoryParts>, 2> category_part_fields{{
+constexpr stx::Array<PartField<RibbonGallery::CategoryParts>, 2> category_part_fields{{
     {.declaration = {.name = "category_caption", .role = PartRole::caption, .composed_from = {}, .states = {}},
      .member = &RibbonGallery::CategoryParts::category_caption},
     {.declaration = {.name = "category_divider", .role = PartRole::divider, .composed_from = {}, .states = {}},
      .member = &RibbonGallery::CategoryParts::category_divider},
 }};
 
-constexpr std::array<PartDeclaration, 10> gallery_parts_declared = part_declarations(gallery_part_fields);
-constexpr std::array<PartDeclaration, 5> item_parts_declared = part_declarations(item_part_fields);
-constexpr std::array<AnatomyState, 6> item_states_declared = state_declarations(item_state_fields);
-constexpr std::array<PartDeclaration, 2> category_parts_declared = part_declarations(category_part_fields);
-constexpr std::array<AnatomyState, 5> gallery_states{
+constexpr stx::Array<PartDeclaration, 10> gallery_parts_declared = part_declarations(gallery_part_fields);
+constexpr stx::Array<PartDeclaration, 5> item_parts_declared = part_declarations(item_part_fields);
+constexpr stx::Array<AnatomyState, 6> item_states_declared = state_declarations(item_state_fields);
+constexpr stx::Array<PartDeclaration, 2> category_parts_declared = part_declarations(category_part_fields);
+constexpr stx::Array<AnatomyState, 5> gallery_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -744,7 +748,7 @@ constexpr std::array<AnatomyState, 5> gallery_states{
 constexpr ItemSystemIndex item_system{0U};
 constexpr ItemSystemIndex category_system{1U};
 
-constexpr std::array<ItemSystemDeclaration, 2> gallery_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 2> gallery_item_systems{{
     {.name = "gallery_item", .parts = item_parts_declared, .states = item_states_declared, .custom_states = {}},
     {.name = "gallery_category", .parts = category_parts_declared, .states = {}, .custom_states = {}},
 }};
@@ -871,7 +875,7 @@ std::vector<RibbonGallery::Category> RibbonGallery::realized_categories() const 
 namespace {
 
 // The events RibbonGallery adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> ribbon_gallery_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> ribbon_gallery_interactions{{
     {.name = "selection_changed", .payload = "std::optional<std::string>", .mutable_payload = false},
     {.name = "overlay_open_changed", .payload = "bool", .mutable_payload = false},
 }};

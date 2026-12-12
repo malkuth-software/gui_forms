@@ -1,3 +1,5 @@
+#include "../core/collections/array.hpp"
+#include "../core/collections/vector.hpp"
 #include "gallery_pages.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
@@ -102,14 +104,14 @@ struct FormPage final {
 void populate_page_body(std::string_view page_id,
                         const std::shared_ptr<Surface>& body,
                         const std::shared_ptr<PageContext>& context,
-                        const std::array<FormPage, 4>& form_pages) {
-    for (const FormPage& form_page : form_pages) {
+                        const stx::Array<FormPage, 4>& form_pages) {
+    for (const FormPage& form_page : form_pages.view()) {
         if (form_page.page == page_id) {
             (*body).add_at(form_page.control, {0.0, 0.0, form_page.size.width, form_page.size.height});
             return;
         }
     }
-    for (const PageBuilderEntry& builder : page_builders) {
+    for (const PageBuilderEntry& builder : page_builders.view()) {
         if (builder.id == page_id) {
             builder.build(body, context);
             return;
@@ -224,11 +226,18 @@ private:
     // Recurses once per control level: bounded by maximum_control_tree_depth.
     // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
     [[nodiscard]] static Control::Ptr first_tab_stop(const Control::Ptr& root) {
-        if (!(*root).eligible_for_input()) return nullptr;
-        if ((*root).focusable.read() && (*root).tab_stop.read()) return root;
-        std::vector<Control::Ptr> children((*root).children().begin(), (*root).children().end());
-        std::stable_sort(children.begin(), children.end(), &ShellActions::tab_order_less);
-        for (const Control::Ptr& child : children) {
+        if (!(*root).eligible_for_input()) {
+            return nullptr;
+        }
+        if ((*root).focusable.read() && (*root).tab_stop.read()) {
+            return root;
+        }
+        stx::Vector<Control::Ptr> children = stx::Vector<Control::Ptr>::snapshot((*root).children());
+        {
+            const stx::Vector<Control::Ptr>::Write order = children.mutable_view();
+            std::stable_sort(order.begin(), order.end(), &ShellActions::tab_order_less);
+        }
+        for (const Control::Ptr& child : children.view()) {
             Control::Ptr found = first_tab_stop(child);
             if (found) {
                 return found;
@@ -364,14 +373,14 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
     // bodies; the boundary was never attached, so each group is attached
     // once, in its page body.
     GalleryFormPagesDocument<GalleryModel>& own_pages = (*(*context).compiled).pages;
-    const std::array<FormPage, 4> form_pages{{
+    const stx::Array<FormPage, 4> form_pages{{
         {"basics", own_pages.gallery_backplane, {660.0, 200.0}},
         {"values", own_pages.gallery_values_group, {660.0, 116.0}},
         {"retained-rows", own_pages.gallery_collection_group, {660.0, 144.0}},
         {"instrument", own_pages.gallery_instrument_group, {660.0, 150.0}},
     }};
     Panel& boundary = *own_pages.gallery_form_pages;
-    for (const FormPage& form_page : form_pages) {
+    for (const FormPage& form_page : form_pages.view()) {
         static_cast<void>(boundary.remove_child((*form_page.control).runtime_id()));
     }
 

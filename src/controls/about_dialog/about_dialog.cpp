@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/about_dialog/about_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -106,7 +107,7 @@ void AboutDialog::on_dispose() noexcept {
 namespace {
 
 // The events AboutDialog adds to those of Component.
-constexpr std::array<InteractionDeclaration, 1> about_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> about_dialog_interactions{{
     {.name = "closed", .payload = "DialogResult", .mutable_payload = false},
 }};
 

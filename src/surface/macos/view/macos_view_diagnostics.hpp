@@ -27,7 +27,7 @@ enum class MacCausalKind : std::uint64_t { arm = 1, wake, poll, draw_entry, draw
 enum MacCausalFlag : std::uint64_t {
     causal_has_deadline = 1U, causal_has_next = 2U, causal_early_wake = 4U,
     causal_untimed_poll = 8U, causal_ambiguous = 16U, causal_unpaired = 32U,
-    causal_clock_invalid = 64U, causal_inherited_arm = 128U,
+    causal_clock_invalid = 64U, causal_inherited_arm = 128U, causal_ui_timer = 256U,
 };
 struct MacCausalRow final {
     MacCausalKind kind{MacCausalKind::arm};
@@ -80,8 +80,8 @@ struct MacCausalTrace final {
                     const stxlib::Optional<gui_forms::FrameTime>& deadline,
                     const std::int64_t requested_delay_ns) noexcept;
     void record_wake(const gui_forms::FrameTime now) noexcept;
-    void record_poll(const gui_forms::FrameTime now, const std::uint64_t fired,
-                     const stxlib::Optional<gui_forms::FrameTime>& next) noexcept;
+    void record_poll(const gui_forms::FrameTime now, const std::uint64_t deadlines,
+                     const std::uint64_t timer_ticks, const stxlib::Optional<gui_forms::FrameTime>& next) noexcept;
     void record_draw_entry(const gui_forms::FrameTime now) noexcept;
     void record_draw_exit(const gui_forms::FrameTime now) noexcept;
     [[nodiscard]] MacCausalSnapshot snapshot() const noexcept;

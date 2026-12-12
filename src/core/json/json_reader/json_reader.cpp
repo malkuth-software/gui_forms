@@ -1,3 +1,4 @@
+#include "../../collections/chunked.hpp"
 #include "json_reader.hpp"
 
 #include "../../algorithm/tree_teardown.hpp"
@@ -82,56 +83,64 @@ struct JsonBuildStep final {
     JsonValue* destination{nullptr};
 };
 
+void copy_scalar(const stx_json::Document& document, stx_json::ValueRef source, JsonValue& value,
+                 stx_json::Kind kind) {
+    switch (kind) {
+    case stx_json::Kind::null_value:
+        value.kind = JsonKind::null;
+        return;
+    case stx_json::Kind::boolean:
+        value.kind = JsonKind::boolean;
+        value.boolean = document.boolean(source).value_or(false);
+        return;
+    case stx_json::Kind::number:
+        value.kind = JsonKind::number;
+        value.text.assign(document.number_text(source).value_or(std::string_view{}));
+        return;
+    case stx_json::Kind::string:
+        value.kind = JsonKind::string;
+        value.text.assign(document.string(source).value_or(std::string_view{}));
+        return;
+    default:
+        fail_fast("json.read", "stx_json::Document answered a kind outside its set");
+    }
+}
+
 // The tree of `document`, level by level: each step fills one value's own
 // fields and, for a container, all its items' slots (reserved first, so the
 // queued pointers into them stay valid), then queues each item.
 [[nodiscard]] JsonValue build_tree(const stx_json::Document& document) {
     JsonValue root{};
-    std::vector<JsonBuildStep> pending{};
-    pending.push_back(JsonBuildStep{document.root(), &root});
+    stx::Chunked<JsonBuildStep> pending{};
+    pending.append_or_throw(JsonBuildStep{document.root(), &root});
     while (!pending.empty()) {
-        const JsonBuildStep step = pending.back();
-        pending.pop_back();
+        const JsonBuildStep step = pending.take_last();
         JsonValue& value = *step.destination;
         const stx_json::Kind kind = document.kind(step.source);
-        switch (kind) {
-        case stx_json::Kind::null_value:
-            value.kind = JsonKind::null;
-            break;
-        case stx_json::Kind::boolean:
-            value.kind = JsonKind::boolean;
-            value.boolean = document.boolean(step.source).value_or(false);
-            break;
-        case stx_json::Kind::number:
-            value.kind = JsonKind::number;
-            value.text.assign(document.number_text(step.source).value_or(std::string_view{}));
-            break;
-        case stx_json::Kind::string:
-            value.kind = JsonKind::string;
-            value.text.assign(document.string(step.source).value_or(std::string_view{}));
-            break;
-        case stx_json::Kind::array:
-        case stx_json::Kind::object: {
+        if (kind == stx_json::Kind::array || kind == stx_json::Kind::object) {
             const bool object = kind == stx_json::Kind::object;
             value.kind = object ? JsonKind::object : JsonKind::array;
             const std::size_t count = document.size(step.source);
-            value.items.reserve(count);
-            if (object) value.names.reserve(count);
-            std::vector<stx_json::ValueRef> children{};
-            children.reserve(count);
+            if (object) {
+                value.names.reserve(count);
+            }
+            value.items.resize(count);
+            std::size_t position = 0U;
             for (std::optional<stx_json::ValueRef> child = document.first(step.source); child.has_value();
                  child = document.next(*child)) {
-                value.items.emplace_back();
-                if (object) value.names.emplace_back(document.key(*child).value_or(std::string_view{}));
-                children.push_back(*child);
+                if (object) {
+                    value.names.emplace_back(document.key(*child).value_or(std::string_view{}));
+                }
+                const stx_json::Kind child_kind = document.kind(*child);
+                if (child_kind == stx_json::Kind::array || child_kind == stx_json::Kind::object) {
+                    pending.append_or_throw(JsonBuildStep{*child, &value.items[position]});
+                } else {
+                    copy_scalar(document, *child, value.items[position], child_kind);
+                }
+                ++position;
             }
-            for (std::size_t index = 0U; index < children.size(); ++index) {
-                pending.push_back(JsonBuildStep{children[index], &value.items[index]});
-            }
-            break;
-        }
-        default:
-            fail_fast("json.read", "stx_json::Document answered a kind outside its set");
+        } else {
+            copy_scalar(document, step.source, value, kind);
         }
     }
     return root;
@@ -166,9 +175,15 @@ std::string_view json_error_name(JsonError error) noexcept {
 }
 
 const JsonValue* JsonValue::find(std::string_view name) const& noexcept {
-    if (kind != JsonKind::object) return nullptr;
+    if (kind != JsonKind::object) {
+        return nullptr;
+    }
+    const char last = name.empty() ? '\0' : name.back();
     for (std::size_t index = 0U; index < names.size() && index < items.size(); ++index) {
-        if (names[index] == name) return &items[index];
+        const std::string& key = names[index];
+        if (key.size() == name.size() && (key.empty() || key.back() == last) && key == name) {
+            return &items[index];
+        }
     }
     return nullptr;
 }
@@ -200,11 +215,10 @@ JsonValue::JsonValue(const JsonValue& other)
     // Each step fills one destination's items with copies of the source's
     // own fields, then queues each item pair. A destination's item list is
     // reserved before it is filled, so the queued pointers stay valid.
-    std::vector<JsonCopyStep> pending{};
-    pending.push_back(JsonCopyStep{&other, this});
+    stx::Chunked<JsonCopyStep> pending{};
+    pending.append_or_throw(JsonCopyStep{&other, this});
     while (!pending.empty()) {
-        const JsonCopyStep step = pending.back();
-        pending.pop_back();
+        const JsonCopyStep step = pending.take_last();
         const std::vector<JsonValue>& source_items = (*step.source).items;
         std::vector<JsonValue>& destination_items = (*step.destination).items;
         destination_items.reserve(source_items.size());
@@ -217,8 +231,10 @@ JsonValue::JsonValue(const JsonValue& other)
             destination_items.push_back(std::move(shallow));
         }
         for (std::size_t index = 0U; index < source_items.size(); ++index) {
-            if (source_items[index].items.empty()) continue;
-            pending.push_back(JsonCopyStep{&source_items[index], &destination_items[index]});
+            if (source_items[index].items.empty()) {
+                continue;
+            }
+            pending.append_or_throw(JsonCopyStep{&source_items[index], &destination_items[index]});
         }
     }
 }
@@ -236,18 +252,23 @@ JsonValue::~JsonValue() {
 }
 
 bool operator==(const JsonValue& left, const JsonValue& right) {
-    if (!same_fields(left, right)) return false;
-    std::vector<JsonComparePair> pending{};
-    pending.push_back(JsonComparePair{&left, &right});
+    if (!same_fields(left, right)) {
+        return false;
+    }
+    stx::Chunked<JsonComparePair> pending{};
+    pending.append_or_throw(JsonComparePair{&left, &right});
     while (!pending.empty()) {
-        const JsonComparePair pair = pending.back();
-        pending.pop_back();
+        const JsonComparePair pair = pending.take_last();
         const std::vector<JsonValue>& left_items = (*pair.left).items;
         const std::vector<JsonValue>& right_items = (*pair.right).items;
         for (std::size_t index = 0U; index < left_items.size(); ++index) {
-            if (!same_fields(left_items[index], right_items[index])) return false;
-            if (left_items[index].items.empty()) continue;
-            pending.push_back(JsonComparePair{&left_items[index], &right_items[index]});
+            if (!same_fields(left_items[index], right_items[index])) {
+                return false;
+            }
+            if (left_items[index].items.empty()) {
+                continue;
+            }
+            pending.append_or_throw(JsonComparePair{&left_items[index], &right_items[index]});
         }
     }
     return true;

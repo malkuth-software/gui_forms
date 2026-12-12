@@ -1,3 +1,4 @@
+#include "../collections/array.hpp"
 #include "gui_forms/background_worker/background_worker.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -334,7 +335,7 @@ void BackgroundWorker::on_dispose() noexcept {
 namespace {
 
 // The events BackgroundWorker adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> background_worker_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> background_worker_interactions{{
     {.name = "progress_changed", .payload = "BackgroundWorkerProgress", .mutable_payload = false},
     {.name = "run_worker_completed", .payload = "BackgroundWorkerCompleted", .mutable_payload = false},
 }};

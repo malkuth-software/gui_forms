@@ -1296,11 +1296,11 @@ def source_block(config):
             # their slots (override_property_entries); their operations and
             # descriptors are the declaring class's own, written by hand.
             listed = "\n".join("        " + entry + "," for entry in overrides)
-            refined = (f"    static constexpr std::array<PropertyEntry, {len(overrides)}U> overrides{{{{\n"
+            refined = (f"    static constexpr stx::Array<PropertyEntry, {len(overrides)}U> overrides{{{{\n"
                        f"{listed}\n    }}}};\n")
             base_entries = f"override_property_entries({base_entries}, overrides)"
         out += f"""const std::array<PropertyEntry, {declaring}::{count}>& {declaring}::{snake(declaring)}_property_entries() noexcept {{
-{refined}    static constexpr std::array<PropertyEntry, {len(own) + len(extra)}U> own{{{{
+{refined}    static constexpr stx::Array<PropertyEntry, {len(own) + len(extra)}U> own{{{{
 {entries}
     }}}};
     static_assert(property_names_distinct(own), "{declaring}'s property table names a property twice");
@@ -1378,6 +1378,9 @@ def generate_source(config, report):
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     if config.get("table_source") != "hand":
         text = add_include(text, "gui_forms/binding/property_cell_entry/property_cell_entry.hpp")
+        root = pathlib.Path(__file__).resolve().parents[1]
+        local = root / "src/core/binding/property_table/local_entries.hpp"
+        text = add_include(text, pathlib.Path(os.path.relpath(local, path.parent)).as_posix())
         names = {prop["name"] for prop in table_properties(config)}
         text = remove_ranges(text, registration_ranges(text, names, report))
     generated = []

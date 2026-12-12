@@ -547,10 +547,16 @@ bool copy_is_nothrow(const clang::QualType type, clang::ASTContext& context, con
     }
     if (!(*record).hasUserDeclaredCopyConstructor()) {
         // The implicit copy is deleted by a declared move, or by a member.
-        if ((*record).hasUserDeclaredMoveConstructor() || (*record).hasUserDeclaredMoveAssignment()) return false;
-        if ((*record).defaultedCopyConstructorIsDeleted()) return false;
+        if ((*record).hasUserDeclaredMoveConstructor() || (*record).hasUserDeclaredMoveAssignment()) {
+            return false;
+        }
+        if ((*record).defaultedCopyConstructorIsDeleted()) {
+            return false;
+        }
     }
-    if ((*record).hasTrivialCopyConstructor()) return true;
+    if ((*record).hasTrivialCopyConstructor()) {
+        return true;
+    }
 
     for (const clang::CXXConstructorDecl* constructor : (*record).ctors()) {
         if (!(*constructor).isCopyConstructor()) {

@@ -26,6 +26,7 @@
 // one waitpid (wait_exited), never by a waitpid poll.
 
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
+#include "../../collections/stream_window.hpp"
 
 #include <stxlib/io.hpp>
 #include <stxlib/threads.hpp>
@@ -214,7 +215,7 @@ private:
 struct HostedInputState final {
     stxlib::Mutex mutex{};
     std::shared_ptr<HostedChannel> channel{};
-    std::vector<std::byte> backlog{};
+    stx::StreamWindow<std::byte> backlog{};
     std::atomic<std::uint64_t> dropped{0U};
     std::atomic<bool> connected{false};
 };

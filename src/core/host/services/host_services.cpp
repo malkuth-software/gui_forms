@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/host.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -631,8 +632,8 @@ bool openable_url(std::string_view url) noexcept {
             return false;
         }
     }
-    constexpr std::array<std::string_view, 3> schemes{"https://", "http://", "mailto:"};
-    for (const std::string_view scheme : schemes) {
+    constexpr stx::Array<std::string_view, 3> schemes{"https://", "http://", "mailto:"};
+    for (const std::string_view scheme : schemes.view()) {
         const bool starts = url.size() > scheme.size() && text_slice(url, 0U, scheme.size()) == scheme;
         if (starts) {
             return true;

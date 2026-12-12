@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/picture_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../basic/basic_control_rendering.hpp"
@@ -167,7 +169,7 @@ SemanticDescriptor PictureBox::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<PictureBox::Parts>, 3> picture_box_extra_fields{{
+constexpr stx::Array<PartField<PictureBox::Parts>, 3> picture_box_extra_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &PictureBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -176,7 +178,7 @@ constexpr std::array<PartField<PictureBox::Parts>, 3> picture_box_extra_fields{{
      .member = &PictureBox::Parts::image},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3>
     picture_box_parts = joined_declarations(scrollable_detail::parts,
                                             part_declarations(picture_box_extra_fields));
 
@@ -219,7 +221,7 @@ PictureBox::Parts PictureBox::parts() const {
 namespace {
 
 // The events PictureBox adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> picture_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> picture_box_interactions{{
     {.name = "image_changed", .payload = "ImageId", .mutable_payload = false},
 }};
 
@@ -286,7 +288,7 @@ PictureBoxSizeMode PropertyValueTraits<PictureBoxSizeMode>::from_binding(const B
 }
 
 const std::array<PropertyEntry, PictureBox::picture_box_property_count>& PictureBox::picture_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"image", &describe_property<picture_box_image_spec>,
          &read_cell_entry<PictureBox, decltype(&PictureBox::image), &PictureBox::image>,
          &write_cell_entry<PictureBox, decltype(&PictureBox::image), &PictureBox::image>,

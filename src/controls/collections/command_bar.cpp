@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/command_bar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/text.hpp"
@@ -347,7 +348,7 @@ const ControlAnatomy& CommandBar::anatomy() const noexcept {
 namespace {
 
 // The events CommandBar adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> command_bar_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> command_bar_interactions{{
     {.name = "invoked", .payload = "CommandItem", .mutable_payload = false},
 }};
 

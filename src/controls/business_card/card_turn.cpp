@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "card_turn.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -147,7 +148,7 @@ std::uint8_t channel_byte(double value) noexcept {
 }
 
 // The four sub-sample offsets within a device pixel, in pixel units.
-constexpr std::array<double, 2> sub_offsets{0.25, 0.75};
+constexpr stx::Array<double, 2> sub_offsets{0.25, 0.75};
 
 } // namespace
 
@@ -180,14 +181,14 @@ Rect turned_card_bounds(const CardTurnPose& pose) noexcept {
     const CardAxes axes = axes_of(pose.yaw, pose.pitch);
     const double centre_x = pose.card.x + pose.card.width * 0.5;
     const double centre_y = pose.card.y + pose.card.height * 0.5;
-    constexpr std::array<double, 2> signs{-0.5, 0.5};
+    constexpr stx::Array<double, 2> signs{-0.5, 0.5};
     double left = 0.0;
     double top = 0.0;
     double right = 0.0;
     double bottom = 0.0;
     bool first = true;
-    for (const double across_sign : signs) {
-        for (const double down_sign : signs) {
+    for (const double across_sign : signs.view()) {
+        for (const double down_sign : signs.view()) {
             const double along = across_sign * pose.card.width;
             const double downward = down_sign * pose.card.height;
             const double corner_x = along * axes.across.x + downward * axes.down.x;
@@ -276,8 +277,8 @@ bool draw_turned_card(const CardFaceView& front, const CardFaceView& back, const
         for (std::uint32_t x = x_begin; x < x_end; ++x) {
             std::uint32_t inside = 0U;
             CardTurnHit sampled{};
-            for (const double sub_y : sub_offsets) {
-                for (const double sub_x : sub_offsets) {
+            for (const double sub_y : sub_offsets.view()) {
+                for (const double sub_x : sub_offsets.view()) {
                     const double logical_x = (static_cast<double>(x) + sub_x) / scale;
                     const double logical_y = (static_cast<double>(y) + sub_y) / scale;
                     const CardTurnHit hit = meet(axes, pose, logical_x, logical_y);

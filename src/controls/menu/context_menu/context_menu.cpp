@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -1869,9 +1870,13 @@ struct ContextMenu::Impl final {
                                           command_id, source_id};
             // The menu owns this state: its survival is this state's.
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(owner),
-                                             owner.item_invoked_, invocation)) return;
+                                             owner.item_invoked_, invocation)) {
+                return;
+            }
         }
-        if (*gone) return;
+        if (*gone) {
+            return;
+        }
         close();
     }
 
@@ -2095,7 +2100,7 @@ void ContextMenu::on_dispose() noexcept {
 namespace {
 
 // The events ContextMenu adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> context_menu_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> context_menu_interactions{{
     {.name = "item_invoked", .payload = "MenuItemInvocation", .mutable_payload = false},
     {.name = "open_changed", .payload = "bool", .mutable_payload = false},
 }};

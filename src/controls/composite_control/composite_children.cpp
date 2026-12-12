@@ -3,6 +3,7 @@
 // stable ID, their bindings to the composite's properties, the rules on
 // their interactions, and load_composite_definition.
 
+#include "../../core/collections/vector.hpp"
 #include "gui_forms/composites/composite_control/composite_control.hpp"
 
 #include "composite_forms.hpp"
@@ -160,10 +161,12 @@ void CompositeControl::make_children() {
         children_.push_back(std::move(made));
     }
     // The wrapper's top-level children move into the composite, in order.
-    std::vector<Control::Ptr> top{};
-    top.reserve((*loaded.root).child_count());
-    for (const Control::Ptr& held : (*loaded.root).children()) top.push_back(held);
-    for (const Control::Ptr& moved : top) {
+    stx::Vector<Control::Ptr> top{};
+    top.reserve_or_throw((*loaded.root).child_count());
+    for (const Control::Ptr& held : (*loaded.root).children()) {
+        top.append_or_throw(held);
+    }
+    for (const Control::Ptr& moved : top.view()) {
         const Control::Ptr released = (*loaded.root).remove_child((*moved).runtime_id());
         if (released) {
             add_child(released);
@@ -202,9 +205,13 @@ void CompositeControl::make_children() {
     for (std::size_t index = 0U; index < children_.size(); ++index) {
         bool activates = false;
         for (const CompositeRuleDefinition& rule : definition.rules) {
-            if (rule.trigger == CompositeTrigger::activated && rule.child == children_[index].local_id) activates = true;
+            if (rule.trigger == CompositeTrigger::activated && rule.child == children_[index].local_id) {
+                activates = true;
+            }
         }
-        if (!activates) continue;
+        if (!activates) {
+            continue;
+        }
         ButtonBase* const button = dynamic_cast<ButtonBase*>(children_[index].control.get());
         if (button != nullptr) {
             on((*button).clicked(), *this, &CompositeControl::child_activated, index);

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/rich_text_box.hpp"
 
 #include "../text_editing/text_editing_engine.hpp"
@@ -38,7 +39,7 @@ constexpr std::array<BarButtonText, rich_text_bar_button_count> bar_button_texts
 }};
 
 // The heading menu's choices: body text and the first three levels.
-constexpr std::array<std::string_view, 4> heading_choices{"Body", "Heading 1", "Heading 2", "Heading 3"};
+constexpr stx::Array<std::string_view, 4> heading_choices{"Body", "Heading 1", "Heading 2", "Heading 3"};
 
 constexpr double bar_padding = 3.0;
 constexpr double button_inset = 7.0;
@@ -354,15 +355,17 @@ void RichTextBox::open_heading_menu() {
     const std::string prefix = std::string(stable_id().value()) + ".heading.";
     std::vector<MenuItemSpec> items{};
     items.reserve(heading_choices.size());
-    for (std::size_t index = 0U; index < heading_choices.size(); ++index) {
+    std::size_t index = 0;
+    for (const std::string_view choice : heading_choices.view()) {
         std::string identity = prefix + std::to_string(index);
         if (!heading_commands_[index]) {
-            heading_commands_[index] = gui_forms::detail::make_library_shared<Command>(identity, std::string(heading_choices[index]));
+            heading_commands_[index] = gui_forms::detail::make_library_shared<Command>(identity, std::string(choice));
         }
         Command& command = *heading_commands_[index];
         command.set_checked(level.has_value() && index == *level);
         items.emplace_back(std::move(identity), MenuItemKind::radio, heading_commands_[index],
-                           std::string(heading_choices[index]));
+                           std::string(choice));
+        ++index;
     }
     (*heading_menu_).set_items(std::move(items));
     const std::array<Rect, rich_text_bar_button_count> buttons = bar_buttons();
@@ -429,7 +432,7 @@ std::vector<SemanticNode> RichTextBox::semantic_virtual_children() const {
             if (format.heading == RichTextFormatState::mixed) {
                 node.value = "Mixed";
             } else if (format.heading_level < heading_choices.size()) {
-                node.value = std::string(heading_choices[format.heading_level]);
+                node.value = std::string(*(heading_choices.begin() + static_cast<std::ptrdiff_t>(format.heading_level)));
             } else {
                 node.value = "Heading " + std::to_string(format.heading_level);
             }

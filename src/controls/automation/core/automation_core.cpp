@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "automation_calls.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -628,10 +629,16 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
         const std::vector<ApplicationWindowHandle> handles = act.window_handles;
         bool asked_all = true;
         for (const ApplicationWindowHandle& handle : handles) {
-            if (!handle.active()) continue;
-            if (!handle.request_close().accepted()) asked_all = false;
+            if (!handle.active()) {
+                continue;
+            }
+            if (!handle.request_close().accepted()) {
+                asked_all = false;
+            }
         }
-        if (!asked_all) outcome.detail = "a window refused the close request";
+        if (!asked_all) {
+            outcome.detail = "a window refused the close request";
+        }
         return asked_all;
     }
     case ActKind::reveal: {
@@ -1040,13 +1047,25 @@ Window* AutomationCore::find_window(std::string_view name) {
         Window* first = nullptr;
         for (const AutomationWindow& entry : windows_) {
             Window* const window = entry.window.get();
-            if (entry.passive_popup) continue;
-            if (window_active(*window)) return window;
-            if (first == nullptr) first = window;
-            if (gui_forms::detail::shown_modally(*window)) modal = window;
+            if (entry.passive_popup) {
+                continue;
+            }
+            if (window_active(*window)) {
+                return window;
+            }
+            if (first == nullptr) {
+                first = window;
+            }
+            if (gui_forms::detail::shown_modally(*window)) {
+                modal = window;
+            }
         }
-        if (modal != nullptr) return modal;
-        if (first != nullptr) return first;
+        if (modal != nullptr) {
+            return modal;
+        }
+        if (first != nullptr) {
+            return first;
+        }
         return windows_.front().window.get();
     }
     for (const AutomationWindow& entry : windows_) {
@@ -1186,14 +1205,19 @@ namespace {
 void find_dialog_buttons(Window& window, std::vector<std::uint64_t>& defaults, std::vector<std::uint64_t>& cancels) {
     const Control::Ptr accept = window.accept_button();
     const Control::Ptr cancel = window.cancel_button();
-    if (accept) defaults.push_back((*accept).runtime_id().value);
-    if (cancel) cancels.push_back((*cancel).runtime_id().value);
-    std::vector<Control::Ptr> work{};
+    if (accept) {
+        defaults.push_back((*accept).runtime_id().value);
+    }
+    if (cancel) {
+        cancels.push_back((*cancel).runtime_id().value);
+    }
+    stx::Vector<Control::Ptr> work{};
     const Control::Ptr root = window.root();
-    if (root) work.push_back(root);
+    if (root) {
+        work.append_or_throw(root);
+    }
     while (!work.empty()) {
-        const Control::Ptr control = std::move(work.back());
-        work.pop_back();
+        const Control::Ptr control = work.take_last();
         if (const Button* const button = dynamic_cast<const Button*>(control.get())) {
             if ((*button).default_button.read()) {
                 defaults.push_back((*button).runtime_id().value);
@@ -1204,7 +1228,9 @@ void find_dialog_buttons(Window& window, std::vector<std::uint64_t>& defaults, s
         }
         for (std::size_t index = 0U; index < (*control).child_count(); ++index) {
             Control::Ptr child = (*control).child_at(index);
-            if (child) work.push_back(std::move(child));
+            if (child) {
+                work.append_or_throw(std::move(child));
+            }
         }
     }
 }
@@ -1586,14 +1612,20 @@ namespace {
 // The controls of `control`'s subtree that are content surfaces whose
 // content froze (stale), into `stale`. An explicit work list: no recursion.
 void fill_stale_surfaces(const Control::Ptr& control, std::vector<std::shared_ptr<ContentSurface>>& stale) {
-    std::vector<Control::Ptr> work{control};
+    stx::Vector<Control::Ptr> work{};
+    work.append_or_throw(control);
     while (!work.empty()) {
-        const Control::Ptr current = work.back();
-        work.pop_back();
-        if (!current) continue;
+        const Control::Ptr current = work.take_last();
+        if (!current) {
+            continue;
+        }
         std::shared_ptr<ContentSurface> surface = std::dynamic_pointer_cast<ContentSurface>(current);
-        if (surface && (*surface).status() == ContentSurfaceStatus::stale) stale.push_back(std::move(surface));
-        for (std::size_t index = 0U; index < (*current).child_count(); ++index) work.push_back((*current).child_at(index));
+        if (surface && (*surface).status() == ContentSurfaceStatus::stale) {
+            stale.push_back(std::move(surface));
+        }
+        for (std::size_t index = 0U; index < (*current).child_count(); ++index) {
+            work.append_or_throw((*current).child_at(index));
+        }
     }
 }
 
@@ -1662,9 +1694,13 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
         }
         std::size_t popups = 0U;
         for (std::size_t index = 0U; index < Window::maximum_popup_windows; ++index) {
-            if ((*window).shown_popup_window(index).model != nullptr) ++popups;
+            if ((*window).shown_popup_window(index).model != nullptr) {
+                ++popups;
+            }
         }
-        if (popups != 0U) (*window).report_frame_moved();
+        if (popups != 0U) {
+            (*window).report_frame_moved();
+        }
         if (collapsed + popups != 0U) {
             done += "closed " + std::to_string(collapsed + popups) + " popups and menus in [" + window_id + "]\n";
         }
@@ -2138,13 +2174,19 @@ StepOutcome CoreAccess::prepare_keyboard(RunningCall& call, Window& window, Fram
     std::vector<FlatNode> nodes{};
     std::size_t index = no_parent;
     ToolReply refusal{};
-    if (!resolve_for_act(call, window, nodes, false, index, refusal)) return StepOutcome::finished(std::move(refusal));
-    std::vector<std::string> chords{};
+    if (!resolve_for_act(call, window, nodes, false, index, refusal)) {
+        return StepOutcome::finished(std::move(refusal));
+    }
+    stx::Vector<std::string> chords{};
     const JsonValue* const keys = call.arguments.find("keys");
-    if (keys != nullptr && (*keys).kind == JsonKind::string) chords.push_back((*keys).text);
+    if (keys != nullptr && (*keys).kind == JsonKind::string) {
+        chords.append_or_throw((*keys).text);
+    }
     if (keys != nullptr && (*keys).kind == JsonKind::array) {
         for (const JsonValue& item : (*keys).items) {
-            if (item.kind == JsonKind::string) chords.push_back(item.text);
+            if (item.kind == JsonKind::string) {
+                chords.append_or_throw(item.text);
+            }
         }
     }
     const std::optional<std::string> text = detail::text_member(call.arguments, "text");
@@ -2155,7 +2197,7 @@ StepOutcome CoreAccess::prepare_keyboard(RunningCall& call, Window& window, Fram
     }
     std::vector<HostEventPayload>& events = call.act.events;
     events.clear();
-    for (const std::string& chord_text : chords) {
+    for (const std::string& chord_text : chords.view()) {
         detail::KeyChord chord{};
         if (!detail::parse_key_chord(chord_text, chord)) {
             return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments,
@@ -2830,12 +2872,22 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
     // control).
     if (!call.control_checked && needs_control(call)) {
         StepOutcome gate = control_gate(call, now);
-        if (!call.control_checked) return gate;
+        if (!call.control_checked) {
+            return gate;
+        }
     }
-    if (tool == "reset") return reset_tool(call, now);
-    if (tool == "disconnect") return disconnect_tool(call, now);
-    if (tool == "close") return close_tool(call, now);
-    if (tool == "batch") return prepare_batch(call, now);
+    if (tool == "reset") {
+        return reset_tool(call, now);
+    }
+    if (tool == "disconnect") {
+        return disconnect_tool(call, now);
+    }
+    if (tool == "close") {
+        return close_tool(call, now);
+    }
+    if (tool == "batch") {
+        return prepare_batch(call, now);
+    }
     if (built_in_name(tool)) {
         ToolReply refusal{};
         Window* const window = call_window(call, refusal);
@@ -2845,9 +2897,13 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
         AutomationPresenter* const presenter = core.control().presenter();
         if (tool == "snapshot" || tool == "capture" || tool == "inspect" ||
             (tool == "text" && call.arguments.find("select") == nullptr)) {
-            if (presenter != nullptr) (*presenter).activity(*window, AutomationActivity::reading);
+            if (presenter != nullptr) {
+                (*presenter).activity(*window, AutomationActivity::reading);
+            }
         }
-        if (tool == "snapshot") return StepOutcome::finished(detail::snapshot_tool(core, *window, call.arguments));
+        if (tool == "snapshot") {
+            return StepOutcome::finished(detail::snapshot_tool(core, *window, call.arguments));
+        }
         if (tool == "find") {
             if (presenter != nullptr) {
                 (*presenter).activity(*window, AutomationActivity::reading);

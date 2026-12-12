@@ -14,6 +14,7 @@
 // canvas, an image, a document, a label) is left clear. The surfaces are
 // gathered again when the window's semantics or layout change.
 
+#include "../../collections/vector.hpp"
 #include "model_sign_state.hpp"
 
 #include "gui_forms/window.hpp"
@@ -133,12 +134,13 @@ void SurfaceRoot::gather_veil_surfaces(detail::ModelSignState& sign) {
     sign.veil_rects.clear();
     sign.veil_semantics = semantic_generation_;
     sign.veil_layout = layout_pass_sequence_;
-    if (!root_ || !(*root_).is_alive()) return;
-    std::vector<VeilVisit> pending{};
-    pending.push_back(VeilVisit{root_, 0U});
+    if (!root_ || !(*root_).is_alive()) {
+        return;
+    }
+    stx::Vector<VeilVisit> pending{};
+    pending.append_or_throw(VeilVisit{root_, 0U});
     while (!pending.empty()) {
-        const VeilVisit visit = std::move(pending.back());
-        pending.pop_back();
+        const VeilVisit visit = pending.take_last();
         const Control::Ptr& control = visit.control;
         if (!control || !(*control).is_alive() || !(*control).effectively_visible()) {
             continue;
@@ -159,21 +161,32 @@ void SurfaceRoot::gather_veil_surfaces(detail::ModelSignState& sign) {
         // scroll bars, a tab control's tabs, a ribbon's commands inside its
         // groups: parts nest, round 3), then its children.
         const std::vector<SemanticNode> parts = (*control).semantic_virtual_children();
-        std::vector<const SemanticNode*> part_work{};
-        for (const SemanticNode& part : parts) part_work.push_back(&part);
+        stx::Vector<const SemanticNode*> part_work{};
+        for (const SemanticNode& part : parts) {
+            part_work.append_or_throw(&part);
+        }
         while (!part_work.empty()) {
-            const SemanticNode& part = *part_work.back();
-            part_work.pop_back();
+            const SemanticNode& part = *part_work.take_last();
             const VeilKind part_kind = veil_kind(part.role);
             if (part_kind == VeilKind::surface) {
-                if (!part.bounds.empty() && part.bounds.finite()) sign.veil_rects.push_back(part.bounds);
+                if (!part.bounds.empty() && part.bounds.finite()) {
+                    sign.veil_rects.push_back(part.bounds);
+                }
                 continue;
             }
-            if (part_kind == VeilKind::content) continue;
-            for (const SemanticNode& inner : part.children) part_work.push_back(&inner);
+            if (part_kind == VeilKind::content) {
+                continue;
+            }
+            for (const SemanticNode& inner : part.children) {
+                part_work.append_or_throw(&inner);
+            }
         }
-        if (visit.depth >= veil_depth_limit) continue;
-        for (const Control::Ptr& child : (*control).children()) pending.push_back(VeilVisit{child, visit.depth + 1U});
+        if (visit.depth >= veil_depth_limit) {
+            continue;
+        }
+        for (const Control::Ptr& child : (*control).children()) {
+            pending.append_or_throw(VeilVisit{child, visit.depth + 1U});
+        }
     }
 }
 
@@ -226,8 +239,10 @@ void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> pai
             // computed from it, never accumulated.
             for (std::size_t band_index = 0U;; ++band_index) {
                 const double along = (first + static_cast<double>(band_index)) * veil_pitch;
-                if (!(along <= last)) break;
-                const std::array<Point, 4> quad{Point{along + slant, top}, Point{along + slant + band, top},
+                if (!(along <= last)) {
+                    break;
+                }
+                const stx::Array<Point, 4> quad{Point{along + slant, top}, Point{along + slant + band, top},
                                                 Point{along + band, bottom}, Point{along, bottom}};
                 candidate.fill_polygon(std::span<const Point>(quad), colour, PolygonFillRule::nonzero);
             }

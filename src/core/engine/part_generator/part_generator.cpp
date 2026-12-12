@@ -23,10 +23,16 @@ bool same_generator_inputs(const PartGeneratorInputs& left, const PartGeneratorI
         return false;
     }
     for (std::size_t index = 0U; index < left.number_count && index < left.numbers.size(); ++index) {
-        if (left.numbers[index] != right.numbers[index]) return false;
+        if (left.numbers[index] != right.numbers[index]) {
+            return false;
+        }
     }
-    if (!(left.colour == right.colour)) return false;
-    if (left.shareable != right.shareable) return false;
+    if (!(left.colour == right.colour)) {
+        return false;
+    }
+    if (left.shareable != right.shareable) {
+        return false;
+    }
     const PartGeneratorContent* const mine = left.content.get();
     const PartGeneratorContent* const theirs = right.content.get();
     if (mine == theirs) {

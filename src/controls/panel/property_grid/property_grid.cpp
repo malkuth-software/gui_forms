@@ -1,3 +1,6 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/property_grid.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -722,7 +725,7 @@ struct PropertyGrid::Impl final {
             return;
         }
 
-        std::vector<PropertyDescriptor> visible;
+        stx::Vector<PropertyDescriptor> visible;
         for (PropertyDescriptor descriptor : (*object).property_descriptors()) {
             if (!descriptor.browsable || !descriptor.readable) {
                 continue;
@@ -746,16 +749,18 @@ struct PropertyGrid::Impl final {
                 descriptor.writable = descriptor.writable &&
                     (*peer_descriptor).writable;
             }
-            if (!common) continue;
-            visible.push_back(std::move(descriptor));
+            if (!common) {
+                continue;
+            }
+            visible.append_or_throw(std::move(descriptor));
         }
-        std::sort(visible.begin(), visible.end(), DescriptorLess{sort});
+        std::sort(visible.mutable_view().begin(), visible.mutable_view().end(), DescriptorLess{sort});
 
         std::map<std::string, PropertyGroupSpec> categorized;
         PropertyGroupSpec alphabetical;
         alphabetical.stable_id = group_id("properties");
         alphabetical.title = "PROPERTIES";
-        for (const PropertyDescriptor& descriptor : visible) {
+        for (const PropertyDescriptor& descriptor : visible.view()) {
             const std::optional<BindingValue> value = (*object).property_value(descriptor.name);
             if (!value) {
                 continue;
@@ -844,14 +849,16 @@ struct PropertyGrid::Impl final {
             return;
         }
         const std::uint64_t expected_projection = projection_revision;
-        std::vector<std::string> canonicals;
-        canonicals.reserve(edit_targets.size());
+        stx::Vector<std::string> canonicals;
+        canonicals.reserve_or_throw(edit_targets.size());
         for (const std::pair<const std::string, EditTarget>& target_entry : edit_targets) {
-            canonicals.push_back(target_entry.first);
+            canonicals.append_or_throw(target_entry.first);
         }
-        std::vector<EditorFailure> failures;
-        for (const std::string& canonical : canonicals) {
-            if (!owner.is_alive() || projection_revision != expected_projection) return;
+        stx::Vector<EditorFailure> failures;
+        for (const std::string& canonical : canonicals.view()) {
+            if (!owner.is_alive() || projection_revision != expected_projection) {
+                return;
+            }
             const EditTargetMap::iterator target_entry = edit_targets.find(canonical);
             if (target_entry == edit_targets.end()) {
                 continue;
@@ -911,11 +918,13 @@ struct PropertyGrid::Impl final {
                     InstalledEditor{std::move(*binding), std::move(committed),
                                     std::move(failure)});
             } catch (const std::exception& error) {
-                failures.push_back(EditorFailure{request.property_path, std::string(error.what())});
+                failures.append_or_throw(EditorFailure{request.property_path, std::string(error.what())});
             }
         }
-        for (EditorFailure& failure : failures) {
-            if (!owner.is_alive() || projection_revision != expected_projection) return;
+        for (EditorFailure& failure : failures.mutable_view()) {
+            if (!owner.is_alive() || projection_revision != expected_projection) {
+                return;
+            }
             report_error(std::move(failure.property_path), "<editor>", std::move(failure.message));
         }
     }
@@ -1420,7 +1429,7 @@ struct PropertyGrid::Impl final {
 
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 2U> property_sort_enum_choices{{{"categorized", 0}, {"alphabetical", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> property_sort_enum_choices{{{"categorized", 0}, {"alphabetical", 1}}};
 constexpr PropertyEnumerationSpec property_sort_enum_spec{"property_sort", property_sort_enum_choices, false};
 constexpr PropertyEnumerationSource property_sort_enum = &property_enumeration<property_sort_enum_spec>;
 
@@ -1761,7 +1770,7 @@ const ControlAnatomy& PropertyGrid::anatomy() const noexcept {
 namespace {
 
 // The events PropertyGrid adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> property_grid_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> property_grid_interactions{{
     {.name = "selected_object_changed", .payload = "Control::Ptr", .mutable_payload = false},
     {.name = "property_value_changed", .payload = "PropertyGridValueChange", .mutable_payload = false},
     {.name = "edit_failed", .payload = "PropertyGridEditError", .mutable_payload = false},
@@ -1807,7 +1816,7 @@ PropertySort PropertyValueTraits<PropertySort>::from_binding(const BindingValue&
 }
 
 const std::array<PropertyEntry, PropertyGrid::property_grid_property_count>& PropertyGrid::property_grid_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"property_sort", &describe_property<property_grid_property_sort_spec>,
          &read_cell_entry<PropertyGrid, decltype(&PropertyGrid::property_sort), &PropertyGrid::property_sort>,
          &write_cell_entry<PropertyGrid, decltype(&PropertyGrid::property_sort), &PropertyGrid::property_sort>,

@@ -428,6 +428,11 @@ std::filesystem::path development_source_font_directory() {
     return directory;
 }
 
+std::shared_ptr<BundledFontSet> active_svg_fonts() {
+    const stxlib::ScopedLock lock(shared_font_set_mutex());
+    return shared_font_set().set.lock();
+}
+
 std::shared_ptr<BundledFontSet> shared_bundled_font_set(const std::filesystem::path& directory,
                                                         const SealedPageFunctions& pages) {
     const stxlib::ScopedLock lock(shared_font_set_mutex());

@@ -1,3 +1,6 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
+#include "../../anatomy/field_tables.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
@@ -237,7 +240,7 @@ std::shared_ptr<const PropertyEnumDescriptor> right_to_left_property_enum_impl()
 // A container of the control's retained state whose size no write can make
 // (its header corrupted): the defect report, naming what was read.
 [[noreturn]] void fail_impossible_retained_size(std::string_view what) noexcept {
-    std::array<char, 192> text{};
+    stx::Array<char, 192> text{};
     constexpr std::string_view lead = "retained container size is impossible (corrupted storage): ";
     char* cursor = std::copy(lead.begin(), lead.end(), text.data());
     const std::size_t room = static_cast<std::size_t>(text.data() + text.size() - cursor);
@@ -1760,8 +1763,8 @@ const char* differing_type_question(const detail::tracker::TypeConstants& sample
 [[noreturn]] void fail_published_check(std::string_view control_id, std::string_view what) noexcept {
     std::array<char, 256> text{};
     std::size_t length = 0U;
-    const std::array<std::string_view, 3> pieces{std::string_view{"published checking: "}, control_id, what};
-    for (const std::string_view piece : pieces) {
+    const stx::Array<std::string_view, 3> pieces{std::string_view{"published checking: "}, control_id, what};
+    for (const std::string_view piece : pieces.view()) {
         const std::size_t room = text.size() - length;
         const std::size_t taken = piece.size() < room ? piece.size() : room;
         for (std::size_t index = 0U; index < taken; ++index) {
@@ -1917,10 +1920,10 @@ const detail::tracker::TypeConstants& Control::checked_type_constants() const no
             // virtual's. Named by the control's type and the question.
             std::array<char, 256> text{};
             std::size_t length = 0U;
-            const std::array<std::string_view, 4> pieces{
+            const stx::Array<std::string_view, 4> pieces{
                 std::string_view{"published checking: "}, anatomy().control_id,
                 std::string_view{" answers differently from its sampled answer: "}, std::string_view{question}};
-            for (const std::string_view piece : pieces) {
+            for (const std::string_view piece : pieces.view()) {
                 const std::size_t room = text.size() - length;
                 const std::size_t taken = piece.size() < room ? piece.size() : room;
                 for (std::size_t index = 0U; index < taken; ++index) {
@@ -2507,9 +2510,13 @@ bool Control::compile_theme_sheet() {
     const ControlAnatomy& own = anatomy();
     bool listed = false;
     for (const ControlAnatomy& control : controls) {
-        if (control.control_id == own.control_id) listed = true;
+        if (control.control_id == own.control_id) {
+            listed = true;
+        }
     }
-    if (!listed) controls.push_back(own);
+    if (!listed) {
+        controls.push_back(own);
+    }
     ThemeCompileOptions options{};
     options.controls = controls;
     options.effects = installed_effect_registry();
@@ -4477,12 +4484,11 @@ void Control::refresh_resolved_direction(DirectionWalk walk, std::vector<Ptr>& a
     const Ptr visual_parent = parent_.lock();
     const LayoutDirection root_above = visual_parent ? (*visual_parent).resolved_direction_
                                                      : LayoutDirection::left_to_right;
-    std::vector<DirectionFrame> pending{};
-    pending.reserve(children_.size() + 1U);
-    pending.push_back(DirectionFrame{this, root_above});
+    stx::Vector<DirectionFrame> pending{};
+    pending.reserve_or_throw(children_.size() + 1U);
+    pending.append_or_throw(DirectionFrame{this, root_above});
     while (!pending.empty()) {
-        const DirectionFrame frame = pending.back();
-        pending.pop_back();
+        const DirectionFrame frame = pending.take_last();
         Control& current = *frame.control;
         const LayoutDirection own = current.layout_direction.read();
         const LayoutDirection resolved = own != LayoutDirection::inherit ? own : frame.above;
@@ -4492,15 +4498,22 @@ void Control::refresh_resolved_direction(DirectionWalk walk, std::vector<Ptr>& a
             const Ptr held = current.weak_from_this().lock();
             // A control not yet owned (inside its constructor) has no
             // subscriber and is not attached: it takes the value silently.
-            if (held) announcements.push_back(held);
-            else current.announced_direction_ = resolved;
+            if (held) {
+                announcements.push_back(held);
+            } else {
+                current.announced_direction_ = resolved;
+            }
         }
-        if (!changed && walk == DirectionWalk::changed_branches) continue;
+        if (!changed && walk == DirectionWalk::changed_branches) {
+            continue;
+        }
         // Pushed last to first, so the first child in painter order is
         // visited (and announced) first.
         for (std::size_t index = current.children_.size(); index > 0U; --index) {
             const Ptr& child = current.children_[index - 1U];
-            if (child) pending.push_back(DirectionFrame{child.get(), resolved});
+            if (child) {
+                pending.append_or_throw(DirectionFrame{child.get(), resolved});
+            }
         }
     }
 }
@@ -4974,9 +4987,12 @@ bool Control::tab_order_less(const Ptr& left, const Ptr& right) noexcept {
 // recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 void Control::collect_tab_order_controls(const Control& owner,
                                          std::vector<Ptr>& ordered) {
-    std::vector<Ptr> children(owner.children_.begin(), owner.children_.end());
-    std::stable_sort(children.begin(), children.end(), &Control::tab_order_less);
-    for (const Ptr& child : children) {
+    stx::Vector<Ptr> children = stx::Vector<Ptr>::snapshot(owner.children());
+    {
+        const stx::Vector<Ptr>::Write order = children.mutable_view();
+        std::stable_sort(order.begin(), order.end(), &Control::tab_order_less);
+    }
+    for (const Ptr& child : children.view()) {
         if (!child || !(*child).is_alive() ||
             (*child).parent().get() != &owner) {
             continue;
@@ -6375,11 +6391,12 @@ void Control::collect_mnemonic_candidates(const Ptr& control,
     if ((*control).mnemonic_matches(character)) {
         candidates.push_back(control);
     }
-    std::vector<Ptr> retained((*control).children_.begin(),
-                              (*control).children_.end());
-    std::stable_sort(retained.begin(), retained.end(),
-                     &Control::tab_order_less);
-    for (const Ptr& child : retained) {
+    stx::Vector<Ptr> retained = stx::Vector<Ptr>::snapshot((*control).children());
+    {
+        const stx::Vector<Ptr>::Write order = retained.mutable_view();
+        std::stable_sort(order.begin(), order.end(), &Control::tab_order_less);
+    }
+    for (const Ptr& child : retained.view()) {
         if (!child || (*child).parent().get() != control.get() ||
             (*child).attached_root() != (*control).attached_root()) {
             continue;
@@ -6701,14 +6718,14 @@ Control::RelativePointerEvents& Control::relative_pointer_events() {
 
 namespace {
 
-constexpr std::array<PartField<Control::Parts>, 2> control_part_fields{{
+constexpr stx::Array<PartField<Control::Parts>, 2> control_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Control::Parts::region},
     {.declaration = {.name = "focus", .role = PartRole::focus, .composed_from = {}, .states = {}},
      .member = &Control::Parts::focus},
 }};
 
-constexpr std::array<StateField<Control::States>, 5> control_state_fields{{
+constexpr stx::Array<StateField<Control::States>, 5> control_state_fields{{
     {.state = AnatomyState::normal, .member = &Control::States::normal},
     {.state = AnatomyState::enabled, .member = &Control::States::enabled},
     {.state = AnatomyState::disabled, .member = &Control::States::disabled},
@@ -6716,8 +6733,8 @@ constexpr std::array<StateField<Control::States>, 5> control_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &Control::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 2> control_parts = part_declarations(control_part_fields);
-constexpr std::array<AnatomyState, 5> control_states = state_declarations(control_state_fields);
+constexpr stx::Array<PartDeclaration, 2> control_parts = part_declarations(control_part_fields);
+constexpr stx::Array<AnatomyState, 5> control_states = state_declarations(control_state_fields);
 
 constexpr ControlAnatomy base_anatomy{
     .control_id = "control",
@@ -6890,10 +6907,16 @@ AnatomyStateSet Control::base_anatomy_states() const {
     }
     for (std::size_t index = 0; index < custom_state_capacity; ++index) {
         const CustomStateIndex state{static_cast<std::uint8_t>(index)};
-        if (specimen_states_.contains(state)) states.insert(state);
+        if (specimen_states_.contains(state)) {
+            states.insert(state);
+        }
     }
-    if (specimen_states_.contains(AnatomyState::disabled)) states.erase(AnatomyState::enabled);
-    if (specimen_states_.contains(AnatomyState::focus_visible)) states.insert(AnatomyState::focused);
+    if (specimen_states_.contains(AnatomyState::disabled)) {
+        states.erase(AnatomyState::enabled);
+    }
+    if (specimen_states_.contains(AnatomyState::focus_visible)) {
+        states.insert(AnatomyState::focused);
+    }
     return states;
 }
 
@@ -7146,7 +7169,7 @@ void Control::disconnect_control_events() noexcept {
 namespace {
 
 // The events Control adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 36> control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 36> control_interactions{{
     {.name = "name_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "visible_changed", .payload = "bool", .mutable_payload = false},
     {.name = "enabled_changed", .payload = "bool", .mutable_payload = false},

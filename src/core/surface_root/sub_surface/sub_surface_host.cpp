@@ -1,3 +1,4 @@
+#include "../../anatomy/field_tables.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -276,7 +277,7 @@ private:
 namespace {
 
 // The events SubSurfaceHost adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> sub_surface_host_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> sub_surface_host_interactions{{
     {.name = "stopped", .payload = "SubSurfaceStopped", .mutable_payload = false},
     {.name = "pairing_missed", .payload = "std::uint64_t", .mutable_payload = false},
 }};
@@ -472,7 +473,7 @@ Rect SubSurfaceHost::local_rectangle(Rect content) const noexcept {
 
 namespace {
 
-constexpr std::array<PartField<SubSurfaceHost::Parts>, 3> sub_surface_host_part_fields{{
+constexpr stx::Array<PartField<SubSurfaceHost::Parts>, 3> sub_surface_host_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &SubSurfaceHost::Parts::region},
     {.declaration = {.name = "content", .role = PartRole::content, .composed_from = {}, .states = {}},
@@ -481,7 +482,7 @@ constexpr std::array<PartField<SubSurfaceHost::Parts>, 3> sub_surface_host_part_
      .member = &SubSurfaceHost::Parts::focus},
 }};
 
-constexpr std::array<StateField<SubSurfaceHost::States>, 5> sub_surface_host_state_fields{{
+constexpr stx::Array<StateField<SubSurfaceHost::States>, 5> sub_surface_host_state_fields{{
     {.state = AnatomyState::normal, .member = &SubSurfaceHost::States::normal},
     {.state = AnatomyState::enabled, .member = &SubSurfaceHost::States::enabled},
     {.state = AnatomyState::disabled, .member = &SubSurfaceHost::States::disabled},
@@ -489,8 +490,8 @@ constexpr std::array<StateField<SubSurfaceHost::States>, 5> sub_surface_host_sta
     {.state = AnatomyState::focus_visible, .member = &SubSurfaceHost::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 3> sub_surface_host_parts = part_declarations(sub_surface_host_part_fields);
-constexpr std::array<AnatomyState, 5> sub_surface_host_states = state_declarations(sub_surface_host_state_fields);
+constexpr stx::Array<PartDeclaration, 3> sub_surface_host_parts = part_declarations(sub_surface_host_part_fields);
+constexpr stx::Array<AnatomyState, 5> sub_surface_host_states = state_declarations(sub_surface_host_state_fields);
 
 constexpr ControlAnatomy sub_surface_host_anatomy{
     .control_id = "sub_surface_host",

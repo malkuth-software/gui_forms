@@ -1,3 +1,4 @@
+#include "../collections/array.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/control/control/control.hpp"
@@ -196,13 +197,15 @@ void Theme::provenance(const Control& control, ControlVisualRole role, ControlVi
     CompiledThemeRules::FieldProvenance pass{};
     pass.level = CascadeLevel::forced_high_contrast;
     pass.layer = ThemeLayer::forced_high_contrast;
-    const std::array<RecipeField, 12> pass_colours{RecipeField::text,        RecipeField::outline_colour,
+    const stx::Array<RecipeField, 12> pass_colours{RecipeField::text,        RecipeField::outline_colour,
                                                    RecipeField::text_shadow, RecipeField::muted_text,
                                                    RecipeField::glyph,       RecipeField::default_outline_colour,
                                                    RecipeField::fill_text,   RecipeField::scrim_colour,
                                                    RecipeField::fill_colour, RecipeField::stroke_colour,
                                                    RecipeField::halo_colour, RecipeField::texture_layers};
-    for (const RecipeField field : pass_colours) result.recipe_fields[static_cast<std::size_t>(field)] = pass;
+    for (const RecipeField field : pass_colours.view()) {
+        result.recipe_fields[static_cast<std::size_t>(field)] = pass;
+    }
     for (CompiledThemeRules::FieldProvenance& field : result.recipe_fields) {
         if (!field.authored) {
             field = pass;
@@ -425,9 +428,13 @@ std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Cont
     rules.resolve_content_effect(facts, fields);
     bool declared = false;
     for (const MaterialDeclaration* const field : fields) {
-        if (field != nullptr && !(*field).initial) declared = true;
+        if (field != nullptr && !(*field).initial) {
+            declared = true;
+        }
     }
-    if (!declared) return nullptr;
+    if (!declared) {
+        return nullptr;
+    }
     // The masks' gradients are resolved for the control's size, the
     // group's box in its usual case (a subtree overflowing the control
     // widens the group, not the gradients).

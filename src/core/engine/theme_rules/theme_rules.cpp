@@ -1,6 +1,7 @@
 // The cascade (T2 plan, phase E4): compiling a theme's rules against the
 // primitive registry with diagnostics, and resolving one part.
 
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
@@ -142,9 +143,13 @@ std::optional<RuleDiagnosticKind> selector_defect(const ThemeRule& rule, bool ow
             }
         }
         for (const AnatomyState state : exclusion.states) {
-            if (static_cast<std::size_t>(state) >= anatomy_state_count) return RuleDiagnosticKind::selector_invalid;
+            if (static_cast<std::size_t>(state) >= anatomy_state_count) {
+                return RuleDiagnosticKind::selector_invalid;
+            }
         }
-        if (!custom_states_valid(exclusion.custom_states)) return RuleDiagnosticKind::selector_invalid;
+        if (!custom_states_valid(exclusion.custom_states)) {
+            return RuleDiagnosticKind::selector_invalid;
+        }
         const bool typed = !exclusion.control_type.empty() || !selector.control_type.empty();
         if (!exclusion.custom_states.empty() && !typed && !owned) {
             return RuleDiagnosticKind::selector_invalid;
@@ -459,11 +464,19 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
             compiled.states.insert(state);
         }
         for (const RuleAncestor& ancestor : rule.selector.ancestors) {
-            if (!ancestor.control_type.empty()) compiled.ancestor_keys.add({}, ancestor.control_type);
-            if (!ancestor.stable_id.empty()) compiled.ancestor_keys.add("#", ancestor.stable_id);
-            for (const std::string& name : ancestor.classes) compiled.ancestor_keys.add(".", name);
+            if (!ancestor.control_type.empty()) {
+                compiled.ancestor_keys.add({}, ancestor.control_type);
+            }
+            if (!ancestor.stable_id.empty()) {
+                compiled.ancestor_keys.add("#", ancestor.stable_id);
+            }
+            for (const std::string& name : ancestor.classes) {
+                compiled.ancestor_keys.add(".", name);
+            }
         }
-        if (!rule.selector.ancestors.empty()) result.uses_ancestors_ = true;
+        if (!rule.selector.ancestors.empty()) {
+            result.uses_ancestors_ = true;
+        }
         // The primitive first, so that the parameters can be checked against
         // its declarations.
         for (const RuleDeclaration& declaration : rule.declarations) {
@@ -635,7 +648,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
 namespace {
 
 // In PartBlend's order.
-constexpr std::array<std::string_view, 12> part_blend_names{
+constexpr stx::Array<std::string_view, 12> part_blend_names{
     "normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion",
 };
 
@@ -669,8 +682,13 @@ void CompiledThemeRules::add_blend(std::vector<RuleDiagnostic>& diagnostics, std
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::blend_invalid, index, rule, declaration.property));
         return;
     }
-    for (std::size_t position = 0U; position < part_blend_names.size(); ++position) {
-        if (part_blend_names[position] != declaration.name) continue;
+    std::size_t next_part_blend_names_position = 0;
+    for (const std::string_view& part_blend_names_item : part_blend_names.view()) {
+        const std::size_t position = next_part_blend_names_position;
+        ++next_part_blend_names_position;
+        if (part_blend_names_item != declaration.name) {
+            continue;
+        }
         compiled.blend.set(static_cast<PartBlend>(static_cast<std::uint8_t>(position)));
         return;
     }
@@ -817,7 +835,7 @@ bool in_range(double value, double minimum, double maximum) noexcept {
     return inside;
 }
 
-constexpr std::array<std::string_view, recipe_field_count> recipe_field_names{
+constexpr stx::Array<std::string_view, recipe_field_count> recipe_field_names{
     "text",        "outline_style", "outline_colour", "outline_width",  "outline_offset", "text_shadow",
     "font_family", "font_size",     "font_weight",    "font_style",     "letter_spacing", "muted_text",
     "glyph",       "default_outline_width", "default_outline_colour", "fill_text", "stroke_width",
@@ -900,8 +918,10 @@ ColourPosition recipe_field_colour_position(RecipeField field) noexcept {
 
 std::string_view recipe_field_name(RecipeField field) noexcept {
     const std::size_t position = static_cast<std::size_t>(field);
-    if (position >= recipe_field_count) return {};
-    return recipe_field_names[position];
+    if (position >= recipe_field_count) {
+        return {};
+    }
+    return *(recipe_field_names.begin() + static_cast<std::ptrdiff_t>(position));
 }
 
 namespace {
@@ -1377,11 +1397,19 @@ bool usable_states(const PropertyTransition& transition, double minimum, double 
     }
     for (const PresentationState& state : transition.states) {
         for (const AnatomyState when : state.when) {
-            if (static_cast<std::size_t>(when) >= anatomy_state_count) return false;
+            if (static_cast<std::size_t>(when) >= anatomy_state_count) {
+                return false;
+            }
         }
-        if (!in_range(state.target, minimum, maximum)) return false;
-        if (state.enter_from.present() && !in_range(*state.enter_from.value(), minimum, maximum)) return false;
-        if (!usable_stops(state, transition.curve, minimum, maximum)) return false;
+        if (!in_range(state.target, minimum, maximum)) {
+            return false;
+        }
+        if (state.enter_from.present() && !in_range(*state.enter_from.value(), minimum, maximum)) {
+            return false;
+        }
+        if (!usable_stops(state, transition.curve, minimum, maximum)) {
+            return false;
+        }
     }
     return true;
 }
@@ -1807,9 +1835,13 @@ bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& fact
     for (const std::string& name : selector.classes) {
         bool present = false;
         for (const std::string& held : facts.classes) {
-            if (held == name) present = true;
+            if (held == name) {
+                present = true;
+            }
         }
-        if (!present) return false;
+        if (!present) {
+            return false;
+        }
     }
     if (!selector.family.empty() && selector.family != facts.family) {
         return false;
@@ -1820,14 +1852,22 @@ bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& fact
     for (const std::string& name : selector.item_classes) {
         bool present = false;
         for (const std::string& held : facts.item_classes) {
-            if (held == name) present = true;
+            if (held == name) {
+                present = true;
+            }
         }
-        if (!present) return false;
+        if (!present) {
+            return false;
+        }
     }
     for (const RuleExclusion& exclusion : selector.excluded) {
-        if (exclusion_matches(exclusion, facts)) return false;
+        if (exclusion_matches(exclusion, facts)) {
+            return false;
+        }
     }
-    if (!selector.ancestors.empty() && !ancestors_hold(rule, facts, source)) return false;
+    if (!selector.ancestors.empty() && !ancestors_hold(rule, facts, source)) {
+        return false;
+    }
     return true;
 }
 
@@ -1844,9 +1884,13 @@ bool ancestor_matches(const RuleAncestor& ancestor, const AncestorFacts& facts) 
     for (const std::string& name : ancestor.classes) {
         bool present = false;
         for (const std::string& held : facts.classes) {
-            if (held == name) present = true;
+            if (held == name) {
+                present = true;
+            }
         }
-        if (!present) return false;
+        if (!present) {
+            return false;
+        }
     }
     return true;
 }
@@ -2007,9 +2051,13 @@ bool CompiledThemeRules::exclusion_matches(const RuleExclusion& exclusion, const
     for (const std::string& name : exclusion.classes) {
         bool present = false;
         for (const std::string& held : facts.classes) {
-            if (held == name) present = true;
+            if (held == name) {
+                present = true;
+            }
         }
-        if (!present) return false;
+        if (!present) {
+            return false;
+        }
     }
     return true;
 }

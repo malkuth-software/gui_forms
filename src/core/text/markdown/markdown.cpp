@@ -1,3 +1,5 @@
+#include "../../collections/array.hpp"
+#include "../../collections/vector.hpp"
 #include "gui_forms/text/markdown/markdown.hpp"
 
 #include <stxlib/optional.hpp>
@@ -188,15 +190,22 @@ struct ByteStyle final {
 
 // Reads #rrggbb, digits in either case.
 [[nodiscard]] bool parse_colour(std::string_view text, MarkdownRgb& colour) noexcept {
-    if (text.size() != 7U || text[0] != '#') return false;
-    std::array<std::uint32_t, 6> digits{};
-    for (std::size_t index = 0U; index < digits.size(); ++index) {
-        digits[index] = hex_digit(text[index + 1U]);
-        if (digits[index] > 15U) return false;
+    if (text.size() != 7U || text[0] != '#') {
+        return false;
     }
-    colour.red = static_cast<std::uint8_t>(digits[0] * 16U + digits[1]);
-    colour.green = static_cast<std::uint8_t>(digits[2] * 16U + digits[3]);
-    colour.blue = static_cast<std::uint8_t>(digits[4] * 16U + digits[5]);
+    stx::Array<std::uint32_t, 6> digits{};
+    std::size_t next_digits_position = 0;
+    for (std::uint32_t& digits_item : digits.mutable_view()) {
+        const std::size_t index = next_digits_position;
+        ++next_digits_position;
+        digits_item = hex_digit(text[index + 1U]);
+        if (digits_item > 15U) {
+            return false;
+        }
+    }
+    colour.red = static_cast<std::uint8_t>(digits.at<0>() * 16U + digits.at<1>());
+    colour.green = static_cast<std::uint8_t>(digits.at<2>() * 16U + digits.at<3>());
+    colour.blue = static_cast<std::uint8_t>(digits.at<4>() * 16U + digits.at<5>());
     return true;
 }
 
@@ -444,7 +453,9 @@ struct MarkdownParser final {
         }
         for (std::size_t index = 0U; index < size; ++index) {
             const char character = source[start + index];
-            if (character != '[' && character != ']' && character != '{' && character != '}') continue;
+            if (character != '[' && character != ']' && character != '{' && character != '}') {
+                continue;
+            }
             std::size_t backslashes = 0U;
             while (backslashes < start + index && source[start + index - backslashes - 1U] == '\\') {
                 ++backslashes;
@@ -522,9 +533,15 @@ struct MarkdownParser final {
             marks[1].character == '}' && source_adjacent(marks[0], marks[1])) {
             const std::string_view line(joined.data(), marks[1].position + 1U);
             std::optional<MarkdownAlignment> alignment{};
-            if (line == "{align=left}") alignment = MarkdownAlignment::left;
-            if (line == "{align=center}") alignment = MarkdownAlignment::center;
-            if (line == "{align=right}") alignment = MarkdownAlignment::right;
+            if (line == "{align=left}") {
+                alignment = MarkdownAlignment::left;
+            }
+            if (line == "{align=center}") {
+                alignment = MarkdownAlignment::center;
+            }
+            if (line == "{align=right}") {
+                alignment = MarkdownAlignment::right;
+            }
             const bool alone = marks[1].position + 1U == joined.size();
             const bool line_ends = marks.size() >= 3U && marks[2].character == '\n' &&
                                    marks[2].position == marks[1].position + 1U;
@@ -543,17 +560,18 @@ struct MarkdownParser final {
                 first_mark = 3U;
             }
         }
-        std::vector<std::size_t> opens{};
+        stx::Vector<std::size_t> opens{};
         std::vector<SpanPair> pairs{};
         for (std::size_t index = first_mark; index < marks.size(); ++index) {
             const char character = marks[index].character;
             if (character == '[') {
-                opens.push_back(index);
+                opens.append_or_throw(index);
                 continue;
             }
-            if (character != ']' || opens.empty()) continue;
-            const std::size_t open = opens.back();
-            opens.pop_back();
+            if (character != ']' || opens.empty()) {
+                continue;
+            }
+            const std::size_t open = opens.take_last();
             const bool brace = index + 2U < marks.size() && marks[index + 1U].character == '{' &&
                                marks[index + 1U].position == marks[index].position + 1U &&
                                marks[index + 2U].character == '}' &&

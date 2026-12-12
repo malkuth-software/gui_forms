@@ -1,3 +1,6 @@
+#include "../../core/collections/vector.hpp"
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/data_grid_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -543,7 +546,7 @@ std::string display_text(const BindingValue& value) {
     const BindingValueKind kind = binding_value_kind(value);
     if (kind == BindingValueKind::number) {
         const double number = std::get<double>(value);
-        std::array<char, 32> buffer{};
+        stx::Array<char, 32> buffer{};
         const std::to_chars_result written =
             std::to_chars(buffer.data(), buffer.data() + buffer.size(), number);
         if (written.ec == std::errc{}) {
@@ -1437,16 +1440,18 @@ void DataGridView::set_column_display_index(std::size_t column, DataGridViewDisp
     // The columns whose display index changed, in their new order, kept
     // apart from the grid so that a handler's change cannot disturb the
     // list being raised.
-    std::vector<std::size_t> moved{};
-    moved.reserve(high - low + 1U);
+    stx::Vector<std::size_t> moved{};
+    moved.reserve_or_throw(high - low + 1U);
     for (std::size_t position = low; position <= high; ++position) {
         display_indices_[display_order_[position]] = position;
-        moved.push_back(display_order_[position]);
+        moved.append_or_throw(display_order_[position]);
     }
     refresh_shown_order();
     structure_changed();
-    for (const std::size_t changed : moved) {
-        if (!is_alive()) return;
+    for (const std::size_t changed : moved.view()) {
+        if (!is_alive()) {
+            return;
+        }
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
                                          column_display_index_changed_, changed)) {
             return;
@@ -1824,9 +1829,13 @@ void DataGridView::set_virtual_row_order(std::vector<DataGridViewRowId> order) {
         current_.present() ? virtual_order_.held_position(((*current_.value())).row_id) : stxlib::Optional<std::size_t>::none();
     bool current_kept = false;
     for (const DataGridViewRowId& row : order) {
-        if (current_.present() && row.value == ((*current_.value())).row_id) current_kept = true;
+        if (current_.present() && row.value == ((*current_.value())).row_id) {
+            current_kept = true;
+        }
     }
-    if (editing_ && !current_kept) cancel_edit();
+    if (editing_ && !current_kept) {
+        cancel_edit();
+    }
     // The first displayed row stays on its ID, as ObjectView's top row does.
     const stxlib::Optional<gui_forms::String> top = held_top_row();
     // A full republish is a reset: the order goes to edit mode with these
@@ -1858,9 +1867,13 @@ void DataGridView::after_reported_change(const stxlib::Optional<gui_forms::Strin
     const std::size_t count = virtual_order_.count();
     if (top.present()) {
         const stxlib::Optional<std::size_t> found = virtual_order_.position_of((*top.value()));
-        if (found.present()) first_row_ = *found.value();
+        if (found.present()) {
+            first_row_ = *found.value();
+        }
     }
-    if (first_row_ >= count) first_row_ = count == 0U ? 0U : count - 1U;
+    if (first_row_ >= count) {
+        first_row_ = count == 0U ? 0U : count - 1U;
+    }
     changes_this_pass_ += changed;
     rows_changed();
     update_row_order_mode(DataGridViewRowOrderSwitchReason::change_rate);
@@ -1894,18 +1907,24 @@ void DataGridView::remove_virtual_rows(std::vector<DataGridViewRowId> ids) {
         current_.present() ? virtual_order_.held_position(((*current_.value())).row_id) : stxlib::Optional<std::size_t>::none();
     bool current_removed = false;
     for (const DataGridViewRowId& row : ids) {
-        if (current_.present() && row.value == ((*current_.value())).row_id) current_removed = true;
+        if (current_.present() && row.value == ((*current_.value())).row_id) {
+            current_removed = true;
+        }
     }
-    if (editing_ && current_removed) cancel_edit();
+    if (editing_ && current_removed) {
+        cancel_edit();
+    }
     // The removed rows' positions the order holds, last first, so that each
     // rows_removed names a position in the rows the ones before it left.
-    std::vector<std::size_t> removed_positions{};
-    removed_positions.reserve(ids.size());
+    stx::Vector<std::size_t> removed_positions{};
+    removed_positions.reserve_or_throw(ids.size());
     for (const DataGridViewRowId& row : ids) {
         const stxlib::Optional<std::size_t> held = virtual_order_.held_position(row.value);
-        if (held.present()) removed_positions.push_back(*held.value());
+        if (held.present()) {
+            removed_positions.append_or_throw(*held.value());
+        }
     }
-    std::sort(removed_positions.begin(), removed_positions.end(), std::greater<std::size_t>{});
+    std::sort(removed_positions.mutable_view().begin(), removed_positions.mutable_view().end(), std::greater<std::size_t>{});
     virtual_order_.remove(ids);
     // Only the removed rows leave the selection: the cost follows the change,
     // not the selection's size.
@@ -1943,8 +1962,10 @@ void DataGridView::remove_virtual_rows(std::vector<DataGridViewRowId> ids) {
     }
     publish_selection(before);
     after_reported_change(top, ids.size());
-    for (const std::size_t position : removed_positions) {
-        if (!raise_rows_removed(position, 1U)) return;
+    for (const std::size_t position : removed_positions.view()) {
+        if (!raise_rows_removed(position, 1U)) {
+            return;
+        }
     }
 }
 
@@ -2133,17 +2154,21 @@ void DataGridView::generate_columns(const BindingSchema& schema) {
     // ASCII letters lowered), and a source finds a field by any spelling that
     // folds to it, so a column's data_property_name names a field when its
     // canonical spelling is the field's ("Name" names the field "name").
-    std::vector<std::string> named_fields{};
-    named_fields.reserve(columns_.size());
+    stx::Vector<std::string> named_fields{};
+    named_fields.reserve_or_throw(columns_.size());
     for (const DataGridViewColumn& column : columns_) {
         const bool blank = column.data_property_name.find_first_not_of(" \t\r\n") == std::string::npos;
-        if (!blank) named_fields.push_back(canonical_binding_name(column.data_property_name));
+        if (!blank) {
+            named_fields.append_or_throw(canonical_binding_name(column.data_property_name));
+        }
     }
     for (std::size_t index = 0U; index < schema.size(); ++index) {
         const BindingColumn& field = schema.column(index);
         bool named = false;
-        for (const std::string& name : named_fields) {
-            if (name == field.name) named = true;
+        for (const std::string& name : named_fields.view()) {
+            if (name == field.name) {
+                named = true;
+            }
         }
         // The provider's spelling ("City"), as Windows Forms heads a
         // generated column with its property's name; it folds to the field.
@@ -2450,16 +2475,20 @@ stxlib::Optional<gui_forms::String> DataGridView::clipboard_content() const {
     }
     // By row, then column (CellAddressOrder).
     const std::vector<DataGridViewCellAddress> cells = selected_cells();
-    if (cells.empty()) return stxlib::Optional<gui_forms::String>::none();
-    std::vector<std::size_t> columns{};
-    columns.reserve(columns_.size());
+    if (cells.empty()) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
+    stx::Vector<std::size_t> columns{};
+    columns.reserve_or_throw(columns_.size());
     // The columns with a selected cell, by display index.
     std::vector<bool> copied(columns_.size(), false);
     for (const DataGridViewCellAddress& cell : cells) {
         copied[cell.column] = true;
     }
     for (const std::size_t column : display_order_) {
-        if (copied[column]) columns.push_back(column);
+        if (copied[column]) {
+            columns.append_or_throw(column);
+        }
     }
     const bool always = clipboard_copy_mode.read() == DataGridViewClipboardCopyMode::enable_always_include_header_text;
     const bool automatic = clipboard_copy_mode.read() == DataGridViewClipboardCopyMode::enable_with_auto_header_text;
@@ -2470,8 +2499,10 @@ stxlib::Optional<gui_forms::String> DataGridView::clipboard_content() const {
     if (column_headers) {
         // The row header column's place stays empty in the header line.
         bool first = !row_headers;
-        for (const std::size_t column : columns) {
-            if (!first) text.push_back('\t');
+        for (const std::size_t column : columns.view()) {
+            if (!first) {
+                text.push_back('\t');
+            }
             first = false;
             text.append(columns_[column].header_text);
         }
@@ -2487,12 +2518,18 @@ stxlib::Optional<gui_forms::String> DataGridView::clipboard_content() const {
             first = false;
         }
         // Each field is the cell's text when the cell is selected.
-        for (const std::size_t column : columns) {
-            if (!first) text.push_back('\t');
+        for (const std::size_t column : columns.view()) {
+            if (!first) {
+                text.push_back('\t');
+            }
             first = false;
-            if (is_cell_selected(row, column)) text.append(cell_text(row, column));
+            if (is_cell_selected(row, column)) {
+                text.append(cell_text(row, column));
+            }
         }
-        while (index < count && cells[index].row == row) ++index;
+        while (index < count && cells[index].row == row) {
+            ++index;
+        }
         text.append("\r\n");
     }
     return stxlib::Optional<gui_forms::String>::of(text);
@@ -4499,10 +4536,16 @@ bool DataGridView::add_new_row() {
         const std::shared_ptr<BindingTable> built_in = (*source).table();
         for (std::size_t column = 0; column < columns_.size(); ++column) {
             const std::string& field = columns_[column].data_property_name;
-            if (field.empty() || binding_value_kind(values[column]) == BindingValueKind::null) continue;
-            if (built_in && (*source).column_of(field).absent()) static_cast<void>((*built_in).find_or_add_column(field));
+            if (field.empty() || binding_value_kind(values[column]) == BindingValueKind::null) {
+                continue;
+            }
+            if (built_in && (*source).column_of(field).absent()) {
+                static_cast<void>((*built_in).find_or_add_column(field));
+            }
         }
-        if (!is_alive() || !(*source).is_alive()) return false;
+        if (!is_alive() || !(*source).is_alive()) {
+            return false;
+        }
         BindingRow added{};
         added.stable_id = row_id;
         added.values.resize((*source).schema().size());
@@ -4638,14 +4681,20 @@ bool DataGridView::delete_selected_rows() {
         return false;
     }
     const std::vector<DataGridViewRowPosition> selected = selected_rows();
-    std::vector<std::string> doomed{};
-    doomed.reserve(selected.size());
+    stx::Vector<std::string> doomed{};
+    doomed.reserve_or_throw(selected.size());
     for (const DataGridViewRowPosition row : selected) {
-        if (!is_new_row(row)) doomed.push_back(row_id_text(row));
+        if (!is_new_row(row)) {
+            doomed.append_or_throw(row_id_text(row));
+        }
     }
-    if (doomed.empty()) return false;
-    for (const std::string& row_id : doomed) {
-        if (find_row(row_id).absent()) continue;
+    if (doomed.empty()) {
+        return false;
+    }
+    for (const std::string& row_id : doomed.view()) {
+        if (find_row(row_id).absent()) {
+            continue;
+        }
         const DataGridViewRowEvent target = row_event(row_id);
         DataGridViewRowCancelEvent deleting{target.row_id, target.row, false};
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
@@ -4714,9 +4763,13 @@ std::string DataGridView::held_cell_error_text(DataGridViewRowPosition row, std:
     const CellErrorRows::const_iterator found = cell_errors_.find(row_id);
     if (found != cell_errors_.end()) {
         const CellErrors::const_iterator text = (*found).second.find(column);
-        if (text != (*found).second.end()) return (*text).second;
+        if (text != (*found).second.end()) {
+            return (*text).second;
+        }
     }
-    if (row_source_ != DataGridViewRowSource::binding_source || is_new_row(row)) return {};
+    if (row_source_ != DataGridViewRowSource::binding_source || is_new_row(row)) {
+        return {};
+    }
     const std::string& field = columns_[column].data_property_name;
     if (field.empty()) {
         return {};
@@ -5582,14 +5635,24 @@ bool DataGridView::raise_cell_mouse(const PointerEvent& event, Point local) {
             pressed_target_ = MouseTarget{};
             pressed_target_clicks_ = 0U;
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             cell_mouse_up_, cell_mouse_event(target, event, local))) return false;
-            if (!is_alive() || !(pressed == target)) break;
-            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             cell_mouse_click_, cell_mouse_event(target, event, local))) return false;
-            if (!is_alive() || clicks < 2U) break;
-            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             cell_mouse_double_click_, cell_mouse_event(target, event, local))) return false;
+                                             cell_mouse_up_, cell_mouse_event(target, event, local))) {
+            return false;
+        }
+        if (!is_alive() || !(pressed == target)) {
             break;
+        }
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_click_, cell_mouse_event(target, event, local))) {
+            return false;
+        }
+        if (!is_alive() || clicks < 2U) {
+            break;
+        }
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_double_click_, cell_mouse_event(target, event, local))) {
+            return false;
+        }
+        break;
         }
         case PointerAction::enter:
         case PointerAction::leave:
@@ -6614,7 +6677,7 @@ DataGridViewSelectionMode PropertyValueTraits<DataGridViewSelectionMode>::from_b
 }
 
 const std::array<PropertyEntry, DataGridView::data_grid_view_property_count>& DataGridView::data_grid_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"read_only", &describe_property<data_grid_view_read_only_spec>,
          &read_cell_entry<DataGridView, decltype(&DataGridView::read_only), &DataGridView::read_only>,
          &write_cell_entry<DataGridView, decltype(&DataGridView::read_only), &DataGridView::read_only>,

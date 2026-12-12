@@ -1,3 +1,5 @@
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tool_strip_container.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -70,10 +72,14 @@ Rect drop_band(ToolStripPanelEdge edge, Rect panel) noexcept {
             return band;
         }
         band.width = empty_band;
-        if (edge == ToolStripPanelEdge::right) band.x = panel.x + panel.width - empty_band;
+        if (edge == ToolStripPanelEdge::right) {
+            band.x = panel.x + panel.width - empty_band;
+        }
         return band;
     }
-    if (band.height >= empty_band) return band;
+    if (band.height >= empty_band) {
+        return band;
+    }
     band.height = empty_band;
     if (edge == ToolStripPanelEdge::bottom) {
         band.y = panel.y + panel.height - empty_band;
@@ -209,19 +215,27 @@ void ToolStripContainer::arrange(Rect final_bounds) {
     const Layout placed = layout_for({final_bounds.width, final_bounds.height});
     // Measuring the panels measures their strips, whose program code may
     // dispose this container or take a panel out of it.
-    if (!is_alive()) return;
-    const std::array<PanelPlacement, 4> panels{{
+    if (!is_alive()) {
+        return;
+    }
+    const stx::Array<PanelPlacement, 4> panels{{
         {.panel = top_, .bounds = placed.top, .shown = top_panel_visible.read()},
         {.panel = bottom_, .bounds = placed.bottom, .shown = bottom_panel_visible.read()},
         {.panel = left_, .bounds = placed.left, .shown = left_panel_visible.read()},
         {.panel = right_, .bounds = placed.right, .shown = right_panel_visible.read()},
     }};
-    for (const PanelPlacement& placement : panels) {
-        if (!placement.panel || !is_current_layout_child(placement.panel)) continue;
+    for (const PanelPlacement& placement : panels.view()) {
+        if (!placement.panel || !is_current_layout_child(placement.panel)) {
+            continue;
+        }
         set_child_layout_collapsed(placement.panel, !placement.shown);
-        if (placement.shown) set_child_layout(placement.panel, placement.bounds);
+        if (placement.shown) {
+            set_child_layout(placement.panel, placement.bounds);
+        }
     }
-    if (content_ && is_current_layout_child(content_)) set_child_layout(content_, placed.content);
+    if (content_ && is_current_layout_child(content_)) {
+        set_child_layout(content_, placed.content);
+    }
     if (drag_layer_ && is_current_layout_child(drag_layer_)) {
         set_child_layout(drag_layer_, Rect{0.0, 0.0, final_bounds.width, final_bounds.height});
     }
@@ -288,9 +302,13 @@ std::vector<std::vector<std::shared_ptr<ToolStrip>>> ToolStripContainer::rows_wi
         std::vector<std::shared_ptr<ToolStrip>> kept;
         kept.reserve(row.size());
         for (const std::shared_ptr<ToolStrip>& member : row) {
-            if (member.get() != &strip) kept.push_back(member);
+            if (member.get() != &strip) {
+                kept.push_back(member);
+            }
         }
-        if (!kept.empty()) result.push_back(std::move(kept));
+        if (!kept.empty()) {
+            result.push_back(std::move(kept));
+        }
     }
     return result;
 }
@@ -631,9 +649,13 @@ void ToolStripContainer::update_drag(Point local, Modifier modifiers) {
             return;
         }
         begin_drag();
-        if (drag_.phase != ToolStripDragPhase::dragging) return;
+        if (drag_.phase != ToolStripDragPhase::dragging) {
+            return;
+        }
     }
-    if (drag_.phase != ToolStripDragPhase::dragging) return;
+    if (drag_.phase != ToolStripDragPhase::dragging) {
+        return;
+    }
     invalidate_drag_paint();
     drag_.pointer = local;
     drag_.suppressed = drag_gesture::suppresses_targets(modifiers);
@@ -1317,9 +1339,9 @@ SemanticDescriptor ToolStripContainer::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> drop_marker_states{AnatomyState::drop_accepted};
+constexpr stx::Array<AnatomyState, 1> drop_marker_states{AnatomyState::drop_accepted};
 
-constexpr std::array<PartField<ToolStripContainer::Parts>, 9> tool_strip_container_part_fields{{
+constexpr stx::Array<PartField<ToolStripContainer::Parts>, 9> tool_strip_container_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ToolStripContainer::Parts::region},
     {.declaration = {.name = "top_panel", .role = PartRole::face, .composed_from = "tool_strip_panel", .states = {}},
@@ -1340,9 +1362,9 @@ constexpr std::array<PartField<ToolStripContainer::Parts>, 9> tool_strip_contain
      .member = &ToolStripContainer::Parts::drop_marker},
 }};
 
-constexpr std::array<PartDeclaration, 9> tool_strip_container_parts =
+constexpr stx::Array<PartDeclaration, 9> tool_strip_container_parts =
     part_declarations(tool_strip_container_part_fields);
-constexpr std::array<AnatomyState, 5> tool_strip_container_states{
+constexpr stx::Array<AnatomyState, 5> tool_strip_container_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -1397,7 +1419,7 @@ void ToolStripContainer::publish_part_geometry(std::span<PartGeometry> geometry)
 namespace {
 
 // The events ToolStripContainer adds to those of Control.
-constexpr std::array<InteractionDeclaration, 1> container_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> container_interactions{{
     {.name = "strip_moved", .payload = "ToolStripMove", .mutable_payload = false},
 }};
 

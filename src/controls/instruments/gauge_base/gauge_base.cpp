@@ -1,7 +1,9 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/gauge_base.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/text.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gauge_base_ic_checks.hpp"
 
@@ -57,31 +59,39 @@ double GaugeBase::ratio_of(double candidate) const noexcept {
     return clamped;
 }
 
-std::vector<double> GaugeBase::tick_ratios() const {
-    std::vector<double> ratios;
+// A regular progression with a pinned final endpoint. This also handles
+// a maximum that falls between two regular ticks without retaining a list.
+GaugeBase::TickGrid GaugeBase::tick_grid() const {
     const double frequency = tick_frequency.read();
     const double span = maximum.read() - minimum.read();
-    if (!(frequency > 0.0) || !(span > 0.0)) return ratios;
+    if (!(frequency > 0.0) || !(span > 0.0)) { return {}; }
     const double requested = std::floor(span / frequency);
-    // A frequency finer than the most marks allow is drawn as that many
-    // marks, evenly; the comparison is made in doubles, before any
-    // conversion, so a huge quotient is never converted to an integer.
-    const double most_steps = static_cast<double>(maximum_ticks - 1U);
-    const bool exact = requested <= most_steps;
-    const std::size_t steps = gui_forms::detail::saturating_cast<std::size_t>(exact ? requested : most_steps);
-    const double step_ratio = exact ? frequency / span : 1.0 / most_steps;
-    ratios.reserve(steps + 2U);
-    for (std::size_t index = 0U; index <= steps; ++index) {
-        ratios.push_back(std::min(1.0, step_ratio * static_cast<double>(index)));
-    }
-    // The maximum always carries a mark, even off the frequency's grid.
-    // A mark within a millionth of the maximum is the maximum's.
-    if (ratios.back() < 1.0 - 1e-6) {
-        ratios.push_back(1.0);
-    } else {
-        ratios.back() = 1.0;
+    const double most = static_cast<double>(maximum_ticks - 1U);
+    const bool exact = requested <= most;
+    const std::size_t steps = gui_forms::detail::saturating_cast<std::size_t>(exact ? requested : most);
+    const double step = exact && steps > 0 ? frequency / span : 1.0 / most;
+    const std::size_t extra = static_cast<double>(steps) * step < 1.0 - 1e-6 ? 1U : 0U;
+    return TickGrid{steps + 1U + extra, step};
+}
+
+std::vector<double> GaugeBase::tick_ratios() const {
+    const TickGrid grid = tick_grid();
+    std::vector<double> ratios(grid.count);
+    for (std::size_t i = 0; i < grid.count; ++i) {
+        ratios[i] = grid.at(i);
     }
     return ratios;
+}
+
+GaugeBase::Caption GaugeBase::prepare_caption(double size) const {
+    Caption answer{};
+    if (!show_value.read()) { return answer; }
+    answer.text = value_text();
+    const FontSpec own{FontRole::content, size, 600, false};
+    const ResolvedFont resolved = product::part_font(*this, own, "caption", anatomy_states());
+    answer.font = effective_font(resolved.font);
+    answer.size = measure_text_extent_utf8(answer.text, answer.font).logical_size;
+    return answer;
 }
 
 FontSpec GaugeBase::value_font(double size) const noexcept {
@@ -178,7 +188,7 @@ constexpr PropertySpec gauge_base_show_value_spec{
 } // namespace
 
 const std::array<PropertyEntry, GaugeBase::gauge_base_property_count>& GaugeBase::gauge_base_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"tick_frequency", &describe_property<gauge_base_tick_frequency_spec>,
          &read_cell_entry<GaugeBase, decltype(&GaugeBase::tick_frequency), &GaugeBase::tick_frequency>,
          &write_cell_entry<GaugeBase, decltype(&GaugeBase::tick_frequency), &GaugeBase::tick_frequency>,

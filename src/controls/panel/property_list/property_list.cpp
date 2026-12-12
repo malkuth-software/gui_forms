@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/property_list.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -544,8 +546,8 @@ struct PropertyList::Impl final {
         // replace the rows or dispose the list (audit M7): the placements
         // are taken from the rows first, holding their controls, and the
         // writes walk that list, stopping when the list is disposed.
-        std::vector<EditorPlacement> placements{};
-        placements.reserve(rows.size());
+        stx::Vector<EditorPlacement> placements{};
+        placements.reserve_or_throw(rows.size());
         for (const RowState& state : rows) {
             if (state.group_index >= groups.size() ||
                 state.row_index >= groups[state.group_index].rows.size()) {
@@ -559,14 +561,22 @@ struct PropertyList::Impl final {
                                        state.value_bounds.width, state.value_bounds.height};
             placement.reset_bounds = {state.reset_bounds.x, state.reset_bounds.y - scroll_offset,
                                       state.reset_bounds.width, state.reset_bounds.height};
-            placements.push_back(std::move(placement));
+            placements.append_or_throw(std::move(placement));
         }
         const Control::Ptr pinned = owner.weak_from_this().lock();
-        for (const EditorPlacement& placement : placements) {
-            if (placement.editor) (*placement.editor).visible = placement.visible;
-            if (!owner.is_alive()) return;
-            if (placement.reset_button) (*placement.reset_button).visible = placement.visible;
-            if (!owner.is_alive()) return;
+        for (const EditorPlacement& placement : placements.view()) {
+            if (placement.editor) {
+                (*placement.editor).visible = placement.visible;
+            }
+            if (!owner.is_alive()) {
+                return;
+            }
+            if (placement.reset_button) {
+                (*placement.reset_button).visible = placement.visible;
+            }
+            if (!owner.is_alive()) {
+                return;
+            }
             if (placement.visible && placement.editor && (*placement.editor).parent().get() == &owner) {
                 owner.set_child_layout(placement.editor, placement.editor_bounds);
             }
@@ -1626,12 +1636,12 @@ void PropertyList::on_dispose() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<PropertyList::Parts>, 1> property_list_extra_part_fields{{
+constexpr stx::Array<PartField<PropertyList::Parts>, 1> property_list_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &PropertyList::Parts::face},
 }};
 
-constexpr std::array<PartField<PropertyList::ItemParts>, 9> property_list_item_part_fields{{
+constexpr stx::Array<PartField<PropertyList::ItemParts>, 9> property_list_item_part_fields{{
     {.declaration = {.name = "group_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &PropertyList::ItemParts::group_header},
     {.declaration = {.name = "group_expander", .role = PartRole::disclosure, .composed_from = {}, .states = {}},
@@ -1652,7 +1662,7 @@ constexpr std::array<PartField<PropertyList::ItemParts>, 9> property_list_item_p
      .member = &PropertyList::ItemParts::row_divider},
 }};
 
-constexpr std::array<StateField<PropertyList::ItemStates>, 5> property_list_item_state_fields{{
+constexpr stx::Array<StateField<PropertyList::ItemStates>, 5> property_list_item_state_fields{{
     {.state = AnatomyState::open, .member = &PropertyList::ItemStates::open},
     {.state = AnatomyState::closed, .member = &PropertyList::ItemStates::closed},
     {.state = AnatomyState::invalid, .member = &PropertyList::ItemStates::invalid},
@@ -1660,20 +1670,20 @@ constexpr std::array<StateField<PropertyList::ItemStates>, 5> property_list_item
     {.state = AnatomyState::disabled, .member = &PropertyList::ItemStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 9> property_list_item_parts =
+constexpr stx::Array<PartDeclaration, 9> property_list_item_parts =
     part_declarations(property_list_item_part_fields);
-constexpr std::array<AnatomyState, 5> property_list_item_states =
+constexpr stx::Array<AnatomyState, 5> property_list_item_states =
     state_declarations(property_list_item_state_fields);
-constexpr std::array<CustomStateDeclaration, 1> property_list_item_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> property_list_item_custom_states{{
     {.name = "group_header"},
 }};
 constexpr CustomStateIndex group_header_item_state{0U};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 1>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 1>
     property_list_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(property_list_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 1> property_list_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> property_list_item_systems{{
     {.name = "item", .parts = property_list_item_parts, .states = property_list_item_states,
      .custom_states = property_list_item_custom_states},
 }};
@@ -1945,7 +1955,7 @@ std::vector<PropertyList::ItemEntry> PropertyList::item_entries() const {
 namespace {
 
 // The events PropertyList adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 5> property_list_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> property_list_interactions{{
     {.name = "value_changed", .payload = "PropertyValueChange", .mutable_payload = false},
     {.name = "value_committed", .payload = "PropertyValueChange", .mutable_payload = false},
     {.name = "group_changed", .payload = "PropertyGroupChange", .mutable_payload = false},

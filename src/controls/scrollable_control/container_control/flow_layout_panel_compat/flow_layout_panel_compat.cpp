@@ -1,3 +1,5 @@
+#include "../../../../core/binding/property_table/local_entries.hpp"
+#include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/flow_layout_panel_compat.hpp"
 #include "../container_layout_utilities.hpp"
 #include "../../scrollable_anatomy.hpp"
@@ -48,7 +50,7 @@ void write_flow_break(Component& container, const Control& child, const BindingV
     flow.flow_break[child] = std::get<bool>(value);
 }
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> flow_direction_enum_choices{{{"left_to_right", 0}, {"right_to_left", 1}, {"top_down", 2}, {"bottom_up", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> flow_direction_enum_choices{{{"left_to_right", 0}, {"right_to_left", 1}, {"top_down", 2}, {"bottom_up", 3}}};
 constexpr PropertyEnumerationSpec flow_direction_enum_spec{"flow_direction", flow_direction_enum_choices, false};
 constexpr PropertyEnumerationSource flow_direction_enum = &property_enumeration<flow_direction_enum_spec>;
 
@@ -61,7 +63,7 @@ std::shared_ptr<const PropertyEnumDescriptor> main_alignment_enum() {
     return value;
 }
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> cross_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}, {"stretch", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> cross_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}, {"stretch", 3}}};
 constexpr PropertyEnumerationSpec cross_alignment_enum_spec{"flow_cross_alignment", cross_alignment_enum_choices, false};
 constexpr PropertyEnumerationSource cross_alignment_enum = &property_enumeration<cross_alignment_enum_spec>;
 
@@ -624,7 +626,7 @@ FlowCrossAlignment PropertyValueTraits<FlowCrossAlignment>::from_binding(const B
 }
 
 const std::array<PropertyEntry, FlowLayoutPanelCompat::flow_layout_panel_compat_property_count>& FlowLayoutPanelCompat::flow_layout_panel_compat_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"flow_direction", &describe_property<flow_layout_panel_compat_flow_direction_spec>,
          &read_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::flow_direction), &FlowLayoutPanelCompat::flow_direction>,
          &write_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::flow_direction), &FlowLayoutPanelCompat::flow_direction>,

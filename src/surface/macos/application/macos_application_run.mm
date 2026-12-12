@@ -139,7 +139,9 @@ public:
 
     OpenOutcome open(MacApplicationWindow entry, bool runtime);
     void report_native_frame(gui_forms::HostWindowId window);
-    void close_finished(gui_forms::HostWindowId window) noexcept;
+    // Scheduling reclamation allocates. Failures reach the enclosing
+    // windowWillClose: gate rather than terminating in this helper.
+    void close_finished(gui_forms::HostWindowId window);
     // Releases runtime windows whose close has finished.
     void reclaim();
     [[nodiscard]] std::size_t slot_count() const noexcept { return slots_.size(); }
@@ -261,10 +263,15 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     // work when modal (ApplicationWindow::outside_modality).
     const bool panel = entry.tool_window || entry.outside_modality || kind == gui_forms::HostWindowKind::floating_tool;
     if (kind != gui_forms::HostWindowKind::floating_document) {
-        if (!panel && entry.options.minimizable) style |= NSWindowStyleMaskMiniaturizable;
-        else style |= NSWindowStyleMaskUtilityWindow;
+        if (!panel && entry.options.minimizable) {
+            style |= NSWindowStyleMaskMiniaturizable;
+        } else {
+            style |= NSWindowStyleMaskUtilityWindow;
+        }
     }
-    if (transparentFullSizeContent) style |= NSWindowStyleMaskFullSizeContentView;
+    if (transparentFullSizeContent) {
+        style |= NSWindowStyleMaskFullSizeContentView;
+    }
     NSWindow* nativeWindow = nil;
     if (popup.present()) {
         // A native popup (owner, 2026-11-04): undecorated, never
@@ -499,7 +506,7 @@ void MacApplicationRun::report_native_frame(gui_forms::HostWindowId window) {
     report_frame(window, native_window_frame((*found).window));
 }
 
-void MacApplicationRun::close_finished(gui_forms::HostWindowId window) noexcept {
+void MacApplicationRun::close_finished(gui_forms::HostWindowId window) {
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
         MacRunSlot& candidate = *slots_[index];
         if (candidate.id != window) {
@@ -721,9 +728,13 @@ HostServiceStatus MacApplicationRun::bring_to_front_impl(gui_forms::HostWindowId
                 break;
             }
         }
-        if (topmost != nil) break;
+        if (topmost != nil) {
+            break;
+        }
     }
-    if (topmost == nil || topmost == target) return {};
+    if (topmost == nil || topmost == target) {
+        return {};
+    }
     // Relative ordering keeps the window below other applications' windows;
     // AppKit keeps child windows above their parents.
     // first-frame-show: an ordering among windows shown already.
@@ -823,8 +834,10 @@ void mac_run_retire(MacApplicationRun* run, gui_forms::HostWindowId window) noex
     (*run).retire(window);
 }
 
-void mac_run_close_finished(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept {
-    if (run == nullptr) return;
+void mac_run_close_finished(MacApplicationRun* run, gui_forms::HostWindowId window) {
+    if (run == nullptr) {
+        return;
+    }
     (*run).close_finished(window);
 }
 

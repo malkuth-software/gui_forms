@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/spinner.hpp"
 
 #include "../progress_ring/ring_dots.hpp"
@@ -22,16 +24,16 @@ namespace {
 // The side a spinner measures without a requested size.
 constexpr double natural_side = 24.0;
 
-constexpr std::array<PartField<Spinner::Parts>, 2> spinner_part_fields{{
+constexpr stx::Array<PartField<Spinner::Parts>, 2> spinner_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Spinner::Parts::region},
     {.declaration = {.name = "activity", .role = PartRole::activity, .composed_from = {}, .states = {}},
      .member = &Spinner::Parts::activity},
 }};
 
-constexpr std::array<PartDeclaration, 2> spinner_parts = part_declarations(spinner_part_fields);
+constexpr stx::Array<PartDeclaration, 2> spinner_parts = part_declarations(spinner_part_fields);
 
-constexpr std::array<AnatomyState, 4> spinner_states{
+constexpr stx::Array<AnatomyState, 4> spinner_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled, AnatomyState::reduced_motion,
 };
 
@@ -229,7 +231,7 @@ constexpr PropertySpec spinner_active_spec{
 } // namespace
 
 const std::array<PropertyEntry, Spinner::spinner_property_count>& Spinner::spinner_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"active", &describe_property<spinner_active_spec>,
          &read_cell_entry<Spinner, decltype(&Spinner::active), &Spinner::active>,
          &write_cell_entry<Spinner, decltype(&Spinner::active), &Spinner::active>,

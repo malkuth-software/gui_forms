@@ -9,6 +9,7 @@
 // big-endian. Table checksums are not verified: a wrong checksum is common in
 // usable fonts and proves nothing about safety.
 
+#include "../../collections/array.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 
 #include <array>
@@ -128,7 +129,7 @@ struct RequiredTable final {
     TableSpan TableDirectory::*member{};
 };
 
-constexpr std::array<RequiredTable, 7> common_tables{{
+constexpr stx::Array<RequiredTable, 7> common_tables{{
     {head_tag, &TableDirectory::head},
     {hhea_tag, &TableDirectory::hhea},
     {hmtx_tag, &TableDirectory::hmtx},
@@ -253,12 +254,18 @@ AppFontValidation validate_app_font(std::span<const std::byte> bytes) noexcept {
         return read;
     }
     // Check 4.
-    for (const RequiredTable& required : common_tables) {
+    for (const RequiredTable& required : common_tables.view()) {
         const TableSpan& found = directory.*(required.member);
-        if (!found.present) return refused(AppFontStatus::table_missing, required.tag);
+        if (!found.present) {
+            return refused(AppFontStatus::table_missing, required.tag);
+        }
     }
-    if (truetype && !directory.glyf.present) return refused(AppFontStatus::table_missing, glyf_tag);
-    if (truetype && !directory.loca.present) return refused(AppFontStatus::table_missing, loca_tag);
+    if (truetype && !directory.glyf.present) {
+        return refused(AppFontStatus::table_missing, glyf_tag);
+    }
+    if (truetype && !directory.loca.present) {
+        return refused(AppFontStatus::table_missing, loca_tag);
+    }
     if (cff && !directory.cff.present && !directory.cff2.present) {
         return refused(AppFontStatus::table_missing, cff_tag);
     }

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 
 #include "gallery_theme_package.hpp"
@@ -197,16 +198,16 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     mount_document(body);
     on((*document_.gallery_theme_settings_themes).selection_changed(), *this,
        &ThemeSettingsPage::on_theme_selected);
-    const std::array<std::shared_ptr<RadioButton>, 3> schemes{
+    const stx::Array<std::shared_ptr<RadioButton>, 3> schemes{
         document_.gallery_theme_settings_scheme_light, document_.gallery_theme_settings_scheme_dark,
         document_.gallery_theme_settings_scheme_high_contrast};
-    for (const std::shared_ptr<RadioButton>& radio : schemes) {
+    for (const std::shared_ptr<RadioButton>& radio : schemes.view()) {
         on((*radio).checked_changed(), *this, &ThemeSettingsPage::on_scheme_checked);
     }
-    const std::array<std::shared_ptr<RadioButton>, 3> scopes{
+    const stx::Array<std::shared_ptr<RadioButton>, 3> scopes{
         document_.gallery_theme_settings_scope_every_window, document_.gallery_theme_settings_scope_this_window,
         document_.gallery_theme_settings_scope_preview};
-    for (const std::shared_ptr<RadioButton>& radio : scopes) {
+    for (const std::shared_ptr<RadioButton>& radio : scopes.view()) {
         on((*radio).checked_changed(), *this, &ThemeSettingsPage::on_scope_checked);
     }
     on(follow_host_.changed(), *this, &ThemeSettingsPage::on_follow_host);
@@ -227,11 +228,7 @@ void ThemeSettingsPage::mount_document(const std::shared_ptr<Surface>& body) {
     // size. The copy of the child list keeps the iteration valid while the
     // root shrinks.
     Control& root = *document_.gallery_theme_settings_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 Window* ThemeSettingsPage::window() const noexcept {

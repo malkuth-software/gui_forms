@@ -387,9 +387,13 @@ DarkRecipePlan plan_of(const SurfaceMaterial& material, ControlVisualRole family
     const Color* const face = first_face_colour(material);
     if (face != nullptr) {
         plan.face_lightness = detail::oklab_of(*face).lightness;
-        if (gold(*face)) plan.face = DarkColourClass::accent_surface;
+        if (gold(*face)) {
+            plan.face = DarkColourClass::accent_surface;
+        }
     }
-    if (plan.face == DarkColourClass::accent_surface) plan.edge = DarkColourClass::accent_line;
+    if (plan.face == DarkColourClass::accent_surface) {
+        plan.edge = DarkColourClass::accent_line;
+    }
     return plan;
 }
 

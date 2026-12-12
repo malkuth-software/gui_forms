@@ -1,5 +1,6 @@
 // Composite-control expressions (control_expression.hpp).
 
+#include "../../collections/vector.hpp"
 #include "control_expression.hpp"
 
 #include "../../failure/proven_calls.hpp"
@@ -126,9 +127,13 @@ Token Tokenizer::read_at(const std::size_t start) const noexcept {
         }
         if (end + 1U < text_.size() && text_[end] == '.' && digit(text_[end + 1U])) {
             end += 1U;
-            while (end < text_.size() && digit(text_[end])) ++end;
+            while (end < text_.size() && digit(text_[end])) {
+                ++end;
+            }
         }
-        while (end < text_.size() && lowercase_letter(text_[end])) ++end;
+        while (end < text_.size() && lowercase_letter(text_[end])) {
+            ++end;
+        }
         token.kind = TokenKind::number;
     } else if (first == '\'' || first == '"') {
         // To the matching quote, stepping over escaped characters; the
@@ -439,15 +444,17 @@ bool Parser::unary(ExpressionNodeIndex& result) {
 bool Parser::call_arguments(ExpressionNode& call) {
     // Each argument is parsed before the call's operands are stored, so
     // the operands are gathered here and appended contiguously.
-    std::vector<ExpressionNodeIndex> operands{};
+    stx::Vector<ExpressionNodeIndex> operands{};
     const Token first = tokens_.peek();
     if (first.kind == TokenKind::close) {
         static_cast<void>(tokens_.take());
     } else {
         while (true) {
             ExpressionNodeIndex argument{};
-            if (!expression(argument)) return false;
-            operands.push_back(argument);
+            if (!expression(argument)) {
+                return false;
+            }
+            operands.append_or_throw(argument);
             const Token separator = tokens_.take();
             if (separator.kind == TokenKind::close) {
                 break;
@@ -460,7 +467,8 @@ bool Parser::call_arguments(ExpressionNode& call) {
     }
     call.first_argument = static_cast<std::uint32_t>(parsed_.arguments.size());
     call.argument_count = static_cast<std::uint32_t>(operands.size());
-    parsed_.arguments.insert(parsed_.arguments.end(), operands.begin(), operands.end());
+    const stx::Vector<ExpressionNodeIndex>::Read operands_view = operands.view();
+    parsed_.arguments.insert(parsed_.arguments.end(), operands_view.begin(), operands_view.end());
     return true;
 }
 

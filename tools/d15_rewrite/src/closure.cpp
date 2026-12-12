@@ -121,9 +121,13 @@ void close_plan(const std::vector<EntityFact>& facts, const std::vector<EdgeFact
         const bool surface = merged.surface || fact.surface;
         std::string ineligible = merged.ineligible;
         if (ineligible.empty() || (!fact.ineligible.empty() && fact.ineligible < ineligible)) {
-            if (!fact.ineligible.empty()) ineligible = fact.ineligible;
+            if (!fact.ineligible.empty()) {
+                ineligible = fact.ineligible;
+            }
         }
-        if (fact_location_less(fact, merged)) merged = fact;
+        if (fact_location_less(fact, merged)) {
+            merged = fact;
+        }
         merged.seeded = seeded;
         merged.surface = surface;
         merged.ineligible = ineligible;

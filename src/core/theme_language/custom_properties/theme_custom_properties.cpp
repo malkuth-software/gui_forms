@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "theme_custom_properties.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
@@ -15,7 +16,7 @@ namespace gui_forms::theme_language {
 namespace {
 
 // The written spelling of each engine input, in EngineInput order.
-constexpr std::array<std::string_view, engine_input_count> engine_input_names{{
+constexpr stx::Array<std::string_view, engine_input_count> engine_input_names{{
     "--pointer-x",
     "--pointer-y",
     "--time-in-state",
@@ -151,8 +152,13 @@ struct VariableReference final {
 
 ReservedInput find_reserved_input(std::string_view name, const ReservedInputs& reserved) noexcept {
     ReservedInput found{};
-    for (std::size_t input = 0U; input < engine_input_names.size(); ++input) {
-        if (name != engine_input_names[input]) continue;
+    std::size_t next_engine_input_names_position = 0;
+    for (const std::string_view& engine_input_names_item : engine_input_names.view()) {
+        const std::size_t input = next_engine_input_names_position;
+        ++next_engine_input_names_position;
+        if (name != engine_input_names_item) {
+            continue;
+        }
         found.kind = ReservedInputKind::engine_input;
         found.index = static_cast<std::uint32_t>(input);
         return found;

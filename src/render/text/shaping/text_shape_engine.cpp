@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "text_shape_engine.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "bounded_shape_workspace.hpp"
@@ -538,7 +539,7 @@ public:
     std::size_t bounded_face_limit{};
     // The application families (app_fonts.hpp) open_app_families has met, opened or not: each
     // is registered once per engine.
-    std::vector<FontFamilyId> app_families{};
+    stx::Vector<FontFamilyId> app_families{};
     // This engine's GlyphSource::engine.
     std::uint64_t identity{next_engine_identity()};
 
@@ -552,13 +553,23 @@ public:
     // role's family. Fallback faces (CJK, emoji) always take part, in the last tier.
     [[nodiscard]] bool admits(Face& face, const FontSpec& font, const FontFamilyOrder& order) {
         if (face.named_family.value != 0U) {
-            if (font_family_position(order, face.named_family).absent()) return false;
-            if (!face.open() && (!face.loader || !open_lazy(face))) return false;
+            if (font_family_position(order, face.named_family).absent()) {
+                return false;
+            }
+            if (!face.open() && (!face.loader || !open_lazy(face))) {
+                return false;
+            }
             return true;
         }
-        if (!face.role) return true;
-        if (*face.role == font.role) return true;
-        if (font.role != FontRole::content && *face.role == FontRole::content) return true;
+        if (!face.role) {
+            return true;
+        }
+        if (*face.role == font.role) {
+            return true;
+        }
+        if (font.role != FontRole::content && *face.role == FontRole::content) {
+            return true;
+        }
         const bool listed = font_family_position(order, role_font_family(*face.role)).present();
         return listed;
     }
@@ -576,9 +587,13 @@ public:
         const FontFamilyOrder order = font_family_order(font);
         for (std::size_t position = 0U; position < order.count; ++position) {
             const FontFamilyId family = order.families[position];
-            if (!app_font_family_number(family)) continue;
-            if (std::find(app_families.begin(), app_families.end(), family) != app_families.end()) continue;
-            app_families.push_back(family);
+            if (!app_font_family_number(family)) {
+                continue;
+            }
+            if (app_families.contains(family)) {
+                continue;
+            }
+            app_families.append_or_throw(family);
             std::array<AppFontFaceSource, maximum_app_font_faces> sources{};
             const std::size_t count = app_font_family_faces(family, sources);
             bool opened = count != 0U;
@@ -1171,9 +1186,9 @@ public:
         const std::span<WorkspaceDirectionRun> directions, const std::span<WorkspaceVisualSegment> visual,
         Output& output) {
         namespace overlap = gui_forms::detail;
-        const std::array<overlap::ByteRange, 4> written{overlap::byte_range(scalar_scratch),
+        const stx::Array<overlap::ByteRange, 4> written{overlap::byte_range(scalar_scratch),
             overlap::byte_range(segments), overlap::byte_range(directions), overlap::byte_range(visual)};
-        const std::array<overlap::ByteRange, 2> read{
+        const stx::Array<overlap::ByteRange, 2> read{
             overlap::ByteRange{utf8.data(), utf8.size()}, overlap::byte_range(edges)};
         overlap::require_disjoint_writes(written, read);
         fill_bounded_parts(utf8.data(), utf8.size(), font, call, analysis, candidates, edges.data(), edges.size(),
@@ -1263,9 +1278,13 @@ public:
                     ++visual_count;
                 }
             }
-            if (direction.rtl) std::reverse(visual.data() + begin, visual.data() + visual_count);
+            if (direction.rtl) {
+                std::reverse(visual.data() + begin, visual.data() + visual_count);
+            }
         }
-        if (visual_count > output.run_capacity) throw std::length_error("Prepared run capacity exceeded");
+        if (visual_count > output.run_capacity) {
+            throw std::length_error("Prepared run capacity exceeded");
+        }
         ShapedText metrics{};
         double origin = 0;
         for (std::size_t index = 0; index < visual_count; ++index) {
@@ -1478,8 +1497,8 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
 #endif
     struct VisualSegment final { Impl::Face* face{}; Utf8Range range{}; bool rtl{}; };
     std::vector<VisualSegment> visual{};
-    std::vector<VisualSegment> parts{};
-    parts.reserve(segments.size());
+    stx::Vector<VisualSegment> parts{};
+    parts.reserve_or_throw(segments.size());
     for (const DirectionRun& direction : directions) {
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
         counters.intersection_pairs += counters.segments;
@@ -1488,10 +1507,10 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
         for (const Segment& segment : segments) {
             const std::size_t start = std::max(segment.range.start.value(), direction.range.start.value());
             const std::size_t end = std::min(segment.range.end.value(), direction.range.end.value());
-            if (start < end) { parts.push_back({segment.face, {Utf8Offset(start), Utf8Offset(end)}, direction.rtl}); }
+            if (start < end) { parts.append_or_throw({segment.face, {Utf8Offset(start), Utf8Offset(end)}, direction.rtl}); }
         }
-        if (direction.rtl) { std::reverse(parts.begin(), parts.end()); }
-        visual.insert(visual.end(), parts.begin(), parts.end());
+        if (direction.rtl) { std::reverse(parts.mutable_view().begin(), parts.mutable_view().end()); }
+        visual.insert(visual.end(), parts.mutable_view().begin(), parts.mutable_view().end());
     }
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     intersection_timer.stop();

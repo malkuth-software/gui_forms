@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/effect_canvas/effect_canvas.hpp"
 #include "gui_forms/engine/effect/effect.hpp"
 #include "stxlib/math.hpp"
@@ -228,13 +229,16 @@ void EffectCanvas::fill_radial_gradient(Rect rect, Point center, Size radii, con
 
 void EffectCanvas::soft_dot(Point center, double radius, Color color) {
     const Rect box{center.x - radius, center.y - radius, radius * 2.0, radius * 2.0};
-    if (!finite_point(center) || !(radius > 0.0) || !charge(box, box.area(), 4U)) return;
-    const std::array<GradientStop, 3> stops{{
+    if (!finite_point(center) || !(radius > 0.0) || !charge(box, box.area(), 4U)) {
+        return;
+    }
+    const stx::Array<GradientStop, 3> stops{{
         {0.0, color},
         {0.45, faded(color, 0.5)},
         {1.0, faded(color, 0.0)},
     }};
-    painter_.fill_radial_gradient(box, center, {radius, radius}, stops);
+    const stx::View<const GradientStop> stops_view = stops.view();
+    painter_.fill_radial_gradient(box, center, {radius, radius}, stops_view.unchecked_span());
 }
 
 void EffectCanvas::streak(Point head, Point tail, double width, Color color) {
@@ -248,8 +252,9 @@ void EffectCanvas::streak(Point head, Point tail, double width, Color color) {
     // The tail is fainter than the head.
     painter_.draw_line(tail, head, faded(color, 0.55), width);
     const Rect dot{head.x - width, head.y - width, width * 2.0, width * 2.0};
-    const std::array<GradientStop, 2> stops{{{0.0, color}, {1.0, faded(color, 0.0)}}};
-    painter_.fill_radial_gradient(dot, head, {width, width}, stops);
+    const stx::Array<GradientStop, 2> stops{{{0.0, color}, {1.0, faded(color, 0.0)}}};
+    const stx::View<const GradientStop> stops_view = stops.view();
+    painter_.fill_radial_gradient(dot, head, {width, width}, stops_view.unchecked_span());
 }
 
 void EffectCanvas::stroke_polyline(const EffectPoints& points, const StrokeStyle& style) {

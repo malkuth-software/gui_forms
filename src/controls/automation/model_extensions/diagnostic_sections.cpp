@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "diagnostic_sections.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
@@ -56,7 +57,7 @@ std::string count_text(std::uint64_t value) {
 }
 
 std::string colour_text(Color colour) {
-    std::array<char, 16> text{};
+    stx::Array<char, 16> text{};
     const std::int32_t written =
         std::snprintf(text.data(), text.size(), "#%02x%02x%02x%02x", static_cast<std::uint32_t>(colour.red),
                       static_cast<std::uint32_t>(colour.green), static_cast<std::uint32_t>(colour.blue),
@@ -68,7 +69,7 @@ std::string colour_text(Color colour) {
 }
 
 std::string number_text(double value) {
-    std::array<char, 32> text{};
+    stx::Array<char, 32> text{};
     const std::int32_t written = std::snprintf(text.data(), text.size(), "%.2f", value);
     if (written <= 0) {
         return std::string("?");
@@ -164,9 +165,13 @@ std::string field_source(const CompiledThemeRules::FieldProvenance& field) {
         }
         text += source.file.empty() ? std::string("(no file)") : source.file;
         text += ":" + std::to_string(source.line) + ":" + std::to_string(source.column);
-        if (!source.setter.empty()) text += " set by " + source.setter;
+        if (!source.setter.empty()) {
+            text += " set by " + source.setter;
+        }
     }
-    if (field.selector != nullptr) text += " rule " + selector_text(*field.selector);
+    if (field.selector != nullptr) {
+        text += " rule " + selector_text(*field.selector);
+    }
     return text;
 }
 

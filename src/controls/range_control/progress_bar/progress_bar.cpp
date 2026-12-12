@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
 #include "stxlib/math.hpp"
 
@@ -135,7 +137,7 @@ ProgressStripeView stripe_view(const ControlStripePattern& pattern, double corne
 
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> effect_input_enum_choices{{{"none", 0}, {"pointer", 1}, {"pointer_and_keys", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> effect_input_enum_choices{{{"none", 0}, {"pointer", 1}, {"pointer_and_keys", 2}}};
 constexpr PropertyEnumerationSpec effect_input_enum_spec{"effect_input_kind", effect_input_enum_choices, false};
 constexpr PropertyEnumerationSource effect_input_enum = &property_enumeration<effect_input_enum_spec>;
 
@@ -688,7 +690,7 @@ Size ProgressBar::measure(Size available) {
 
 namespace {
 
-constexpr std::array<PartField<ProgressBar::Parts>, 4> progress_bar_part_fields{{
+constexpr stx::Array<PartField<ProgressBar::Parts>, 4> progress_bar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ProgressBar::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::track, .composed_from = {}, .states = {}},
@@ -699,7 +701,7 @@ constexpr std::array<PartField<ProgressBar::Parts>, 4> progress_bar_part_fields{
      .member = &ProgressBar::Parts::activity},
 }};
 
-constexpr std::array<StateField<ProgressBar::States>, 5> progress_bar_state_fields{{
+constexpr stx::Array<StateField<ProgressBar::States>, 5> progress_bar_state_fields{{
     {.state = AnatomyState::normal, .member = &ProgressBar::States::normal},
     {.state = AnatomyState::indeterminate, .member = &ProgressBar::States::indeterminate},
     {.state = AnatomyState::enabled, .member = &ProgressBar::States::enabled},
@@ -707,9 +709,9 @@ constexpr std::array<StateField<ProgressBar::States>, 5> progress_bar_state_fiel
     {.state = AnatomyState::reduced_motion, .member = &ProgressBar::States::reduced_motion},
 }};
 
-constexpr std::array<PartDeclaration, 4> progress_bar_parts =
+constexpr stx::Array<PartDeclaration, 4> progress_bar_parts =
     part_declarations(progress_bar_part_fields);
-constexpr std::array<AnatomyState, 5> progress_bar_states =
+constexpr stx::Array<AnatomyState, 5> progress_bar_states =
     state_declarations(progress_bar_state_fields);
 
 constexpr ControlAnatomy progress_bar_anatomy{
@@ -1081,7 +1083,7 @@ EffectInputKind PropertyValueTraits<EffectInputKind>::from_binding(const Binding
 }
 
 const std::array<PropertyEntry, ProgressBar::progress_bar_property_count>& ProgressBar::progress_bar_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"visual_style", &describe_property<progress_bar_visual_style_spec>,
          &read_cell_entry<ProgressBar, decltype(&ProgressBar::visual_style), &ProgressBar::visual_style>,
          &write_cell_entry<ProgressBar, decltype(&ProgressBar::visual_style), &ProgressBar::visual_style>,

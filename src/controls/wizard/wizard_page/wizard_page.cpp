@@ -1,3 +1,4 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/wizard_page.hpp"
 
 #include "gui_forms/controls/wizard.hpp"
@@ -91,7 +92,7 @@ constexpr PropertySpec wizard_page_can_advance_spec{
 } // namespace
 
 const std::array<PropertyEntry, WizardPage::wizard_page_property_count>& WizardPage::wizard_page_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"title", &describe_property<wizard_page_title_spec>,
          &read_cell_entry<WizardPage, decltype(&WizardPage::title), &WizardPage::title>,
          &write_cell_entry<WizardPage, decltype(&WizardPage::title), &WizardPage::title>,

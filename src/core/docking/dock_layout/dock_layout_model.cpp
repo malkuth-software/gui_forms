@@ -1,3 +1,5 @@
+#include "../../collections/bounded.hpp"
+#include "../../collections/vector.hpp"
 #include "dock_layout_internal.hpp"
 
 #include <algorithm>
@@ -250,12 +252,11 @@ void collect_dock_subtree(const DockLayoutState& state, DockNodeId root,
     // explicit work list: an edit runs this on a scratch state that the
     // invariant check has not yet bounded (HOUSE_STYLE section 1). A
     // corrupt state whose links loop stops after one visit per node.
-    std::vector<DockNodeId> pending{};
-    pending.push_back(root);
+    stx::Vector<DockNodeId> pending{};
+    pending.append_or_throw(root);
     std::size_t visits = 0U;
     while (!pending.empty() && visits <= state.nodes.size()) {
-        const DockNodeId id = pending.back();
-        pending.pop_back();
+        const DockNodeId id = pending.take_last();
         const DockNode* node = find_dock_node(state, id);
         if (node == nullptr) {
             continue;
@@ -264,8 +265,12 @@ void collect_dock_subtree(const DockLayoutState& state, DockNodeId root,
         out.push_back(id);
         const DockNodeId first = (*node).first;
         const DockNodeId second = (*node).second;
-        if (!(second == DockNodeId{})) pending.push_back(second);
-        if (!(first == DockNodeId{})) pending.push_back(first);
+        if (!(second == DockNodeId{})) {
+            pending.append_or_throw(second);
+        }
+        if (!(first == DockNodeId{})) {
+            pending.append_or_throw(first);
+        }
     }
 }
 
@@ -398,9 +403,13 @@ private:
                 return fail("a floating site shares its ID with a node");
             }
             for (std::size_t earlier = 0; earlier < index; ++earlier) {
-                if (state_.floating_sites[earlier].id == site.id) return fail("two floating sites share an ID");
+                if (state_.floating_sites[earlier].id == site.id) {
+                    return fail("two floating sites share an ID");
+                }
             }
-            if (!site.frame.finite() || site.frame.empty()) return fail("a floating frame is not valid");
+            if (!site.frame.finite() || site.frame.empty()) {
+                return fail("a floating frame is not valid");
+            }
         }
         std::set<std::uint32_t> hidden_stacks{};
         for (const DockAutoHideEntry& entry : state_.auto_hidden) {
@@ -468,12 +477,10 @@ private:
     // dock_maximum_depth before reading below it (HOUSE_STYLE section 1).
     // The list holds at most one pending second child per level.
     bool check_tree(DockNodeId root, DockNodeId root_parent, DockRegion root_region) {
-        std::vector<TreeStep> pending{};
-        pending.reserve(dock_maximum_depth + 1U);
-        pending.push_back(TreeStep{root, root_parent, root_region, 1U});
+        stx::Bounded<TreeStep, dock_maximum_depth + 1U> pending{};
+        pending.append_or_throw(TreeStep{root, root_parent, root_region, 1U});
         while (!pending.empty()) {
-            const TreeStep step = pending.back();
-            pending.pop_back();
+            const TreeStep step = pending.take_last();
             if (step.depth > dock_maximum_depth) {
                 return fail(node_text(step.id) + " nests deeper than " + std::to_string(dock_maximum_depth) +
                             " levels");
@@ -486,7 +493,7 @@ private:
     }
 
     // One node's rules; queues its children, the first to be checked next.
-    bool check_node(const TreeStep& step, std::vector<TreeStep>& pending) {
+    bool check_node(const TreeStep& step, stx::Bounded<TreeStep, dock_maximum_depth + 1U>& pending) {
         const DockNodeId id = step.id;
         if (!mark(id)) {
             return false;
@@ -499,10 +506,14 @@ private:
             if (node.first == DockNodeId{} || node.second == DockNodeId{}) {
                 return fail(node_text(id) + " is a split without two children");
             }
-            if (!valid_ratio(node.ratio)) return fail(node_text(id) + " has a ratio outside (0, 1)");
-            if (!node.panels.empty()) return fail(node_text(id) + " is a split holding panels");
-            pending.push_back(TreeStep{node.second, id, step.region, step.depth + 1U});
-            pending.push_back(TreeStep{node.first, id, step.region, step.depth + 1U});
+            if (!valid_ratio(node.ratio)) {
+                return fail(node_text(id) + " has a ratio outside (0, 1)");
+            }
+            if (!node.panels.empty()) {
+                return fail(node_text(id) + " is a split holding panels");
+            }
+            pending.append_or_throw(TreeStep{node.second, id, step.region, step.depth + 1U});
+            pending.append_or_throw(TreeStep{node.first, id, step.region, step.depth + 1U});
             return true;
         }
         if (node.kind == DockNodeKind::document_area) {
@@ -513,8 +524,10 @@ private:
             if (!(node.second == DockNodeId{}) || !node.panels.empty()) {
                 return fail(node_text(id) + " is a document area with stray fields");
             }
-            if (node.first == DockNodeId{}) return true;
-            pending.push_back(TreeStep{node.first, id, DockRegion::document_area, step.depth + 1U});
+            if (node.first == DockNodeId{}) {
+                return true;
+            }
+            pending.append_or_throw(TreeStep{node.first, id, DockRegion::document_area, step.depth + 1U});
             return true;
         }
         if (step.region == DockRegion::document_area && node.kind != DockNodeKind::document_stack) {

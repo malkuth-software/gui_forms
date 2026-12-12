@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/value_bar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -35,7 +37,7 @@ std::shared_ptr<const PropertyEnumDescriptor> value_bar_style_enum() {
     return value;
 }
 
-constexpr std::array<PropertyEnumChoiceSpec, 5U> value_unit_enum_choices{{{"none", 0}, {"percent", 1}, {"length", 2}, {"angle", 3}, {"time", 4}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> value_unit_enum_choices{{{"none", 0}, {"percent", 1}, {"length", 2}, {"angle", 3}, {"time", 4}}};
 constexpr PropertyEnumerationSpec value_unit_enum_spec{"value_unit", value_unit_enum_choices, false};
 constexpr PropertyEnumerationSource value_unit_enum = &property_enumeration<value_unit_enum_spec>;
 
@@ -486,9 +488,9 @@ namespace {
 
 // The field style's arrows are hot under the pointer and pressed while
 // held.
-constexpr std::array<AnatomyState, 2> value_bar_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> value_bar_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<ValueBar::Parts>, 12> value_bar_part_fields{{
+constexpr stx::Array<PartField<ValueBar::Parts>, 12> value_bar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ValueBar::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::track, .composed_from = {}, .states = {}},
@@ -519,7 +521,7 @@ constexpr std::array<PartField<ValueBar::Parts>, 12> value_bar_part_fields{{
      .member = &ValueBar::Parts::focus},
 }};
 
-constexpr std::array<StateField<ValueBar::States>, 9> value_bar_state_fields{{
+constexpr stx::Array<StateField<ValueBar::States>, 9> value_bar_state_fields{{
     {.state = AnatomyState::normal, .member = &ValueBar::States::normal},
     {.state = AnatomyState::hot, .member = &ValueBar::States::hot},
     {.state = AnatomyState::pressed, .member = &ValueBar::States::pressed},
@@ -531,8 +533,8 @@ constexpr std::array<StateField<ValueBar::States>, 9> value_bar_state_fields{{
     {.state = AnatomyState::invalid, .member = &ValueBar::States::invalid},
 }};
 
-constexpr std::array<PartDeclaration, 12> value_bar_parts = part_declarations(value_bar_part_fields);
-constexpr std::array<AnatomyState, 9> value_bar_states = state_declarations(value_bar_state_fields);
+constexpr stx::Array<PartDeclaration, 12> value_bar_parts = part_declarations(value_bar_part_fields);
+constexpr stx::Array<AnatomyState, 9> value_bar_states = state_declarations(value_bar_state_fields);
 
 constexpr ControlAnatomy value_bar_anatomy{
     .control_id = "value_bar",
@@ -543,7 +545,7 @@ constexpr ControlAnatomy value_bar_anatomy{
 };
 
 // The events ValueBar adds to those of RangeControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> value_bar_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> value_bar_interactions{{
     {.name = "value_committed", .payload = "double", .mutable_payload = false},
 }};
 
@@ -1149,7 +1151,7 @@ ValueBarStyle PropertyValueTraits<ValueBarStyle>::from_binding(const BindingValu
 }
 
 const std::array<PropertyEntry, ValueBar::value_bar_property_count>& ValueBar::value_bar_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 9U> own{{
+    static constexpr stx::Array<PropertyEntry, 9U> own{{
         {"soft_minimum", &describe_property<value_bar_soft_minimum_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::soft_minimum), &ValueBar::soft_minimum>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::soft_minimum), &ValueBar::soft_minimum>,

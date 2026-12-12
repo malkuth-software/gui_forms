@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "../primitive_registry/primitive_registry_choice.hpp"
 
@@ -194,9 +195,13 @@ void evaluate_expressions(const CompiledThemeRules::Resolution& resolution, std:
     std::array<double, maximum_primitive_parameters> numbers{};
     for (std::size_t index = 0; index < parameters.count; ++index) {
         numbers[index] = parameters.values[index].number;
-        if (resolution.expressions[index] != nullptr) any = true;
+        if (resolution.expressions[index] != nullptr) {
+            any = true;
+        }
     }
-    if (!any) return;
+    if (!any) {
+        return;
+    }
     const PrimitiveDescriptor& descriptor = (*resolution.primitive).descriptor();
     ExpressionEnvironment environment{};
     environment.inputs = inputs;
@@ -424,9 +429,13 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
         }
         for (std::size_t channel = 0; chosen == maximum_part_transitions && channel < maximum_part_transitions;
              ++channel) {
-            if (!(*motion).channels[channel].value && !used[channel]) chosen = channel;
+            if (!(*motion).channels[channel].value && !used[channel]) {
+                chosen = channel;
+            }
         }
-        if (chosen == maximum_part_transitions) continue;
+        if (chosen == maximum_part_transitions) {
+            continue;
+        }
         used[chosen] = true;
         PartTransitionChannel& channel = (*motion).channels[chosen];
         if (transition.property == PresentationProperty::face) {
@@ -2313,7 +2322,7 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
     // and shadows), the inner one is the lit rectangle.
     constexpr double beyond = 4096.0;
     const Rect box = overlay_box(part, run);
-    const std::array<Point, 8> corners{{
+    const stx::Array<Point, 8> corners{{
         Point{box.x - beyond, box.y - beyond},
         Point{box.x + box.width + beyond, box.y - beyond},
         Point{box.x + box.width + beyond, box.y + box.height + beyond},
@@ -2323,7 +2332,7 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
         Point{lit.x + lit.width, lit.y + lit.height},
         Point{lit.x, lit.y + lit.height},
     }};
-    const std::array<PaintPathVerb, 10> verbs{{PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
+    const stx::Array<PaintPathVerb, 10> verbs{{PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
                                                PaintPathVerb::line_to, PaintPathVerb::close, PaintPathVerb::move_to,
                                                PaintPathVerb::line_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
                                                PaintPathVerb::close}};

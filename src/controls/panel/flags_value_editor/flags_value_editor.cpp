@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/flags_value_editor.hpp"
 
 #include "property_editor_drop_down_layer/property_editor_drop_down_layer.hpp"
@@ -689,7 +691,7 @@ void FlagsValueEditor::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<FlagsValueEditor::Parts>, 6> flags_value_editor_extra_part_fields{{
+constexpr stx::Array<PartField<FlagsValueEditor::Parts>, 6> flags_value_editor_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &FlagsValueEditor::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -704,7 +706,7 @@ constexpr std::array<PartField<FlagsValueEditor::Parts>, 6> flags_value_editor_e
      .member = &FlagsValueEditor::Parts::disclosure},
 }};
 
-constexpr std::array<StateField<FlagsValueEditor::States>, 11> flags_value_editor_state_fields{{
+constexpr stx::Array<StateField<FlagsValueEditor::States>, 11> flags_value_editor_state_fields{{
     {.state = AnatomyState::normal, .member = &FlagsValueEditor::States::normal},
     {.state = AnatomyState::pressed, .member = &FlagsValueEditor::States::pressed},
     {.state = AnatomyState::captured, .member = &FlagsValueEditor::States::captured},
@@ -718,10 +720,10 @@ constexpr std::array<StateField<FlagsValueEditor::States>, 11> flags_value_edito
     {.state = AnatomyState::pending, .member = &FlagsValueEditor::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 6>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 6>
     flags_value_editor_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(flags_value_editor_extra_part_fields));
-constexpr std::array<AnatomyState, 11> flags_value_editor_states =
+constexpr stx::Array<AnatomyState, 11> flags_value_editor_states =
     state_declarations(flags_value_editor_state_fields);
 
 constexpr ControlAnatomy flags_value_editor_anatomy{
@@ -821,7 +823,7 @@ FlagsValueEditor::States FlagsValueEditor::states() const {
 namespace {
 
 // The events FlagsValueEditor adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> flags_value_editor_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> flags_value_editor_interactions{{
     {.name = "value_changed", .payload = "PropertyEnumValue", .mutable_payload = false},
     {.name = "drop_down_changed", .payload = "bool", .mutable_payload = false},
 }};
@@ -897,7 +899,7 @@ constexpr PropertySpec flags_value_editor_checked_flags_spec{
 // property_codemod begin FlagsValueEditor (tools/property_families/flags_value_editor.json; generated, do not edit)
 
 const std::array<PropertyEntry, FlagsValueEditor::flags_value_editor_property_count>& FlagsValueEditor::flags_value_editor_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"enumeration_name", &describe_property<flags_value_editor_enumeration_name_spec>,
          &read_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::enumeration_name_property), &FlagsValueEditor::enumeration_name_property>,
          &write_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::set_enumeration_name_property), &FlagsValueEditor::set_enumeration_name_property>,

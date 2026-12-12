@@ -1039,9 +1039,13 @@ private:
         pixels.command = static_cast<std::uint32_t>(index);
         if (command.operation != DisplayOperation::draw_image) {
             pixels.source_region = Rect{command.first.x, command.first.y, command.second.x, command.second.y};
-            if (!valid_paint_rect(pixels.source_region)) return drop_call();
+            if (!valid_paint_rect(pixels.source_region)) {
+                return drop_call();
+            }
         }
-        if (command.operation == DisplayOperation::draw_image_region_sampled) pixels.sampling = command.image_sampling;
+        if (command.operation == DisplayOperation::draw_image_region_sampled) {
+            pixels.sampling = command.image_sampling;
+        }
         write_pending_clips();
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
