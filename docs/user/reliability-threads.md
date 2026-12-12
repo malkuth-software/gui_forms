@@ -1,76 +1,81 @@
-# Threads
+# Threads and parallel work
 
-A program that works on the developer's machine and fails on the
-customer's is often failing in its threads: a stack that was large enough
-here and is not there, a lock taken twice, a wait that missed its wake-up.
-These faults depend on the host, so testing on one host does not find
-them. GUI.Forms takes its threads, locks and waits from STXlib, which makes
-them behave the same everywhere and traps the misuse the host would
-silently allow.
+A batch of four jobs has two quite different ways to run out of work.
+A worker can take the last unclaimed job while every worker is still
+busy. The application can use the results only when the last job
+**finishes**. STXlib represents those events with separate counters.
 
-## The usual approach, and how it fails
+## Who takes the last task?
 
-A Windows Forms application starts threads through .NET (`Thread`,
-`BackgroundWorker`, the thread pool), locks with `lock` (`Monitor`), which
-is re-entrant, and reaches the UI thread through `Control.Invoke` after
-checking `InvokeRequired`. Most C++ toolkits use the platform's threads
-directly, through `std::thread` or a thin wrapper, and inherit the
-platform's defaults.
+The atomic pool starts with the number of tasks in `remaining`.
+Each worker claims one ticket by decrementing that counter. Tickets
+count down. The first worker to claim a task gets the last entry in
+the table. The worker runs that entry before claiming a second one.
 
-- **The stack size is whatever the host chooses.** `std::thread` has no
-  way to ask for one. Qt's `QThread::setStackSize` lets you set one, and
-  if you do not, "the operating system or runtime will choose a default
-  value" ([Qt, `QThread`](https://doc.qt.io/qt-6/qthread.html)). Those
-  defaults differ by a factor of up to sixty-four: 128 KiB on musl, where glibc's
-  "generally ends up being 2-10 MB"
-  ([musl wiki](https://wiki.musl-libc.org/functional-differences-from-glibc.html)),
-  taken from the stack limit the process started with, commonly 8 MiB
-  ([`pthread_create(3)`](https://man7.org/linux/man-pages/man3/pthread_create.3.html));
-  512 KiB for secondary threads on macOS
-  ([Apple, *Threading Programming Guide*](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Multithreading/CreatingThreads/CreatingThreads.html));
-  1 MiB on Windows
-  ([Microsoft, *Thread Stack Size*](https://learn.microsoft.com/en-us/windows/win32/procthread/thread-stack-size)).
-  A parser or a layout pass that runs comfortably on a glibc desktop can
-  overflow on Alpine Linux or on a macOS worker thread.
-- **Misusing a lock is undefined.** Locking a `std::mutex` the thread
-  already holds, or unlocking one it does not hold, is undefined
-  behavior: typically a deadlock in the field, or nothing at all until the
-  day it corrupts what the lock protected.
-- **A wait can miss or invent its wake-up.** A condition variable may wake
-  spuriously, and a notification sent before the wait begins is lost
-  unless the code checks a condition under the lock. Correct code needs a
-  predicate loop each time; code without one works until the timing
-  changes.
-- **Failure to start is an exception.** `std::thread`'s constructor
-  reports a failed start by throwing, which code built without exceptions
-  cannot handle.
+![Two workers claim indices 3, 2, 1 and 0 in descending order. All tasks have owners before the last task finishes.](diagrams/gf-batch.svg)
 
-## What GUI.Forms does instead
+This ordering has a practical use in the GUI.Forms decoder. If several
+tasks need one initial result, the task that produces it can occupy the
+last slot. It gets a worker before all the workers can be occupied by
+consumers waiting for it. This property concerns the order of claims.
+Worker scheduling can still change the order of completion.
 
-Every thread GUI.Forms starts is an `stxlib::Thread`
-({src}`src/core/threading/start_thread.hpp`), every lock an `stxlib::Mutex`,
-every wait an `stxlib::ConditionVariable` predicate wait, and stop requests
-use STXlib's `StopToken`. A window's objects used from a thread other than
-its root thread raise `WrongThreadError`; work reaches that thread through
-`WindowDispatcher::invoke` or `Control::invoke` ([Threading](threading.md)).
-STXlib's threading layer (STXlib `include/stxlib/threads.hpp`) sits over
-each host's native primitives, one interface module per host family, and
-gives these guarantees on every host.
+## How much synchronization does a batch need?
 
-- **The same stack everywhere.** A thread's stack is the size the caller
+After its first task each worker can claim a block of indices with a
+single atomic subtraction. For *n* tasks and *w* workers the block size
+is the ceiling of *n* divided by *8w*, limited to 1 through 256.
+For 4,096 tasks and eight workers that gives 64 tasks per full claim.
+A worker totals its completions locally and subtracts that count from
+`pending` when it has no more work to claim. The last finisher wakes
+the waiting caller.
+
+That organization amortizes the shared operations over many tasks.
+Smaller units of work give a worker that finishes early another chance
+to help. A single very expensive task can still determine the duration
+of the entire batch.
+
+## Choose a batch operation
+
+Use `AtomicThreadPool` for independent tasks with a known end. A worker
+claims a range of task indices, runs those entries and claims more work
+until the batch is complete. A claim assigns work. It gives no protection
+to two tasks writing the same output.
+
+| Operation | When to use it | When the call returns |
+|---|---|---|
+| `run` | Many short tasks on a pool you own. Small batches can run inline. | All entries have run. |
+| `run_on_workers` | A few expensive tasks, such as decoding separate images. | Workers have finished. |
+| `run_shared` | The caller can do the work if the shared pool is busy. | All entries have run. `false` means no worker dispatch. |
+| `run_shared_in_turn` | Waiting for another synchronous batch is worthwhile. | All entries have run. It can fall back to the caller, including when a split batch holds the pool. |
+| `begin_shared` | The caller has independent work to overlap. | Check `begun()`. A failed submission ran **zero** entries. |
+
+### Sharing result storage
+
+Give each task its own output range and a non-null `noexcept` entry.
+Keep its context alive through completion. An owner using `begin_shared`
+can overlap independent work with the batch, then call `finish()` on
+the submitting thread before reading the results.
+
+If `begun()` is false, the caller still owns the work. Retrying a
+synchronous `run_shared` batch on a false return would execute it twice.
+See {src}`include/gui_forms/threading.hpp` for both contracts and
+[Threading](threading.md) for publishing the results to the UI.
+
+## Stack size, locks and waits
+
+- **Stack size.** A thread's stack is the size the caller
   states, or 4 MiB, and never the host's default. A size outside 256 KiB to
   1 GiB is refused, and every thread has a guard page below its stack, so an
   overflow traps instead of running into other memory.
-- **Lock misuse is trapped.** Locking a `Mutex` the thread already holds,
+- **Mutex ownership.** Locking a `Mutex` the thread already holds,
   or unlocking one it does not hold, fails fast in check builds (Debug and
-  sanitizer builds), with a record. The death tests `recursive_lock` and
-  `foreign_unlock` cover both cases. A .NET `lock` re-enters silently; code
-  that needs re-entry here says so with `RecursiveMutex`.
-- **Waits cannot miss a notification.** Every wait takes a named
+  sanitizer builds), with a record. Use `RecursiveMutex` when the same thread must acquire a lock recursively.
+- **Predicate waits.** Every wait takes a named
   predicate, checked under the lock before every host wait. It cannot
   return on a spurious wake-up, and it reports `timed_out` only once the
   monotonic clock has passed the deadline with the predicate still false.
-- **Failures are sorted by kind.** A host error in a lock, an unlock or a
+- **Failure handling.** A host error in a lock, an unlock or a
   wait cannot happen in a correct program, so it is a defect and fails fast
   with the host's code. Running out of resources when starting a thread is
   a result the caller handles.
@@ -87,27 +92,10 @@ gives these guarantees on every host.
   cancellation requested meanwhile takes effect at the next cancellation
   point after the section.
 
-**Why it holds.** None of `std::thread`, `std::mutex` or
-`std::condition_variable` is used: each host family's module calls the host
-itself, and checks that the host's objects fit the fixed storage the
-portable types reserve, so no platform type appears in a header.
-GUI.Forms' standard-library rules check ({src}`tools/check_std_rules.py`)
-fails on any use of the standard thread, lock and wait vocabulary
-(`std::thread`, `std::mutex`, `std::condition_variable` and their
-relatives), and of `pthread` outside native code. On top of this layer, STXlib's `AtomicPool` runs each
-task of a batch exactly once, and its conformance test runs the same
-source against the original C implementation and against STXlib's pool.
-
-## Limits
+## Runtime limits
 
 - Lock misuse is trapped only in check builds; in a release build it is
   undefined, as with the host's mutex.
-- STXlib's proof report lists the threading properties as tested, not
-  proved: for example 64 sequential threads, 8 threads each making 20,000
-  locked increments, and 8 racing `call_once` callers. ThreadSanitizer
-  covers GUI.Forms' C ABI thread tests on request
-  ([GUI.Forms evidence](reliability-evidence)). The timeout rule holds by
-  construction and is not checked by a tool.
 - In a browser, threads come from a pool of Web Workers made at start, and
   starting one more than the pool holds fails instead of waiting
   (`thread_pool_limit`).

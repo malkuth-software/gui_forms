@@ -1,64 +1,156 @@
 (user)=
 # GUI.Forms user guide
 
-This guide is an overview and explains the important features; details are
-found in the [API reference](../api/index).
+To build an application, [set up the devkit](get-started.md) and
+[create your first window](first-window.md). If you have a Windows Forms
+application, use the [porting guide](for-windows-forms-developers.md)
+to match controls and identify behavior changes.
+
+[Compare desktop toolkits](design-comparison.md) by form design, drawing,
+events, ownership and runtime behavior.
+
+For a running application, [inspect the control tree](mcp-reading-state.md)
+or [diagnose a problem](debugging.md). Look up individual types in the
+[API reference](../api/index).
+
 
 ```{toctree}
 :caption: Getting started
 :maxdepth: 1
 
 why-gui-forms
+about-gui-forms
 get-started
 first-window
 download
-application-and-windows
-business-card
 consume-the-sdk
-c-abi-conformance-kit
-code-statistics
 ```
 
 ```{toctree}
-:caption: Fundamentals and usage
+:caption: Applications and windows
+:maxdepth: 1
+
+application-and-windows
+lifecycle
+multiple-windows
+overlays-popups-and-splash
+host-dialogs
+business-card
+window-band
+transparency
+```
+
+```{toctree}
+:caption: Controls and composition
 :maxdepth: 1
 
 retained-tree
-layout
-visible-area
-retained-layout
-animation-and-live-content
-debugging
-text-engine
 properties
-membrane-string
-built-on-stxlib
-forms
-mockups
-converting-an-app
+controls
+custom-controls
 input-and-focus
 mouse-events
 relative-pointer
-styled-text
+focus-key-and-press-order
+host-input-settings
+```
+
+```{toctree}
+:caption: Forms and data binding
+:maxdepth: 1
+
+forms
+mockups
+converting-an-app
 values-commands-and-binding
 rules
 data-binding
-controls
-custom-controls
+```
+
+```{toctree}
+:caption: Layout and rendering
+:maxdepth: 1
+
+layout
+visible-area
+retained-layout
+marks-and-frame-bits
+update-scopes-and-dirtiness
+painting-and-damage
+layer-order
+animation-and-live-content
+surfaces
+live-surfaces
+sub-surfaces
+content-surfaces
+```
+
+```{toctree}
+:caption: Themes and resources
+:maxdepth: 1
+
 themes
-theme-language
-theme-compilation
-theme-values
-theme-color-schemes
-theme-properties
-theme-fills
-theme-filters-and-masks
-theme-light-maps
-theme-control-parts
-theme-surfaces
-theme-depth-checks
+design-language
 user-themes
+theme-language
 svg
+```
+
+```{toctree}
+:caption: Text and typography
+:maxdepth: 1
+
+text-engine
+styled-text
+factory-bundle
+font-pack
+app-fonts
+localizable-literals
+locale-and-languages
+message-packs-tool
+```
+
+```{toctree}
+:caption: Automation and MCP
+:maxdepth: 1
+
+mcp
+talk-to-a-program
+mcp-reading-state
+mcp-tools
+mcp-limits-and-failures
+mcp-program-tools
+ai-mode
+```
+
+```{toctree}
+:caption: Reliability and diagnostics
+:maxdepth: 1
+
+reliability
+debugging
+threading
+```
+
+```{toctree}
+:caption: Porting from Windows Forms
+:maxdepth: 1
+
+for-windows-forms-developers
+```
+
+```{toctree}
+:caption: Advanced integration
+:maxdepth: 1
+
+audio
+c-abi-conformance-kit
+hosts-and-capabilities
+native-hosts
+compositor-cooperation
+presentation
+presentation-shim
+effect-verification
 ```
 
 ```{toctree}
@@ -69,62 +161,9 @@ how-gui-forms-works
 the-window-loop
 time-threads-and-first-frame
 order-of-events-in-a-window
-focus-key-and-press-order
-marks-and-frame-bits
-update-scopes-and-dirtiness
-painting-and-damage
 generation
 generation-frame-and-kernels
-surfaces
-live-surfaces
-sub-surfaces
-content-surfaces
-overlays-popups-and-splash
-threading
-layer-order
-```
-
-```{toctree}
-:caption: Reliability
-:maxdepth: 1
-
-reliability
-```
-
-```{toctree}
-:caption: Coming from Windows Forms
-:maxdepth: 1
-
-for-windows-forms-developers
-```
-
-```{toctree}
-:caption: Advanced usage
-:maxdepth: 1
-
-lifecycle
-hosts-and-capabilities
-native-hosts
-host-input-settings
-host-dialogs
-compositor-cooperation
-multiple-windows
-mcp
-ai-mode
-mcp-tools
-talk-to-a-program
-mcp-reading-state
-mcp-limits-and-failures
-mcp-program-tools
-presentation
-presentation-shim
-factory-bundle
-app-fonts
-window-band
-transparency
-audio
-localizable-literals
-locale-and-languages
-message-packs-tool
-effect-verification
+membrane-string
+built-on-stxlib
+code-statistics
 ```

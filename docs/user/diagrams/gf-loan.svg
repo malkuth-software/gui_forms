@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 405" width="680" height="405" font-family="Portsmouth, sans-serif" role="img" aria-label="A checked borrow detects the changed generation. A span made earlier has lost the stamp."><defs><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker><marker id="a8250df" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker><marker id="acf222e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/></marker><marker id="a9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker></defs><rect width="680" height="405" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">A new row at the same address</text>
+<text x="20.0" y="58.0" font-size="14" fill="#303944">Swapping B and C changes which row the old view finds at index 1.</text>
+<text x="136.0" y="81.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Before reorder</text>
+<rect x="20.0" y="99.0" width="77.0" height="42.0" rx="0" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="58.0" y="126.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">A</text>
+<text x="58.0" y="161.0" font-size="14" fill="#1f2328" text-anchor="middle">0</text>
+<rect x="97.0" y="99.0" width="77.0" height="42.0" rx="0" fill="#ffffff" stroke="#0b57d0" stroke-width="2"/>
+<text x="135.0" y="126.0" font-size="14" fill="#00377a" text-anchor="middle" font-weight="700">B</text>
+<text x="135.0" y="161.0" font-size="14" fill="#1f2328" text-anchor="middle">1</text>
+<rect x="174.0" y="99.0" width="77.0" height="42.0" rx="0" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="212.0" y="126.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">C</text>
+<text x="212.0" y="161.0" font-size="14" fill="#1f2328" text-anchor="middle">2</text>
+<text x="136.0" y="191.0" font-size="14" fill="#411681" text-anchor="middle" font-weight="700">Generation 7</text>
+<text x="543.0" y="81.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">After reorder</text>
+<rect x="427.0" y="99.0" width="77.0" height="42.0" rx="0" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="465.0" y="126.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">A</text>
+<text x="465.0" y="161.0" font-size="14" fill="#1f2328" text-anchor="middle">0</text>
+<rect x="504.0" y="99.0" width="77.0" height="42.0" rx="0" fill="#ffffff" stroke="#0b57d0" stroke-width="2"/>
+<text x="542.0" y="126.0" font-size="14" fill="#00377a" text-anchor="middle" font-weight="700">C</text>
+<text x="542.0" y="161.0" font-size="14" fill="#1f2328" text-anchor="middle">1</text>
+<rect x="581.0" y="99.0" width="77.0" height="42.0" rx="0" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="619.0" y="126.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">B</text>
+<text x="619.0" y="161.0" font-size="14" fill="#1f2328" text-anchor="middle">2</text>
+<text x="543.0" y="191.0" font-size="14" fill="#411681" text-anchor="middle" font-weight="700">Generation 8</text>
+<polyline points="251.0,120.0 427.0,120.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<text x="339.0" y="109.0" font-size="14" fill="#1f2328" text-anchor="middle">Swap B and C</text>
+<rect x="20.0" y="237.0" width="231.0" height="40.0" rx="6" fill="#ffffff" stroke="#0b57d0" stroke-width="1.6"/>
+<text x="135.5" y="262.0" font-size="14" fill="#00377a" text-anchor="middle" font-weight="700">BorrowedSpan[1]</text>
+<rect x="427.0" y="237.0" width="231.0" height="40.0" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.6"/>
+<text x="542.5" y="262.0" font-size="14" fill="#411681" text-anchor="middle" font-weight="700">Current owner state</text>
+<polyline points="251.0,257.0 427.0,257.0" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a8250df)"/>
+<text x="339.0" y="246.0" font-size="14" fill="#411681" text-anchor="middle" font-weight="700">7 ≠ 8</text>
+<polyline points="542.0,237.0 542.0,201.0" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a8250df)"/>
+<polyline points="135.0,277.0 135.0,318.0" fill="none" stroke="#cf222e" stroke-width="1.6" marker-end="url(#acf222e)"/>
+<rect x="20.0" y="318.0" width="231.0" height="60.0" rx="6" fill="#ffffff" stroke="#cf222e" stroke-width="1.6"/>
+<text x="135.5" y="344.0" font-size="14" fill="#810d1b" text-anchor="middle" font-weight="700">Stale view</text>
+<text x="135.5" y="362.0" font-size="14" fill="#1f2328" text-anchor="middle">Stop before the read</text>
+<rect x="427.0" y="318.0" width="231.0" height="60.0" rx="6" fill="#ffffff" stroke="#9a6700" stroke-width="1.6"/>
+<text x="542.5" y="344.0" font-size="14" fill="#543300" text-anchor="middle" font-weight="700">Plain span[1]</text>
+<text x="542.5" y="362.0" font-size="14" fill="#1f2328" text-anchor="middle">Reads C in the same slot</text>
+<polyline points="658.0,348.0 672.0,348.0 672.0,91.0 542.0,91.0 542.0,99.0" fill="none" stroke="#9a6700" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a9a6700)"/>
+<text x="339.0" y="339.0" font-size="14" fill="#543300" text-anchor="middle">If converted</text>
+<text x="339.0" y="358.0" font-size="14" fill="#543300" text-anchor="middle">before the swap</text>
+</svg>

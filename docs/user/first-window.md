@@ -1,18 +1,18 @@
 # Build your first window
 
-This program opens one native window containing a label and a button, and
-updates the label each time the button is clicked. It is the shape GUI.Forms
-recommends: a form document says what exists, a model holds the state it
-binds, a theme package gives it its look, and program code attaches the
-behavior.
+Create a window with a **Run** button and a status label. Each click
+updates the label with the number of times the command has run.
 
-It continues from [Get started](get-started.md), in the app `new-app` made
-there (`hello_forms/`): the form goes in `forms/`, the model header in
-`src/`, the theme in `themes/greeter/`, and the `main.cpp` below replaces
-`src/main.cpp`. In `CMakeLists.txt`, the program's sources become
-`src/main.cpp` alone and the two calls below follow its `add_executable`.
-Build and run it as on that page, with `python3 build.py --jobs 4`; the tests keep
-the template's greeter.
+Start in the `hello_forms/` directory you created in
+[Get started](get-started.md). Keep the template’s greeter files for
+its tests. For the application target, use `src/main.cpp` as the only
+C++ source.
+
+## Declare the controls
+
+Save the following XML as `forms/greeter.form`. This example uses fixed
+bounds so you can see exactly where the label and button appear. For
+a resizable or translated interface, choose a [layout container](layout.md).
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -26,6 +26,11 @@ the template's greeter.
   </panel>
 </form>
 ```
+
+## Define the command
+
+Save the model in `src/greeter_model.hpp`. The binding in the form resolves
+`run` against this model.
 
 ```cpp
 // greeter_model.hpp: the state the form binds, found by name.
@@ -41,11 +46,44 @@ struct GreeterModel final {
 } // namespace greeter
 ```
 
+## Style the label
+
+Create the directory `themes/greeter` and save the following stylesheet
+as `greeter.theme.css` inside it. The `status` class selects the label.
+
 ```css
 /* themes/greeter/greeter.theme.css, named with its hash by themes/greeter/theme.json */
 :root { ink-on-paper: #1d3557 on #ffffff; }
 .status { color: role(ink-on-paper); font-family: content; font-size: 15px; font-weight: 600; }
 ```
+
+Save the following script as `write_theme.py` in your application directory.
+Run `python3 write_theme.py` each time you change the stylesheet. The
+[theme manifest](themes.md) identifies the exact bytes of the sheet,
+including its line endings.
+
+```python
+from hashlib import sha256
+import json
+from pathlib import Path
+
+sheet = Path("themes/greeter/greeter.theme.css")
+manifest = {
+    "format": "gui-forms-theme/1",
+    "name": "greeter",
+    "version": "1.0.0",
+    "engine": ">=0.3",
+    "sheet": {"path": sheet.name, "sha256": sha256(sheet.read_bytes()).hexdigest()},
+}
+sheet.with_name("theme.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+```
+
+## Generate the window and theme
+
+In `CMakeLists.txt`, find `if(TARGET GUIForms::Application)`. Change the
+application declaration to `add_executable(hello_forms src/main.cpp)`.
+Keep the include directory, link settings and test targets. Add the
+following calls inside the same conditional after the target settings.
 
 ```cmake
 # After add_executable(hello_forms src/main.cpp).
@@ -54,6 +92,11 @@ gui_forms_add_form(hello_forms forms/greeter.form CLASS GreeterWindow NAMESPACE 
 gui_forms_add_theme(hello_forms themes/greeter FUNCTION greeter_theme NAMESPACE greeter
                     FORMS forms/greeter.form)
 ```
+
+## Connect the handler
+
+Replace `src/main.cpp` with the following code. Declare the model before
+the window so that it outlives the bindings.
 
 ```cpp
 // main.cpp
@@ -64,9 +107,11 @@ gui_forms_add_theme(hello_forms themes/greeter FUNCTION greeter_theme NAMESPACE 
 #include <gui_forms/component.hpp>
 #include <gui_forms/event.hpp>
 
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace gf = gui_forms;
 
@@ -94,7 +139,9 @@ int main() {
         gf::ApplicationConfig config{};
         config.theme.packages.push_back(greeter::greeter_theme());
         gf::ApplicationCreateResult created = gf::Application::create(std::move(config));
-        if (!created) return 1;   // created.findings say why the theme was refused
+        if (!created) {
+            return 1;  // Inspect created.findings for details.
+        }
         gf::Application& application = *created.application;
         greeter::GreeterModel model{};   // declared before the window it binds
         std::unique_ptr<greeter::GreeterWindow> window =
@@ -112,6 +159,13 @@ int main() {
     }
 }
 ```
+
+## Run the example
+
+Build from the application directory with `python3 build.py --jobs 4`.
+[Launch the executable](get-started.md#run) and select **Run** twice.
+The label should change from `Ready.` to `Clicked 1 time(s).` and then
+`Clicked 2 time(s).`
 
 ## What each part does
 
@@ -144,8 +198,7 @@ The model is bound when the window is made
 `on(event, owner, &Owner::method)` registers an owned handler
 : The connection token is kept by the `Component`. When `Greeter` is
   disposed or destroyed, the subscription is revoked before the command can
-  call back into a dead object. `Greeter` is declared after the window, so
-  it ends first.
+  call back into a dead object.
 
 Properties are cells, and a write is synchronous
 : `(*window_.greeter_status).text = text;` stores the new text and marks

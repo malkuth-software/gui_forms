@@ -1,22 +1,24 @@
 # GUI.Forms bounded memory
 
-JSF AV Rule 206 forbids allocation and deallocation after initialization.
-GUI.Forms bounds memory instead: a high-integrity build serves every
-allocation from one block of fixed size, each allocation takes a bounded
-number of steps, and a measurement build lists every allocation made after
-start-up. A normal build allocates after start-up, as a Windows Forms
-program does when it creates a control or grows a list. This page names the
-build switches and what each enforces. [Memory and the allocator](../user/reliability-memory)
-describes the allocator itself.
+Use a fixed region when you need to cap the memory available to the
+STXlib allocator. GUI.Forms can still allocate and release objects as
+the user opens windows, adds rows or changes text.
 
 ## One fixed block
 
-A build configured with `GUI_FORMS_HIGH_INTEGRITY=ON` and
-`GUI_FORMS_HIGH_INTEGRITY_MEMORY` (`cmake/HighIntegrity.cmake`) serves every
-allocation from one block of `GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES`
-(256 MiB by default), over STXlib's fixed-region backend. The allocator
-refuses once the block is full. The option's value says where the block
-lives:
+Set both options in a fresh build directory. For example, on a 64-bit host
+with a configured toolchain, reserve 256 MiB at startup.
+
+```sh
+cmake -S . -B build/bounded -DGUI_FORMS_HIGH_INTEGRITY=ON \
+  -DGUI_FORMS_HIGH_INTEGRITY_MEMORY=reserved \
+  -DGUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES=268435456
+```
+
+`GUI_FORMS_HIGH_INTEGRITY` restricts which services the program can use.
+The separate `GUI_FORMS_HIGH_INTEGRITY_MEMORY` option selects storage.
+It defaults to `OFF`. If you enable a fixed region without high-integrity
+mode, {src}`cmake/HighIntegrity.cmake` rejects the configuration.
 
 | Value | Block |
 |---|---|
@@ -26,18 +28,18 @@ lives:
 | `reserved` | one host reservation at start-up, never another |
 
 `static` and `main` need STXlib's compact regions, which 64-bit hosts lack,
-so 64-bit builds use `reserved`. The configure refuses
-`GUI_FORMS_HIGH_INTEGRITY_MEMORY` without `GUI_FORMS_HIGH_INTEGRITY`.
-`cmake/CheckObjectSurface.cmake` reads the high-integrity configuration's
-binaries and fails on any forbidden symbol they define or import.
+so 64-bit builds use `reserved`.
 
-## Bounded time
+The limit applies to allocations routed through STXlib. Account separately
+for memory that the host and other libraries allocate.
 
-STXlib's allocator files free runs in a two-level segregated index (TLSF),
-so each allocation and release takes a fixed number of steps, whatever the
-heap's state.
+## Allocation time
 
-## The measurement
+STXlib uses a two-level segregated index to find free runs of slices.
+The index bounds the search work. Time spent waiting for another thread
+or a host call also contributes to the duration of an allocation.
+
+## Measure a workload
 
 A build configured with `GUI_FORMS_ALLOCATION_SITES=ON` counts every library
 allocation and its bytes from the start, keeps the peak of live library
@@ -52,8 +54,8 @@ counts and bytes, then the peak, to standard error, and the measurement
 build also writes the report when the process exits. In any other build
 `initialization_finished` only marks the moment and the report is empty.
 
-The site list shows where a program allocates after start-up. The peak
-sizes the fixed block.
+The site list shows where a program allocates after start-up. Use the peak as a starting point. Retest with the chosen cap, including
+large documents and several open windows.
 
 ## Running out
 

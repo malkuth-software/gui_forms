@@ -15,32 +15,38 @@ GUI.Forms documentation
    Release notes <release/index>
 
 
-**Download programs**:
-`Latest release <https://github.com/malkuth-software/gui_forms/releases/latest>`_
+GUI.Forms is an MIT-licensed, retained-mode graphical user interface
+toolkit for C++20. It includes a software renderer, a text engine, a
+declarative form language and native desktop hosts for macOS, Windows
+and Linux.
 
-**Useful links**:
-`Source Repository <https://github.com/malkuth-software/gui_forms>`_ |
-`Issue Tracker <https://github.com/malkuth-software/gui_forms/issues>`_ |
-`Releases <https://github.com/malkuth-software/gui_forms/releases>`_
+An application should create a control once and change it as the
+application changes. The tree itself is dynamic. A document editor can
+add a view, move it to a different panel, build a toolbar from the
+commands in a plug-in and discard the whole view when the document
+closes. GUI.Forms tracks the work each change requires for layout,
+painting and input.
 
-**Why GUI.Forms**:
-:doc:`The design in brief <user/why-gui-forms>`
+A form can be written in XML, built entirely in C++ or extended in code
+after it opens. The same stable identifier that names a control in the
+form lets an agent find it in a running application. Through the Model
+Context Protocol (MCP), an agent can inspect a window, operate a control
+with permission and verify the result against the application's state.
 
-**What's new**:
-:doc:`Release notes <release/index>` |
-:doc:`Roadmap <dev/roadmap>`
+GUI.Forms extends the C++ programming model with typed properties,
+bindings and commands. Its libraries share a set of programming rules,
+STXC, and a common implementation of memory management, threading,
+arithmetic and I/O in STXlib. :doc:`Reliability by design
+<user/reliability>` explains what this means for an application.
 
-GUI.Forms is a retained, CPU-rendered forms toolkit written in C++20. You
-build a tree of controls once, change it imperatively, and the toolkit tracks
-exactly which layout, paint and hit-test work each change requires. It
-provides stock controls in the Windows Forms tradition (buttons, text boxes,
-lists, trees, tabs, splitters, menus, layout panels, bindings and timers),
-native hosts for macOS, Windows and Linux, one text engine with identical
-output on every platform, and an installed CMake SDK.
+Start with :doc:`your first window <user/first-window>`, compare
+:doc:`Windows Forms and GUI.Forms <user/for-windows-forms-developers>`,
+or :doc:`inspect a running application <user/mcp>`.
 
-How much code that is, by component, language and origin, is counted from
-the repository by ``tools/code_statistics.py`` and reported on every push to
-``main``: see :doc:`user/code-statistics`.
+`Download programs <https://github.com/malkuth-software/gui_forms/releases/latest>`_ ·
+`Source code <https://github.com/malkuth-software/gui_forms>`_ ·
+`Report an issue <https://github.com/malkuth-software/gui_forms/issues>`_ ·
+:doc:`Release notes <release/index>` · :doc:`Roadmap <dev/roadmap>`
 
 .. grid:: 1 1 2 2
     :gutter: 2 3 4 4
